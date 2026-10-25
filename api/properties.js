@@ -54,6 +54,7 @@ function normalizeRow(row) {
     parkingType: row.parking_type ?? 'Not specified',
     gatedCommunity: row.gated_community ?? 'Not specified',
     foodPreference: row.food_preference ?? 'Not specified',
+    rentalPolicy: row.rental_policy ?? '',
     reraId: row.rera_id ?? '',
     featured: row.featured === true,
     images: Array.isArray(row.images) ? row.images : [],
@@ -80,6 +81,7 @@ async function readFromPostgres(limit) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_type VARCHAR(32) DEFAULT 'Not specified';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';
   `);
 
   const result = await pool.query(
@@ -88,7 +90,7 @@ async function readFromPostgres(limit) {
        price_display, price_numeric, carpet_area,
        built_up_area, area_type, security_deposit_display, brokerage_display,
        bathrooms, floor, lift, pets_allowed, tenant_preference, toilet_type,
-       facing, parking_2w, parking_4w, parking_type, gated_community, food_preference,
+       facing, parking_2w, parking_4w, parking_type, gated_community, food_preference, rental_policy,
        rera_id, featured, images, amenities, created_at
      FROM properties
      ORDER BY created_at DESC NULLS LAST
