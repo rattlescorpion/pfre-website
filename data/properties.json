@@ -1,5 +1,43 @@
 [
   {
+    "id": "pfre-mvocnxu7",
+    "title": "Sunder Jamnotri 2 BHK",
+    "intent": "rent",
+    "bhk": 2,
+    "locality": "Malad West",
+    "address": "Sunder Nagar, Malad West, Mumbai, Maharashtra, 400064, India",
+    "priceDisplay": "₹60,000/-",
+    "priceNumeric": 60000,
+    "carpetArea": 660,
+    "builtUpArea": 0,
+    "areaType": "carpet",
+    "securityDepositDisplay": "240000",
+    "brokerageDisplay": "One month's rent",
+    "bathrooms": 2,
+    "floor": "6th Floor",
+    "lift": "Yes",
+    "petsAllowed": "No",
+    "tenantPreference": "Any",
+    "toiletType": "Western",
+    "facing": "Not specified",
+    "parking2W": "Yes",
+    "parking4W": "Yes",
+    "parkingType": "Not specified",
+    "gatedCommunity": "Yes",
+    "foodPreference": "Both",
+    "rentalPolicy": "Tenant verification and society approval required.",
+    "reraId": "Verified Resale",
+    "featured": true,
+    "images": [
+      "/images/og-banner.jpg"
+    ],
+    "amenities": [
+      "High-Speed Elevators",
+      "24/7 Security & CCTV"
+    ],
+    "createdAt": "2026-10-25T21:38:43.089Z"
+  },
+  {
     "id": "pfre-mvo7uaqc",
     "title": "Shivraj Heights 1 BHK",
     "intent": "rent",
