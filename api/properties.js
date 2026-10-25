@@ -44,6 +44,16 @@ function normalizeRow(row) {
     brokerageDisplay: row.brokerage_display ?? '',
     bathrooms: Number(row.bathrooms ?? 2),
     floor: row.floor ?? 'Not specified',
+    lift: row.lift ?? 'Not specified',
+    petsAllowed: row.pets_allowed ?? 'Not specified',
+    tenantPreference: row.tenant_preference ?? 'Not specified',
+    toiletType: row.toilet_type ?? 'Not specified',
+    facing: row.facing ?? 'Not specified',
+    parking2W: row.parking_2w ?? 'Not specified',
+    parking4W: row.parking_4w ?? 'Not specified',
+    parkingType: row.parking_type ?? 'Not specified',
+    gatedCommunity: row.gated_community ?? 'Not specified',
+    foodPreference: row.food_preference ?? 'Not specified',
     reraId: row.rera_id ?? '',
     featured: row.featured === true,
     images: Array.isArray(row.images) ? row.images : [],
@@ -60,6 +70,16 @@ async function readFromPostgres(limit) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS area_type VARCHAR(16) DEFAULT 'carpet';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit_display VARCHAR(100) DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS brokerage_display VARCHAR(100) DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS lift VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS pets_allowed VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS tenant_preference VARCHAR(64) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS toilet_type VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS facing VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_2w VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_4w VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_type VARCHAR(32) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
   `);
 
   const result = await pool.query(
@@ -67,8 +87,9 @@ async function readFromPostgres(limit) {
        id, title, intent, bhk, locality, address,
        price_display, price_numeric, carpet_area,
        built_up_area, area_type, security_deposit_display, brokerage_display,
-       bathrooms, floor, rera_id, featured,
-       images, amenities, created_at
+       bathrooms, floor, lift, pets_allowed, tenant_preference, toilet_type,
+       facing, parking_2w, parking_4w, parking_type, gated_community, food_preference,
+       rera_id, featured, images, amenities, created_at
      FROM properties
      ORDER BY created_at DESC NULLS LAST
      LIMIT $1`,
