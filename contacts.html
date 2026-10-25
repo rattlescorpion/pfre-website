@@ -18,6 +18,116 @@
   <link rel="stylesheet" href="/css/mobile.css">
   <link rel="stylesheet" href="/css/overrides.css">
   <link rel="stylesheet" href="/css/utils.css">
+
+  <style id="contacts-page-styles">
+    /* Page-scoped admin styling. Keeps the Contacts API/controller untouched. */
+    body.admin-body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg, #f4f7fb);
+      color: var(--text, #172033);
+      font: 14px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .admin-body *, .admin-body *::before, .admin-body *::after { box-sizing: border-box; }
+    .admin-shell { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+    .admin-sidebar {
+      min-width: 0; display: flex; flex-direction: column; gap: 18px;
+      padding: 22px 14px 16px; background: var(--sidebar, #101a2d); color: #e7edf8;
+      border-right: 1px solid var(--border, #dfe5ef);
+    }
+    .sb-header { padding: 2px 10px 18px; border-bottom: 1px solid rgba(148,163,184,.2); }
+    .sb-brand { display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; }
+    .sb-brand-title { font-size: 15px; font-weight: 800; letter-spacing: .09em; }
+    .sb-brand-sub { color: #9db3d4; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+    .sb-nav { display: flex; flex-direction: column; gap: 5px; }
+    .sb-group-title { margin: 12px 10px 4px; color: #8ea2c2; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .sb-item { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 9px 11px; border-radius: 9px; color: #c8d4e7; font-size: 12px; text-decoration: none; transition: background .15s ease, color .15s ease; }
+    .sb-item:hover, .sb-item.active { background: rgba(59,130,246,.18); color: #fff; }
+    .sb-item.active { box-shadow: inset 3px 0 #60a5fa; font-weight: 700; }
+    .sb-user { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 14px 8px 0; border-top: 1px solid rgba(148,163,184,.2); }
+    .sb-avatar { flex: 0 0 auto; }
+    .sb-user-meta { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+    .sb-user-meta strong { color: #f8fafc; font-size: 11px; overflow-wrap: anywhere; }
+    .sb-user-meta span { color: #9db3d4; font-size: 10px; }
+    .admin-main { min-width: 0; }
+    .admin-topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 18px 28px; background: var(--card, #fff); border-bottom: 1px solid var(--border, #e2e8f0); box-shadow: 0 2px 12px rgba(15,23,42,.04); }
+    .admin-topbar > div { min-width: 0; flex-wrap: wrap; }
+    .admin-topbar h1 { color: var(--text, #172033); font-size: clamp(16px, 1.5vw, 21px); line-height: 1.3; }
+    .admin-content { width: 100%; max-width: 1600px; margin: 0 auto; padding: 26px 28px !important; }
+    #contactCountBadge { white-space: nowrap; }
+    #contactTagFilters { align-items: center; }
+    .tab-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 7px 11px; border: 1px solid var(--border, #dbe3ee); border-radius: 999px; background: var(--card, #fff); color: var(--text, #334155); font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .tab-pill:hover { border-color: var(--blue, #2563eb); color: var(--blue, #2563eb); }
+    .tab-pill.active { border-color: var(--blue, #2563eb); background: var(--blue, #2563eb); color: #fff; }
+    #contactSearchInput, #localityDirectorySelect { min-width: 0; min-height: 40px; padding: 9px 11px; border: 1px solid var(--border, #dbe3ee); border-radius: 9px; }
+    #contactSearchInput { flex: 1 1 220px; }
+    #localityDirectorySelect { flex: 0 1 160px; }
+    .admin-body .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 8px 12px; border: 1px solid transparent; border-radius: 8px; font-size: 11px; font-weight: 700; line-height: 1.2; text-decoration: none; cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
+    .admin-body .btn:disabled { opacity: .6; cursor: wait; }
+    .admin-body .btn-primary { color: #fff; background: var(--blue, #2563eb); border-color: var(--blue, #2563eb); }
+    .admin-body .btn-primary:hover { background: #1d4ed8; }
+    .admin-body .btn-outline { color: var(--text, #334155); background: var(--card, #fff); border-color: var(--border, #dbe3ee); }
+    .admin-body .btn-outline:hover { border-color: var(--blue, #2563eb); color: var(--blue, #2563eb); }
+    .admin-body .btn-green-inline { color: #fff; background: #159947; border-color: #159947; }
+    #contactsCardGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+    #contactsCardGrid > .calc-widget { min-width: 0; min-height: 220px; padding: 18px; border-radius: 14px; box-shadow: 0 4px 18px rgba(15,23,42,.045); overflow-wrap: anywhere; }
+    #contactsCardGrid > .calc-widget:hover { border-color: #b9c9e0; box-shadow: 0 10px 28px rgba(15,23,42,.08); }
+    .admin-body .badge { display: inline-flex; align-items: center; max-width: 100%; padding: 4px 7px; border-radius: 999px; font-size: 9px; font-weight: 700; line-height: 1.35; text-transform: uppercase; letter-spacing: .02em; }
+    .admin-body .badge-blue { background: #dbeafe; color: #1d4ed8; }
+    .admin-body .badge-green { background: #dcfce7; color: #166534; }
+    .admin-body .badge-purple { background: #f3e8ff; color: #7e22ce; }
+    .admin-body .badge-gold, .admin-body .badge-amber { background: #fef3c7; color: #92400e; }
+    .admin-body .badge-gray { background: #e2e8f0; color: #475569; }
+    .admin-body .bg-secondary { background: var(--bg-secondary, #f5f7fb); }
+    .admin-body .text-text { color: var(--text, #172033); }
+    .admin-body .text-xxs { font-size: 10px; line-height: 1.5; }
+    .admin-body .border-top { border-top: 1px solid var(--border, #e2e8f0); }
+    .admin-body .border-top.pt-3 { padding-top: 12px; }
+    .admin-body .modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(8,15,30,.62); backdrop-filter: blur(4px); overflow-y: auto; }
+    .admin-body .modal-card { width: min(100%, 680px); max-height: calc(100vh - 40px); overflow-y: auto; padding: 26px; border: 1px solid var(--border, #dbe3ee); border-radius: 16px; background: var(--card, #fff); color: var(--text, #172033); box-shadow: 0 24px 80px rgba(0,0,0,.25); }
+    #contactEntryForm { margin: 0; }
+    #contactEntryForm .form-group { min-width: 0; }
+    #contactEntryForm .form-label { display: block; margin-bottom: 6px; color: var(--text, #334155); font-size: 11px; font-weight: 700; }
+    #contactEntryForm .form-control { display: block; width: 100%; min-width: 0; min-height: 40px; padding: 9px 11px; border: 1px solid var(--border, #dbe3ee); border-radius: 8px; background: var(--card, #fff); color: var(--text, #172033); font: inherit; font-size: 12px; }
+    #contactEntryForm textarea.form-control { min-height: 86px; resize: vertical; }
+    #contactEntryForm .form-control:focus, #contactSearchInput:focus, #localityDirectorySelect:focus { outline: 2px solid rgba(59,130,246,.22); outline-offset: 1px; border-color: var(--blue, #2563eb); }
+    .skip-link { position: absolute; top: -50px; left: 12px; z-index: 2000; padding: 10px 14px; border-radius: 8px; background: #fff; color: #111827; }
+    .skip-link:focus { top: 12px; }
+    @media (max-width: 1200px) {
+      #contactsCardGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .admin-topbar, .admin-content { padding-left: 20px !important; padding-right: 20px !important; }
+    }
+    @media (max-width: 900px) {
+      .admin-shell { grid-template-columns: 1fr; }
+      .admin-sidebar { position: static; min-height: 0; padding: 12px; gap: 10px; }
+      .sb-header { padding: 4px 8px 10px; }
+      .sb-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+      .sb-group-title { grid-column: 1 / -1; margin: 8px 8px 2px; }
+      .sb-user { margin-top: 0; }
+      .admin-topbar { position: static; align-items: flex-start; }
+    }
+    @media (max-width: 640px) {
+      .admin-topbar { padding: 16px !important; }
+      .admin-topbar > div { width: 100%; }
+      .admin-topbar > div:last-child { display: grid; grid-template-columns: 1fr 1fr; }
+      .admin-topbar .btn { min-height: 40px; padding: 8px; }
+      .admin-content { padding: 16px !important; }
+      .admin-content > .calc-widget { padding: 14px; }
+      .admin-content > .calc-widget > .d-flex { align-items: stretch; }
+      #contactTagFilters { gap: 6px; }
+      .tab-pill { white-space: normal; text-align: center; }
+      .admin-content .d-flex.flex-1 { flex-direction: column; max-width: none !important; }
+      #contactSearchInput, #localityDirectorySelect { width: 100%; max-width: none !important; flex-basis: auto; }
+      #contactsCardGrid { grid-template-columns: minmax(0, 1fr); }
+      .admin-body .modal-backdrop { padding: 10px; align-items: flex-start; }
+      .admin-body .modal-card { max-height: calc(100vh - 20px); padding: 18px 14px; }
+      #contactEntryForm .grid-cols-2 { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .admin-body *, .admin-body *::before, .admin-body *::after { transition: none !important; }
+    }
+  </style>
+
 </head>
 <body class="admin-body">
   <a href="#contactsMain" class="skip-link">skip to main content</a>
