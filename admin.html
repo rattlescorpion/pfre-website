@@ -1169,6 +1169,10 @@
                 <div class="admin-group"><label for="pGatedCommunity">Gated community</label><select id="pGatedCommunity" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
                 <div class="admin-group"><label for="pFoodPreference">Food preference / property rule</label><select id="pFoodPreference" class="admin-select"><option value="Not specified">Not specified</option><option value="Vegetarian">Vegetarian</option><option value="Non-vegetarian allowed">Non-vegetarian allowed</option><option value="Both">Both allowed</option></select></div>
               </div>
+              <div class="admin-group rental-only" id="rentalPolicyGroup">
+                <label for="pRentalPolicy">Society / Owner Rental Policy (optional)</label>
+                <textarea id="pRentalPolicy" class="admin-input" maxlength="1000" rows="3" placeholder="Document objective tenancy rules, occupancy limits, and verification requirements. Do not enter religion-based acceptance or rejection criteria."></textarea>
+              </div>
 
               <div class="admin-group">
                 <label for="pAddress">Full Address &amp; Society Name *</label>
@@ -1801,6 +1805,7 @@
         parkingType: $('pParkingType').value,
         gatedCommunity: $('pGatedCommunity').value,
         foodPreference: $('pFoodPreference').value,
+        rentalPolicy: $('pRentalPolicy').value.trim(),
         reraId: $('pRera').value.trim() || 'Verified Resale',
         images,
         amenities: selectedAmenities,
