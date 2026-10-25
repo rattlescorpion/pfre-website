@@ -302,12 +302,11 @@ function normalizeProperty(input) {
       0,
       9_000_000_000_000
     ),
-    carpetArea: integerField(
-      input.carpetArea,
-      'Carpet area',
-      0,
-      1_000_000
-    ),
+    carpetArea: integerField(input.carpetArea, 'Carpet area', 0, 1_000_000),
+    builtUpArea: integerField(input.builtUpArea, 'Built-up area', 0, 1_000_000),
+    areaType: input.areaType === 'built-up' ? 'built-up' : 'carpet',
+    securityDepositDisplay: textField(input.securityDepositDisplay, 'Security deposit', 100),
+    brokerageDisplay: textField(input.brokerageDisplay, 'Brokerage', 100),
     bathrooms: integerField(input.bathrooms, 'Bathrooms', 0, 30, 2),
     floor: textField(input.floor || 'Not specified', 'Floor', 64),
     reraId: textField(input.reraId || '', 'RERA ID', 64),
@@ -337,6 +336,10 @@ async function saveToDatabase(property) {
         price_display VARCHAR(64) NOT NULL,
         price_numeric BIGINT DEFAULT 0,
         carpet_area INTEGER DEFAULT 0,
+        built_up_area INTEGER DEFAULT 0,
+        area_type VARCHAR(16) DEFAULT 'carpet',
+        security_deposit_display VARCHAR(100) DEFAULT '',
+        brokerage_display VARCHAR(100) DEFAULT '',
         bathrooms INTEGER DEFAULT 2,
         floor VARCHAR(64),
         rera_id VARCHAR(64),
@@ -348,46 +351,37 @@ async function saveToDatabase(property) {
     `);
 
     await client.query(`
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS built_up_area INTEGER DEFAULT 0;
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS area_type VARCHAR(16) DEFAULT 'carpet';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit_display VARCHAR(100) DEFAULT '';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS brokerage_display VARCHAR(100) DEFAULT '';
+    `);
+
+    await client.query(`
       INSERT INTO properties (
-        id, title, intent, bhk, locality, address, price_display,
-        price_numeric, carpet_area, bathrooms, floor, rera_id,
-        featured, images, amenities, created_at
+        id, title, intent, bhk, locality, address, price_display, price_numeric,
+        carpet_area, built_up_area, area_type, security_deposit_display,
+        brokerage_display, bathrooms, floor, rera_id, featured, images, amenities, created_at
       )
       VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8,
-        $9, $10, $11, $12, $13, $14, $15, $16
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+        $11, $12, $13, $14, $15, $16, $17, $18, $19, $20
       )
       ON CONFLICT (id) DO UPDATE SET
-        title = EXCLUDED.title,
-        intent = EXCLUDED.intent,
-        bhk = EXCLUDED.bhk,
-        locality = EXCLUDED.locality,
-        address = EXCLUDED.address,
-        price_display = EXCLUDED.price_display,
-        price_numeric = EXCLUDED.price_numeric,
-        carpet_area = EXCLUDED.carpet_area,
-        bathrooms = EXCLUDED.bathrooms,
-        floor = EXCLUDED.floor,
-        rera_id = EXCLUDED.rera_id,
-        featured = EXCLUDED.featured,
-        images = EXCLUDED.images,
-        amenities = EXCLUDED.amenities
+        title = EXCLUDED.title, intent = EXCLUDED.intent, bhk = EXCLUDED.bhk,
+        locality = EXCLUDED.locality, address = EXCLUDED.address,
+        price_display = EXCLUDED.price_display, price_numeric = EXCLUDED.price_numeric,
+        carpet_area = EXCLUDED.carpet_area, built_up_area = EXCLUDED.built_up_area,
+        area_type = EXCLUDED.area_type, security_deposit_display = EXCLUDED.security_deposit_display,
+        brokerage_display = EXCLUDED.brokerage_display, bathrooms = EXCLUDED.bathrooms,
+        floor = EXCLUDED.floor, rera_id = EXCLUDED.rera_id, featured = EXCLUDED.featured,
+        images = EXCLUDED.images, amenities = EXCLUDED.amenities
     `, [
-      property.id,
-      property.title,
-      property.intent,
-      property.bhk,
-      property.locality,
-      property.address,
-      property.priceDisplay,
-      property.priceNumeric,
-      property.carpetArea,
-      property.bathrooms,
-      property.floor,
-      property.reraId,
-      property.featured,
-      JSON.stringify(property.images),
-      JSON.stringify(property.amenities),
+      property.id, property.title, property.intent, property.bhk, property.locality,
+      property.address, property.priceDisplay, property.priceNumeric, property.carpetArea,
+      property.builtUpArea, property.areaType, property.securityDepositDisplay,
+      property.brokerageDisplay, property.bathrooms, property.floor, property.reraId,
+      property.featured, JSON.stringify(property.images), JSON.stringify(property.amenities),
       property.createdAt
     ]);
 
