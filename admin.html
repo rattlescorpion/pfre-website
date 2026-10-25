@@ -1115,9 +1115,28 @@
 
               <div class="form-grid-2">
                 <div class="admin-group">
-                  <label for="pCarpet">Carpet Area (sq.ft) *</label>
-                  <input type="number" id="pCarpet" class="admin-input"
-                         min="1" step="1" placeholder="e.g. 725" required>
+                  <label for="pCarpet">Carpet Area (sq.ft)</label>
+                  <input type="number" id="pCarpet" class="admin-input" min="0" step="1" placeholder="e.g. 725">
+                </div>
+                <div class="admin-group">
+                  <label for="pBuiltUp">Built-up Area (sq.ft)</label>
+                  <input type="number" id="pBuiltUp" class="admin-input" min="0" step="1" placeholder="e.g. 850">
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group">
+                  <label for="pSecurityDeposit">Security Deposit (display)</label>
+                  <input type="text" id="pSecurityDeposit" class="admin-input" maxlength="100" placeholder="e.g. ₹2,00,000">
+                </div>
+                <div class="admin-group">
+                  <label for="pBrokerage">Brokerage (display)</label>
+                  <input type="text" id="pBrokerage" class="admin-input" maxlength="100" placeholder="e.g. One month's rent">
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group">
+                  <label for="pAreaType">Area used as primary area</label>
+                  <select id="pAreaType" class="admin-select"><option value="carpet">Carpet area</option><option value="built-up">Built-up area</option></select>
                 </div>
                 <div class="admin-group">
                   <label for="pRera">MahaRERA ID / OC Status</label>
@@ -1740,16 +1759,17 @@
         .filter(Boolean);
 
       const priceNumeric = Number($('pPriceNumeric').value);
-      const carpetArea = Number($('pCarpet').value);
+      const carpetArea = Number($('pCarpet').value || '0');
+      const builtUpArea = Number($('pBuiltUp').value || '0');
 
       if (
-        !Number.isSafeInteger(priceNumeric) ||
-        priceNumeric <= 0 ||
-        !Number.isSafeInteger(carpetArea) ||
-        carpetArea <= 0
+        !Number.isSafeInteger(priceNumeric) || priceNumeric <= 0 ||
+        !Number.isSafeInteger(carpetArea) || carpetArea < 0 ||
+        !Number.isSafeInteger(builtUpArea) || builtUpArea < 0 ||
+        (carpetArea === 0 && builtUpArea === 0)
       ) {
         status.style.color = 'var(--red)';
-        status.textContent = 'Enter a valid positive price and carpet area.';
+        status.textContent = 'Enter a valid positive price and at least one valid area value.';
         button.disabled = false;
         button.textContent = '🚀 Commit & Publish Listing';
         return;
@@ -1765,10 +1785,10 @@
         priceDisplay: $('pPriceDisplay').value.trim(),
         priceNumeric,
         carpetArea,
-        builtUpArea: 0,
-        areaType: 'carpet',
-        securityDepositDisplay: $('pSecurityDeposit')?.value?.trim() || '',
-        brokerageDisplay: $('pBrokerage')?.value?.trim() || '',
+        builtUpArea,
+        areaType: $('pAreaType').value,
+        securityDepositDisplay: $('pSecurityDeposit').value.trim(),
+        brokerageDisplay: $('pBrokerage').value.trim(),
         bathrooms: Number.parseInt($('pBathrooms').value || '0', 10),
         floor: $('pFloor').value.trim() || 'Not specified',
         lift: $('pLift').value,
