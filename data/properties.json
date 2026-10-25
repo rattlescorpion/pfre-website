@@ -1,5 +1,32 @@
 [
   {
+    "id": "pfre-mvo7uaqc",
+    "title": "Shivraj Heights 1 BHK",
+    "intent": "rent",
+    "bhk": 1,
+    "locality": "Kandivali West",
+    "address": "Damu Anna Date Marg, Babrekar Nagar, Kandivali West, Mumbai, Maharashtra, 400067, India",
+    "priceDisplay": "₹28,000",
+    "priceNumeric": 28000,
+    "carpetArea": 400,
+    "builtUpArea": 0,
+    "areaType": "carpet",
+    "securityDepositDisplay": "",
+    "brokerageDisplay": "",
+    "bathrooms": 2,
+    "floor": "Not specified",
+    "reraId": "P51800016497",
+    "featured": true,
+    "images": [
+      "/images/properties/living.webp"
+    ],
+    "amenities": [
+      "24/7 Security & CCTV",
+      "Piped Gas"
+    ],
+    "createdAt": "2026-10-25T19:23:41.652Z"
+  },
+  {
     "id": "pfre-mvo31cwg",
     "title": "Deepanjali 1 BHK Flat",
     "intent": "rent",
