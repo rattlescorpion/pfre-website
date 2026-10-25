@@ -1,1 +1,25 @@
-[]
+[
+  {
+    "id": "pfre-mvo31cwg",
+    "title": "Deepanjali 1 BHK Flat",
+    "intent": "rent",
+    "bhk": 1,
+    "locality": "Malad West",
+    "address": "Deepanjali Co-operative Housing Society Limited, Baf-Hira Nagar, Off. Marve Road, Lower Kharodi, Malad West, Mumbai, Maharashtra, 400095, India",
+    "priceDisplay": "₹23,000/- per month",
+    "priceNumeric": 23000,
+    "carpetArea": 450,
+    "bathrooms": 2,
+    "floor": "Not specified",
+    "reraId": "Verified Resale",
+    "featured": true,
+    "images": [
+      "/images/properties/living.webp"
+    ],
+    "amenities": [
+      "24/7 Security & CCTV",
+      "Piped Gas"
+    ],
+    "createdAt": "2026-10-25T17:09:12.977Z"
+  }
+]
