@@ -226,401 +226,392 @@
   <script src="/js/app.js"></script>
   <script src="/js/app-shell.js"></script>
 
-  <!-- Contacts Phonebook Controller -->
+  <!-- Contacts Phonebook Controller: server-backed via /api/contacts -->
   <script>
     (function () {
       'use strict';
 
-      const STORAGE_KEY_CONTACTS = 'pfre_phonebook_contacts';
-
-      const initialDirectory = [
-        {
-          id: 'cnt-101',
-          firstName: 'Prashant',
-          lastName: 'Mehta',
-          phonePrimary: '+919820123987',
-          phoneAlt: '+912228801234',
-          email: 'prashant.mehta@example.com',
-          category: 'owner',
-          locality: 'Malad West',
-          building: 'Marina Enclave',
-          unitDetails: 'Flat 1204, Wing C, 2 BHK',
-          notes: 'Sole owner. Looking for long term family tenant. Registered index 2 available.',
-          updatedAt: new Date(Date.now() - 86400000 * 3).toISOString()
-        },
-        {
-          id: 'cnt-102',
-          firstName: 'Sunil',
-          lastName: 'Deshmukh',
-          phonePrimary: '+919819456789',
-          phoneAlt: '',
-          email: 'sunil.deshmukh@example.com',
-          category: 'society',
-          locality: 'Malad West',
-          building: 'Palm Court CHS',
-          unitDetails: 'Secretary Office, Wing A Ground Floor',
-          notes: 'Society Secretary. Connect for society NOC paperwork and parking transfer rules.',
-          updatedAt: new Date(Date.now() - 86400000 * 5).toISOString()
-        },
-        {
-          id: 'cnt-103',
-          firstName: 'Amit',
-          lastName: 'Bansal',
-          phonePrimary: '+919833789012',
-          phoneAlt: '',
-          email: 'amit.bansal@example.com',
-          category: 'buyer',
-          locality: 'Goregaon East',
-          building: 'Oberoi Garden City',
-          unitDetails: 'Looking for 3 BHK high floor',
-          notes: 'Pre-approved loan sanction of ₹3.5 Cr from HDFC Bank. Ready for outright registration.',
-          updatedAt: new Date(Date.now() - 86400000 * 2).toISOString()
-        },
-        {
-          id: 'cnt-104',
-          firstName: 'Advocate Ramesh',
-          lastName: 'Iyer',
-          phonePrimary: '+919821998877',
-          phoneAlt: '',
-          email: 'iyer.legal@mumbaibar.com',
-          category: 'vendor',
-          locality: 'Andheri West',
-          building: 'Adjudication Chambers',
-          unitDetails: 'Office 402, Veera Desai Road',
-          notes: 'Title search advocate. Handles thirty-year search reports and sub-registrar verification.',
-          updatedAt: new Date(Date.now() - 86400000 * 8).toISOString()
-        },
-        {
-          id: 'cnt-105',
-          firstName: 'Siddhesh',
-          lastName: 'Bagkar',
-          phonePrimary: '+919702112233',
-          phoneAlt: '',
-          email: 'siddhesh.b@example.com',
-          category: 'broker',
-          locality: 'Borivali West',
-          building: 'Shimpoli Associates',
-          unitDetails: 'Channel Partner Desk',
-          notes: 'Specializes in IC Colony resale inventory and deemed conveyance societies.',
-          updatedAt: new Date(Date.now() - 86400000 * 4).toISOString()
-        }
-      ];
-
+      const API_URL = '/api/contacts';
+      const VALID_CATEGORIES = new Set(['owner', 'buyer', 'tenant', 'broker', 'society', 'vendor']);
+      let contacts = [];
       let currentTag = 'all';
       let currentLocality = 'all';
       let currentQuery = '';
+      let isLoading = false;
+      let isSaving = false;
 
-      function getContacts() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY_CONTACTS);
-          if (!raw) {
-            localStorage.setItem(STORAGE_KEY_CONTACTS, JSON.stringify(initialDirectory));
-            return initialDirectory;
+      const $ = id => document.getElementById(id);
+
+      function escapeHTML(value) {
+        const text = String(value == null ? '' : value);
+        if (window.pfreSecurity && typeof window.pfreSecurity.escapeHTML === 'function') {
+          return window.pfreSecurity.escapeHTML(text);
+        }
+        return text.replace(/[&<>"']/g, char => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+      }
+
+      function normalizeCategory(contact) {
+        const stored = contact?.rems?.pfreCategory || contact?.rems?.category;
+        if (VALID_CATEGORIES.has(stored)) return stored;
+        const type = String(contact?.rems?.contactType || '').toLowerCase();
+        if (VALID_CATEGORIES.has(type)) return type;
+        if (/owner|landlord|seller/.test(type)) return 'owner';
+        if (/tenant|renter/.test(type)) return 'tenant';
+        if (/broker|agent|channel/.test(type)) return 'broker';
+        if (/society|secretary|committee/.test(type)) return 'society';
+        if (/advocate|valuer|vendor|legal/.test(type)) return 'vendor';
+        return 'buyer';
+      }
+
+      function fromApi(contact) {
+        const name = contact?.name || {};
+        const phones = Array.isArray(contact?.phones) ? contact.phones : [];
+        const emails = Array.isArray(contact?.emails) ? contact.emails : [];
+        const address = Array.isArray(contact?.addresses) ? (contact.addresses[0] || {}) : {};
+        const rems = contact?.rems || {};
+        const displayName = String(name.displayName || [name.firstName, name.lastName].filter(Boolean).join(' ') || '');
+        const parts = displayName.trim().split(/\s+/);
+        return {
+          id: String(contact?.id || ''),
+          firstName: String(name.firstName || parts.shift() || ''),
+          lastName: String(name.lastName || parts.join(' ') || ''),
+          phonePrimary: String(phones.find(p => p && p.isPrimary)?.number || phones[0]?.number || ''),
+          phoneAlt: String(phones.find(p => p && !p.isPrimary && p.type !== 'WhatsApp')?.number || ''),
+          email: String(emails.find(e => e && (e.type === 'Primary' || e.isPrimary))?.address || emails[0]?.address || ''),
+          category: normalizeCategory(contact),
+          locality: String(rems.pfreLocality || address.city || 'Other Area'),
+          building: String(rems.pfreBuilding || address.building || ''),
+          unitDetails: String(rems.pfreUnitDetails || address.unit || ''),
+          notes: String(contact?.notes || ''),
+          updatedAt: contact?.updatedAt || '',
+          apiRecord: contact
+        };
+      }
+
+      function toApi(item, existing) {
+        const base = existing && existing.apiRecord ? existing.apiRecord : {};
+        const previous = base.rems || {};
+        const firstName = item.firstName.trim();
+        const lastName = item.lastName.trim();
+        const displayName = [firstName, lastName].filter(Boolean).join(' ');
+        const phones = [];
+        if (item.phonePrimary.trim()) phones.push({ type: 'Mobile', number: item.phonePrimary.trim(), isPrimary: true });
+        if (item.phoneAlt.trim()) phones.push({ type: 'Alternate', number: item.phoneAlt.trim(), isPrimary: false });
+        const emails = item.email.trim() ? [{ type: 'Primary', address: item.email.trim(), isPrimary: true }] : [];
+        const addresses = [{
+          ...(base.addresses && base.addresses[0] ? base.addresses[0] : {}),
+          type: 'Residence',
+          street: [item.building.trim(), item.unitDetails.trim()].filter(Boolean).join(', '),
+          city: item.locality.trim() || 'Mumbai'
+        }];
+        return {
+          ...base,
+          ...(existing && existing.id ? { id: existing.id } : {}),
+          name: {
+            ...(base.name || {}),
+            firstName,
+            lastName,
+            displayName
+          },
+          phones,
+          emails,
+          addresses,
+          rems: {
+            ...previous,
+            contactType: item.category,
+            pfreCategory: item.category,
+            pfreLocality: item.locality.trim(),
+            pfreBuilding: item.building.trim(),
+            pfreUnitDetails: item.unitDetails.trim()
+          },
+          notes: item.notes.trim()
+        };
+      }
+
+      async function apiRequest(method, body) {
+        const response = await fetch(API_URL, {
+          method,
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) })
+        });
+        let data = {};
+        try { data = await response.json(); } catch (_) {}
+        if (!response.ok || data.success === false) {
+          if (response.status === 401) {
+            throw new Error('Your session has expired. Please sign in again.');
           }
-          return JSON.parse(raw);
-        } catch (e) {
-          return initialDirectory;
+          throw new Error(data.error || 'The server could not complete this contact operation.');
+        }
+        return data;
+      }
+
+      function showMessage(message, type) {
+        if (typeof window.showToast === 'function') {
+          window.showToast(message, type || 'info');
+        } else {
+          alert(message);
         }
       }
 
-      function saveContacts(list) {
-        localStorage.setItem(STORAGE_KEY_CONTACTS, JSON.stringify(list));
+      function setBusy(busy) {
+        isSaving = busy;
+        const submit = $('contactEntryForm')?.querySelector('[type="submit"]');
+        if (submit) {
+          submit.disabled = busy;
+          submit.textContent = busy ? 'saving…' : 'save contact';
+        }
+        const add = $('openAddContactBtn');
+        if (add) add.disabled = busy;
       }
 
       function getCategoryBadge(cat) {
-        switch (cat) {
-          case 'owner': return '<span class="badge badge-green">property owner</span>';
-          case 'buyer': return '<span class="badge badge-blue">prospective buyer</span>';
-          case 'tenant': return '<span class="badge badge-purple">tenant</span>';
-          case 'broker': return '<span class="badge badge-gold">channel partner</span>';
-          case 'society': return '<span class="badge badge-amber">society secretary</span>';
-          case 'vendor': return '<span class="badge badge-gray">legal advocate</span>';
-          default: return '<span class="badge badge-gray">' + cat + '</span>';
-        }
+        const labels = {
+          owner: ['property owner', 'badge-green'],
+          buyer: ['prospective buyer', 'badge-blue'],
+          tenant: ['tenant', 'badge-purple'],
+          broker: ['channel partner', 'badge-gold'],
+          society: ['society secretary', 'badge-amber'],
+          vendor: ['legal advocate / valuer', 'badge-gray']
+        };
+        const item = labels[cat] || ['other', 'badge-gray'];
+        return '<span class="badge ' + item[1] + '">' + item[0] + '</span>';
+      }
+
+      function filteredContacts() {
+        return contacts.filter(item => {
+          if (currentTag !== 'all' && item.category !== currentTag) return false;
+          if (currentLocality !== 'all' && item.locality !== currentLocality) return false;
+          if (!currentQuery) return true;
+          const q = currentQuery.toLowerCase();
+          return [
+            item.firstName, item.lastName, item.phonePrimary, item.phoneAlt,
+            item.email, item.building, item.locality, item.unitDetails, item.notes
+          ].some(value => String(value || '').toLowerCase().includes(q));
+        });
       }
 
       function renderContacts() {
-        const list = getContacts();
-        const badge = document.getElementById('contactCountBadge');
-        if (badge) badge.textContent = `${list.length} contacts`;
-
-        const filtered = list.filter(item => {
-          if (currentTag !== 'all' && item.category !== currentTag) return false;
-          if (currentLocality !== 'all' && item.locality !== currentLocality) return false;
-
-          if (currentQuery) {
-            const q = currentQuery.toLowerCase();
-            const fullName = `${item.firstName} ${item.lastName}`.toLowerCase();
-            const phoneMatch = (item.phonePrimary || '').includes(q) || (item.phoneAlt || '').includes(q);
-            const bldMatch = (item.building || '').toLowerCase().includes(q);
-            const locMatch = (item.locality || '').toLowerCase().includes(q);
-            const notesMatch = (item.notes || '').toLowerCase().includes(q);
-
-            if (!fullName.includes(q) && !phoneMatch && !bldMatch && !locMatch && !notesMatch) {
-              return false;
-            }
-          }
-          return true;
-        });
-
-        const grid = document.getElementById('contactsCardGrid');
-        const emptyNotice = document.getElementById('noContactsNotice');
-
+        const badge = $('contactCountBadge');
+        const grid = $('contactsCardGrid');
+        const emptyNotice = $('noContactsNotice');
+        if (badge) badge.textContent = isLoading ? 'loading…' : contacts.length + ' contacts';
         if (!grid) return;
-
-        if (filtered.length === 0) {
-          grid.innerHTML = '';
-          if (emptyNotice) emptyNotice.style.display = 'block';
+        if (isLoading) {
+          grid.innerHTML = '<div class="calc-widget p-4 text-sm" role="status">Loading contacts from the secure server…</div>';
+          if (emptyNotice) emptyNotice.style.display = 'none';
           return;
         }
-
+        const filtered = filteredContacts();
+        if (!filtered.length) {
+          grid.innerHTML = '';
+          if (emptyNotice) {
+            emptyNotice.style.display = 'block';
+            const p = emptyNotice.querySelector('p');
+            if (p) p.textContent = contacts.length ? 'Try clearing your filters or create a new contact record.' : 'No server-backed contacts are available yet. Add a real contact to get started.';
+          }
+          return;
+        }
         if (emptyNotice) emptyNotice.style.display = 'none';
 
         grid.innerHTML = filtered.map(item => {
-          const cleanPhone = (item.phonePrimary || '').replace(/[\s\-\+]/g, '');
-          const waUrl = `https://wa.me/${cleanPhone}?text=Hello%20${encodeURIComponent(item.firstName)},%20connecting%20from%20Property%20Finder%20Real%20Estate%20Mumbai.`;
-          const avatarInitials = `${(item.firstName || '')[0] || ''}${(item.lastName || '')[0] || ''}`.toUpperCase() || 'P';
-
+          const phoneDigits = item.phonePrimary.replace(/[^0-9]/g, '');
+          const waUrl = phoneDigits
+            ? 'https://wa.me/' + encodeURIComponent(phoneDigits) + '?text=' + encodeURIComponent('Hello ' + item.firstName + ', connecting from Property Finder Real Estate Mumbai.')
+            : '';
+          const initials = ((item.firstName[0] || '') + (item.lastName[0] || '')).toUpperCase() || 'P';
           return `
             <div class="calc-widget d-flex flex-column justify-between">
               <div>
                 <div class="d-flex justify-between items-start mb-3">
                   <div class="d-flex items-center gap-3">
-                    <div class="sb-avatar" style="width:42px;height:42px;background:var(--bg-secondary);color:var(--blue);font-weight:700;font-size:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--border-color);">
-                      ${avatarInitials}
-                    </div>
+                    <div class="sb-avatar" style="width:42px;height:42px;background:var(--bg-secondary);color:var(--blue);font-weight:700;font-size:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--border-color);">${escapeHTML(initials)}</div>
                     <div>
-                      <h2 class="text-sm fw-bold mb-0 text-text">${window.pfreSecurity ? window.pfreSecurity.escapeHTML(item.firstName + ' ' + item.lastName) : item.firstName + ' ' + item.lastName}</h2>
-                      <span class="text-xxs text-muted d-block">${item.building || item.locality}</span>
+                      <h2 class="text-sm fw-bold mb-0 text-text">${escapeHTML([item.firstName, item.lastName].filter(Boolean).join(' '))}</h2>
+                      <span class="text-xxs text-muted d-block">${escapeHTML(item.building || item.locality || 'Location not specified')}</span>
                     </div>
                   </div>
-                  <div>
-                    ${getCategoryBadge(item.category)}
-                  </div>
+                  <div>${getCategoryBadge(item.category)}</div>
                 </div>
-
                 <div class="p-2 bg-secondary rounded mb-3 text-xs">
-                  <div class="d-flex justify-between py-1">
-                    <span class="text-muted">mobile phone</span>
-                    <a href="tel:${item.phonePrimary}" class="fw-bold text-blue">${item.phonePrimary}</a>
-                  </div>
-                  ${item.phoneAlt ? `
-                    <div class="d-flex justify-between py-1 border-top">
-                      <span class="text-muted">alternate</span>
-                      <a href="tel:${item.phoneAlt}" class="text-text">${item.phoneAlt}</a>
-                    </div>
-                  ` : ''}
-                  ${item.email ? `
-                    <div class="d-flex justify-between py-1 border-top">
-                      <span class="text-muted">email</span>
-                      <a href="mailto:${item.email}" class="text-text text-truncate" style="max-width:160px;">${item.email}</a>
-                    </div>
-                  ` : ''}
-                  ${item.unitDetails ? `
-                    <div class="d-flex justify-between py-1 border-top">
-                      <span class="text-muted">unit / flat</span>
-                      <span class="fw-bold text-text">${window.pfreSecurity ? window.pfreSecurity.escapeHTML(item.unitDetails) : item.unitDetails}</span>
-                    </div>
-                  ` : ''}
+                  <div class="d-flex justify-between py-1"><span class="text-muted">mobile phone</span>${item.phonePrimary ? '<a href="tel:' + escapeHTML(item.phonePrimary) + '" class="fw-bold text-blue">' + escapeHTML(item.phonePrimary) + '</a>' : '<span>—</span>'}</div>
+                  ${item.phoneAlt ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">alternate</span><a href="tel:' + escapeHTML(item.phoneAlt) + '" class="text-text">' + escapeHTML(item.phoneAlt) + '</a></div>' : ''}
+                  ${item.email ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">email</span><a href="mailto:' + escapeHTML(item.email) + '" class="text-text text-truncate" style="max-width:160px;">' + escapeHTML(item.email) + '</a></div>' : ''}
+                  ${item.unitDetails ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">unit / flat</span><span class="fw-bold text-text">' + escapeHTML(item.unitDetails) + '</span></div>' : ''}
                 </div>
-
-                ${item.notes ? `
-                  <p class="text-xxs text-muted mb-3" style="font-style:italic;">
-                    &#8220;${window.pfreSecurity ? window.pfreSecurity.escapeHTML(item.notes) : item.notes}&#8221;
-                  </p>
-                ` : ''}
+                ${item.notes ? '<p class="text-xxs text-muted mb-3" style="font-style:italic;">&#8220;' + escapeHTML(item.notes) + '&#8221;</p>' : ''}
               </div>
-
               <div class="d-flex justify-between items-center border-top pt-3 mt-2">
                 <div class="d-flex gap-2">
-                  <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-green-inline btn-sm py-1 px-2" title="WhatsApp Message">&#128172;</a>
-                  <a href="tel:${item.phonePrimary}" class="btn btn-outline btn-sm py-1 px-2" title="Dial Phone">&#128222;</a>
+                  ${waUrl ? '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer" class="btn btn-green-inline btn-sm py-1 px-2" title="WhatsApp Message">&#128172;</a>' : ''}
+                  ${item.phonePrimary ? '<a href="tel:' + escapeHTML(item.phonePrimary) + '" class="btn btn-outline btn-sm py-1 px-2" title="Dial Phone">&#128222;</a>' : ''}
                 </div>
                 <div class="d-flex gap-1">
-                  <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-blue" data-edit-contact="${item.id}" title="Edit Record">&#9998;</button>
-                  <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-contact="${item.id}" title="Delete Record">&times;</button>
+                  <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-blue" data-edit-contact="${escapeHTML(item.id)}" title="Edit Record">&#9998;</button>
+                  <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-contact="${escapeHTML(item.id)}" title="Delete Record">&times;</button>
                 </div>
               </div>
-            </div>
-          `;
+            </div>`;
         }).join('');
 
-        grid.querySelectorAll('[data-edit-contact]').forEach(btn => {
-          btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-edit-contact');
-            openEditModal(id);
-          });
-        });
+        grid.querySelectorAll('[data-edit-contact]').forEach(btn => btn.addEventListener('click', () => openEditModal(btn.getAttribute('data-edit-contact'))));
+        grid.querySelectorAll('[data-delete-contact]').forEach(btn => btn.addEventListener('click', () => deleteContact(btn.getAttribute('data-delete-contact'))));
+      }
 
-        grid.querySelectorAll('[data-delete-contact]').forEach(btn => {
-          btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-delete-contact');
-            deleteContact(id);
-          });
-        });
+      async function loadContacts() {
+        isLoading = true;
+        renderContacts();
+        try {
+          const data = await apiRequest('GET');
+          if (!Array.isArray(data.contacts)) throw new Error('The server returned an invalid contacts response.');
+          contacts = data.contacts.map(fromApi).filter(item => item.id && (item.firstName || item.lastName));
+          renderContacts();
+        } catch (error) {
+          contacts = [];
+          renderContacts();
+          const grid = $('contactsCardGrid');
+          if (grid) grid.innerHTML = '<div class="calc-widget p-4 text-sm" role="alert">' + escapeHTML(error.message) + ' Please sign in and reload this page. No browser-only copy was loaded.</div>';
+          showMessage(error.message, 'error');
+        } finally {
+          isLoading = false;
+          renderContacts();
+        }
       }
 
       function openEditModal(id) {
-        const list = getContacts();
-        const contact = list.find(c => c.id === id);
+        const contact = contacts.find(item => item.id === id);
         if (!contact) return;
-
-        document.getElementById('editContactId').value = contact.id;
-        document.getElementById('contactModalTitle').textContent = 'edit contact record';
-
-        document.getElementById('cFirstName').value = contact.firstName || '';
-        document.getElementById('cLastName').value = contact.lastName || '';
-        document.getElementById('cPhonePrimary').value = contact.phonePrimary || '';
-        document.getElementById('cPhoneAlt').value = contact.phoneAlt || '';
-        document.getElementById('cEmail').value = contact.email || '';
-        document.getElementById('cCategory').value = contact.category || 'owner';
-        document.getElementById('cLocality').value = contact.locality || 'Malad West';
-        document.getElementById('cBuilding').value = contact.building || '';
-        document.getElementById('cUnitDetails').value = contact.unitDetails || '';
-        document.getElementById('cNotes').value = contact.notes || '';
-
-        const modal = document.getElementById('contactModal');
-        if (modal) modal.style.display = 'flex';
+        $('editContactId').value = contact.id;
+        $('contactModalTitle').textContent = 'edit contact record';
+        $('cFirstName').value = contact.firstName;
+        $('cLastName').value = contact.lastName;
+        $('cPhonePrimary').value = contact.phonePrimary;
+        $('cPhoneAlt').value = contact.phoneAlt;
+        $('cEmail').value = contact.email;
+        $('cCategory').value = contact.category;
+        $('cLocality').value = contact.locality;
+        $('cBuilding').value = contact.building;
+        $('cUnitDetails').value = contact.unitDetails;
+        $('cNotes').value = contact.notes;
+        $('contactModal').style.display = 'flex';
       }
 
-      function deleteContact(id) {
-        if (!confirm('Are you sure you want to delete this contact record?')) return;
-        const list = getContacts().filter(c => c.id !== id);
-        saveContacts(list);
-        renderContacts();
+      async function deleteContact(id) {
+        const contact = contacts.find(item => item.id === id);
+        if (!contact || !confirm('Delete the contact "' + [contact.firstName, contact.lastName].filter(Boolean).join(' ') + '" from server storage? This cannot be undone.')) return;
+        try {
+          const result = await apiRequest('DELETE', { id });
+          contacts = contacts.filter(item => item.id !== id);
+          renderContacts();
+          showMessage(result.message || 'Contact deleted successfully.', 'success');
+        } catch (error) {
+          showMessage(error.message, 'error');
+        }
+      }
+
+      function csvCell(value) {
+        let text = String(value == null ? '' : value);
+        if (/^[=+@\-\t\r]/.test(text)) text = "'" + text;
+        return '"' + text.replace(/"/g, '""') + '"';
       }
 
       function exportContacts() {
-        const list = getContacts();
-        if (list.length === 0) {
-          alert('No contacts available to export.');
+        if (!contacts.length) {
+          showMessage('There are no server-backed contacts to export.', 'info');
           return;
         }
-
         const headers = ['ContactID', 'FirstName', 'LastName', 'PrimaryPhone', 'AltPhone', 'Email', 'Role', 'Locality', 'Building', 'Unit', 'Notes'];
-        const rows = list.map(c => [
-          `"${c.id}"`,
-          `"${c.firstName}"`,
-          `"${c.lastName || ''}"`,
-          `"${c.phonePrimary}"`,
-          `"${c.phoneAlt || ''}"`,
-          `"${c.email || ''}"`,
-          `"${c.category}"`,
-          `"${c.locality}"`,
-          `"${c.building || ''}"`,
-          `"${c.unitDetails || ''}"`,
-          `"${(c.notes || '').replace(/"/g, '""')}"`
-        ].join(','));
-
-        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
-        const encodedUri = encodeURI(csvContent);
+        const rows = contacts.map(c => [
+          c.id, c.firstName, c.lastName, c.phonePrimary, c.phoneAlt, c.email,
+          c.category, c.locality, c.building, c.unitDetails, c.notes
+        ].map(csvCell).join(','));
+        const blob = new Blob(['\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.setAttribute('href', encodedUri);
-        link.setAttribute('download', `pfre_phonebook_${Date.now()}.csv`);
+        link.href = url;
+        link.download = 'pfre_phonebook_' + new Date().toISOString().slice(0, 10) + '.csv';
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
+        link.remove();
+        URL.revokeObjectURL(url);
       }
 
       function bindEvents() {
-        const searchInput = document.getElementById('contactSearchInput');
-        if (searchInput) {
-          searchInput.addEventListener('input', function (e) {
-            currentQuery = e.target.value.trim();
-            renderContacts();
-          });
-        }
+        $('contactSearchInput')?.addEventListener('input', event => {
+          currentQuery = event.target.value.trim();
+          renderContacts();
+        });
+        $('localityDirectorySelect')?.addEventListener('change', event => {
+          currentLocality = event.target.value;
+          renderContacts();
+        });
+        document.querySelectorAll('[data-tag-filter]').forEach(btn => btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-tag-filter]').forEach(button => button.classList.remove('active'));
+          btn.classList.add('active');
+          currentTag = btn.getAttribute('data-tag-filter');
+          renderContacts();
+        }));
 
-        const localitySelect = document.getElementById('localityDirectorySelect');
-        if (localitySelect) {
-          localitySelect.addEventListener('change', function (e) {
-            currentLocality = e.target.value;
-            renderContacts();
-          });
-        }
+        const modal = $('contactModal');
+        const form = $('contactEntryForm');
+        $('openAddContactBtn')?.addEventListener('click', () => {
+          if (isSaving) return;
+          form.reset();
+          $('editContactId').value = '';
+          $('contactModalTitle').textContent = 'create new contact record';
+          modal.style.display = 'flex';
+        });
+        $('closeContactModalBtn')?.addEventListener('click', () => { if (!isSaving) modal.style.display = 'none'; });
+        $('cancelContactModalBtn')?.addEventListener('click', () => { if (!isSaving) modal.style.display = 'none'; });
 
-        const tagBtns = document.querySelectorAll('[data-tag-filter]');
-        tagBtns.forEach(btn => {
-          btn.addEventListener('click', function () {
-            tagBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            currentTag = this.getAttribute('data-tag-filter');
+        form?.addEventListener('submit', async event => {
+          event.preventDefault();
+          if (isSaving) return;
+          const editId = $('editContactId').value;
+          const existing = editId ? contacts.find(item => item.id === editId) : null;
+          const item = {
+            firstName: $('cFirstName').value.trim(),
+            lastName: $('cLastName').value.trim(),
+            phonePrimary: $('cPhonePrimary').value.trim(),
+            phoneAlt: $('cPhoneAlt').value.trim(),
+            email: $('cEmail').value.trim(),
+            category: $('cCategory').value,
+            locality: $('cLocality').value,
+            building: $('cBuilding').value.trim(),
+            unitDetails: $('cUnitDetails').value.trim(),
+            notes: $('cNotes').value.trim()
+          };
+          if (!item.firstName || !item.phonePrimary) {
+            showMessage('First name and primary mobile phone are required.', 'error');
+            return;
+          }
+          setBusy(true);
+          try {
+            const contact = toApi(item, existing);
+            const result = await apiRequest(editId ? 'PUT' : 'POST', { contact });
+            const saved = fromApi(result.contact || contact);
+            if (editId) contacts = contacts.map(entry => entry.id === editId ? saved : entry);
+            else contacts.unshift(saved);
             renderContacts();
-          });
+            form.reset();
+            modal.style.display = 'none';
+            showMessage('Contact saved to server storage successfully.', 'success');
+          } catch (error) {
+            showMessage(error.message + ' The page has not reported this change as saved.', 'error');
+          } finally {
+            setBusy(false);
+          }
         });
 
-        const openAddBtn = document.getElementById('openAddContactBtn');
-        const modal = document.getElementById('contactModal');
-        const closeModalBtn = document.getElementById('closeContactModalBtn');
-        const cancelModalBtn = document.getElementById('cancelContactModalBtn');
-        const form = document.getElementById('contactEntryForm');
-
-        if (openAddBtn && modal && form) {
-          openAddBtn.addEventListener('click', function () {
-            form.reset();
-            document.getElementById('editContactId').value = '';
-            document.getElementById('contactModalTitle').textContent = 'create new contact record';
-            modal.style.display = 'flex';
-          });
-        }
-
-        if (closeModalBtn && modal) {
-          closeModalBtn.addEventListener('click', () => modal.style.display = 'none');
-        }
-        if (cancelModalBtn && modal) {
-          cancelModalBtn.addEventListener('click', () => modal.style.display = 'none');
-        }
-
-        if (form) {
-          form.addEventListener('submit', function (e) {
-            e.preventDefault();
-            const list = getContacts();
-            const editId = document.getElementById('editContactId').value;
-
-            const recordData = {
-              firstName: document.getElementById('cFirstName').value.trim(),
-              lastName: document.getElementById('cLastName').value.trim(),
-              phonePrimary: document.getElementById('cPhonePrimary').value.trim(),
-              phoneAlt: document.getElementById('cPhoneAlt').value.trim(),
-              email: document.getElementById('cEmail').value.trim(),
-              category: document.getElementById('cCategory').value,
-              locality: document.getElementById('cLocality').value,
-              building: document.getElementById('cBuilding').value.trim(),
-              unitDetails: document.getElementById('cUnitDetails').value.trim(),
-              notes: document.getElementById('cNotes').value.trim(),
-              updatedAt: new Date().toISOString()
-            };
-
-            if (editId) {
-              const idx = list.findIndex(c => c.id === editId);
-              if (idx !== -1) {
-                list[idx] = { ...list[idx], ...recordData };
-              }
-            } else {
-              recordData.id = 'cnt-' + Date.now().toString(36).substr(-4);
-              list.unshift(recordData);
-            }
-
-            saveContacts(list);
-            renderContacts();
-            form.reset();
-            if (modal) modal.style.display = 'none';
-
-            if (typeof window.showToast === 'function') {
-              window.showToast('Contact saved successfully.', 'success');
-            }
-          });
-        }
-
-        const exportBtn = document.getElementById('exportContactsBtn');
-        if (exportBtn) {
-          exportBtn.addEventListener('click', exportContacts);
-        }
+        $('exportContactsBtn')?.addEventListener('click', exportContacts);
       }
 
-      document.addEventListener('DOMContentLoaded', function () {
-        renderContacts();
+      document.addEventListener('DOMContentLoaded', () => {
         bindEvents();
+        loadContacts();
       });
     })();
   </script>
