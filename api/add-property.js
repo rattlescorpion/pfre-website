@@ -253,6 +253,12 @@ function stringArray(value, name, maxItems = 30) {
   }).filter(Boolean);
 }
 
+function enumField(value, label, allowed) {
+  if (value === undefined || value === null || value === '') return 'Not specified';
+  if (!allowed.includes(value)) throw new Error(`${label} has an invalid value.`);
+  return value;
+}
+
 function normalizeProperty(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('A property object is required.');
@@ -309,6 +315,16 @@ function normalizeProperty(input) {
     brokerageDisplay: textField(input.brokerageDisplay, 'Brokerage', 100),
     bathrooms: integerField(input.bathrooms, 'Bathrooms', 0, 30, 2),
     floor: textField(input.floor || 'Not specified', 'Floor', 64),
+    lift: enumField(input.lift, 'Lift', ['Yes', 'No', 'Not specified']),
+    petsAllowed: enumField(input.petsAllowed, 'Pets allowed', ['Yes', 'No', 'Not specified']),
+    tenantPreference: enumField(input.tenantPreference, 'Occupancy preference', ['Not specified', 'Any', 'Family', 'Bachelors', 'Bachelorettes', 'Working professionals']),
+    toiletType: enumField(input.toiletType, 'Toilet type', ['Not specified', 'Western', 'Indian', 'Both']),
+    facing: enumField(input.facing, 'Facing', ['Not specified', 'North', 'South', 'East', 'West', 'North-East', 'North-West', 'South-East', 'South-West']),
+    parking2W: enumField(input.parking2W, '2-wheeler parking', ['Yes', 'No', 'Not specified']),
+    parking4W: enumField(input.parking4W, '4-wheeler parking', ['Yes', 'No', 'Not specified']),
+    parkingType: enumField(input.parkingType, 'Parking type', ['Not specified', 'Open', 'Covered', 'Stack', 'Stilt', 'Podium', 'Basement', 'Mechanical']),
+    gatedCommunity: enumField(input.gatedCommunity, 'Gated community', ['Yes', 'No', 'Not specified']),
+    foodPreference: enumField(input.foodPreference, 'Food preference', ['Not specified', 'Vegetarian', 'Non-vegetarian allowed', 'Both']),
     reraId: textField(input.reraId || '', 'RERA ID', 64),
     featured: input.featured === true,
     images: imageField(input.images),
@@ -355,17 +371,30 @@ async function saveToDatabase(property) {
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS area_type VARCHAR(16) DEFAULT 'carpet';
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit_display VARCHAR(100) DEFAULT '';
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS brokerage_display VARCHAR(100) DEFAULT '';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS lift VARCHAR(24) DEFAULT 'Not specified';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS pets_allowed VARCHAR(24) DEFAULT 'Not specified';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS tenant_preference VARCHAR(64) DEFAULT 'Not specified';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS toilet_type VARCHAR(24) DEFAULT 'Not specified';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS facing VARCHAR(24) DEFAULT 'Not specified';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_2w VARCHAR(24) DEFAULT 'Not specified';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_4w VARCHAR(24) DEFAULT 'Not specified';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_type VARCHAR(32) DEFAULT 'Not specified';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
     `);
 
     await client.query(`
       INSERT INTO properties (
         id, title, intent, bhk, locality, address, price_display, price_numeric,
         carpet_area, built_up_area, area_type, security_deposit_display,
-        brokerage_display, bathrooms, floor, rera_id, featured, images, amenities, created_at
+        brokerage_display, bathrooms, floor, lift, pets_allowed, tenant_preference,
+        toilet_type, facing, parking_2w, parking_4w, parking_type, gated_community,
+        food_preference, rera_id, featured, images, amenities, created_at
       )
       VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-        $11, $12, $13, $14, $15, $16, $17, $18, $19, $20
+        $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
+        $21, $22, $23, $24, $25, $26, $27, $28, $29
       )
       ON CONFLICT (id) DO UPDATE SET
         title = EXCLUDED.title, intent = EXCLUDED.intent, bhk = EXCLUDED.bhk,
@@ -374,15 +403,22 @@ async function saveToDatabase(property) {
         carpet_area = EXCLUDED.carpet_area, built_up_area = EXCLUDED.built_up_area,
         area_type = EXCLUDED.area_type, security_deposit_display = EXCLUDED.security_deposit_display,
         brokerage_display = EXCLUDED.brokerage_display, bathrooms = EXCLUDED.bathrooms,
-        floor = EXCLUDED.floor, rera_id = EXCLUDED.rera_id, featured = EXCLUDED.featured,
+        floor = EXCLUDED.floor, lift = EXCLUDED.lift, pets_allowed = EXCLUDED.pets_allowed,
+        tenant_preference = EXCLUDED.tenant_preference, toilet_type = EXCLUDED.toilet_type,
+        facing = EXCLUDED.facing, parking_2w = EXCLUDED.parking_2w,
+        parking_4w = EXCLUDED.parking_4w, parking_type = EXCLUDED.parking_type,
+        gated_community = EXCLUDED.gated_community, food_preference = EXCLUDED.food_preference,
+        rera_id = EXCLUDED.rera_id, featured = EXCLUDED.featured,
         images = EXCLUDED.images, amenities = EXCLUDED.amenities
     `, [
       property.id, property.title, property.intent, property.bhk, property.locality,
       property.address, property.priceDisplay, property.priceNumeric, property.carpetArea,
       property.builtUpArea, property.areaType, property.securityDepositDisplay,
-      property.brokerageDisplay, property.bathrooms, property.floor, property.reraId,
-      property.featured, JSON.stringify(property.images), JSON.stringify(property.amenities),
-      property.createdAt
+      property.brokerageDisplay, property.bathrooms, property.floor, property.lift,
+      property.petsAllowed, property.tenantPreference, property.toiletType, property.facing,
+      property.parking2W, property.parking4W, property.parkingType, property.gatedCommunity,
+      property.foodPreference, property.reraId, property.featured,
+      JSON.stringify(property.images), JSON.stringify(property.amenities), property.createdAt
     ]);
 
     return true;
