@@ -72,8 +72,8 @@
               <span>${item.bhk ? item.bhk + ' BHK' : 'Office Space'}</span>
             </div>
             <div class="spec-item">
-              <label>Carpet Area</label>
-              <span>${item.carpetArea ? item.carpetArea + ' sq.ft' : 'On Request'}</span>
+              <label>${item.areaType === 'built-up' || (!item.carpetArea && item.builtUpArea) ? 'Built-up Area' : 'Carpet Area'}</label>
+              <span>${(item.areaType === 'built-up' ? item.builtUpArea : item.carpetArea) ? (item.areaType === 'built-up' ? item.builtUpArea : item.carpetArea) + ' sq.ft' : 'On Request'}</span>
             </div>
             <div class="spec-item">
               <label>Floor</label>
