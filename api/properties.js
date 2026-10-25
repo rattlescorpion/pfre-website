@@ -38,6 +38,10 @@ function normalizeRow(row) {
     priceDisplay: row.price_display,
     priceNumeric: Number(row.price_numeric ?? 0),
     carpetArea: Number(row.carpet_area ?? 0),
+    builtUpArea: Number(row.built_up_area ?? 0),
+    areaType: row.area_type ?? 'carpet',
+    securityDepositDisplay: row.security_deposit_display ?? '',
+    brokerageDisplay: row.brokerage_display ?? '',
     bathrooms: Number(row.bathrooms ?? 2),
     floor: row.floor ?? 'Not specified',
     reraId: row.rera_id ?? '',
@@ -51,10 +55,18 @@ function normalizeRow(row) {
 }
 
 async function readFromPostgres(limit) {
+  await pool.query(`
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS built_up_area INTEGER DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS area_type VARCHAR(16) DEFAULT 'carpet';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit_display VARCHAR(100) DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS brokerage_display VARCHAR(100) DEFAULT '';
+  `);
+
   const result = await pool.query(
     `SELECT
        id, title, intent, bhk, locality, address,
        price_display, price_numeric, carpet_area,
+       built_up_area, area_type, security_deposit_display, brokerage_display,
        bathrooms, floor, rera_id, featured,
        images, amenities, created_at
      FROM properties
