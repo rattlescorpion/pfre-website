@@ -312,15 +312,9 @@
     <!-- OVERVIEW TAB -->
     <div class="tab-panel active" id="tab-overview">
       <div class="detail-section-title">🏠 About This Property</div>
-      <div id="overviewDescription">
-        <p style="font-size:15px;color:var(--text-muted);line-height:1.85;margin-bottom:18px">Welcome to Skyline Heights Residency — a premium residential apartment in the heart of Malad West's most active residential corridor. This thoughtfully designed flat offers the ideal balance of natural cross-ventilation, abundant daylight, and modern city living.</p>
-        <p style="font-size:15px;color:var(--text-muted);line-height:1.85;margin-bottom:18px">Situated on an established floor of a high-rise private cooperative housing society, the apartment features an expansive living-dining hall, a modular kitchen fitted with branded fixtures, quiet bedrooms, and fully tiled bathrooms.</p>
-        <p style="font-size:15px;color:var(--text-muted);line-height:1.85;margin-bottom:28px">Residents enjoy 24/7 security with CCTV surveillance, reserved covered car parking, high-speed elevators, and society amenities. With Malad Railway Station, S.V. Road, and Metro Line 2A nearby, connectivity across Mumbai is seamless.</p>
-      </div>
+      <div id="overviewDescription" style="font-size:15px;color:var(--text-muted);line-height:1.85;margin-bottom:28px"><p id="overviewSummary">Property details will appear here when a listing is selected.</p></div>
 
-      <div class="detail-section-title">✨ Key Highlights</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px" id="highlightsList">
-        <div style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-muted)">✅ Ready to Move In (Clear OC)</div>
+      <section id="propertyHighlightsSection" hidden style="margin-bottom:28px"><div class="detail-section-title">✨ Key Highlights</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" id="highlightsList"></div></section>
         <div style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-muted)">✅ Reserved Covered Car Parking</div>
         <div style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-muted)">✅ Fully Modular Kitchen with Piped Gas</div>
         <div style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-muted)">✅ Premium Vitrified Tile Flooring</div>
@@ -335,9 +329,7 @@
         <p id="rentalPolicyText" style="font-size:14.5px;color:var(--text-muted);line-height:1.75;margin:0;white-space:pre-line;overflow-wrap:anywhere"></p>
       </section>
 
-      <div class="detail-section-title">📍 Nearby Landmarks</div>
-      <div class="amenities-list" style="margin-bottom:12px">
-        <div class="amenity-item"><span class="a-icon">🚂</span> Malad Railway Station — 8 min</div>
+      <section id="nearbyLandmarksSection" hidden><div class="detail-section-title">📍 Nearby Landmarks</div><div class="amenities-list" id="nearbyLandmarksList" style="margin-bottom:12px"></div></section>
         <div class="amenity-item"><span class="a-icon">🚇</span> Metro Line 2A Station — 5 min</div>
         <div class="amenity-item"><span class="a-icon">🛍️</span> Inorbit &amp; Infinity Mall — 10 min</div>
         <div class="amenity-item"><span class="a-icon">🏥</span> Criticare &amp; Zenith Hospital — 7 min</div>
@@ -349,20 +341,8 @@
     <!-- AMENITIES TAB -->
     <div class="tab-panel" id="tab-amenities">
       <div class="detail-section-title">🏊 Society &amp; Complex Amenities</div>
-      <div class="amenities-list" id="societyAmenitiesList">
-        <div class="amenity-item"><span class="a-icon">🏋️</span> Fitness Gymnasium</div>
-        <div class="amenity-item"><span class="a-icon">🏊</span> Swimming Pool</div>
-        <div class="amenity-item"><span class="a-icon">🧒</span> Children's Play Area</div>
-        <div class="amenity-item"><span class="a-icon">🅿️</span> Covered Podium Parking</div>
-        <div class="amenity-item"><span class="a-icon">🛗</span> High-Speed Lifts</div>
-        <div class="amenity-item"><span class="a-icon">🔒</span> Intercom + CCTV Security</div>
-        <div class="amenity-item"><span class="a-icon">💧</span> 24-Hour Municipal Water</div>
-        <div class="amenity-item"><span class="a-icon">⚡</span> Generator Power Backup</div>
-        <div class="amenity-item"><span class="a-icon">🌿</span> Landscaped Garden</div>
-        <div class="amenity-item"><span class="a-icon">🔥</span> Fire Fighting System</div>
-        <div class="amenity-item"><span class="a-icon">🎯</span> Clubhouse &amp; Indoor Games</div>
-        <div class="amenity-item"><span class="a-icon">📦</span> Security Entry Desk</div>
-      </div>
+      <div class="amenities-list" id="societyAmenitiesList"></div>
+      <p id="noAmenitiesMessage" hidden style="color:var(--text-muted)">Amenities have not been provided for this listing.</p>
     </div>
 
     <!-- DETAILS TAB -->
@@ -370,16 +350,16 @@
       <div class="detail-section-title">📋 Technical Property Details</div>
       <table class="prop-table">
         <tbody id="techDetailsBody">
-          <tr><td>Property Type</td><td id="techPropType">Residential Flat / Apartment</td></tr>
-          <tr><td>Configuration</td><td id="techConfig">3 BHK (3 Beds, 2 Baths, Living Hall, Kitchen)</td></tr>
-          <tr><td>Carpet Area</td><td id="techCarpet">1,240 sq.ft (RERA Certified)</td></tr>
-          <tr><td>Facing Direction</td><td id="techFacing">East (Morning Sunlight)</td></tr>
-          <tr><td>Possession Status</td><td id="techPossession">Ready to Move In (Immediate)</td></tr>
-          <tr><td>Car Parking</td><td id="techParking">1 Covered Reserved Slot</td></tr>
-          <tr><td>Ownership</td><td>Freehold / Resale Registered</td></tr>
-          <tr><td>Occupancy Certificate (OC)</td><td>Granted &amp; Available ✅</td></tr>
-          <tr><td>MahaRERA ID</td><td id="techRera">P51800019234</td></tr>
-          <tr><td>Listing Reference</td><td id="techListingId">PFRE-MAL-2025-0042</td></tr>
+          <tr><td>Property Type</td><td id="techPropType">Not specified</td></tr>
+          <tr><td>Configuration</td><td id="techConfig">Not specified</td></tr>
+          <tr><td>Carpet Area</td><td id="techCarpet">Not specified</td></tr>
+          <tr><td>Facing Direction</td><td id="techFacing">Not specified</td></tr>
+          <tr><td>Possession Status</td><td id="techPossession">Not specified</td></tr>
+          <tr><td>Car Parking</td><td id="techParking">Not specified</td></tr>
+          <tr id="ownershipRow" hidden><td>Ownership</td><td id="techOwnership">Not specified</td></tr>
+          <tr id="ocRow" hidden><td>Occupancy Certificate (OC)</td><td id="techOc">Not specified</td></tr>
+          <tr><td>MahaRERA ID / Reference</td><td id="techRera">Not specified</td></tr>
+          <tr><td>Listing Reference</td><td id="techListingId">Not specified</td></tr>
         </tbody>
       </table>
     </div>
@@ -938,14 +918,72 @@ async function hydratePropertyDetail() {
     if (document.getElementById('specCarpet')) document.getElementById('specCarpet').textContent = prop.carpetArea ? prop.carpetArea.toLocaleString('en-IN') : '—';
     if (document.getElementById('specFloor')) document.getElementById('specFloor').textContent = prop.floor ? prop.floor : '—';
 
-    // Technical Table
-    if (document.getElementById('techPropType')) document.getElementById('techPropType').textContent = prop.propType ? prop.propType.toUpperCase() : 'Residential';
-    if (document.getElementById('techConfig')) document.getElementById('techConfig').textContent = prop.bhk ? `${prop.bhk} BHK` : 'Commercial Unit';
-    if (document.getElementById('techCarpet')) document.getElementById('techCarpet').textContent = `${prop.carpetArea} sq.ft`;
-    if (document.getElementById('techFacing')) document.getElementById('techFacing').textContent = prop.facing || 'East';
-    if (document.getElementById('techParking')) document.getElementById('techParking').textContent = prop.parking ? `${prop.parking} Reserved Slot` : 'Street Parking';
-    if (document.getElementById('techRera')) document.getElementById('techRera').textContent = prop.reraId || 'Verified';
-    if (document.getElementById('techListingId')) document.getElementById('techListingId').textContent = prop.id;
+    // Build overview from the selected listing only.
+    const overviewSummary = document.getElementById('overviewSummary');
+    if (overviewSummary) {
+      const kind = prop.intent === 'buy' ? 'for sale' : (prop.intent === 'rent' ? 'for rent' : 'available');
+      const facts = [];
+      if (prop.bhk) facts.push(`${prop.bhk} BHK`);
+      if (prop.carpetArea) facts.push(`${Number(prop.carpetArea).toLocaleString('en-IN')} sq.ft carpet area`);
+      if (prop.floor) facts.push(prop.floor);
+      overviewSummary.textContent = [`${prop.title} is ${kind}${prop.locality ? ` in ${prop.locality}` : ''}.`, facts.length ? `Listed details: ${facts.join(', ')}.` : '', prop.address ? `Address: ${prop.address}.` : ''].filter(Boolean).join(' ');
+    }
+
+    const highlightItems = [];
+    if (prop.lift) highlightItems.push(`Lift: ${prop.lift}`);
+    if (prop.parking2W === 'Yes') highlightItems.push('Two-wheeler parking available');
+    if (prop.parking4W === 'Yes') highlightItems.push('Four-wheeler parking available');
+    if (prop.gatedCommunity === 'Yes') highlightItems.push('Gated community');
+    if (prop.petsAllowed) highlightItems.push(`Pets allowed: ${prop.petsAllowed}`);
+    if (prop.tenantPreference && prop.intent === 'rent') highlightItems.push(`Tenant preference: ${prop.tenantPreference}`);
+    if (prop.securityDepositDisplay) highlightItems.push(`Security deposit: ₹${prop.securityDepositDisplay}`);
+    if (prop.brokerageDisplay) highlightItems.push(`Brokerage: ${prop.brokerageDisplay}`);
+    const highlightsSection = document.getElementById('propertyHighlightsSection');
+    const highlightsList = document.getElementById('highlightsList');
+    if (highlightsList && highlightsSection) {
+      highlightsList.replaceChildren();
+      highlightItems.forEach(item => {
+        const node = document.createElement('div');
+        node.style.cssText = 'display:flex;align-items:flex-start;gap:8px;font-size:14px;color:var(--text-muted)';
+        node.textContent = `✓ ${item}`;
+        highlightsList.appendChild(node);
+      });
+      highlightsSection.hidden = highlightItems.length === 0;
+    }
+
+    const setText = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value || 'Not specified';
+    };
+    setText('techPropType', prop.propType ? prop.propType.toUpperCase() : (prop.intent === 'rent' || prop.intent === 'buy' ? 'Residential' : 'Not specified'));
+    setText('techConfig', prop.bhk ? `${prop.bhk} BHK` : 'Not specified');
+    setText('techCarpet', prop.carpetArea ? `${Number(prop.carpetArea).toLocaleString('en-IN')} sq.ft` : 'Not specified');
+    setText('techFacing', prop.facing);
+    setText('techPossession', prop.possessionStatus);
+    const parking = [prop.parking2W === 'Yes' ? 'Two-wheeler' : '', prop.parking4W === 'Yes' ? 'Four-wheeler' : ''].filter(Boolean).join(', ');
+    setText('techParking', prop.parking || parking);
+    setText('techRera', prop.reraId);
+    setText('techListingId', prop.id);
+    const ownershipRow = document.getElementById('ownershipRow');
+    if (ownershipRow) ownershipRow.hidden = !prop.ownership;
+    setText('techOwnership', prop.ownership);
+    const ocRow = document.getElementById('ocRow');
+    if (ocRow) ocRow.hidden = !prop.occupancyCertificate;
+    setText('techOc', prop.occupancyCertificate);
+
+    const landmarks = Array.isArray(prop.nearbyLandmarks) ? prop.nearbyLandmarks : [];
+    const landmarksSection = document.getElementById('nearbyLandmarksSection');
+    const landmarksList = document.getElementById('nearbyLandmarksList');
+    if (landmarksSection && landmarksList) {
+      landmarksList.replaceChildren();
+      landmarks.forEach(item => {
+        const node = document.createElement('div');
+        node.className = 'amenity-item';
+        node.textContent = typeof item === 'string' ? item : (item.name || '');
+        if (node.textContent) landmarksList.appendChild(node);
+      });
+      landmarksSection.hidden = landmarksList.children.length === 0;
+    }
 
     // Rental policy: display only when the listing has a non-empty policy.
     const rentalPolicySection = document.getElementById('rentalPolicySection');
@@ -958,13 +996,20 @@ async function hydratePropertyDetail() {
       rentalPolicySection.hidden = !rentalPolicy;
     }
 
-    // Amenities List
+    // Amenities: clear examples so another property's features never leak into this listing.
     const amenList = document.getElementById('societyAmenitiesList');
-    if (amenList && prop.amenities && prop.amenities.length > 0) {
-      amenList.innerHTML = prop.amenities.map(a => `
-        <div class="amenity-item"><span class="a-icon">✓</span> ${a}</div>
-      `).join('');
+    const noAmenitiesMessage = document.getElementById('noAmenitiesMessage');
+    const amenities = Array.isArray(prop.amenities) ? prop.amenities.filter(Boolean) : [];
+    if (amenList) {
+      amenList.replaceChildren();
+      amenities.forEach(item => {
+        const node = document.createElement('div');
+        node.className = 'amenity-item';
+        node.textContent = `✓ ${item}`;
+        amenList.appendChild(node);
+      });
     }
+    if (noAmenitiesMessage) noAmenitiesMessage.hidden = amenities.length > 0;
 
     // Gallery images
     if (prop.images && prop.images.length > 0) {
