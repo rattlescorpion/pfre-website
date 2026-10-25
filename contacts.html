@@ -126,6 +126,56 @@
     @media (prefers-reduced-motion: reduce) {
       .admin-body *, .admin-body *::before, .admin-body *::after { transition: none !important; }
     }
+
+    /* Mobile-first refinements: compact navigation, single-column tools and cards. */
+    @media (max-width: 900px) {
+      .admin-shell { display: flex !important; flex-direction: column !important; width: 100%; overflow-x: clip; }
+      .admin-sidebar { width: 100%; min-width: 0; min-height: 0 !important; padding: 10px 12px !important; gap: 8px !important; border-right: 0; border-bottom: 1px solid var(--border, #dbe3ee); }
+      .sb-header { padding: 2px 4px 8px !important; }
+      .sb-brand-title { font-size: 14px; }
+      .sb-brand-sub { font-size: 10px; }
+      .sb-nav { display: flex !important; flex-direction: row !important; align-items: center; gap: 6px; width: 100%; overflow-x: auto; overflow-y: hidden; padding: 2px 0 6px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+      .sb-group-title { display: none !important; }
+      .sb-item { flex: 0 0 auto; min-height: 38px; padding: 8px 10px; white-space: nowrap; font-size: 11px; }
+      .sb-item.active { box-shadow: inset 0 -3px #60a5fa; }
+      .sb-user { width: 100%; margin: 0 !important; padding: 8px 2px 0 !important; }
+      .sb-user-meta strong { font-size: 11px; }
+      .admin-main { width: 100%; min-width: 0; }
+      .admin-topbar { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 12px !important; padding: 16px !important; }
+      .admin-topbar > div { width: 100%; min-width: 0; }
+      .admin-topbar > div:first-child { align-items: flex-start; }
+      .admin-topbar h1 { font-size: 18px !important; line-height: 1.35; overflow-wrap: anywhere; }
+      .admin-topbar > div:last-child { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; }
+      .admin-topbar .btn { width: 100%; min-width: 0; min-height: 42px; white-space: normal; text-align: center; }
+      .admin-content { padding: 14px !important; }
+      .admin-content > .calc-widget { padding: 14px !important; margin-bottom: 16px !important; }
+      .admin-content > .calc-widget > .d-flex { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 14px !important; }
+      #contactTagFilters { display: flex; flex-wrap: nowrap !important; width: 100%; overflow-x: auto; overflow-y: hidden; padding: 2px 1px 8px; gap: 7px !important; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+      #contactTagFilters .tab-pill { flex: 0 0 auto; min-height: 38px; padding: 8px 12px; white-space: nowrap; }
+      .admin-content .d-flex.flex-1 { display: flex !important; flex-direction: column !important; align-items: stretch !important; width: 100%; max-width: none !important; gap: 9px !important; }
+      #contactSearchInput, #localityDirectorySelect { display: block; width: 100% !important; max-width: none !important; min-height: 44px; flex: 0 0 auto; font-size: 14px !important; }
+      #contactsCardGrid { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 12px !important; width: 100%; }
+      #contactsCardGrid > .calc-widget { width: 100%; min-width: 0; min-height: 0; padding: 16px !important; }
+      #contactsCardGrid .d-flex { min-width: 0; }
+      #contactsCardGrid .badge { white-space: normal; text-align: center; }
+      #contactsCardGrid a { overflow-wrap: anywhere; }
+      #noContactsNotice { padding: 22px 14px !important; }
+      .admin-body .modal-backdrop { padding: 10px !important; align-items: flex-start !important; }
+      .admin-body .modal-card { width: 100% !important; max-width: 100% !important; max-height: calc(100dvh - 20px) !important; padding: 18px 14px !important; border-radius: 14px; }
+      #contactEntryForm .grid-cols-2, #contactEntryForm .form-grid-2, #contactEntryForm .form-grid-3 { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+      #contactEntryForm .form-control { min-height: 44px; font-size: 16px; }
+      #contactEntryForm textarea.form-control { min-height: 96px; }
+      .skip-link:focus { top: 8px; }
+    }
+    @media (max-width: 380px) {
+      .admin-topbar > div:last-child { grid-template-columns: minmax(0, 1fr) !important; }
+      .admin-topbar h1 { font-size: 17px !important; }
+      .admin-content { padding: 10px !important; }
+      .admin-content > .calc-widget { padding: 11px !important; }
+      #contactsCardGrid > .calc-widget { padding: 13px !important; }
+      .sb-item { padding: 8px 9px; }
+    }
+
   </style>
 
 </head>
