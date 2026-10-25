@@ -83,7 +83,11 @@
     if (bhkEl) bhkEl.textContent = prop.bhk ? `${prop.bhk} BHK` : 'Commercial Space';
 
     const carpetEl = document.getElementById('propDetailCarpet');
-    if (carpetEl) carpetEl.textContent = prop.carpetArea ? `${prop.carpetArea} sq.ft` : 'On Request';
+    if (carpetEl) {
+      const isBuiltUp = prop.areaType === 'built-up' || (!prop.carpetArea && prop.builtUpArea);
+      const areaValue = isBuiltUp ? prop.builtUpArea : prop.carpetArea;
+      carpetEl.textContent = areaValue ? `${areaValue} sq.ft (${isBuiltUp ? 'built-up' : 'carpet'})` : 'On Request';
+    }
 
     const bathEl = document.getElementById('propDetailBaths');
     if (bathEl) bathEl.textContent = prop.bathrooms || '2';
