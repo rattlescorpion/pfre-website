@@ -1126,6 +1126,31 @@
                 </div>
               </div>
 
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="pFloor">Floor (e.g. 4th floor / 12 floors)</label><input type="text" id="pFloor" class="admin-input" maxlength="64" placeholder="e.g. 4th floor / 12 floors"></div>
+                <div class="admin-group"><label for="pBathrooms">Bathrooms</label><input type="number" id="pBathrooms" class="admin-input" min="0" max="30" step="1" value="2"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="pLift">Lift</label><select id="pLift" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Available</option><option value="No">No lift</option></select></div>
+                <div class="admin-group"><label for="pPets">Pets allowed</label><select id="pPets" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Allowed</option><option value="No">Not allowed</option></select></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="pTenantPreference">Occupancy preference (optional)</label><select id="pTenantPreference" class="admin-select"><option value="Not specified">Not specified</option><option value="Any">Any eligible tenant</option><option value="Family">Family</option><option value="Bachelors">Bachelors</option><option value="Bachelorettes">Bachelorettes</option><option value="Working professionals">Working professionals</option></select></div>
+                <div class="admin-group"><label for="pToiletType">Toilet type</label><select id="pToiletType" class="admin-select"><option value="Not specified">Not specified</option><option value="Western">Western</option><option value="Indian">Indian</option><option value="Both">Both</option></select></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="pFacing">Facing</label><select id="pFacing" class="admin-select"><option value="Not specified">Not specified</option><option>North</option><option>South</option><option>East</option><option>West</option><option>North-East</option><option>North-West</option><option>South-East</option><option>South-West</option></select></div>
+                <div class="admin-group"><label for="pParkingType">Parking type</label><select id="pParkingType" class="admin-select"><option value="Not specified">Not specified</option><option>Open</option><option>Covered</option><option>Stack</option><option>Stilt</option><option>Podium</option><option>Basement</option><option>Mechanical</option></select></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="pParking2W">2-wheeler parking</label><select id="pParking2W" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Available</option><option value="No">Not available</option></select></div>
+                <div class="admin-group"><label for="pParking4W">4-wheeler parking</label><select id="pParking4W" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Available</option><option value="No">Not available</option></select></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="pGatedCommunity">Gated community</label><select id="pGatedCommunity" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
+                <div class="admin-group"><label for="pFoodPreference">Food preference / property rule</label><select id="pFoodPreference" class="admin-select"><option value="Not specified">Not specified</option><option value="Vegetarian">Vegetarian</option><option value="Non-vegetarian allowed">Non-vegetarian allowed</option><option value="Both">Both allowed</option></select></div>
+              </div>
+
               <div class="admin-group">
                 <label for="pAddress">Full Address &amp; Society Name *</label>
                 <input type="text" id="pAddress" class="admin-input"
@@ -1134,11 +1159,10 @@
               </div>
 
               <div class="admin-group">
-                <label for="pImages">Images (comma-separated paths or URLs) *</label>
+                <label for="pImages">Images (optional; comma-separated paths or URLs)</label>
                 <input type="text" id="pImages" class="admin-input"
                        maxlength="2000"
-                       placeholder="/images/properties/living.webp, /images/properties/bedroom.webp"
-                       required>
+                       placeholder="/images/properties/living.webp, /images/properties/bedroom.webp">
               </div>
 
               <div class="admin-group">
@@ -1741,6 +1765,22 @@
         priceDisplay: $('pPriceDisplay').value.trim(),
         priceNumeric,
         carpetArea,
+        builtUpArea: 0,
+        areaType: 'carpet',
+        securityDepositDisplay: $('pSecurityDeposit')?.value?.trim() || '',
+        brokerageDisplay: $('pBrokerage')?.value?.trim() || '',
+        bathrooms: Number.parseInt($('pBathrooms').value || '0', 10),
+        floor: $('pFloor').value.trim() || 'Not specified',
+        lift: $('pLift').value,
+        petsAllowed: $('pPets').value,
+        tenantPreference: $('pTenantPreference').value,
+        toiletType: $('pToiletType').value,
+        facing: $('pFacing').value,
+        parking2W: $('pParking2W').value,
+        parking4W: $('pParking4W').value,
+        parkingType: $('pParkingType').value,
+        gatedCommunity: $('pGatedCommunity').value,
+        foodPreference: $('pFoodPreference').value,
         reraId: $('pRera').value.trim() || 'Verified Resale',
         images,
         amenities: selectedAmenities,
