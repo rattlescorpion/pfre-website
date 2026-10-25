@@ -211,6 +211,70 @@
     @media (prefers-reduced-motion: reduce) {
       .admin-body *, .admin-body *::before, .admin-body *::after { transition: none !important; }
     }
+
+    /* Final layout guard: global utility classes must not override this page's card grid. */
+    #contactsMain { min-width: 0; width: 100%; }
+    #contactsCardGrid.d-grid,
+    #contactsCardGrid {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      align-items: stretch;
+      width: 100%;
+      min-width: 0;
+    }
+    #contactsCardGrid > .calc-widget {
+      display: flex !important;
+      flex-direction: column;
+      width: auto !important;
+      max-width: 100%;
+      min-width: 0 !important;
+      overflow: hidden;
+    }
+    #contactsCardGrid > .calc-widget > div:first-child,
+    #contactsCardGrid > .calc-widget > div:first-child > .d-flex,
+    #contactsCardGrid > .calc-widget > div:first-child > .d-flex > div,
+    #contactsCardGrid .bg-secondary,
+    #contactsCardGrid .bg-secondary > .d-flex {
+      min-width: 0;
+      max-width: 100%;
+    }
+    #contactsCardGrid .bg-secondary > .d-flex {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      column-gap: 8px;
+      row-gap: 3px;
+    }
+    #contactsCardGrid .bg-secondary > .d-flex > span:first-child {
+      flex: 0 0 88px;
+    }
+    #contactsCardGrid .bg-secondary a,
+    #contactsCardGrid .bg-secondary > .d-flex > span:last-child {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+    #contactsCardGrid h2,
+    #contactsCardGrid .sb-avatar,
+    #contactsCardGrid .badge {
+      flex-shrink: 0;
+    }
+    @media (max-width: 1200px) {
+      #contactsCardGrid.d-grid,
+      #contactsCardGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    }
+    @media (max-width: 900px) {
+      #contactsCardGrid.d-grid,
+      #contactsCardGrid { grid-template-columns: minmax(0, 1fr) !important; }
+      #contactsCardGrid > .calc-widget { width: 100% !important; }
+      #contactsCardGrid .bg-secondary > .d-flex > span:first-child { flex-basis: 88px; }
+    }
+    @media (max-width: 420px) {
+      #contactsCardGrid.d-grid,
+      #contactsCardGrid { grid-template-columns: minmax(0, 1fr) !important; }
+      #contactsCardGrid .bg-secondary > .d-flex > span:first-child { flex-basis: 76px; }
+    }
   </style>
 
 </head>
