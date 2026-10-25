@@ -330,6 +330,11 @@
         <div style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-muted)">✅ Approved by SBI, HDFC &amp; Major Banks</div>
       </div>
 
+      <section id="rentalPolicySection" hidden aria-labelledby="rentalPolicyHeading" style="margin-bottom:28px;padding:18px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px">
+        <h2 class="detail-section-title" id="rentalPolicyHeading">📋 Rental Policy &amp; Owner Requirements</h2>
+        <p id="rentalPolicyText" style="font-size:14.5px;color:var(--text-muted);line-height:1.75;margin:0;white-space:pre-line;overflow-wrap:anywhere"></p>
+      </section>
+
       <div class="detail-section-title">📍 Nearby Landmarks</div>
       <div class="amenities-list" style="margin-bottom:12px">
         <div class="amenity-item"><span class="a-icon">🚂</span> Malad Railway Station — 8 min</div>
@@ -941,6 +946,17 @@ async function hydratePropertyDetail() {
     if (document.getElementById('techParking')) document.getElementById('techParking').textContent = prop.parking ? `${prop.parking} Reserved Slot` : 'Street Parking';
     if (document.getElementById('techRera')) document.getElementById('techRera').textContent = prop.reraId || 'Verified';
     if (document.getElementById('techListingId')) document.getElementById('techListingId').textContent = prop.id;
+
+    // Rental policy: display only when the listing has a non-empty policy.
+    const rentalPolicySection = document.getElementById('rentalPolicySection');
+    const rentalPolicyText = document.getElementById('rentalPolicyText');
+    const rentalPolicy = typeof prop.rentalPolicy === 'string'
+      ? prop.rentalPolicy.trim()
+      : '';
+    if (rentalPolicySection && rentalPolicyText) {
+      rentalPolicyText.textContent = rentalPolicy;
+      rentalPolicySection.hidden = !rentalPolicy;
+    }
 
     // Amenities List
     const amenList = document.getElementById('societyAmenitiesList');
