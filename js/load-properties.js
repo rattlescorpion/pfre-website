@@ -63,6 +63,7 @@
           <h3 class="prop-title">
             <a href="${detailLink}">${item.title}</a>
           </h3>
+          ${item.propertyCode ? `<div class="property-reference" style="font-size:12px;color:var(--text-muted);margin:4px 0 8px">Property Ref: <strong>${item.propertyCode}</strong></div>` : ''}
 
           <p class="prop-address">&#128205; ${item.address || item.locality + ', Mumbai'}</p>
 
