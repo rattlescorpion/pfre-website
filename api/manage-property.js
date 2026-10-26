@@ -92,6 +92,24 @@ function mapRow(r) {
     amenities:Array.isArray(r.amenities)?r.amenities:[],createdAt:r.created_at??null,isDeleted:r.is_deleted===true,
     deletedAt:r.deleted_at??null,updatedAt:r.updated_at??null };
 }
+async function syncGithubBackup(property) {
+  const token=process.env.GITHUB_TOKEN, owner=process.env.REPO_OWNER, repo=process.env.REPO_NAME;
+  if(!token||!owner||!repo) throw new Error('GitHub backup is not configured.');
+  const url='https://api.github.com/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo)+'/contents/data/properties.json';
+  const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'PFRE-Property-Management'};
+  const response=await fetch(url,{headers,cache:'no-store'});
+  if(!response.ok) throw new Error('GitHub read failed with HTTP '+response.status+'.');
+  const file=await response.json();
+  if(file.encoding!=='base64'||typeof file.content!=='string') throw new Error('GitHub property catalog format is invalid.');
+  let list;
+  try { list=JSON.parse(Buffer.from(file.content,'base64').toString('utf8')); } catch { throw new Error('GitHub property catalog contains invalid JSON.'); }
+  if(!Array.isArray(list)) throw new Error('GitHub property catalog must be an array.');
+  const index=list.findIndex(item=>item&&item.id===property.id);
+  if(index<0) throw new Error('This property exists in PostgreSQL but not in the GitHub catalogue; backup was not allowed to create or duplicate a listing.');
+  list[index]={...list[index],...property};
+  const saved=await fetch(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'Sync property '+property.id+' via PFRE management',content:Buffer.from(JSON.stringify(list,null,2),'utf8').toString('base64'),sha:file.sha})});
+  if(!saved.ok) throw new Error('GitHub backup update failed with HTTP '+saved.status+'.');
+}
 export default async function handler(req,res) {
   if(req.method!=='POST'){res.setHeader('Allow','POST');return send(res,405,{success:false,message:'Method not allowed.'});}
   if(!sameOrigin(req)) return send(res,403,{success:false,message:'Cross-origin requests are not allowed.'});
@@ -122,7 +140,13 @@ export default async function handler(req,res) {
       q=await client.query('UPDATE properties SET is_deleted=FALSE,deleted_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND is_deleted=TRUE RETURNING *',[id]);
     }
     if(!q.rows.length)return send(res,404,{success:false,message:'Property not found in PostgreSQL or its current status does not allow this action.'});
-    return send(res,200,{success:true,message:'Property change saved to PostgreSQL. GitHub backup synchronization will be added before the admin controls are enabled.',property:mapRow(q.rows[0]),storage:{database:true,github:'pending'}});
+    const mapped=mapRow(q.rows[0]);
+    let github=true;
+    try { await syncGithubBackup(mapped); } catch(e) {
+      github=false;
+      console.error('PFRE GitHub backup sync failed:',e?.message||'unknown');
+    }
+    return send(res,200,{success:true,message:github?'Property change saved to PostgreSQL and synchronized to GitHub.':'Property change saved to PostgreSQL, but GitHub backup synchronization failed; reconcile the backup before making further changes.',property:mapped,storage:{database:true,github}});
   } catch(e) {
     console.error('PFRE property management API error:',e?.message||'unknown');
     return send(res,500,{success:false,message:'Property management request failed; no permanent deletion was performed.'});
