@@ -841,6 +841,10 @@
            onclick="switchView('add-prop');return false;">
           <span class="sb-icon">➕</span><span>Post Property</span>
         </a>
+        <a href="#" class="sb-item" id="nav-manage-prop"
+           onclick="switchView('manage-prop');return false;">
+          <span class="sb-icon">🏘️</span><span>Manage Properties</span>
+        </a>
         <a href="crm.html" class="sb-item">
           <span class="sb-icon">👥</span><span>CRM / Leads</span>
           <span class="sb-badge" id="badge-leads"></span>
@@ -1044,6 +1048,26 @@
           </div>
         </section>
 
+        <!-- Property management -->
+        <section class="view-panel" id="view-manage-prop">
+          <div class="admin-form-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px">
+              <div>
+                <h2 style="font-family:'Playfair Display',serif;font-size:24px;margin-bottom:4px">Manage Properties</h2>
+                <p style="color:var(--text-2);font-size:13px">Edit listing details, soft-delete a listing, or restore it. Changes are saved to the server.</p>
+              </div>
+              <button type="button" class="topbar-btn" onclick="loadManagedProperties()">↻ Refresh</button>
+            </div>
+            <p id="managePropertyStatus" class="status-message" role="status" aria-live="polite">Load inventory to begin.</p>
+            <div style="overflow-x:auto">
+              <table class="admin-table" style="width:100%;min-width:760px">
+                <thead><tr><th>Property</th><th>Property ID</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="managed-properties-body"><tr><td colspan="5" style="padding:24px;text-align:center;color:var(--text-3)">Click Refresh to load properties.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- Property form -->
         <section class="view-panel" id="view-add-prop">
           <div class="admin-form-card">
@@ -1228,6 +1252,7 @@
     const AUTH_LOGOUT_ENDPOINT = '/api/auth/logout';
     const PROPERTIES_ENDPOINT = '/api/properties';
     const ADD_PROPERTY_ENDPOINT = '/api/add-property';
+    const MANAGE_PROPERTY_ENDPOINT = '/api/manage-property';
 
     let pfreSessionUser = null;
     let sessionVerified = false;
@@ -1407,15 +1432,117 @@
       }
 
       const isAdd = viewName === 'add-prop';
+      const isManage = viewName === 'manage-prop';
 
-      $('view-dashboard').classList.toggle('active', !isAdd);
+      $('view-dashboard').classList.toggle('active', viewName === 'dashboard');
       $('view-add-prop').classList.toggle('active', isAdd);
-      $('nav-dashboard').classList.toggle('active', !isAdd);
+      $('view-manage-prop').classList.toggle('active', isManage);
+      $('nav-dashboard').classList.toggle('active', viewName === 'dashboard');
       $('nav-add-prop').classList.toggle('active', isAdd);
+      $('nav-manage-prop').classList.toggle('active', isManage);
 
-      setText('page-title', isAdd ? '➕ Post Property' : '📊 Dashboard');
-
+      setText('page-title', isAdd ? '➕ Post Property' : isManage ? '🏘️ Manage Properties' : '📊 Dashboard');
+      if (isManage) loadManagedProperties();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function managePropertyRequest(payload) {
+      const response = await fetch(MANAGE_PROPERTY_ENDPOINT, {
+        method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await readJSONResponse(response);
+      if (!response.ok || result.success !== true) throw new Error(result.message || 'Property management request failed.');
+      return result;
+    }
+
+    async function loadManagedProperties() {
+      if (!sessionVerified) return;
+      const body = $('managed-properties-body');
+      const status = $('managePropertyStatus');
+      if (!body || !status) return;
+      status.textContent = 'Loading properties from PostgreSQL…';
+      body.innerHTML = '<tr><td colspan="5" style="padding:24px;text-align:center">Loading…</td></tr>';
+      try {
+        const result = await managePropertyRequest({ action: 'list', includeDeleted: true });
+        const properties = Array.isArray(result.properties) ? result.properties : [];
+        if (!properties.length) {
+          body.innerHTML = '<tr><td colspan="5" style="padding:24px;text-align:center">No properties were returned from PostgreSQL.</td></tr>';
+          status.textContent = 'No database records found. GitHub-only records are not yet manageable from this screen.';
+          return;
+        }
+        body.innerHTML = properties.map(p => {
+          const deleted = p.isDeleted === true;
+          return '<tr>' +
+            '<td><strong>' + escapeHTML(p.title || 'Untitled') + '</strong><br><small>' + escapeHTML(p.locality || '') + '</small></td>' +
+            '<td><code>' + escapeHTML(p.id) + '</code></td>' +
+            '<td>' + escapeHTML(p.priceDisplay || '—') + '</td>' +
+            '<td>' + (deleted ? '<span class="badge badge-gray">Soft deleted</span>' : '<span class="badge badge-green">Active</span>') + '</td>' +
+            '<td style="white-space:nowrap">' +
+            (deleted ? '<button type="button" class="topbar-btn" onclick="restoreManagedProperty(\'' + escapeHTML(p.id) + '\')">Restore</button>' :
+            '<button type="button" class="topbar-btn" onclick="editManagedProperty(\'' + escapeHTML(p.id) + '\')">Edit</button> ' +
+            '<button type="button" class="topbar-btn" onclick="softDeleteManagedProperty(\'' + escapeHTML(p.id) + '\')">Soft delete</button>') +
+            '</td></tr>';
+        }).join('');
+        status.textContent = properties.length + ' database record(s) loaded. Changes are also synchronized to GitHub when the record exists there.';
+      } catch (error) {
+        body.innerHTML = '<tr><td colspan="5" style="padding:24px;text-align:center">Unable to load property inventory.</td></tr>';
+        status.textContent = error.message || 'Property inventory request failed.';
+      }
+    }
+
+    async function editManagedProperty(id) {
+      const body = $('managed-properties-body');
+      const row = Array.from(body.querySelectorAll('tr')).find(tr => tr.textContent.includes(id));
+      if (!row) return;
+      const title = prompt('Listing title (leave blank to keep unchanged):');
+      if (title === null) return;
+      const priceDisplay = prompt('Display price (leave blank to keep unchanged):');
+      if (priceDisplay === null) return;
+      const address = prompt('Full address (leave blank to keep unchanged):');
+      if (address === null) return;
+      const locality = prompt('Locality (leave blank to keep unchanged):');
+      if (locality === null) return;
+      const priceNumericRaw = prompt('Numeric price in INR (leave blank to keep unchanged):');
+      if (priceNumericRaw === null) return;
+      const fields = {};
+      if (title.trim()) fields.title = title.trim();
+      if (priceDisplay.trim()) fields.priceDisplay = priceDisplay.trim();
+      if (address.trim()) fields.address = address.trim();
+      if (locality.trim()) fields.locality = locality.trim();
+      if (priceNumericRaw.trim()) fields.priceNumeric = Number(priceNumericRaw.trim());
+      if (!Object.keys(fields).length) { alert('No changes entered.'); return; }
+      if (!confirm('Save these changes to property ' + id + '?')) return;
+      try {
+        const result = await managePropertyRequest({ action: 'update', id, fields });
+        $('managePropertyStatus').textContent = result.message || 'Property updated.';
+        await loadManagedProperties();
+      } catch (error) {
+        $('managePropertyStatus').textContent = error.message || 'Could not update property.';
+      }
+    }
+
+    async function softDeleteManagedProperty(id) {
+      if (!confirm('Soft-delete property ' + id + '? It will be hidden from public listings and can be restored later.')) return;
+      try {
+        const result = await managePropertyRequest({ action: 'soft_delete', id });
+        $('managePropertyStatus').textContent = result.message || 'Property soft-deleted.';
+        await loadManagedProperties();
+      } catch (error) {
+        $('managePropertyStatus').textContent = error.message || 'Could not soft-delete property.';
+      }
+    }
+
+    async function restoreManagedProperty(id) {
+      if (!confirm('Restore property ' + id + ' and make it active again?')) return;
+      try {
+        const result = await managePropertyRequest({ action: 'restore', id });
+        $('managePropertyStatus').textContent = result.message || 'Property restored.';
+        await loadManagedProperties();
+      } catch (error) {
+        $('managePropertyStatus').textContent = error.message || 'Could not restore property.';
+      }
     }
 
     /*
