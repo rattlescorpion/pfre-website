@@ -393,6 +393,7 @@
         <span class="badge badge-gold">Featured</span>
       </div>
       <h1 class="prop-detail-title" id="propTitle">Skyline Heights Residency — 3 BHK Apartment</h1>
+      <div id="propertyReference" class="property-reference" style="font-size:13px;color:var(--text-muted);margin:0 0 8px" hidden>Property Ref: <strong id="propertyReferenceValue"></strong></div>
       <div class="prop-detail-location" id="propLocation">📍 Lower Kharodi, Malad West, Mumbai — 400095</div>
       <div class="prop-detail-price" id="propPrice">₹1.85 Cr <small id="propPriceSub">onwards (₹14,919 / sq.ft)</small></div>
     </div>
@@ -1003,6 +1004,12 @@ async function hydratePropertyDetail() {
     const stickyPropPrice = document.getElementById('stickyPropPrice');
 
     if (propTitle) propTitle.textContent = prop.title;
+    const propertyReference = document.getElementById('propertyReference');
+    const propertyReferenceValue = document.getElementById('propertyReferenceValue');
+    if (propertyReference && prop.propertyCode) {
+      propertyReference.hidden = false;
+      if (propertyReferenceValue) propertyReferenceValue.textContent = prop.propertyCode;
+    }
     if (propLocation) propLocation.textContent = `📍 ${prop.address}`;
     if (propPrice) propPrice.innerHTML = `${prop.priceDisplay} <small>${prop.intent === 'rent' ? '/ month' : 'onwards'}</small>`;
     if (sidebarPrice) sidebarPrice.innerHTML = `${prop.priceDisplay} <small style="font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text-muted)">${prop.intent === 'rent' ? '/ month' : 'onwards'}</small>`;
