@@ -61,7 +61,10 @@ function normalizeRow(row) {
     amenities: Array.isArray(row.amenities) ? row.amenities : [],
     createdAt: row.created_at
       ? new Date(row.created_at).toISOString()
-      : null
+      : null,
+    isDeleted: row.is_deleted === true,
+    deletedAt: row.deleted_at ? new Date(row.deleted_at).toISOString() : null,
+    updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null
   };
 }
 
@@ -82,6 +85,9 @@ async function readFromPostgres(limit) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
   `);
 
   const result = await pool.query(
@@ -91,8 +97,9 @@ async function readFromPostgres(limit) {
        built_up_area, area_type, security_deposit_display, brokerage_display,
        bathrooms, floor, lift, pets_allowed, tenant_preference, toilet_type,
        facing, parking_2w, parking_4w, parking_type, gated_community, food_preference, rental_policy,
-       rera_id, featured, images, amenities, created_at
+       rera_id, featured, images, amenities, created_at, is_deleted, deleted_at, updated_at
      FROM properties
+     WHERE is_deleted = FALSE
      ORDER BY created_at DESC NULLS LAST
      LIMIT $1`,
     [limit]
