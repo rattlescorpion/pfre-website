@@ -161,7 +161,7 @@ async function readFromGitHub(limit) {
     throw new Error('The GitHub property file must contain an array.');
   }
 
-  return properties.slice(0, limit);
+  return properties.filter(property => property && property.isDeleted !== true).slice(0, limit);
 }
 
 function mergeProperties(githubProperties, databaseProperties, limit) {
@@ -182,7 +182,8 @@ function mergeProperties(githubProperties, databaseProperties, limit) {
     }
   }
 
-  const sorted = Array.from(byId.values()).sort((a, b) => {
+  const visible = Array.from(byId.values()).filter(property => property && property.isDeleted !== true);
+  const sorted = visible.sort((a, b) => {
     const dateA = Date.parse(a.createdAt || '');
     const dateB = Date.parse(b.createdAt || '');
     const validA = Number.isFinite(dateA);
