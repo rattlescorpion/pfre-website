@@ -175,21 +175,40 @@ function mergeProperties(githubProperties, databaseProperties, limit) {
     }
   }
 
-  return Array.from(byId.values())
-    .sort((a, b) => {
-      const dateA = Date.parse(a.createdAt || '');
-      const dateB = Date.parse(b.createdAt || '');
+  const sorted = Array.from(byId.values()).sort((a, b) => {
+    const dateA = Date.parse(a.createdAt || '');
+    const dateB = Date.parse(b.createdAt || '');
+    const validA = Number.isFinite(dateA);
+    const validB = Number.isFinite(dateB);
+    if (validA && validB) return dateA - dateB;
+    if (validA) return -1;
+    if (validB) return 1;
+    return String(a.id).localeCompare(String(b.id));
+  });
 
-      const validA = Number.isFinite(dateA);
-      const validB = Number.isFinite(dateB);
+  // Human-friendly reference codes are separate from immutable internal IDs.
+  // Sort oldest-first so new listings append without renumbering existing ones.
+  const counters = new Map();
+  const withPropertyCodes = sorted.map(property => {
+    const transaction = property.intent === 'rent'
+      ? 'RENT'
+      : property.intent === 'commercial'
+        ? 'COMM'
+        : 'SALE';
+    const words = String(property.title || property.locality || 'PROP')
+      .normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .toUpperCase()
+      .split(/[^A-Z0-9]+/)
+      .filter(Boolean);
+    const prefix = (words.find(word => !/^\\d+$/.test(word)) || 'PROP').slice(0, 3);
+    const counterKey = `${transaction}-${prefix}`;
+    const next = (counters.get(counterKey) || 0) + 1;
+    counters.set(counterKey, next);
+    return { ...property, propertyCode: `PFRE-${transaction}-${prefix}-${String(next).padStart(3, '0')}` };
+  });
 
-      if (validA && validB) return dateB - dateA;
-      if (validA) return -1;
-      if (validB) return 1;
-
-      return 0;
-    })
-    .slice(0, limit);
+  return withPropertyCodes.slice(-limit).reverse();
 }
 
 export default async function handler(req, res) {
