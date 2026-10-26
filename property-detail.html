@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title id="metaTitle">Skyline Heights — 3 BHK Flat in Malad West | Property Finder Real Estate</title>
-  <meta name="description" id="metaDesc" content="3 BHK apartment for sale in Malad West, Mumbai. 1,240 sq.ft carpet area, 2 bathrooms, modular kitchen, reserved car parking. ₹1.85 Crore onwards. Contact Property Finder Real Estate.">
+  <title id="metaTitle">Property Details | Property Finder Real Estate</title>
+  <meta name="description" id="metaDesc" content="View property details, photos, pricing, and contact Property Finder Real Estate in Mumbai.">
   <meta name="author" content="Property Finder Real Estate">
   <link rel="canonical" id="canonicalUrl" href="https://www.propertyfinderrealestate.com/property-detail.html">
 
@@ -146,6 +146,31 @@
       .detail-layout { grid-template-columns: 1fr; }
       .detail-sidebar .enquiry-card { position: static; margin-top: 20px; }
       .similar-grid { grid-template-columns: 1fr 1fr; }
+    }
+    /* Responsive navbar: desktop links remain on wide screens; drawer on tablet/mobile. */
+    .navbar { gap: 18px; }
+    .nav-menu { gap: clamp(10px, 1.35vw, 22px); }
+    .nav-actions { gap: 8px; }
+    @media (max-width: 1100px) {
+      .navbar { height: 68px; padding: 0 24px; gap: 12px; }
+      .nav-menu { display: none; }
+      .nav-actions { margin-left: auto; }
+      .hamburger { display: flex; flex-direction: column; justify-content: space-around; width: 30px; height: 24px; padding: 2px; border: 0; background: transparent; cursor: pointer; }
+      .hamburger span { display: block; width: 100%; height: 2.5px; background: var(--text); border-radius: 2px; }
+      .mobile-menu { position: fixed; top: 68px; left: 0; right: 0; bottom: 0; z-index: 1200; background: var(--card); padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; visibility: hidden; pointer-events: none; transform: translateX(100%); transition: transform .25s ease, visibility .25s ease; border-top: 1px solid var(--border); }
+      .mobile-menu.open { visibility: visible; pointer-events: auto; transform: translateX(0); }
+      .mobile-menu a { display: flex; align-items: center; gap: 10px; padding: 13px 14px; border-radius: 9px; background: var(--bg-secondary); color: var(--text); font-size: 15px; font-weight: 600; }
+      .mobile-menu a:focus-visible, .hamburger:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+      body.nav-menu-open { overflow: hidden; }
+    }
+    @media (max-width: 600px) {
+      .navbar { height: 60px; padding: 0 14px; }
+      .nav-logo-img { height: 40px !important; }
+      .nav-actions { gap: 10px; }
+      .nav-actions > .btn { display: none; }
+      .theme-toggle { padding: 4px; }
+      .mobile-menu { top: 60px; }
+      .nav-phone { display: none; }
     }
     @media (max-width: 600px) {
       .prop-specs { grid-template-columns: repeat(2, 1fr); }
@@ -306,7 +331,7 @@
       <button class="detail-tab" type="button" onclick="openTab('details', this)">Property Details</button>
       <button class="detail-tab" type="button" onclick="openTab('floorplan', this)">Floor Plan</button>
       <button class="detail-tab" type="button" onclick="openTab('location', this)">Location &amp; Map</button>
-      <button class="detail-tab" type="button" onclick="openTab('emi', this)">EMI Calculator</button>
+      <button class="detail-tab" id="emiTabButton" type="button" onclick="openTab('emi', this)">EMI Calculator</button>
     </div>
 
     <!-- OVERVIEW TAB -->
@@ -354,8 +379,8 @@
       <div class="detail-section-title">🗺️ Architectural Floor Plan</div>
       <div class="floor-plan-placeholder">
         <div class="fp-icon">🗺️</div>
-        <h4 style="font-size:16px;font-weight:700;color:var(--text)">Detailed Dimensions Available</h4>
-        <p style="font-size:14px;color:var(--text-muted);text-align:center;max-width:340px;line-height:1.5">Request the official CAD / PDF layout plan directly from our Malad West desk on WhatsApp.</p>
+        <h4 style="font-size:16px;font-weight:700;color:var(--text)">Floor Plan</h4>
+        <p style="font-size:14px;color:var(--text-muted);text-align:center;max-width:340px;line-height:1.5">A floor plan has not been provided for this listing. Contact us to ask whether the owner has one available.</p>
         <a id="floorplanWaBtn" href="https://wa.me/919326990050?text=Please%20share%20the%20floor%20plan%20for%20Skyline%20Heights%203%20BHK%20Malad%20West" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="margin-top:8px">💬 Request Floor Plan on WhatsApp</a>
       </div>
     </div>
@@ -363,12 +388,12 @@
     <!-- LOCATION TAB -->
     <div class="tab-panel" id="tab-location">
       <div class="detail-section-title">📍 Location &amp; Connectivity</div>
-      <div class="map-box" id="map-container">
-        <iframe title="Property location on map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=72.8386,19.1760,72.8586,19.1960&layer=mapnik&marker=19.1860,72.8486"></iframe>
+      <div class="map-box" id="map-container" hidden>
+        <iframe id="propertyMapFrame" title="Property location on map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="about:blank"></iframe>
       </div>
       <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
-        <a href="https://maps.google.com/?q=19.1886,72.8485" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">📍 Open in Google Maps</a>
-        <a href="https://maps.google.com/?q=19.1886,72.8485&dirflg=d" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">🧭 Get Driving Directions</a>
+        <a id="googleMapsLink" href="#" hidden target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">📍 Open in Google Maps</a>
+        <a id="directionsLink" href="#" hidden target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">🧭 Get Driving Directions</a>
       </div>
     </div>
 
@@ -464,7 +489,7 @@
         <a href="tel:+919326990050" style="margin-left:auto;font-size:13px;color:var(--blue);font-weight:700;text-decoration:none">Call</a>
       </div>
 
-      <div class="emi-mini">
+      <div class="emi-mini" id="miniEmiCard">
         <h4>💰 Estimated Monthly EMI</h4>
         <div class="emi-val" id="miniEmiVal">₹1,28,476 / mo</div>
         <div class="emi-sub" id="miniEmiSub">8.5% p.a. · 20 Yrs Tenure</div>
@@ -849,16 +874,33 @@ async function hydratePropertyDetail() {
   const params = new URLSearchParams(window.location.search);
   const propertyId = params.get('id');
   if (!propertyId) {
-    calcDetailEMI();
+    document.querySelectorAll('.emi-mini, #emiTabButton, #tab-emi').forEach(el => { el.hidden = true; });
     return;
   }
 
   try {
-    const res = await fetch('/data/properties.json');
-    if (!res.ok) return;
-    const properties = await res.json();
+    let properties = [];
+    const apiRes = await fetch('/api/properties?limit=100', { cache: 'no-store', credentials: 'same-origin' });
+    if (apiRes.ok) {
+      const apiData = await apiRes.json();
+      properties = Array.isArray(apiData) ? apiData : (Array.isArray(apiData.properties) ? apiData.properties : []);
+    }
+    if (!properties.length) {
+      const backupRes = await fetch('/data/properties.json', { cache: 'no-store' });
+      if (backupRes.ok) {
+        const backupData = await backupRes.json();
+        properties = Array.isArray(backupData) ? backupData : (Array.isArray(backupData.properties) ? backupData.properties : []);
+      }
+    }
     const prop = properties.find(p => p.id === propertyId);
-    if (!prop) return;
+    if (!prop) {
+      const title = document.getElementById('propTitle');
+      if (title) title.textContent = 'Property listing unavailable';
+      const summary = document.getElementById('overviewSummary');
+      if (summary) summary.textContent = 'This listing could not be loaded. Please return to Properties and choose an available listing.';
+      document.querySelectorAll('.emi-mini, #emiTabButton, #tab-emi').forEach(el => { el.hidden = true; });
+      return;
+    }
 
     currentPropertyData = prop;
 
@@ -1020,18 +1062,70 @@ async function hydratePropertyDetail() {
     if (document.getElementById('floorplanWaBtn')) document.getElementById('floorplanWaBtn').href = waUrl;
     if (document.getElementById('fabWaBtn')) document.getElementById('fabWaBtn').href = waUrl;
 
-    // Sync EMI values
+    // EMI tools apply to purchase listings only; never show a loan estimate for rent.
+    const isForSale = prop.intent === 'buy';
+    const miniEmiCard = document.getElementById('miniEmiCard');
+    const emiTabButton = document.getElementById('emiTabButton');
+    const emiPanel = document.getElementById('tab-emi');
+    [miniEmiCard, emiTabButton, emiPanel].forEach(el => { if (el) el.hidden = !isForSale; });
+    if (!isForSale && emiPanel && emiPanel.classList.contains('active')) {
+      const overviewTab = document.querySelector('.detail-tab[onclick*="overview"]');
+      openTab('overview', overviewTab);
+    }
+    const listingPrice = Number(prop.priceNumeric ?? prop.price ?? 0);
     const dtPropVal = document.getElementById('dtPropVal');
     const dtDown = document.getElementById('dtDown');
-    if (dtPropVal) dtPropVal.value = prop.price;
-    if (dtDown) dtDown.value = Math.round(prop.price * 0.2);
-    calcDetailEMI();
+    if (isForSale && listingPrice > 0) {
+      if (dtPropVal) dtPropVal.value = listingPrice;
+      if (dtDown) dtDown.value = Math.round(listingPrice * 0.2);
+      calcDetailEMI();
+    }
+
+    // Only show maps when verified coordinates are provided by the listing.
+    const lat = Number(prop.latitude ?? prop.lat);
+    const lng = Number(prop.longitude ?? prop.lng ?? prop.lon);
+    const hasCoordinates = Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 && (lat !== 0 || lng !== 0);
+    const mapContainer = document.getElementById('map-container');
+    const mapFrame = document.getElementById('propertyMapFrame');
+    const mapsLink = document.getElementById('googleMapsLink');
+    const directionsLink = document.getElementById('directionsLink');
+    [mapContainer, mapsLink, directionsLink].forEach(el => { if (el) el.hidden = !hasCoordinates; });
+    if (hasCoordinates) {
+      if (mapFrame) mapFrame.src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.01},${lat - 0.01},${lng + 0.01},${lat + 0.01}&layer=mapnik&marker=${lat},${lng}`;
+      if (mapsLink) mapsLink.href = `https://maps.google.com/?q=${lat},${lng}`;
+      if (directionsLink) directionsLink.href = `https://maps.google.com/?q=${lat},${lng}&dirflg=d`;
+    }
 
   } catch (err) {
     console.error('Error hydrating property details:', err);
     calcDetailEMI();
   }
 }
+
+// Responsive navigation controller for desktop/tablet/mobile.
+document.addEventListener('DOMContentLoaded', () => {
+  const hamburger = document.getElementById('hamburger');
+  const menu = document.getElementById('mobileMenu');
+  if (!hamburger || !menu || hamburger.dataset.navReady === 'true') return;
+  hamburger.dataset.navReady = 'true';
+  hamburger.setAttribute('aria-controls', 'mobileMenu');
+  hamburger.setAttribute('aria-label', 'Open navigation menu');
+  const closeMenu = () => {
+    menu.classList.remove('open');
+    hamburger.setAttribute('aria-expanded', 'false');
+    hamburger.setAttribute('aria-label', 'Open navigation menu');
+    document.body.classList.remove('nav-menu-open');
+  };
+  hamburger.addEventListener('click', () => {
+    const isOpen = !menu.classList.contains('open');
+    menu.classList.toggle('open', isOpen);
+    hamburger.setAttribute('aria-expanded', String(isOpen));
+    hamburger.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+    document.body.classList.toggle('nav-menu-open', isOpen);
+  });
+  menu.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
+});
 
 // Responsive navigation controller for desktop/tablet/mobile.
 document.addEventListener('DOMContentLoaded', () => {
