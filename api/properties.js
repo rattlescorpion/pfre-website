@@ -254,11 +254,16 @@ export default async function handler(req, res) {
     let databaseProperties = [];
 
     if (pool) {
-      // Read both sources before returning results.
+      // Read the public catalog and database together.
       [githubProperties, databaseProperties] = await Promise.all([
         readFromGitHub(MAX_LIMIT),
         readFromPostgres(MAX_LIMIT)
       ]);
+      const inactiveResult = await pool.query(
+        'SELECT id FROM properties WHERE is_deleted = TRUE'
+      );
+      const inactiveIds = new Set(inactiveResult.rows.map(row => row.id));
+      githubProperties = githubProperties.filter(property => property && !inactiveIds.has(property.id));
     } else {
       githubProperties = await readFromGitHub(MAX_LIMIT);
     }
