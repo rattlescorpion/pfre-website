@@ -1033,6 +1033,31 @@ async function hydratePropertyDetail() {
   }
 }
 
+// Responsive navigation controller for desktop/tablet/mobile.
+document.addEventListener('DOMContentLoaded', () => {
+  const hamburger = document.getElementById('hamburger');
+  const menu = document.getElementById('mobileMenu');
+  if (!hamburger || !menu || hamburger.dataset.navReady === 'true') return;
+  hamburger.dataset.navReady = 'true';
+  hamburger.setAttribute('aria-controls', 'mobileMenu');
+  hamburger.setAttribute('aria-label', 'Open navigation menu');
+  const closeMenu = () => {
+    menu.classList.remove('open');
+    hamburger.setAttribute('aria-expanded', 'false');
+    hamburger.setAttribute('aria-label', 'Open navigation menu');
+    document.body.classList.remove('nav-menu-open');
+  };
+  hamburger.addEventListener('click', () => {
+    const isOpen = !menu.classList.contains('open');
+    menu.classList.toggle('open', isOpen);
+    hamburger.setAttribute('aria-expanded', String(isOpen));
+    hamburger.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+    document.body.classList.toggle('nav-menu-open', isOpen);
+  });
+  menu.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
+});
+
 // Init
 window.addEventListener('DOMContentLoaded', () => {
   hydratePropertyDetail();
