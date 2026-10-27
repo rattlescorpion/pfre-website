@@ -965,6 +965,16 @@
             </div>
           </div>
 
+          <div class="chart-card" style="margin:0 0 20px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <div>
+                <div class="chart-title">Database Status</div>
+                <p id="database-status-text" class="status-message" role="status" aria-live="polite" style="margin-top:8px">Not checked yet.</p>
+              </div>
+              <button type="button" class="topbar-btn" id="database-status-check" onclick="checkDatabaseStatus()">Check Database</button>
+            </div>
+          </div>
+
           <div class="tools-row">
             <a href="crm.html" class="tool-btn"><span class="tool-btn-icon">👥</span>CRM Leads</a>
             <a href="#" onclick="switchView('add-prop');return false;" class="tool-btn"><span class="tool-btn-icon">➕</span>Post Listing</a>
@@ -1268,6 +1278,50 @@
     function showAuthMessage(message) {
       const el = $('loginErrorMsg');
       if (el) el.textContent = message;
+    }
+
+    async function checkDatabaseStatus() {
+      const button = $('database-status-check');
+      const status = $('database-status-text');
+      if (!button || !status) return;
+
+      button.disabled = true;
+      button.textContent = 'Checking…';
+      status.textContent = 'Checking PostgreSQL connection…';
+
+      try {
+        const response = await fetch(AUTH_SESSION_ENDPOINT + '?check=database', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        });
+        const result = await readJSONResponse(response);
+
+        if (response.status === 401) {
+          window.location.replace('/login.html?redirect=admin.html');
+          return;
+        }
+        if (!response.ok || result.success !== true || !result.database) {
+          throw new Error('The server could not confirm database status.');
+        }
+
+        if (result.database.status === 'connected') {
+          status.textContent = 'Connected · PostgreSQL responded successfully' +
+            (Number.isFinite(result.database.responseTimeMs)
+              ? ' · ' + result.database.responseTimeMs + ' ms'
+              : '');
+        } else if (result.database.status === 'not_configured') {
+          status.textContent = 'Not configured · POSTGRES_URL / DATABASE_URL is missing.';
+        } else {
+          status.textContent = 'Unavailable · PostgreSQL did not respond successfully.';
+        }
+      } catch (error) {
+        status.textContent = error.message || 'Database status check failed.';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Check Database';
+      }
     }
 
     function escapeHTML(value) {
