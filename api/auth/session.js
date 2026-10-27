@@ -207,6 +207,63 @@ export default async function handler(req, res) {
     }
   }
 
+  // Read-only inventory comparison. This branch uses SELECT only and does not call api/properties.js.
+  if (check === 'inventory-audit') {
+    if (!pool) {
+      return res.status(200).json({ success: true, audit: { status: 'database_not_configured' } });
+    }
+    const githubToken = process.env.GITHUB_TOKEN;
+    if (!githubToken) {
+      return res.status(200).json({ success: true, audit: { status: 'github_not_configured' } });
+    }
+    try {
+      const dbResult = await pool.query(
+        'SELECT id, title, is_deleted FROM properties ORDER BY id'
+      );
+      const response = await fetch(
+        'https://api.github.com/repos/rattlescorpion/pfre-website/contents/data/properties.json?ref=main',
+        { method: 'GET', headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + githubToken, 'X-GitHub-Api-Version': '2022-11-28' }, signal: AbortSignal.timeout(8000) }
+      );
+      if (!response.ok) {
+        return res.status(200).json({ success: true, audit: { status: 'github_unavailable', httpStatus: response.status } });
+      }
+      const file = await response.json();
+      if (file.path !== 'data/properties.json' || typeof file.content !== 'string') {
+        return res.status(200).json({ success: true, audit: { status: 'invalid_github_response' } });
+      }
+      const backup = JSON.parse(Buffer.from(file.content.replace(/\\s/g, ''), 'base64').toString('utf8'));
+      if (!Array.isArray(backup)) {
+        return res.status(200).json({ success: true, audit: { status: 'invalid_backup_json' } });
+      }
+      const normalizeId = value => String(value ?? '').trim();
+      const dbRows = dbResult.rows.map(row => ({ id: normalizeId(row.id), title: String(row.title ?? ''), deleted: row.is_deleted === true }));
+      const backupRows = backup.filter(row => row && typeof row === 'object' && normalizeId(row.id)).map(row => ({ id: normalizeId(row.id), title: String(row.title ?? '') }));
+      const activeDb = dbRows.filter(row => !row.deleted);
+      const dbIds = new Set(activeDb.map(row => row.id));
+      const backupIds = new Set(backupRows.map(row => row.id));
+      const deletedIds = new Set(dbRows.filter(row => row.deleted).map(row => row.id));
+      const activeBackup = backupRows.filter(row => !deletedIds.has(row.id));
+      const activeBackupIds = new Set(activeBackup.map(row => row.id));
+      const duplicates = [...new Set(backupRows.map(row => row.id).filter((id, i, all) => all.indexOf(id) !== i))];
+      return res.status(200).json({ success: true, audit: {
+        status: 'complete',
+        databaseTotal: dbRows.length,
+        databaseActive: activeDb.length,
+        databaseDeleted: dbRows.filter(row => row.deleted).length,
+        githubTotal: backupRows.length,
+        githubActiveAfterDeletedFilter: activeBackup.length,
+        activeInDatabaseOnly: activeDb.filter(row => !activeBackupIds.has(row.id)).map(({ id, title }) => ({ id, title })),
+        activeInGithubOnly: activeBackup.filter(row => !dbIds.has(row.id)).map(({ id, title }) => ({ id, title })),
+        duplicateGithubIds: duplicates,
+        databaseIds: dbRows.map(({ id, title, deleted }) => ({ id, title, deleted })),
+        githubIds: backupRows.map(({ id, title }) => ({ id, title }))
+      } });
+    } catch (error) {
+      const schemaIssue = /column .* does not exist|relation .* does not exist/i.test(String(error?.message || ''));
+      return res.status(200).json({ success: true, audit: { status: schemaIssue ? 'database_schema_incompatible' : 'audit_failed' } });
+    }
+  }
+
   return res.status(200).json({
     success: true,
     user: {
