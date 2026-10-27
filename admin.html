@@ -998,6 +998,18 @@
             </div>
           </div>
 
+          <div class="chart-card" style="margin:0 0 20px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <div style="min-width:0;flex:1">
+                <div class="chart-title">D. Property Inventory Audit (Read-only)</div>
+                <p id="inventory-audit-text" class="status-message" role="status" aria-live="polite" style="margin-top:8px">Not checked yet.</p>
+                <p id="inventory-audit-details" class="status-message" style="margin-top:4px">Compares PostgreSQL IDs with GitHub backup IDs. Does not create, edit, delete records, or change schema.</p>
+                <pre id="inventory-audit-differences" style="display:none;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:8px;color:var(--text-2);font-size:12px"></pre>
+              </div>
+              <button type="button" class="topbar-btn" id="inventory-audit-check" onclick="checkInventoryAudit()">Compare Inventories</button>
+            </div>
+          </div>
+
           <div class="tools-row">
             <a href="crm.html" class="tool-btn"><span class="tool-btn-icon">👥</span>CRM Leads</a>
             <a href="#" onclick="switchView('add-prop');return false;" class="tool-btn"><span class="tool-btn-icon">➕</span>Post Listing</a>
@@ -1391,6 +1403,57 @@
       } finally {
         button.disabled = false;
         button.textContent = 'Check Website';
+      }
+    }
+
+    async function checkInventoryAudit() {
+      const button = $('inventory-audit-check');
+      const status = $('inventory-audit-text');
+      const details = $('inventory-audit-details');
+      const output = $('inventory-audit-differences');
+      if (!button || !status || !details || !output) return;
+      button.disabled = true;
+      button.textContent = 'Comparing…';
+      status.textContent = 'Reading PostgreSQL and GitHub backup IDs…';
+      details.textContent = 'Read-only SELECT and GitHub GET only.';
+      output.style.display = 'none';
+      output.textContent = '';
+      try {
+        const response = await fetch(AUTH_SESSION_ENDPOINT + '?check=inventory-audit', {
+          method: 'GET', credentials: 'same-origin', cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        });
+        const result = await readJSONResponse(response);
+        if (response.status === 401) {
+          window.location.replace('/login.html?redirect=admin.html');
+          throw new Error('Session expired. Please sign in again.');
+        }
+        if (!response.ok || result.success !== true || !result.audit) {
+          throw new Error('The server could not complete the inventory audit.');
+        }
+        const audit = result.audit;
+        if (audit.status !== 'complete') {
+          status.textContent = 'Audit not completed: ' + audit.status.replace(/_/g, ' ');
+          details.textContent = 'No records or schema were changed. If the database schema is incompatible, inspect it separately before changing anything.';
+          return;
+        }
+        const dbOnly = audit.activeInDatabaseOnly || [];
+        const ghOnly = audit.activeInGithubOnly || [];
+        const duplicates = audit.duplicateGithubIds || [];
+        const matched = dbOnly.length === 0 && ghOnly.length === 0 && duplicates.length === 0;
+        status.textContent = matched ? 'Inventories match by active property ID.' : 'Inventory mismatch detected · review differences below.';
+        details.textContent = 'PostgreSQL: ' + audit.databaseActive + ' active / ' + audit.databaseTotal + ' total (' + audit.databaseDeleted + ' deleted) · GitHub backup: ' + audit.githubTotal + ' total / ' + audit.githubActiveAfterDeletedFilter + ' active after deleted-ID filtering.';
+        const format = rows => rows.length ? rows.map(row => '- ' + row.id + (row.title ? ' — ' + row.title : '')).join('\\n') : '- None';
+        output.textContent = 'Active only in PostgreSQL (' + dbOnly.length + '):\\n' + format(dbOnly) +
+          '\\n\\nActive only in GitHub backup (' + ghOnly.length + '):\\n' + format(ghOnly) +
+          '\\n\\nDuplicate IDs in GitHub backup (' + duplicates.length + '):\\n' + (duplicates.length ? duplicates.map(id => '- ' + id).join('\\n') : '- None');
+        output.style.display = 'block';
+      } catch (error) {
+        status.textContent = 'Inventory audit could not complete.';
+        details.textContent = error.message || 'Retry the read-only audit. No property records were intentionally changed.';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Compare Inventories';
       }
     }
 
