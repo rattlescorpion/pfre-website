@@ -1443,10 +1443,10 @@
         const matched = dbOnly.length === 0 && ghOnly.length === 0 && duplicates.length === 0;
         status.textContent = matched ? 'Inventories match by active property ID.' : 'Inventory mismatch detected · review differences below.';
         details.textContent = 'PostgreSQL: ' + audit.databaseActive + ' active / ' + audit.databaseTotal + ' total (' + audit.databaseDeleted + ' deleted) · GitHub backup: ' + audit.githubTotal + ' total / ' + audit.githubActiveAfterDeletedFilter + ' active after deleted-ID filtering.';
-        const format = rows => rows.length ? rows.map(row => '- ' + row.id + (row.title ? ' — ' + row.title : '')).join('\\n') : '- None';
-        output.textContent = 'Active only in PostgreSQL (' + dbOnly.length + '):\\n' + format(dbOnly) +
-          '\\n\\nActive only in GitHub backup (' + ghOnly.length + '):\\n' + format(ghOnly) +
-          '\\n\\nDuplicate IDs in GitHub backup (' + duplicates.length + '):\\n' + (duplicates.length ? duplicates.map(id => '- ' + id).join('\\n') : '- None');
+        const format = rows => rows.length ? rows.map(row => '- ' + row.id + (row.title ? ' — ' + row.title : '')).join('\n') : '- None';
+        output.textContent = 'Active only in PostgreSQL (' + dbOnly.length + '):\n' + format(dbOnly) +
+          '\n\nActive only in GitHub backup (' + ghOnly.length + '):\n' + format(ghOnly) +
+          '\n\nDuplicate IDs in GitHub backup (' + duplicates.length + '):\n' + (duplicates.length ? duplicates.map(id => '- ' + id).join('\n') : '- None');
         output.style.display = 'block';
       } catch (error) {
         status.textContent = 'Inventory audit could not complete.';
