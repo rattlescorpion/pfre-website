@@ -182,7 +182,7 @@ export default async function handler(req, res) {
         });
       }
 
-      const records = JSON.parse(Buffer.from(file.content.replace(/\\s/g, ''), 'base64').toString('utf8'));
+      const records = JSON.parse(Buffer.from(file.content.replace(/\s/g, ''), 'base64').toString('utf8'));
       if (!Array.isArray(records)) {
         return res.status(200).json({
           success: true,
