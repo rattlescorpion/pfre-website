@@ -845,10 +845,6 @@
            onclick="switchView('manage-prop');return false;">
           <span class="sb-icon">🏘️</span><span>Manage Properties</span>
         </a>
-        <a href="#" class="sb-item" id="nav-db-status"
-           onclick="switchView('db-status');return false;">
-          <span class="sb-icon">🗄️</span><span>Database Status</span>
-        </a>
         <a href="crm.html" class="sb-item">
           <span class="sb-icon">👥</span><span>CRM / Leads</span>
           <span class="sb-badge" id="badge-leads"></span>
@@ -1069,35 +1065,6 @@
                 <tbody id="managed-properties-body"><tr><td colspan="5" style="padding:24px;text-align:center;color:var(--text-3)">Click Refresh to load properties.</td></tr></tbody>
               </table>
             </div>
-          </div>
-        </section>
-
-        <!-- Read-only system status -->
-        <section class="view-panel" id="view-db-status">
-          <div class="admin-form-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px">
-              <div>
-                <h2 style="font-family:'Playfair Display',serif;font-size:24px;margin-bottom:4px">Database &amp; Backup Status</h2>
-                <p style="color:var(--text-2);font-size:13px">Read-only checks. This page does not change property records or backup files.</p>
-              </div>
-              <button type="button" id="dbStatusRefresh" class="topbar-btn" onclick="loadAdminStatus()">↻ Refresh Status</button>
-            </div>
-            <p id="dbStatusCheckedAt" class="status-message" role="status" aria-live="polite">Status has not been checked yet.</p>
-            <div class="stats-grid" style="margin-top:18px">
-              <div class="stat-card">
-                <div class="sc-header"><div class="sc-label">PostgreSQL</div><div class="sc-icon" style="background:rgba(59,130,246,.12)">🗄️</div></div>
-                <div class="sc-val" id="dbStatusDatabaseState" style="font-size:22px">Not checked</div>
-                <div class="sc-trend" id="dbStatusDatabaseMessage">Select Refresh Status to check the connection.</div>
-                <div class="sc-trend" style="margin-top:10px">Property records: <strong id="dbStatusDatabaseCount">—</strong></div>
-              </div>
-              <div class="stat-card">
-                <div class="sc-header"><div class="sc-label">GitHub JSON Backup</div><div class="sc-icon" style="background:rgba(16,185,129,.12)">🐙</div></div>
-                <div class="sc-val" id="dbStatusGithubState" style="font-size:22px">Not checked</div>
-                <div class="sc-trend" id="dbStatusGithubMessage">Select Refresh Status to check the backup.</div>
-                <div class="sc-trend" style="margin-top:10px">Backup records: <strong id="dbStatusGithubCount">—</strong></div>
-              </div>
-            </div>
-            <p style="color:var(--text-3);font-size:12px;margin-top:18px">Counts may differ because PostgreSQL and the GitHub backup are separate stores. A successful check confirms availability, not that both stores contain identical listings.</p>
           </div>
         </section>
 
@@ -1466,83 +1433,17 @@
 
       const isAdd = viewName === 'add-prop';
       const isManage = viewName === 'manage-prop';
-      const isDbStatus = viewName === 'db-status';
 
       $('view-dashboard').classList.toggle('active', viewName === 'dashboard');
       $('view-add-prop').classList.toggle('active', isAdd);
       $('view-manage-prop').classList.toggle('active', isManage);
-      $('view-db-status').classList.toggle('active', isDbStatus);
       $('nav-dashboard').classList.toggle('active', viewName === 'dashboard');
       $('nav-add-prop').classList.toggle('active', isAdd);
       $('nav-manage-prop').classList.toggle('active', isManage);
-      $('nav-db-status').classList.toggle('active', isDbStatus);
 
-      setText('page-title', isAdd ? '➕ Post Property' : isManage ? '🏘️ Manage Properties' : isDbStatus ? '🗄️ Database Status' : '📊 Dashboard');
+      setText('page-title', isAdd ? '➕ Post Property' : isManage ? '🏘️ Manage Properties' : '📊 Dashboard');
       if (isManage) loadManagedProperties();
-      if (isDbStatus) loadAdminStatus();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    async function loadAdminStatus() {
-      if (!sessionVerified) return;
-      const button = $('dbStatusRefresh');
-      if (button) {
-        button.disabled = true;
-        button.textContent = 'Checking…';
-      }
-      setText('dbStatusCheckedAt', 'Checking database and GitHub backup…');
-      setText('dbStatusDatabaseState', 'Checking…');
-      setText('dbStatusGithubState', 'Checking…');
-      setText('dbStatusDatabaseMessage', 'Testing PostgreSQL connectivity.');
-      setText('dbStatusGithubMessage', 'Checking the configured GitHub backup file.');
-      setText('dbStatusDatabaseCount', '—');
-      setText('dbStatusGithubCount', '—');
-
-      try {
-        const response = await fetch('/api/admin-status', {
-          method: 'GET',
-          credentials: 'same-origin',
-          cache: 'no-store',
-          headers: { 'Accept': 'application/json' }
-        });
-        const result = await readJSONResponse(response);
-        if (!response.ok || result.success !== true) {
-          if (response.status === 401) {
-            window.location.replace('/login.html?redirect=admin.html');
-            return;
-          }
-          throw new Error(result.message || 'Status check could not be completed.');
-        }
-
-        const database = result.database || {};
-        const github = result.githubBackup || {};
-        const displayState = value => ({
-          ok: 'Connected',
-          error: 'Check failed',
-          not_configured: 'Not configured'
-        }[value] || 'Unknown');
-
-        setText('dbStatusDatabaseState', displayState(database.status));
-        setText('dbStatusDatabaseMessage', database.message || 'No details available.');
-        setText('dbStatusDatabaseCount', Number.isInteger(database.propertyCount) ? database.propertyCount : 'Unavailable');
-        setText('dbStatusGithubState', displayState(github.status));
-        setText('dbStatusGithubMessage', github.message || 'No details available.');
-        setText('dbStatusGithubCount', Number.isInteger(github.propertyCount) ? github.propertyCount : 'Unavailable');
-
-        const checkedAt = result.checkedAt ? new Date(result.checkedAt) : new Date();
-        setText('dbStatusCheckedAt', 'Last checked: ' + (Number.isNaN(checkedAt.getTime()) ? 'time unavailable' : checkedAt.toLocaleString('en-IN')));
-      } catch (error) {
-        setText('dbStatusDatabaseState', 'Unavailable');
-        setText('dbStatusGithubState', 'Unavailable');
-        setText('dbStatusDatabaseMessage', 'The status endpoint could not return a result.');
-        setText('dbStatusGithubMessage', 'Please check deployment status and try again.');
-        setText('dbStatusCheckedAt', 'Status check failed. ' + (error.message || 'Please try again.'));
-      } finally {
-        if (button) {
-          button.disabled = false;
-          button.textContent = '↻ Refresh Status';
-        }
-      }
     }
 
     async function managePropertyRequest(payload) {
