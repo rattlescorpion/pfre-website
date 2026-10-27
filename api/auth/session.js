@@ -5,6 +5,18 @@
  */
 
 import crypto from 'node:crypto';
+import { Pool } from 'pg';
+
+const databaseUrl = process.env.POSTGRES_URL || process.env.DATABASE_URL;
+const pool = databaseUrl
+  ? new Pool({
+      connectionString: databaseUrl,
+      ssl: process.env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: true },
+      max: 1,
+      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: 5000
+    })
+  : null;
 
 const COOKIE_NAME = '__Host-pfre_session';
 
@@ -71,7 +83,7 @@ function verifySession(token, secret) {
   }
 }
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -93,6 +105,36 @@ export default function handler(req, res) {
       success: false,
       message: 'Your session is invalid or has expired.'
     });
+  }
+
+  // Optional read-only database health check, available only to an authenticated admin.
+  // The normal session response below remains unchanged for existing callers.
+  const check = req.query?.check;
+  if (check === 'database') {
+    if (!pool) {
+      return res.status(200).json({
+        success: true,
+        database: { configured: false, status: 'not_configured' }
+      });
+    }
+
+    try {
+      const startedAt = Date.now();
+      await pool.query('SELECT 1');
+      return res.status(200).json({
+        success: true,
+        database: {
+          configured: true,
+          status: 'connected',
+          responseTimeMs: Date.now() - startedAt
+        }
+      });
+    } catch {
+      return res.status(200).json({
+        success: true,
+        database: { configured: true, status: 'unavailable' }
+      });
+    }
   }
 
   return res.status(200).json({
