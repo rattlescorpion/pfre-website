@@ -137,6 +137,76 @@ export default async function handler(req, res) {
     }
   }
 
+  // Read-only authenticated GitHub backup check. Never return the token or file contents.
+  if (check === 'backup') {
+    const githubToken = process.env.GITHUB_TOKEN;
+    if (!githubToken) {
+      return res.status(200).json({
+        success: true,
+        backup: { configured: false, status: 'not_configured' }
+      });
+    }
+
+    try {
+      const startedAt = Date.now();
+      const response = await fetch(
+        'https://api.github.com/repos/rattlescorpion/pfre-website/contents/data/properties.json?ref=main',
+        {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/vnd.github+json',
+            'Authorization': 'Bearer ' + githubToken,
+            'X-GitHub-Api-Version': '2022-11-28'
+          },
+          signal: AbortSignal.timeout(8000)
+        }
+      );
+
+      if (!response.ok) {
+        return res.status(200).json({
+          success: true,
+          backup: {
+            configured: true,
+            status: response.status === 404 ? 'not_found_or_no_access' : 'unavailable',
+            httpStatus: response.status,
+            responseTimeMs: Date.now() - startedAt
+          }
+        });
+      }
+
+      const file = await response.json();
+      if (file.path !== 'data/properties.json' || typeof file.content !== 'string') {
+        return res.status(200).json({
+          success: true,
+          backup: { configured: true, status: 'invalid_response' }
+        });
+      }
+
+      const records = JSON.parse(Buffer.from(file.content.replace(/\\s/g, ''), 'base64').toString('utf8'));
+      if (!Array.isArray(records)) {
+        return res.status(200).json({
+          success: true,
+          backup: { configured: true, status: 'invalid_json' }
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        backup: {
+          configured: true,
+          status: 'available',
+          recordCount: records.length,
+          responseTimeMs: Date.now() - startedAt
+        }
+      });
+    } catch {
+      return res.status(200).json({
+        success: true,
+        backup: { configured: true, status: 'unavailable' }
+      });
+    }
+  }
+
   return res.status(200).json({
     success: true,
     user: {
