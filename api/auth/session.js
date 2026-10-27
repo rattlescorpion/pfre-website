@@ -231,7 +231,7 @@ export default async function handler(req, res) {
       if (file.path !== 'data/properties.json' || typeof file.content !== 'string') {
         return res.status(200).json({ success: true, audit: { status: 'invalid_github_response' } });
       }
-      const backup = JSON.parse(Buffer.from(file.content.replace(/\\s/g, ''), 'base64').toString('utf8'));
+      const backup = JSON.parse(Buffer.from(file.content.replace(/\s/g, ''), 'base64').toString('utf8'));
       if (!Array.isArray(backup)) {
         return res.status(200).json({ success: true, audit: { status: 'invalid_backup_json' } });
       }
