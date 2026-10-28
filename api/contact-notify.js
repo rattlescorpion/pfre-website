@@ -53,6 +53,6 @@ export default async function handler(req,res) {
    if(channel==='email'){await email(emailAddress,'PFRE contact assignment: '+clean(c.name,120),'Hello '+member.full_name+',\n\n'+summary+'\n\nProperty Finder Real Estate');results.email='accepted';}
   }
   return res.status(200).json({success:true,teamMemberId:String(member.id),results,message:'Selected notification(s) accepted by provider.'});
- }catch(error){console.error('Contact notification error:',error?.message||'unknown');return res.status(502).json({success:false,error:error?.message||'Notification failed.'});}
+ }catch(error){console.error('Contact notification error:',error?.message||'unknown');return res.status(502).json({success:false,results,error:error?.message||'Notification failed.'});}
  finally{if(client)client.release();}
 }
