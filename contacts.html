@@ -586,6 +586,7 @@
           building: String(rems.pfreBuilding || address.building || ''),
           unitDetails: String(rems.pfreUnitDetails || address.unit || ''),
           notes: String(contact?.notes || ''),
+          assignedTeamMemberId: String(rems.pfreAssignedTeamMemberId || ''),
           assignedName: String(rems.pfreAssignedName || ''),
           assignedEmail: String(rems.pfreAssignedEmail || ''),
           assignedPhone: String(rems.pfreAssignedPhone || ''),
@@ -629,6 +630,7 @@
             pfreLocality: item.locality.trim(),
             pfreBuilding: item.building.trim(),
             pfreUnitDetails: item.unitDetails.trim(),
+            pfreAssignedTeamMemberId: item.assignedTeamMemberId,
             pfreAssignedName: item.assignedName.trim(),
             pfreAssignedEmail: item.assignedEmail.trim(),
             pfreAssignedPhone: item.assignedPhone.trim()
@@ -809,6 +811,8 @@
         $('cAssignedName').value = contact.assignedName;
         $('cAssignedEmail').value = contact.assignedEmail;
         $('cAssignedPhone').value = contact.assignedPhone;
+        $('cAssignedTeam').value = contact.assignedTeamMemberId || '';
+        if (!$('cAssignedTeam').value && contact.assignedTeamMemberId) populateAssignedTeam(contact.assignedTeamMemberId);
         $('notifySms').checked = false;
         $('notifyWhatsApp').checked = false;
         $('notifyEmail').checked = false;
@@ -855,28 +859,37 @@
         URL.revokeObjectURL(url);
       }
 
-      function populateAssignedTeam() {
+      let centralTeamMembers = [];
+      async function populateAssignedTeam(selectedId = '') {
         const select = $('cAssignedTeam');
         if (!select) return;
-        let roster = [];
+        select.innerHTML = '<option value="">Loading central team directory…</option>';
         try {
-          const parsed = JSON.parse(localStorage.getItem('pfre_hrms_roster') || '[]');
-          if (Array.isArray(parsed)) roster = parsed.filter(member => member && member.status !== 'inactive');
-        } catch (_) {}
-        select.innerHTML = '<option value="">Choose team member or enter details below</option>' +
-          roster.map(member => '<option value="' + escapeHTML(member.id || '') + '">' +
-            escapeHTML(member.name || member.id || 'Team member') + '</option>').join('');
-        select.addEventListener('change', () => {
-          const member = roster.find(person => String(person.id || '') === select.value);
-          if (!member) return;
-          $('cAssignedName').value = member.name || '';
-          $('cAssignedEmail').value = member.email || '';
-          $('cAssignedPhone').value = member.phone || '';
-        });
+          const response = await fetch('/api/team-directory', { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.success) throw new Error(data.error || 'Could not load central team directory.');
+          centralTeamMembers = Array.isArray(data.teamMembers) ? data.teamMembers : [];
+          select.innerHTML = '<option value="">Choose a team member</option>' + centralTeamMembers.map(member =>
+            '<option value="' + escapeHTML(member.id) + '">' + escapeHTML(member.fullName + ' (' + member.employeeCode + ')') + '</option>'
+          ).join('');
+          select.value = selectedId && centralTeamMembers.some(m => m.id === String(selectedId)) ? String(selectedId) : '';
+          if (select.value) fillAssignedTeam(select.value);
+        } catch (error) {
+          centralTeamMembers = [];
+          select.innerHTML = '<option value="">Central directory unavailable</option>';
+          showMessage('Team directory: ' + error.message, 'warning');
+        }
+      }
+      function fillAssignedTeam(id) {
+        const member = centralTeamMembers.find(person => String(person.id) === String(id));
+        $('cAssignedName').value = member?.fullName || '';
+        $('cAssignedEmail').value = member?.email || '';
+        $('cAssignedPhone').value = member?.phone || '';
       }
 
       function bindEvents() {
         populateAssignedTeam();
+        $('cAssignedTeam')?.addEventListener('change', () => fillAssignedTeam($('cAssignedTeam').value));
         $('contactSearchInput')?.addEventListener('input', event => {
           currentQuery = event.target.value.trim();
           renderContacts();
@@ -920,6 +933,7 @@
             building: $('cBuilding').value.trim(),
             unitDetails: $('cUnitDetails').value.trim(),
             notes: $('cNotes').value.trim(),
+            assignedTeamMemberId: $('cAssignedTeam').value,
             assignedName: $('cAssignedName').value.trim(),
             assignedEmail: $('cAssignedEmail').value.trim(),
             assignedPhone: $('cAssignedPhone').value.trim(),
@@ -955,7 +969,7 @@
                   headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                   body: JSON.stringify({
                     channels,
-                    recipient: { name: item.assignedName, phone: item.assignedPhone, email: item.assignedEmail },
+                    teamMemberId: item.assignedTeamMemberId,
                     contact: { name: [item.firstName, item.lastName].filter(Boolean).join(' '), category: item.category, locality: item.locality, building: item.building }
                   })
                 });
