@@ -52,6 +52,30 @@ function normalize(member) {
 function mapRow(r) {
   return { id: String(r.id), employeeCode: r.employee_code, fullName: r.full_name, email: r.email || '', phone: r.phone || '', jobTitle: r.job_title || '', department: r.department || '', roleKey: r.role_key, status: r.status, notes: r.notes || '', createdAt: r.created_at, updatedAt: r.updated_at };
 }
+
+async function sendTwilio(to, body, from) {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  if (!sid || !token || !from) throw new Error('SMS provider is not configured in Vercel.');
+  const result = await fetch('https://api.twilio.com/2010-04-01/Accounts/' + encodeURIComponent(sid) + '/Messages.json', {
+    method: 'POST',
+    headers: { Authorization: 'Basic ' + Buffer.from(sid + ':' + token).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ To: to, From: from, Body: body }).toString()
+  });
+  if (!result.ok) throw new Error('SMS/WhatsApp provider rejected the message.');
+}
+async function sendEmail(to, subject, textBody) {
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.NOTIFICATION_FROM_EMAIL;
+  if (!key || !from) throw new Error('Email provider is not configured in Vercel.');
+  const result = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from, to: [to], subject, text: textBody })
+  });
+  if (!result.ok) throw new Error('Email provider rejected the message.');
+}
+
 const cols = 'id, employee_code, full_name, email, phone, job_title, department, role_key, status, notes, created_at, updated_at';
 export default async function handler(req, res) {
   res.setHeader('Allow', 'GET, POST, PUT, DELETE');
@@ -68,6 +92,41 @@ export default async function handler(req, res) {
   let client;
   try {
     client = await pool.connect();
+    const action = String(req.query?.action || '');
+    if (req.method === 'POST' && action === 'notify') {
+      const channels = Array.isArray(req.body?.channels) ? [...new Set(req.body.channels)] : [];
+      if (!channels.length || channels.some(c => !['sms', 'whatsapp', 'email'].includes(c))) return response(res, 400, { success: false, error: 'Select SMS, WhatsApp, and/or email.' });
+      const memberId = String(req.body?.teamMemberId || '');
+      if (!/^\\d+$/.test(memberId)) return response(res, 400, { success: false, error: 'Choose a team member from the central directory.' });
+      const found = await client.query('SELECT id, full_name, email, phone, status FROM pfre_team_members WHERE id=$1', [memberId]);
+      if (!found.rowCount) return response(res, 404, { success: false, error: 'Assigned team member was not found.' });
+      const member = found.rows[0];
+      if (member.status !== 'active') return response(res, 409, { success: false, error: 'This team member is inactive.' });
+      const phone = String(member.phone || '').trim();
+      const emailAddress = String(member.email || '').trim();
+      if (channels.some(c => c === 'sms' || c === 'whatsapp') && !/^\\+[1-9]\\d{7,14}$/.test(phone)) return response(res, 400, { success: false, error: 'The selected team member needs a valid mobile number with country code.' });
+      if (channels.includes('email') && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailAddress)) return response(res, 400, { success: false, error: 'The selected team member needs a valid email address.' });
+      const contact = req.body?.contact || {};
+      const clean = (v, max=180) => typeof v === 'string' ? v.trim().slice(0,max) : '';
+      const summary = ['PFRE contact assigned to you','Contact: '+clean(contact.name),'Category: '+clean(contact.category,64),'Locality: '+clean(contact.locality,100),'Building: '+clean(contact.building,150),'Please sign in to the PFRE contact directory for the full record.'].join('\\n');
+      const results = {};
+      try {
+        for (const channel of channels) {
+          if (channel === 'sms') { await sendTwilio(phone, summary, process.env.TWILIO_PHONE_NUMBER); results.sms = 'accepted'; }
+          if (channel === 'whatsapp') {
+            const from = process.env.TWILIO_WHATSAPP_FROM;
+            if (!from) throw new Error('WhatsApp provider is not configured in Vercel.');
+            await sendTwilio('whatsapp:' + phone, summary, from.startsWith('whatsapp:') ? from : 'whatsapp:' + from);
+            results.whatsapp = 'accepted';
+          }
+          if (channel === 'email') { await sendEmail(emailAddress, 'PFRE contact assignment: ' + clean(contact.name,120), 'Hello '+member.full_name+',\\n\\n'+summary+'\\n\\nProperty Finder Real Estate'); results.email = 'accepted'; }
+        }
+        return response(res, 200, { success: true, teamMemberId: String(member.id), results, message: 'Selected notification(s) accepted by provider.' });
+      } catch (error) {
+        console.error('Contact notification error:', error?.message || 'unknown');
+        return response(res, 502, { success: false, results, error: error?.message || 'Notification failed.' });
+      }
+    }
     const id = String(req.body?.id ?? req.query?.id ?? '').trim();
     if (req.method === 'GET') {
       const all = String(req.query?.includeInactive || '') === 'true';
