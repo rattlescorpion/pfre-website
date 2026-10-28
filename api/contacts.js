@@ -178,7 +178,7 @@ function verifyAdminSession(req) {
 
   // Accept only roles intended for administrators.
   // The login endpoint must issue one of these exact roles.
-  return ['admin', 'owner'].includes(session.role);
+  return ['super_admin', 'admin', 'owner'].includes(session.role);
 }
 
 function validateContact(contact, requireId = false) {
