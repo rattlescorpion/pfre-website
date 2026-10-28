@@ -343,6 +343,12 @@
             <!-- Label Filters -->
             <div class="d-flex gap-2 flex-wrap" id="contactTagFilters">
               <button type="button" class="tab-pill active" data-tag-filter="all">all entries</button>
+              <button type="button" class="tab-pill" data-tag-filter="lead">leads</button>
+              <button type="button" class="tab-pill" data-tag-filter="user">users</button>
+              <button type="button" class="tab-pill" data-tag-filter="real_estate_agent">real estate agents</button>
+              <button type="button" class="tab-pill" data-tag-filter="doctor">doctors</button>
+              <button type="button" class="tab-pill" data-tag-filter="lawyer">lawyers</button>
+              <button type="button" class="tab-pill" data-tag-filter="advocate">advocates</button>
               <button type="button" class="tab-pill" data-tag-filter="owner">property owners</button>
               <button type="button" class="tab-pill" data-tag-filter="buyer">buyers</button>
               <button type="button" class="tab-pill" data-tag-filter="tenant">tenants</button>
@@ -424,12 +430,19 @@
           <div class="form-group">
             <label class="form-label" for="cCategory">stakeholder role *</label>
             <select id="cCategory" class="form-control">
-              <option value="owner">Property Owner</option>
+              <option value="user">User / General Contact</option>
+              <option value="lead">Lead / Prospect</option>
+              <option value="owner">Property Owner / Seller</option>
               <option value="buyer">Prospective Buyer</option>
               <option value="tenant">Tenant</option>
               <option value="broker">Channel Partner / Broker</option>
+              <option value="real_estate_agent">Real Estate Agent</option>
+              <option value="doctor">Doctor</option>
+              <option value="lawyer">Lawyer</option>
+              <option value="advocate">Advocate</option>
               <option value="society">Society Committee Member</option>
-              <option value="vendor">Legal Advocate / Valuer</option>
+              <option value="vendor">Vendor / Valuer</option>
+              <option value="other">Other</option>
             </select>
           </div>
         </div>
@@ -459,7 +472,30 @@
           <input type="text" id="cUnitDetails" class="form-control" placeholder="e.g. Flat 1402, Wing B or Shop 3">
         </div>
 
-        <!-- Notes and Google Keep Style Tags -->
+        <!-- Team assignment and notifications -->
+        <div class="d-grid grid-cols-2 gap-4 mb-3">
+          <div class="form-group">
+            <label class="form-label" for="cAssignedName">assigned team member</label>
+            <input type="text" id="cAssignedName" class="form-control" placeholder="Team member name">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cAssignedEmail">team member email</label>
+            <input type="email" id="cAssignedEmail" class="form-control" placeholder="team@company.com">
+          </div>
+        </div>
+        <div class="form-group mb-3">
+          <label class="form-label" for="cAssignedPhone">team member mobile (with country code)</label>
+          <input type="tel" id="cAssignedPhone" class="form-control" placeholder="+91XXXXXXXXXX">
+        </div>
+        <div class="form-group mb-3">
+          <label class="form-label">notify assigned team member after saving</label>
+          <div class="d-flex flex-wrap gap-3">
+            <label><input type="checkbox" id="notifySms"> SMS</label>
+            <label><input type="checkbox" id="notifyWhatsApp"> WhatsApp</label>
+            <label><input type="checkbox" id="notifyEmail"> Email</label>
+          </div>
+          <small class="text-muted">Only selected channels are attempted. Delivery requires configured provider credentials in Vercel.</small>
+        </div>
         <div class="form-group mb-4">
           <label class="form-label" for="cNotes">confidential notes and preferences</label>
           <textarea id="cNotes" rows="3" class="form-control" placeholder="Specific expectations, agreement expiry dates, preferred inspection timing, or family references"></textarea>
@@ -491,7 +527,7 @@
       'use strict';
 
       const API_URL = '/api/contacts';
-      const VALID_CATEGORIES = new Set(['owner', 'buyer', 'tenant', 'broker', 'society', 'vendor']);
+      const VALID_CATEGORIES = new Set(['user', 'lead', 'owner', 'buyer', 'tenant', 'broker', 'real_estate_agent', 'doctor', 'lawyer', 'advocate', 'society', 'vendor', 'other']);
       let contacts = [];
       let currentTag = 'all';
       let currentLocality = 'all';
@@ -544,6 +580,9 @@
           building: String(rems.pfreBuilding || address.building || ''),
           unitDetails: String(rems.pfreUnitDetails || address.unit || ''),
           notes: String(contact?.notes || ''),
+          assignedName: String(rems.pfreAssignedName || ''),
+          assignedEmail: String(rems.pfreAssignedEmail || ''),
+          assignedPhone: String(rems.pfreAssignedPhone || ''),
           updatedAt: contact?.updatedAt || '',
           apiRecord: contact
         };
@@ -583,7 +622,10 @@
             pfreCategory: item.category,
             pfreLocality: item.locality.trim(),
             pfreBuilding: item.building.trim(),
-            pfreUnitDetails: item.unitDetails.trim()
+            pfreUnitDetails: item.unitDetails.trim(),
+            pfreAssignedName: item.assignedName.trim(),
+            pfreAssignedEmail: item.assignedEmail.trim(),
+            pfreAssignedPhone: item.assignedPhone.trim()
           },
           notes: item.notes.trim()
         };
@@ -634,7 +676,10 @@
           tenant: ['tenant', 'badge-purple'],
           broker: ['channel partner', 'badge-gold'],
           society: ['society secretary', 'badge-amber'],
-          vendor: ['legal advocate / valuer', 'badge-gray']
+          vendor: ['vendor / valuer', 'badge-gray'],
+          user: ['user', 'badge-gray'], lead: ['lead', 'badge-blue'],
+          real_estate_agent: ['real estate agent', 'badge-gold'], doctor: ['doctor', 'badge-purple'],
+          lawyer: ['lawyer', 'badge-amber'], advocate: ['advocate', 'badge-amber'], other: ['other', 'badge-gray']
         };
         const item = labels[cat] || ['other', 'badge-gray'];
         return '<span class="badge ' + item[1] + '">' + item[0] + '</span>';
@@ -755,6 +800,12 @@
         $('cBuilding').value = contact.building;
         $('cUnitDetails').value = contact.unitDetails;
         $('cNotes').value = contact.notes;
+        $('cAssignedName').value = contact.assignedName;
+        $('cAssignedEmail').value = contact.assignedEmail;
+        $('cAssignedPhone').value = contact.assignedPhone;
+        $('notifySms').checked = false;
+        $('notifyWhatsApp').checked = false;
+        $('notifyEmail').checked = false;
         $('contactModal').style.display = 'flex';
       }
 
@@ -841,7 +892,13 @@
             locality: $('cLocality').value,
             building: $('cBuilding').value.trim(),
             unitDetails: $('cUnitDetails').value.trim(),
-            notes: $('cNotes').value.trim()
+            notes: $('cNotes').value.trim(),
+            assignedName: $('cAssignedName').value.trim(),
+            assignedEmail: $('cAssignedEmail').value.trim(),
+            assignedPhone: $('cAssignedPhone').value.trim(),
+            notifySms: $('notifySms').checked,
+            notifyWhatsApp: $('notifyWhatsApp').checked,
+            notifyEmail: $('notifyEmail').checked
           };
           if (!item.firstName || !item.phonePrimary) {
             showMessage('First name and primary mobile phone are required.', 'error');
@@ -858,6 +915,30 @@
             form.reset();
             modal.style.display = 'none';
             showMessage('Contact saved to server storage successfully.', 'success');
+            const channels = [];
+            if (item.notifySms) channels.push('sms');
+            if (item.notifyWhatsApp) channels.push('whatsapp');
+            if (item.notifyEmail) channels.push('email');
+            if (channels.length) {
+              try {
+                const notifyResponse = await fetch('/api/contact-notify', {
+                  method: 'POST',
+                  credentials: 'same-origin',
+                  cache: 'no-store',
+                  headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                  body: JSON.stringify({
+                    channels,
+                    recipient: { name: item.assignedName, phone: item.assignedPhone, email: item.assignedEmail },
+                    contact: { name: [item.firstName, item.lastName].filter(Boolean).join(' '), category: item.category, locality: item.locality, building: item.building }
+                  })
+                });
+                const notifyData = await notifyResponse.json().catch(() => ({}));
+                if (!notifyResponse.ok || notifyData.success !== true) throw new Error(notifyData.error || 'Notification provider is not configured.');
+                showMessage('Contact saved. Team notification result: ' + (notifyData.message || 'sent'), 'success');
+              } catch (notifyError) {
+                showMessage('Contact saved, but notification was not confirmed: ' + notifyError.message, 'warning');
+              }
+            }
           } catch (error) {
             showMessage(error.message + ' The page has not reported this change as saved.', 'error');
           } finally {
