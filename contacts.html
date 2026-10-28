@@ -963,7 +963,7 @@
             if (item.notifyEmail) channels.push('email');
             if (channels.length) {
               try {
-                const notifyResponse = await fetch('/api/contact-notify', {
+                const notifyResponse = await fetch('/api/team-directory?action=notify', {
                   method: 'POST',
                   credentials: 'same-origin',
                   cache: 'no-store',
