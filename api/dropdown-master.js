@@ -113,8 +113,11 @@ export default async function handler(req, res) {
     return respond(res, 405, { success: false, message: 'Method not allowed.' });
   }
 
-  const auth = authenticate(req);
-  if (!auth.ok) return respond(res, auth.status, { success: false, message: auth.message });
+  // The active dropdown labels are public catalog metadata; only changes require admin authentication.
+  if (req.method === 'POST') {
+    const auth = authenticate(req);
+    if (!auth.ok) return respond(res, auth.status, { success: false, message: auth.message });
+  }
   if (!pool) return respond(res, 503, { success: false, message: 'PostgreSQL is not configured.' });
 
   if (req.method === 'GET') {
