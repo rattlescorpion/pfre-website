@@ -1739,6 +1739,7 @@
       setText('page-title', isAdd ? '➕ Post Property' : isManage ? '🏘️ Manage Properties' : isDropdownMaster ? '🧩 Dropdown Master' : '📊 Dashboard');
       if (isManage) loadManagedProperties();
       if (isDropdownMaster) loadDropdownOptions();
+      if (isAdd) loadPropertyFormDropdowns();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -2157,6 +2158,49 @@
       $('chart-line-path').setAttribute('d', leadPath);
       $('chart-line2-path').setAttribute('d', propertyPath);
       $('chart-area-path').setAttribute('d', areaPath);
+    }
+
+    async function loadPropertyFormDropdowns() {
+      if (!sessionVerified) return;
+
+      const mappings = [
+        { fieldKey: 'bhk', selectId: 'pBhk', fallback: [['1', '1 BHK'], ['2', '2 BHK'], ['3', '3 BHK'], ['4', '4+ BHK']] },
+        { fieldKey: 'locality', selectId: 'pLocality', fallback: [['Malad West', 'Malad West'], ['Goregaon East', 'Goregaon East'], ['Andheri West', 'Andheri West'], ['Andheri East', 'Andheri East'], ['Kandivali West', 'Kandivali West'], ['Borivali West', 'Borivali West']] }
+      ];
+
+      await Promise.all(mappings.map(async mapping => {
+        const select = $(mapping.selectId);
+        if (!select) return;
+        const previousValue = select.value;
+        try {
+          const response = await fetch(DROPDOWN_MASTER_ENDPOINT + '?fieldKey=' + encodeURIComponent(mapping.fieldKey), {
+            method: 'GET',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Accept': 'application/json' }
+          });
+          const result = await readJSONResponse(response);
+          if (!response.ok || result.success !== true || !Array.isArray(result.options) || !result.options.length) {
+            return; // Preserve the existing safe fallback if the migration is not ready.
+          }
+          const options = result.options.map(option => [String(option.value), String(option.label)]);
+          select.replaceChildren();
+          options.forEach(([value, label]) => {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = label;
+            select.appendChild(option);
+          });
+          const preferred = options.some(([value]) => value === previousValue)
+            ? previousValue
+            : mapping.fieldKey === 'bhk' && options.some(([value]) => value === '2')
+              ? '2'
+              : options[0][0];
+          select.value = preferred;
+        } catch (error) {
+          console.warn('Could not load ' + mapping.fieldKey + ' dropdown; retaining fallback options.', error);
+        }
+      }));
     }
 
     async function submitNewProperty() {
