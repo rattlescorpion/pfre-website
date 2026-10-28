@@ -11,9 +11,9 @@
     name: 'Property Finder Real Estate',
     phone: '+919326990050',
     displayPhone: '+91 93269 90050',
-    email: 'propertyfinderre@gmail.com',
+    email: 'propertyfinderrealestate@gmail.com',
     rera: 'A51800000412',
-    address: 'Shop No. 2, Ground Floor, Baf-Hira Nagar, Jankalyan Nagar Road, Malad West, Mumbai - 400095'
+    address: 'Shop No. 9, Ground Floor, Building No. 3, Deepanjali CHS Ltd., Baf-Hira Nagar, Lower Kharodi, Off. Marve Road, Malad West, Mumbai, Maharashtra 400095'
   };
 
   function renderNavbar() {
@@ -21,8 +21,9 @@
     if (!navMount || navMount.children.length > 0) return;
 
     navMount.className = 'navbar';
+    if (navMount.matches('site-navbar')) navMount.style.display = 'flex';
     navMount.innerHTML = `
-      <a href="index.html" class="nav-logo" aria-label="${BRAND.name}">
+      <a href="/index.html" class="nav-logo" aria-label="${BRAND.name}">
         <img src="/images/logo.png" alt="${BRAND.name}" class="nav-logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
         <div class="nav-logo-fallback" style="display:none;flex-direction:column">
           <span style="font-weight:900;font-size:16px;color:var(--text);letter-spacing:-0.5px">PROPERTY FINDER</span>
@@ -33,29 +34,29 @@
       <ul class="nav-menu">
         <li class="nav-item"><a href="index.html" class="nav-link" data-i18n="nav.home">Home</a></li>
         <li class="nav-item">
-          <a href="properties.html" class="nav-link" data-i18n="nav.properties">Properties &#9662;</a>
+          <a href="/properties.html" class="nav-link" data-i18n="nav.properties">Properties &#9662;</a>
           <div class="dropdown">
-            <a href="properties.html?type=buy"><span class="dd-icon">&#127968;</span> Buy Residential</a>
+            <a href="/properties.html?type=buy"><span class="dd-icon">&#127968;</span> Buy Residential</a>
             <a href="properties.html?type=rent"><span class="dd-icon">&#128273;</span> Rent Residential</a>
             <a href="properties.html?type=commercial"><span class="dd-icon">&#127970;</span> Commercial Spaces</a>
-            <a href="properties/flats-in-malad-west.html"><span class="dd-icon">&#128205;</span> Flats in Malad West</a>
+            <a href="/properties/flats-in-malad-west.html"><span class="dd-icon">&#128205;</span> Flats in Malad West</a>
             <a href="properties/flats-in-goregaon-east.html"><span class="dd-icon">&#128205;</span> Flats in Goregaon East</a>
             <a href="properties/flats-in-andheri-west.html"><span class="dd-icon">&#128205;</span> Flats in Andheri West</a>
           </div>
         </li>
-        <li class="nav-item"><a href="projects.html" class="nav-link" data-i18n="nav.projects">Projects</a></li>
-        <li class="nav-item"><a href="services.html" class="nav-link" data-i18n="nav.services">Services</a></li>
+        <li class="nav-item"><a href="/projects.html" class="nav-link" data-i18n="nav.projects">Projects</a></li>
+        <li class="nav-item"><a href="/services.html" class="nav-link" data-i18n="nav.services">Services</a></li>
         <li class="nav-item">
-          <a href="calculators.html" class="nav-link" data-i18n="nav.calculators">Calculators &#9662;</a>
+          <a href="/calculators.html" class="nav-link" data-i18n="nav.calculators">Calculators &#9662;</a>
           <div class="dropdown">
             <a href="calculators.html"><span class="dd-icon">&#128425;</span> Home Loan EMI</a>
-            <a href="tds-calculators.html"><span class="dd-icon">&#128202;</span> Property TDS 1%</a>
-            <a href="converter.html"><span class="dd-icon">&#128208;</span> Area Converter</a>
-            <a href="agreement-registration.html"><span class="dd-icon">&#128221;</span> Stamp Duty Estimator</a>
+            <a href="/tds-calculators.html"><span class="dd-icon">&#128202;</span> Property TDS 1%</a>
+            <a href="/converter.html"><span class="dd-icon">&#128208;</span> Area Converter</a>
+            <a href="/agreement-registration.html"><span class="dd-icon">&#128221;</span> Stamp Duty Estimator</a>
           </div>
         </li>
-        <li class="nav-item"><a href="about.html" class="nav-link" data-i18n="nav.about">About</a></li>
-        <li class="nav-item"><a href="contact.html" class="nav-link" data-i18n="nav.contact">Contact</a></li>
+        <li class="nav-item"><a href="/about.html" class="nav-link" data-i18n="nav.about">About</a></li>
+        <li class="nav-item"><a href="/contact.html" class="nav-link" data-i18n="nav.contact">Contact</a></li>
       </ul>
 
       <div class="nav-actions">
@@ -64,7 +65,7 @@
           <span class="icon-dark">&#127769;</span>
         </button>
         <a href="tel:${BRAND.phone}" class="nav-phone">&#128222; ${BRAND.displayPhone}</a>
-        <a href="post-property.html" class="btn btn-primary btn-sm">Post Property</a>
+        <a href="/post-property.html" class="btn btn-primary btn-sm">Post Property</a>
         <button class="hamburger" aria-label="Open mobile menu" aria-expanded="false">
           <span></span>
           <span></span>
@@ -95,6 +96,7 @@
     if (!footerMount || footerMount.children.length > 0) return;
 
     footerMount.className = 'footer';
+    footerMount.style.display = 'block';
     footerMount.innerHTML = `
       <div class="footer-grid">
         <div class="footer-brand">
@@ -129,8 +131,8 @@
           <a href="tds-calculators.html">Property TDS 1% Calculator</a>
           <a href="converter.html">Carpet Area Converter</a>
           <a href="agreement-registration.html">Leave & License Registration</a>
-          <a href="price-trends.html">Mumbai Price Trends</a>
-          <a href="nri.html">NRI Real Estate Services</a>
+          <a href="/price-trends.html">Mumbai Price Trends</a>
+          <a href="/nri.html">NRI Real Estate Services</a>
         </div>
 
         <div class="footer-col">
@@ -157,10 +159,10 @@
       <div class="footer-bottom">
         <div>&copy; 2018–2026 ${BRAND.name}. All rights reserved. MahaRERA: ${BRAND.rera}</div>
         <div style="display:flex;gap:16px;flex-wrap:wrap">
-          <a href="privacy-policy.html">Privacy Policy</a>
-          <a href="terms.html">Terms of Service</a>
-          <a href="sitemap.xml">XML Sitemap</a>
-          <a href="admin.html">Staff Console</a>
+          <a href="/privacy-policy.html">Privacy Policy</a>
+          <a href="/terms.html">Terms of Service</a>
+          <a href="/sitemap.xml">XML Sitemap</a>
+          <a href="/admin.html">Staff Console</a>
         </div>
       </div>
     `;
@@ -200,9 +202,37 @@
     }
   }
 
+  function bindMobileNavigation() {
+    const hamburger = document.querySelector('.navbar .hamburger');
+    const menu = document.querySelector('.navbar .mobile-menu');
+    if (!hamburger || !menu || hamburger.dataset.bound === 'true') return;
+    hamburger.dataset.bound = 'true';
+    const closeMenu = () => {
+      menu.classList.remove('open');
+      hamburger.setAttribute('aria-expanded', 'false');
+      hamburger.setAttribute('aria-label', 'Open mobile menu');
+      document.body.classList.remove('mobile-nav-open');
+    };
+    hamburger.addEventListener('click', () => {
+      const open = !menu.classList.contains('open');
+      menu.classList.toggle('open', open);
+      hamburger.setAttribute('aria-expanded', String(open));
+      hamburger.setAttribute('aria-label', open ? 'Close mobile menu' : 'Open mobile menu');
+      document.body.classList.toggle('mobile-nav-open', open);
+    });
+    menu.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeMenu();
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 768) closeMenu();
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     renderNavbar();
     renderFooter();
     renderFloatingWidgets();
+    bindMobileNavigation();
   });
 })(window, document);
