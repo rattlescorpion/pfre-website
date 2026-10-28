@@ -53,13 +53,21 @@ async function schema(client) {
     bathrooms INTEGER DEFAULT 2, floor VARCHAR(64), rera_id VARCHAR(64), featured BOOLEAN DEFAULT FALSE,
     images JSONB DEFAULT '[]'::jsonb, amenities JSONB DEFAULT '[]'::jsonb, created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
   )`);
-  await client.query(`ALTER TABLE properties ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
+  await client.query(`ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_type VARCHAR(150) NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_category VARCHAR(150) NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;`);
 }
 const fields = {
-  title:['title','text',255], intent:['intent','enum',['buy','rent','commercial']], bhk:['bhk','int',0,20],
-  locality:['locality','text',128], address:['address','text',500], priceDisplay:['price_display','text',64],
+  title:['title','text',255], intent:['intent','enum',['buy','rent','commercial']], bhk:['bhk','int',0,1000],
+  locality:['locality','text',128], propertyType:['property_type','text',150],
+  propertyCategory:['property_category','text',150], authorityName:['authority_name','text',150],
+  authorityDetails:['authority_details','text',2000], furnishing:['furnishing','text',150],
+  address:['address','text',500], priceDisplay:['price_display','text',64],
   priceNumeric:['price_numeric','int',0,9000000000000], carpetArea:['carpet_area','int',0,1000000],
   builtUpArea:['built_up_area','int',0,1000000], areaType:['area_type','enum',['carpet','built-up']],
   securityDepositDisplay:['security_deposit_display','text',100], brokerageDisplay:['brokerage_display','text',100],
@@ -84,7 +92,9 @@ function validate(input) {
   return {sets,values};
 }
 function mapRow(r) {
-  return { id:r.id,title:r.title,intent:r.intent,bhk:Number(r.bhk??2),locality:r.locality,address:r.address??'',
+  return { id:r.id,title:r.title,intent:r.intent,bhk:Number(r.bhk??2),locality:r.locality,
+    propertyType:r.property_type??'',propertyCategory:r.property_category??'',authorityName:r.authority_name??'',
+    authorityDetails:r.authority_details??'',furnishing:r.furnishing??'',address:r.address??'',
     priceDisplay:r.price_display,priceNumeric:Number(r.price_numeric??0),carpetArea:Number(r.carpet_area??0),
     builtUpArea:Number(r.built_up_area??0),areaType:r.area_type??'carpet',securityDepositDisplay:r.security_deposit_display??'',
     brokerageDisplay:r.brokerage_display??'',bathrooms:Number(r.bathrooms??2),floor:r.floor??'Not specified',
