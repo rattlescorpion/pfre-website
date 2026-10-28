@@ -138,6 +138,8 @@
       }
 
       window.allPropertiesCache = propertiesCache;
+      window.filteredPropertiesCache = propertiesCache;
+      window.dispatchEvent(new CustomEvent('pfre:properties-loaded', { detail: { total: propertiesCache.length } }));
 
       if (featuredContainer) {
         const featuredList = propertiesCache.filter(p => Boolean(p.featured)).slice(0, 6);
@@ -145,16 +147,16 @@
       }
 
       if (catalogContainer) {
-        const sortSelect = document.getElementById('sortBy');
-        const countDisplay = document.getElementById('totalPropertiesCount');
+        const sortSelect = document.getElementById('sortSelect') || document.getElementById('sortBy');
+        const countDisplay = document.getElementById('resultsCount') || document.getElementById('totalPropertiesCount');
 
         function updateCatalogView() {
-          const currentSort = sortSelect ? sortSelect.value : 'newest';
+          const currentSort = sortSelect ? sortSelect.value : 'featured';
           const sorted = sortProperties(window.filteredPropertiesCache || propertiesCache, currentSort);
           renderList(sorted, catalogContainer.id);
 
           if (countDisplay) {
-            countDisplay.textContent = sorted.length;
+            countDisplay.textContent = 'Showing ' + sorted.length + ' properties';
           }
         }
 
