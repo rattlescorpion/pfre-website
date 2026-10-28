@@ -289,7 +289,7 @@ function normalizeProperty(input) {
     id,
     title: textField(input.title, 'Title', 255, true),
     intent,
-    bhk: integerField(input.bhk, 'BHK', 0, 20, 2),
+    bhk: integerField(input.bhk, 'BHK', 0, 1000, 2),
     locality,
     propertyType: textField(input.propertyType, 'Property type', 150),
     propertyCategory: textField(input.propertyCategory, 'Property category', 150),
