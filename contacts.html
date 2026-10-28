@@ -473,6 +473,12 @@
         </div>
 
         <!-- Team assignment and notifications -->
+        <div class="form-group mb-3">
+          <label class="form-label" for="cAssignedTeam">assign to HRMS team member</label>
+          <select id="cAssignedTeam" class="form-control">
+            <option value="">Choose team member or enter details below</option>
+          </select>
+        </div>
         <div class="d-grid grid-cols-2 gap-4 mb-3">
           <div class="form-group">
             <label class="form-label" for="cAssignedName">assigned team member</label>
@@ -849,7 +855,28 @@
         URL.revokeObjectURL(url);
       }
 
+      function populateAssignedTeam() {
+        const select = $('cAssignedTeam');
+        if (!select) return;
+        let roster = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem('pfre_hrms_roster') || '[]');
+          if (Array.isArray(parsed)) roster = parsed.filter(member => member && member.status !== 'inactive');
+        } catch (_) {}
+        select.innerHTML = '<option value="">Choose team member or enter details below</option>' +
+          roster.map(member => '<option value="' + escapeHTML(member.id || '') + '">' +
+            escapeHTML(member.name || member.id || 'Team member') + '</option>').join('');
+        select.addEventListener('change', () => {
+          const member = roster.find(person => String(person.id || '') === select.value);
+          if (!member) return;
+          $('cAssignedName').value = member.name || '';
+          $('cAssignedEmail').value = member.email || '';
+          $('cAssignedPhone').value = member.phone || '';
+        });
+      }
+
       function bindEvents() {
+        populateAssignedTeam();
         $('contactSearchInput')?.addEventListener('input', event => {
           currentQuery = event.target.value.trim();
           renderContacts();
