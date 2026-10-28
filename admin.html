@@ -699,6 +699,44 @@
       overflow-wrap: anywhere;
     }
 
+    /* Keep the read-only inventory audit readable at narrow viewport widths. */
+    .inventory-audit-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .inventory-audit-content {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .inventory-audit-content .status-message {
+      margin-top: 8px;
+      line-height: 1.6;
+    }
+
+    .inventory-audit-output {
+      display: block;
+      max-width: 100%;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      margin-top: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-2);
+      font: 12px/1.7 var(--mono);
+    }
+
+    .inventory-audit-button {
+      flex-shrink: 0;
+      white-space: normal;
+    }
+
     @media (max-width: 1100px) {
       .stats-grid {
         grid-template-columns: repeat(2,minmax(0,1fr));
@@ -773,6 +811,20 @@
     }
 
     @media (max-width: 520px) {
+      .inventory-audit-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .inventory-audit-button {
+        width: 100%;
+        min-height: 44px;
+      }
+
+      .inventory-audit-output {
+        padding: 12px;
+        font-size: 11.5px;
+      }
+
       .stats-grid {
         grid-template-columns: 1fr 1fr;
         gap: 8px;
@@ -1002,15 +1054,15 @@
             </div>
           </div>
 
-          <div class="chart-card" style="margin:0 0 20px">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-              <div style="min-width:0;flex:1">
+          <div class="chart-card inventory-audit-card" style="margin:0 0 20px">
+            <div class="inventory-audit-layout">
+              <div class="inventory-audit-content">
                 <div class="chart-title">D. Property Inventory Audit (Read-only)</div>
-                <p id="inventory-audit-text" class="status-message" role="status" aria-live="polite" style="margin-top:8px">Not checked yet.</p>
-                <p id="inventory-audit-details" class="status-message" style="margin-top:4px">Compares PostgreSQL IDs with GitHub backup IDs. Does not create, edit, delete records, or change schema.</p>
-                <pre id="inventory-audit-differences" style="display:none;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:8px;color:var(--text-2);font-size:12px"></pre>
+                <p id="inventory-audit-text" class="status-message" role="status" aria-live="polite">Not checked yet.</p>
+                <p id="inventory-audit-details" class="status-message">Compares PostgreSQL IDs with GitHub backup IDs. Does not create, edit, delete records, or change schema.</p>
+                <pre id="inventory-audit-differences" class="inventory-audit-output" style="display:none"></pre>
               </div>
-              <button type="button" class="topbar-btn" id="inventory-audit-check" onclick="checkInventoryAudit()">Compare Inventories</button>
+              <button type="button" class="topbar-btn inventory-audit-button" id="inventory-audit-check" onclick="checkInventoryAudit()">Compare Inventories</button>
             </div>
           </div>
 
