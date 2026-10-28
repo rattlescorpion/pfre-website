@@ -1202,6 +1202,67 @@
 
               <div class="form-grid-2">
                 <div class="admin-group">
+                  <label for="pPropertyType">Property Type</label>
+                  <select id="pPropertyType" class="admin-select">
+                    <option value="">Select property type</option>
+                    <option value="flat_apartment">Flat / Apartment</option>
+                    <option value="studio_apartment">Studio Apartment</option>
+                    <option value="penthouse">Penthouse</option>
+                    <option value="bungalow">Bungalow</option>
+                    <option value="villa">Villa</option>
+                    <option value="independent_house">Independent House</option>
+                    <option value="row_house">Row House</option>
+                    <option value="residential_plot">Residential Plot / Land</option>
+                    <option value="commercial_shop">Commercial Shop</option>
+                    <option value="office_space">Office Space</option>
+                    <option value="commercial_property">Commercial Property</option>
+                    <option value="industrial_property">Industrial Property</option>
+                    <option value="warehouse_godown">Warehouse / Godown</option>
+                    <option value="agricultural_land">Agricultural Land</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+                <div class="admin-group">
+                  <label for="pPropertyCategory">Property Category / Authority</label>
+                  <select id="pPropertyCategory" class="admin-select">
+                    <option value="">Select category</option>
+                    <option value="private">Private</option>
+                    <option value="collector">Collector</option>
+                    <option value="sra">SRA</option>
+                    <option value="mhada">MHADA</option>
+                    <option value="cidco">CIDCO</option>
+                    <option value="midc">MIDC</option>
+                    <option value="other_government_authority">Other Government / Authority</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="admin-group">
+                  <label for="pAuthorityName">Authority Name (if applicable)</label>
+                  <input type="text" id="pAuthorityName" class="admin-input" maxlength="150"
+                         placeholder="e.g. MHADA / Collector / CIDCO">
+                </div>
+                <div class="admin-group">
+                  <label for="pFurnishing">Furnishing</label>
+                  <select id="pFurnishing" class="admin-select">
+                    <option value="">Select furnishing</option>
+                    <option value="unfurnished">Unfurnished</option>
+                    <option value="semi_furnished">Semi-Furnished</option>
+                    <option value="fully_furnished">Fully Furnished</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="admin-group">
+                <label for="pAuthorityDetails">Authority / Category Details</label>
+                <textarea id="pAuthorityDetails" class="admin-input" maxlength="2000" rows="2"
+                          placeholder="Optional details about the property category or authority"></textarea>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="admin-group">
                   <label for="pIntent">Listing Purpose *</label>
                   <select id="pIntent" class="admin-select" required>
                     <option value="buy">For Sale</option>
@@ -2165,7 +2226,10 @@
 
       const mappings = [
         { fieldKey: 'bhk', selectId: 'pBhk', fallback: [['1', '1 BHK'], ['2', '2 BHK'], ['3', '3 BHK'], ['4', '4+ BHK']] },
-        { fieldKey: 'locality', selectId: 'pLocality', fallback: [['Malad West', 'Malad West'], ['Goregaon East', 'Goregaon East'], ['Andheri West', 'Andheri West'], ['Andheri East', 'Andheri East'], ['Kandivali West', 'Kandivali West'], ['Borivali West', 'Borivali West']] }
+        { fieldKey: 'locality', selectId: 'pLocality', fallback: [['Malad West', 'Malad West'], ['Goregaon East', 'Goregaon East'], ['Andheri West', 'Andheri West'], ['Andheri East', 'Andheri East'], ['Kandivali West', 'Kandivali West'], ['Borivali West', 'Borivali West']] },
+        { fieldKey: 'property_type', selectId: 'pPropertyType', fallback: [['flat_apartment', 'Flat / Apartment'], ['studio_apartment', 'Studio Apartment'], ['penthouse', 'Penthouse'], ['bungalow', 'Bungalow'], ['villa', 'Villa'], ['independent_house', 'Independent House'], ['row_house', 'Row House'], ['residential_plot', 'Residential Plot / Land'], ['commercial_shop', 'Commercial Shop'], ['office_space', 'Office Space'], ['commercial_property', 'Commercial Property'], ['industrial_property', 'Industrial Property'], ['warehouse_godown', 'Warehouse / Godown'], ['agricultural_land', 'Agricultural Land'], ['other', 'Other']] },
+        { fieldKey: 'property_category', selectId: 'pPropertyCategory', fallback: [['private', 'Private'], ['collector', 'Collector'], ['sra', 'SRA'], ['mhada', 'MHADA'], ['cidco', 'CIDCO'], ['midc', 'MIDC'], ['other_government_authority', 'Other Government / Authority'], ['other', 'Other']] },
+        { fieldKey: 'furnishing', selectId: 'pFurnishing', fallback: [['unfurnished', 'Unfurnished'], ['semi_furnished', 'Semi-Furnished'], ['fully_furnished', 'Fully Furnished']] }
       ];
 
       await Promise.all(mappings.map(async mapping => {
@@ -2252,6 +2316,11 @@
         intent: $('pIntent').value,
         bhk: Number.parseInt($('pBhk').value, 10),
         locality: $('pLocality').value,
+        propertyType: $('pPropertyType').value,
+        propertyCategory: $('pPropertyCategory').value,
+        authorityName: $('pAuthorityName').value.trim(),
+        authorityDetails: $('pAuthorityDetails').value.trim(),
+        furnishing: $('pFurnishing').value,
         address: $('pAddress').value.trim(),
         priceDisplay: $('pPriceDisplay').value.trim(),
         priceNumeric,
