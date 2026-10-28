@@ -369,8 +369,11 @@ async function ensureDatabase(client) {
       vip_starred BOOLEAN DEFAULT FALSE,
       raw_json JSONB DEFAULT '{}'::jsonb,
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+      updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+      assigned_team_member_id BIGINT
     );
+
+    ALTER TABLE contacts ADD COLUMN IF NOT EXISTS assigned_team_member_id BIGINT;
 
     CREATE INDEX IF NOT EXISTS idx_contacts_primary_phone
       ON contacts(primary_phone);
@@ -459,7 +462,8 @@ function getContactValues(contact, normalized) {
     Boolean(contact.rems?.vipStarred),
     JSON.stringify(normalized),
     normalized.createdAt,
-    normalized.updatedAt
+    normalized.updatedAt,
+    /^\\d+$/.test(String(contact.rems?.pfreAssignedTeamMemberId || '')) ? Number(contact.rems.pfreAssignedTeamMemberId) : null
   ];
 }
 
@@ -472,11 +476,11 @@ async function saveDatabaseContact(client, contact, normalized) {
         id, prefix, first_name, last_name, display_name, nickname,
         company, primary_phone, wa_phone, email, birthday, anniversary,
         contact_type, budget_range, pan_number, address, city, notes,
-        vip_starred, raw_json, created_at, updated_at
+        vip_starred, raw_json, created_at, updated_at, assigned_team_member_id
       )
       VALUES (
         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
-        $16,$17,$18,$19,$20,$21,$22,$23
+        $16,$17,$18,$19,$20,$21,$22,$23,$24
       )
       ON CONFLICT (id) DO UPDATE SET
         prefix = EXCLUDED.prefix,
@@ -498,7 +502,8 @@ async function saveDatabaseContact(client, contact, normalized) {
         notes = EXCLUDED.notes,
         vip_starred = EXCLUDED.vip_starred,
         raw_json = EXCLUDED.raw_json,
-        updated_at = EXCLUDED.updated_at
+        updated_at = EXCLUDED.updated_at,
+        assigned_team_member_id = EXCLUDED.assigned_team_member_id
     `,
     values
   );
