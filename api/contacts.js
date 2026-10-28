@@ -375,6 +375,16 @@ async function ensureDatabase(client) {
 
     ALTER TABLE contacts ADD COLUMN IF NOT EXISTS assigned_team_member_id BIGINT;
 
+    DO $
+    BEGIN
+      IF to_regclass('public.pfre_team_members') IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'contacts_assigned_team_member_fk'
+      ) THEN
+        ALTER TABLE public.contacts ADD CONSTRAINT contacts_assigned_team_member_fk
+          FOREIGN KEY (assigned_team_member_id) REFERENCES public.pfre_team_members(id) ON DELETE SET NULL;
+      END IF;
+    END $;
+
     CREATE INDEX IF NOT EXISTS idx_contacts_primary_phone
       ON contacts(primary_phone);
 
