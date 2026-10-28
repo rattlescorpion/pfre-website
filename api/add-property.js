@@ -291,6 +291,11 @@ function normalizeProperty(input) {
     intent,
     bhk: integerField(input.bhk, 'BHK', 0, 20, 2),
     locality,
+    propertyType: textField(input.propertyType, 'Property type', 150),
+    propertyCategory: textField(input.propertyCategory, 'Property category', 150),
+    authorityName: textField(input.authorityName, 'Authority name', 150),
+    authorityDetails: textField(input.authorityDetails, 'Authority details', 2000),
+    furnishing: textField(input.furnishing, 'Furnishing', 150),
     address: textField(
       input.address || `${locality}, Mumbai`,
       'Address',
@@ -349,6 +354,11 @@ async function saveToDatabase(property) {
         intent VARCHAR(32) NOT NULL,
         bhk INTEGER DEFAULT 2,
         locality VARCHAR(128) NOT NULL,
+        property_type VARCHAR(150) NOT NULL DEFAULT '',
+        property_category VARCHAR(150) NOT NULL DEFAULT '',
+        authority_name VARCHAR(150) NOT NULL DEFAULT '',
+        authority_details TEXT NOT NULL DEFAULT '',
+        furnishing VARCHAR(150) NOT NULL DEFAULT '',
         address TEXT,
         price_display VARCHAR(64) NOT NULL,
         price_numeric BIGINT DEFAULT 0,
@@ -368,6 +378,11 @@ async function saveToDatabase(property) {
     `);
 
     await client.query(`
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_type VARCHAR(150) NOT NULL DEFAULT '';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_category VARCHAR(150) NOT NULL DEFAULT '';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS built_up_area INTEGER DEFAULT 0;
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS area_type VARCHAR(16) DEFAULT 'carpet';
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit_display VARCHAR(100) DEFAULT '';
@@ -387,7 +402,8 @@ async function saveToDatabase(property) {
 
     await client.query(`
       INSERT INTO properties (
-        id, title, intent, bhk, locality, address, price_display, price_numeric,
+        id, title, intent, bhk, locality, property_type, property_category,
+        authority_name, authority_details, furnishing, address, price_display, price_numeric,
         carpet_area, built_up_area, area_type, security_deposit_display,
         brokerage_display, bathrooms, floor, lift, pets_allowed, tenant_preference,
         toilet_type, facing, parking_2w, parking_4w, parking_type, gated_community,
@@ -396,11 +412,15 @@ async function saveToDatabase(property) {
       VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
         $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
-        $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31
+        $21, $22, $23, $24, $25, $26, $27, $28, $29, $30,
+        $31, $32, $33, $34, $35, $36
       )
       ON CONFLICT (id) DO UPDATE SET
         title = EXCLUDED.title, intent = EXCLUDED.intent, bhk = EXCLUDED.bhk,
-        locality = EXCLUDED.locality, address = EXCLUDED.address,
+        locality = EXCLUDED.locality, property_type = EXCLUDED.property_type,
+        property_category = EXCLUDED.property_category, authority_name = EXCLUDED.authority_name,
+        authority_details = EXCLUDED.authority_details, furnishing = EXCLUDED.furnishing,
+        address = EXCLUDED.address,
         price_display = EXCLUDED.price_display, price_numeric = EXCLUDED.price_numeric,
         carpet_area = EXCLUDED.carpet_area, built_up_area = EXCLUDED.built_up_area,
         area_type = EXCLUDED.area_type, security_deposit_display = EXCLUDED.security_deposit_display,
@@ -415,7 +435,9 @@ async function saveToDatabase(property) {
         images = EXCLUDED.images, amenities = EXCLUDED.amenities
     `, [
       property.id, property.title, property.intent, property.bhk, property.locality,
-      property.address, property.priceDisplay, property.priceNumeric, property.carpetArea,
+      property.propertyType, property.propertyCategory, property.authorityName,
+      property.authorityDetails, property.furnishing, property.address,
+      property.priceDisplay, property.priceNumeric, property.carpetArea,
       property.builtUpArea, property.areaType, property.securityDepositDisplay,
       property.brokerageDisplay, property.bathrooms, property.floor, property.lift,
       property.petsAllowed, property.tenantPreference, property.toiletType, property.facing,
