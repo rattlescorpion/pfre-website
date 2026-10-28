@@ -17,7 +17,7 @@
   };
 
   function renderNavbar() {
-    const navMount = document.querySelector('header#mainHeader, [data-mount="header"], .site-header');
+    const navMount = document.querySelector('site-navbar, header#mainHeader, [data-mount="header"], .site-header');
     if (!navMount || navMount.children.length > 0) return;
 
     navMount.className = 'navbar';
@@ -91,7 +91,7 @@
   }
 
   function renderFooter() {
-    const footerMount = document.querySelector('footer#mainFooter, [data-mount="footer"], .site-footer');
+    const footerMount = document.querySelector('site-footer, footer#mainFooter, [data-mount="footer"], .site-footer');
     if (!footerMount || footerMount.children.length > 0) return;
 
     footerMount.className = 'footer';
