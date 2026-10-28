@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PFRE Team Directory</title><meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/mobile.css">
+<style>
+body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg,#f4f7fb);color:var(--text,#172033)}main{max-width:1100px;margin:auto;padding:24px}.card{background:var(--card,#fff);border:1px solid var(--border,#dfe5ef);border-radius:14px;padding:20px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field label{display:block;font-weight:600;margin-bottom:5px}.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid var(--border,#ccd4e0);border-radius:8px;background:var(--input-bg,#fff);color:inherit}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.btn{padding:11px 16px;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:white;font-weight:600;cursor:pointer}.btn.secondary{background:transparent;color:inherit;border-color:var(--border,#ccd4e0)}.notice{padding:10px;border-radius:8px;margin:10px 0}.error{background:#fee2e2;color:#991b1b}.success{background:#dcfce7;color:#166534}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--border,#dfe5ef)}small{opacity:.8}@media(max-width:650px){main{padding:12px}.grid{grid-template-columns:1fr}.card{padding:14px}}
+</style></head>
+<body>
+<main>
+<header><p><a href="/admin.html">← Admin Dashboard</a> · <a href="/contacts.html">Contacts</a> · <a href="/hrms.html">HRMS</a></p><h1>Central Team Directory</h1><p>Managed centrally in PostgreSQL. Only active employees appear in contact assignment by default.</p></header>
+<div id="notice" aria-live="polite"></div>
+<section class="card"><h2 id="formTitle">Add team member</h2>
+<form id="memberForm"><input type="hidden" id="memberId">
+<div class="grid">
+<div class="field"><label for="employeeCode">Employee code *</label><input id="employeeCode" required maxlength="40" placeholder="PFRE-EMP-001"></div>
+<div class="field"><label for="fullName">Full name *</label><input id="fullName" required maxlength="180"></div>
+<div class="field"><label for="email">Email</label><input id="email" type="email" maxlength="254"></div>
+<div class="field"><label for="phone">Mobile (include country code)</label><input id="phone" type="tel" maxlength="32" placeholder="+919876543210"></div>
+<div class="field"><label for="jobTitle">Job title</label><input id="jobTitle" maxlength="120" placeholder="Property Consultant"></div>
+<div class="field"><label for="department">Department</label><input id="department" maxlength="120" placeholder="Residential Sales"></div>
+<div class="field"><label for="roleKey">Team role</label><select id="roleKey"><option value="team_member">Team Member</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div>
+<div class="field"><label for="status">Status</label><select id="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+<div class="field" style="grid-column:1/-1"><label for="notes">Notes</label><textarea id="notes" rows="2" maxlength="4000"></textarea></div>
+</div><div class="actions"><button class="btn" type="submit" id="saveButton">Save team member</button><button class="btn secondary" type="button" id="resetButton">Clear form</button><button class="btn secondary" type="button" id="refreshButton">Refresh directory</button></div>
+</form></section>
+<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Team members</h2><label><input type="checkbox" id="includeInactive"> Include inactive</label></div>
+<div class="table-wrap"><table><thead><tr><th>Employee</th><th>Contact</th><th>Department / title</th><th>Role / status</th><th>Actions</th></tr></thead><tbody id="membersBody"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let members=[];
+function notice(message,type='success'){const n=$('notice');n.className='notice '+(type==='error'?'error':'success');n.textContent=message;}
+async function api(method,body){const r=await fetch('/api/team-directory'+($('includeInactive').checked?'?includeInactive=true':''),{method,credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','Accept':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||'Request failed.');return d;}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function reset(){ $('memberForm').reset();$('memberId').value='';$('status').value='active';$('roleKey').value='team_member';$('formTitle').textContent='Add team member';$('saveButton').textContent='Save team member';}
+function render(){const body=$('membersBody');if(!members.length){body.innerHTML='<tr><td colspan="5">No team members found.</td></tr>';return;}body.innerHTML=members.map(m=>'<tr><td><strong>'+esc(m.fullName)+'</strong><br><small>'+esc(m.employeeCode)+'</small></td><td>'+esc(m.email)+'<br>'+esc(m.phone)+'</td><td>'+esc(m.department)+'<br>'+esc(m.jobTitle)+'</td><td>'+esc(m.roleKey)+'<br>'+esc(m.status)+'</td><td><button class="btn secondary" data-edit="'+esc(m.id)+'" type="button">Edit</button> '+(m.status==='active'?'<button class="btn secondary" data-deactivate="'+esc(m.id)+'" type="button">Deactivate</button>':'')+'</td></tr>').join('');body.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>edit(b.dataset.edit)));body.querySelectorAll('[data-deactivate]').forEach(b=>b.addEventListener('click',()=>deactivate(b.dataset.deactivate)));}
+async function load(){ $('membersBody').innerHTML='<tr><td colspan="5">Loading…</td></tr>';try{const d=await api('GET');members=d.teamMembers||[];render();}catch(e){$('membersBody').innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';notice(e.message,'error');}}
+function edit(id){const m=members.find(x=>x.id===id);if(!m)return;$('memberId').value=m.id;$('employeeCode').value=m.employeeCode;$('fullName').value=m.fullName;$('email').value=m.email;$('phone').value=m.phone;$('jobTitle').value=m.jobTitle;$('department').value=m.department;$('roleKey').value=m.roleKey;$('status').value=m.status;$('notes').value=m.notes;$('formTitle').textContent='Edit team member';$('saveButton').textContent='Update team member';window.scrollTo({top:0,behavior:'smooth'});}
+async function deactivate(id){const m=members.find(x=>x.id===id);if(!m||!confirm('Deactivate '+m.fullName+'? Historical records are retained.'))return;try{await api('DELETE',{id});notice('Team member deactivated.');await load();}catch(e){notice(e.message,'error');}}
+$('memberForm').addEventListener('submit',async e=>{e.preventDefault();$('saveButton').disabled=true;const teamMember={employeeCode:$('employeeCode').value,fullName:$('fullName').value,email:$('email').value,phone:$('phone').value,jobTitle:$('jobTitle').value,department:$('department').value,roleKey:$('roleKey').value,status:$('status').value,notes:$('notes').value};try{const id=$('memberId').value;await api(id?'PUT':'POST',{id,teamMember});notice(id?'Team member updated.':'Team member added.');reset();await load();}catch(e){notice(e.message,'error');}finally{$('saveButton').disabled=false;}});
+$('resetButton').addEventListener('click',reset);$('refreshButton').addEventListener('click',load);$('includeInactive').addEventListener('change',load);load();
+</script></body></html>
