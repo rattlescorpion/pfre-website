@@ -34,6 +34,11 @@ function normalizeRow(row) {
     intent: row.intent,
     bhk: Number(row.bhk ?? 2),
     locality: row.locality,
+    propertyType: row.property_type ?? '',
+    propertyCategory: row.property_category ?? '',
+    authorityName: row.authority_name ?? '',
+    authorityDetails: row.authority_details ?? '',
+    furnishing: row.furnishing ?? '',
     address: row.address ?? '',
     priceDisplay: row.price_display,
     priceNumeric: Number(row.price_numeric ?? 0),
@@ -70,6 +75,11 @@ function normalizeRow(row) {
 
 async function readFromPostgres(limit) {
   await pool.query(`
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_type VARCHAR(150) NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_category VARCHAR(150) NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS built_up_area INTEGER DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS area_type VARCHAR(16) DEFAULT 'carpet';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit_display VARCHAR(100) DEFAULT '';
@@ -92,7 +102,8 @@ async function readFromPostgres(limit) {
 
   const result = await pool.query(
     `SELECT
-       id, title, intent, bhk, locality, address,
+       id, title, intent, bhk, locality, property_type, property_category,
+       authority_name, authority_details, furnishing, address,
        price_display, price_numeric, carpet_area,
        built_up_area, area_type, security_deposit_display, brokerage_display,
        bathrooms, floor, lift, pets_allowed, tenant_preference, toilet_type,
