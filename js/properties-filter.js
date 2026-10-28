@@ -96,18 +96,22 @@
   }
 
   function bindEvents() {
-    document.querySelectorAll('[data-filter-intent]').forEach(button => {
-      button.addEventListener('click', () => {
-        state.intent = button.dataset.filterIntent || 'all';
+    // Delegate pill clicks so controls remain functional if the catalog UI is refreshed.
+    document.addEventListener('click', event => {
+      const intentButton = event.target.closest('[data-filter-intent]');
+      if (intentButton) {
+        event.preventDefault();
+        state.intent = intentButton.dataset.filterIntent || 'all';
         syncControls(); applyFilters();
-      });
-    });
-    document.querySelectorAll('[data-filter-bhk]').forEach(button => {
-      button.addEventListener('click', () => {
-        const value = button.dataset.filterBhk;
+        return;
+      }
+      const bhkButton = event.target.closest('[data-filter-bhk]');
+      if (bhkButton) {
+        event.preventDefault();
+        const value = bhkButton.dataset.filterBhk;
         state.bhk = (!value || value === 'all') ? [] : [Number(value)];
         syncControls(); applyFilters();
-      });
+      }
     });
     const locality = document.getElementById('localitySelect');
     if (locality) locality.addEventListener('change', () => {
