@@ -463,7 +463,7 @@ function getContactValues(contact, normalized) {
     JSON.stringify(normalized),
     normalized.createdAt,
     normalized.updatedAt,
-    /^\\d+$/.test(String(contact.rems?.pfreAssignedTeamMemberId || '')) ? Number(contact.rems.pfreAssignedTeamMemberId) : null
+    /^\d+$/.test(String(contact.rems?.pfreAssignedTeamMemberId || '')) ? Number(contact.rems.pfreAssignedTeamMemberId) : null
   ];
 }
 
