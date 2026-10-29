@@ -12,6 +12,11 @@
       "source": "/index",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/privacy.html",
+      "destination": "/privacy-policy.html",
+      "permanent": true
     }
   ],
   "headers": [
