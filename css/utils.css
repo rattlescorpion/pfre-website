@@ -218,3 +218,26 @@
 @media screen {
   .print-only { display: none !important; }
 }
+
+
+/* About page statistic cards: override the !important four-column utility on phones */
+@media screen and (max-width: 768px) {
+  .stats-row.grid-cols-4 {
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+  }
+
+  .stats-row.grid-cols-4 > .calc-widget {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    padding: 20px 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .stats-row.grid-cols-4 .calc-result-amount {
+    font-size: clamp(1.35rem, 5vw, 2rem) !important;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+}
