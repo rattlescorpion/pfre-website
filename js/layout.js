@@ -162,7 +162,6 @@
           <a href="/privacy-policy.html">Privacy Policy</a>
           <a href="/terms.html">Terms of Service</a>
           <a href="/sitemap.xml">XML Sitemap</a>
-          <a href="/admin.html">Staff Console</a>
         </div>
       </div>
     `;
