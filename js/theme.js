@@ -109,11 +109,20 @@
     });
   }
 
+  // The shared header is injected dynamically by layout.js after this file
+  // initializes. Observe later DOM additions so its theme button is bound too.
+  function observeDynamicToggles() {
+    if (!('MutationObserver' in window) || !document.documentElement) return;
+    const observer = new MutationObserver(() => bindToggles());
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
   function init() {
     const initialTheme = resolveEffectiveTheme();
     applyTheme(initialTheme, false);
     listenToSystemChanges();
     bindToggles();
+    observeDynamicToggles();
   }
 
   window.pfreTheme = {
