@@ -1025,7 +1025,7 @@ async function hydratePropertyDetail() {
         <span class="badge ${prop.intent === 'buy' ? 'badge-blue' : (prop.intent === 'rent' ? 'badge-green' : 'badge-gold')}">${prop.intent === 'buy' ? 'For Sale' : (prop.intent === 'rent' ? 'For Rent' : 'Commercial')}</span>
         ${prop.bhk ? `<span class="badge badge-gray">${prop.bhk} BHK</span>` : ''}
         <span class="badge badge-green">Verified ✓</span>
-        ${prop.reraId ? `<span class="badge badge-blue">RERA: ${prop.reraId}</span>` : ''}
+        ${/^P\d{11}$/.test(String(prop.reraId || '').trim()) ? `<span class="badge badge-blue">RERA: ${String(prop.reraId).trim()}</span>` : ''}
       `;
     }
 
@@ -1079,7 +1079,7 @@ async function hydratePropertyDetail() {
     setText('techPossession', prop.possessionStatus);
     const parking = [prop.parking2W === 'Yes' ? 'Two-wheeler' : '', prop.parking4W === 'Yes' ? 'Four-wheeler' : ''].filter(Boolean).join(', ');
     setText('techParking', prop.parking || parking);
-    setText('techRera', prop.reraId);
+    setText('techRera', /^P\\d{11}$/.test(String(prop.reraId || '').trim()) ? String(prop.reraId).trim() : 'Not provided');
     setText('techListingId', prop.id);
     const ownershipRow = document.getElementById('ownershipRow');
     if (ownershipRow) ownershipRow.hidden = !prop.ownership;
