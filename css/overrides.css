@@ -686,3 +686,26 @@ a:focus:not(:focus-visible) {
     box-sizing: border-box;
   }
 }
+
+
+/* High-specificity About grid overrides: utils.css loads after this file */
+@media screen and (max-width: 992px) {
+  main#mainContent .d-grid.about-pillars-grid.grid-cols-4,
+  main#mainContent .d-grid.about-localities-grid.grid-cols-3,
+  main#mainContent .stats-row.about-stats-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  main#mainContent .d-grid.about-pillars-grid.grid-cols-4 > *,
+  main#mainContent .d-grid.about-localities-grid.grid-cols-3 > *,
+  main#mainContent .stats-row.about-stats-row > * {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
