@@ -378,7 +378,9 @@ async function ensureDatabase(client) {
     DO $
     BEGIN
       IF to_regclass('public.pfre_team_members') IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM pg_constraint WHERE conname = 'contacts_assigned_team_member_fk'
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'contacts_assigned_team_member_fk'
+          AND conrelid = 'public.contacts'::regclass
       ) THEN
         ALTER TABLE public.contacts ADD CONSTRAINT contacts_assigned_team_member_fk
           FOREIGN KEY (assigned_team_member_id) REFERENCES public.pfre_team_members(id) ON DELETE SET NULL;
@@ -648,6 +650,23 @@ export default async function handler(req, res) {
         createdAt: contact.createdAt || now,
         updatedAt: now
       };
+
+      const assignedId = String(normalized.rems?.pfreAssignedTeamMemberId || '').trim();
+      if (assignedId) {
+        if (!/^\\d+$/.test(assignedId)) {
+          return res.status(400).json({ success: false, error: 'Choose an employee from the central team directory.' });
+        }
+        if (!client) {
+          return res.status(503).json({ success: false, error: 'PostgreSQL is required to save a central team assignment. Contact was not saved.' });
+        }
+        const assignedMember = await client.query(
+          "SELECT id FROM public.pfre_team_members WHERE id = $1 AND status = 'active'",
+          [assignedId]
+        );
+        if (!assignedMember.rowCount) {
+          return res.status(400).json({ success: false, error: 'The selected team member does not exist or is inactive. Contact was not saved.' });
+        }
+      }
 
       if (client) {
         await saveDatabaseContact(client, contact, normalized);
