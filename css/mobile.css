@@ -392,6 +392,32 @@
   }
 }
 
+/* About page: prevent four-column statistic cards from overflowing on phones */
+@media screen and (max-width: 768px) {
+  .stats-row.grid-cols-4 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .stats-row.grid-cols-4 > .calc-widget {
+    min-width: 0;
+    width: 100%;
+    padding: 20px 18px;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .stats-row.grid-cols-4 .calc-result-amount {
+    font-size: clamp(1.35rem, 5vw, 2rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .stats-row.grid-cols-4 .text-xs {
+    line-height: 1.5;
+  }
+}
+
 /* ── 3. Small Mobile Devices: Max 480px ── */
 @media screen and (max-width: 480px) {
   .page-hero {
