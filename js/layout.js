@@ -12,7 +12,6 @@
     phone: '+919326990050',
     displayPhone: '+91 93269 90050',
     email: 'propertyfinderrealestate@gmail.com',
-    rera: 'A51800000412',
     address: 'Shop No. 9, Ground Floor, Building No. 3, Deepanjali CHS Ltd., Baf-Hira Nagar, Lower Kharodi, Off. Marve Road, Malad West, Mumbai, Maharashtra 400095'
   };
 
@@ -103,7 +102,7 @@
           <div class="footer-logo">
             <div class="footer-logo-text">
               <div class="brand">${BRAND.name}</div>
-              <div class="sub">MAHARERA REG. NO: ${BRAND.rera}</div>
+              <div class="sub">MAHARERA AGENT REGISTRATION: NOT YET OBTAINED</div>
             </div>
           </div>
           <p class="tagline">Your Trusted Real Estate Partner in Mumbai</p>
@@ -157,7 +156,7 @@
       </div>
 
       <div class="footer-bottom">
-        <div>&copy; 2018–2026 ${BRAND.name}. All rights reserved. MahaRERA: ${BRAND.rera}</div>
+        <div>&copy; 2018–2026 ${BRAND.name}. All rights reserved. MahaRERA agent registration has not yet been obtained</div>
         <div style="display:flex;gap:16px;flex-wrap:wrap">
           <a href="/privacy-policy.html">Privacy Policy</a>
           <a href="/terms.html">Terms of Service</a>
