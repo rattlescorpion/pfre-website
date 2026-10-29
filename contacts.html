@@ -483,16 +483,16 @@
         <div class="d-grid grid-cols-2 gap-4 mb-3">
           <div class="form-group">
             <label class="form-label" for="cAssignedName">assigned team member</label>
-            <input type="text" id="cAssignedName" class="form-control" placeholder="Team member name">
+            <input type="text" id="cAssignedName" class="form-control" placeholder="Selected team member" readonly>
           </div>
           <div class="form-group">
             <label class="form-label" for="cAssignedEmail">team member email</label>
-            <input type="email" id="cAssignedEmail" class="form-control" placeholder="team@company.com">
+            <input type="email" id="cAssignedEmail" class="form-control" placeholder="Selected team member email" readonly>
           </div>
         </div>
         <div class="form-group mb-3">
           <label class="form-label" for="cAssignedPhone">team member mobile (with country code)</label>
-          <input type="tel" id="cAssignedPhone" class="form-control" placeholder="+91XXXXXXXXXX">
+          <input type="tel" id="cAssignedPhone" class="form-control" placeholder="Selected team member mobile" readonly>
         </div>
         <div class="form-group mb-3">
           <label class="form-label">notify assigned team member after saving</label>
@@ -944,6 +944,10 @@
           };
           if (!item.firstName || !item.phonePrimary) {
             showMessage('First name and primary mobile phone are required.', 'error');
+            return;
+          }
+          if ((item.notifySms || item.notifyWhatsApp || item.notifyEmail) && !item.assignedTeamMemberId) {
+            showMessage('Select a team member from the central directory before requesting notifications.', 'error');
             return;
           }
           setBusy(true);
