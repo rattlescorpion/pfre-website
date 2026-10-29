@@ -29,4 +29,28 @@ BEGIN
     END IF;
   END IF;
 END $;
+
+-- Link contacts to the central directory when the contacts table already exists.
+-- Existing contact rows are retained; this does not touch property inventory.
+DO $
+BEGIN
+  IF to_regclass('public.contacts') IS NOT NULL THEN
+    ALTER TABLE public.contacts
+      ADD COLUMN IF NOT EXISTS assigned_team_member_id BIGINT;
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conname = 'contacts_assigned_team_member_fk'
+        AND conrelid = 'public.contacts'::regclass
+    ) THEN
+      ALTER TABLE public.contacts
+        ADD CONSTRAINT contacts_assigned_team_member_fk
+        FOREIGN KEY (assigned_team_member_id)
+        REFERENCES public.pfre_team_members(id)
+        ON DELETE SET NULL;
+    END IF;
+    CREATE INDEX IF NOT EXISTS idx_contacts_assigned_team_member_id
+      ON public.contacts(assigned_team_member_id);
+  END IF;
+END $;
+
 COMMIT;
