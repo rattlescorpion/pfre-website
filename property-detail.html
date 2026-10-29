@@ -1079,7 +1079,7 @@ async function hydratePropertyDetail() {
     setText('techPossession', prop.possessionStatus);
     const parking = [prop.parking2W === 'Yes' ? 'Two-wheeler' : '', prop.parking4W === 'Yes' ? 'Four-wheeler' : ''].filter(Boolean).join(', ');
     setText('techParking', prop.parking || parking);
-    setText('techRera', /^P\\d{11}$/.test(String(prop.reraId || '').trim()) ? String(prop.reraId).trim() : 'Not provided');
+    setText('techRera', /^P\d{11}$/.test(String(prop.reraId || '').trim()) ? String(prop.reraId).trim() : 'Not provided');
     setText('techListingId', prop.id);
     const ownershipRow = document.getElementById('ownershipRow');
     if (ownershipRow) ownershipRow.hidden = !prop.ownership;
