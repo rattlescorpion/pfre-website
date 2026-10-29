@@ -662,3 +662,27 @@ a:focus:not(:focus-visible) {
     overflow-wrap: anywhere;
   }
 }
+
+
+/* About page grids: explicit responsive classes, including tablet-sized mobile browsers */
+.about-pillars-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+.about-localities-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+@media screen and (max-width: 992px) {
+  .about-pillars-grid,
+  .about-localities-grid,
+  .about-stats-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .about-pillars-grid > *,
+  .about-localities-grid > *,
+  .about-stats-row > * {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
