@@ -23,7 +23,7 @@
     navMount.className = 'navbar';
     if (navMount.matches('site-navbar')) navMount.style.display = 'flex';
     navMount.innerHTML = `
-      <a href="/index.html" class="nav-logo" aria-label="${BRAND.name}">
+      <a href="/" class="nav-logo" aria-label="${BRAND.name}">
         <img src="/images/logo.png" alt="${BRAND.name}" class="nav-logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
         <div class="nav-logo-fallback" style="display:none;flex-direction:column">
           <span style="font-weight:900;font-size:16px;color:var(--text);letter-spacing:-0.5px">PROPERTY FINDER</span>
@@ -32,7 +32,7 @@
       </a>
 
       <ul class="nav-menu">
-        <li class="nav-item"><a href="index.html" class="nav-link" data-i18n="nav.home">Home</a></li>
+        <li class="nav-item"><a href="/" class="nav-link" data-i18n="nav.home">Home</a></li>
         <li class="nav-item">
           <a href="/properties.html" class="nav-link" data-i18n="nav.properties">Properties &#9662;</a>
           <div class="dropdown">
@@ -75,7 +75,7 @@
 
       <div class="mobile-menu">
         <div class="mob-section">Navigation</div>
-        <a href="index.html">&#127968; Home</a>
+        <a href="/">&#127968; Home</a>
         <a href="properties.html">&#127970; All Properties</a>
         <a href="projects.html">&#127959;&#65039; New Projects</a>
         <a href="services.html">&#128188; Agency Services</a>
