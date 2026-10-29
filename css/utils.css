@@ -220,14 +220,19 @@
 }
 
 
-/* About page statistic cards: override the !important four-column utility on phones */
+/* About page statistic cards: responsive layout scoped to this page */
+.about-stats-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+}
+
 @media screen and (max-width: 768px) {
-  .stats-row.grid-cols-4 {
+  .about-stats-row {
     grid-template-columns: minmax(0, 1fr) !important;
-    width: 100%;
+    gap: 14px;
   }
 
-  .stats-row.grid-cols-4 > .calc-widget {
+  .about-stats-row > .calc-widget {
     box-sizing: border-box;
     min-width: 0;
     width: 100%;
@@ -235,7 +240,7 @@
     overflow-wrap: anywhere;
   }
 
-  .stats-row.grid-cols-4 .calc-result-amount {
+  .about-stats-row .calc-result-amount {
     font-size: clamp(1.35rem, 5vw, 2rem) !important;
     line-height: 1.2;
     overflow-wrap: anywhere;
