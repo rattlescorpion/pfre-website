@@ -10,9 +10,9 @@
   const BRAND = {
     name: 'Property Finder Real Estate',
     phone: '+919326990050',
-    displayPhone: '+91 93269 90050',
-    email: 'propertyfinderrealestate@gmail.com',
-    address: 'Shop No. 9, Ground Floor, Building No. 3, Deepanjali CHS Ltd., Baf-Hira Nagar, Lower Kharodi, Off. Marve Road, Malad West, Mumbai, Maharashtra 400095'
+    displayPhone: '+919326990050',
+    email: 'propertyfinderre@gmail.com',
+    address: 'Shop No. 9, Ground Floor, Building No. 3, Deepanjali Co-operative Housing Society Ltd., Baf-Hira Nagar, Lower Kharodi, Off. Marve Road, Malad West, Mumbai, Maharashtra 400095, India'
   };
 
   function renderNavbar() {
@@ -91,8 +91,17 @@
   }
 
   function renderFooter() {
-    const footerMount = document.querySelector('site-footer, footer#mainFooter, [data-mount="footer"], .site-footer');
-    if (!footerMount || footerMount.children.length > 0) return;
+    let footerMount = document.querySelector('site-footer');
+    if (!footerMount) {
+      const oldFooters = Array.from(document.querySelectorAll('footer'));
+      footerMount = document.createElement('site-footer');
+      if (oldFooters.length) {
+        oldFooters[0].replaceWith(footerMount);
+        oldFooters.slice(1).forEach(footer => footer.remove());
+      } else {
+        document.body.appendChild(footerMount);
+      }
+    }
 
     footerMount.className = 'footer';
     footerMount.style.display = 'block';
@@ -156,7 +165,7 @@
       </div>
 
       <div class="footer-bottom">
-        <div>&copy; 2018–2026 ${BRAND.name}. All rights reserved. MahaRERA agent registration has not yet been obtained</div>
+        <div>&copy; 2018–2026 ${BRAND.name}. All rights reserved. MahaRERA agent registration not yet obtained; training in progress</div>
         <div style="display:flex;gap:16px;flex-wrap:wrap">
           <a href="/privacy-policy.html">Privacy Policy</a>
           <a href="/terms.html">Terms of Service</a>
