@@ -7,12 +7,27 @@
 (function (window, document) {
   'use strict';
 
+  const configuredBrand = window.PFRE_CONFIG?.BRAND || {};
+  const configuredAddress = configuredBrand.officeAddress || {};
+  const addressParts = [
+    configuredAddress.line1,
+    configuredAddress.line2,
+    configuredAddress.line3,
+    configuredAddress.line4,
+    configuredAddress.city,
+    configuredAddress.state,
+    configuredAddress.pincode,
+    configuredAddress.country
+  ].filter(part => typeof part === 'string' && part.trim());
+
   const BRAND = {
-    name: 'Property Finder Real Estate',
-    phone: '+919326990050',
-    displayPhone: '+919326990050',
-    email: 'propertyfinderre@gmail.com',
-    address: 'Shop No. 9, Ground Floor, Building No. 3, Deepanjali Co-operative Housing Society Ltd., Baf-Hira Nagar, Lower Kharodi, Off. Marve Road, Malad West, Mumbai, Maharashtra 400095, India'
+    name: configuredBrand.name || 'Property Finder Real Estate',
+    phone: configuredBrand.phone || '+919326990050',
+    displayPhone: configuredBrand.displayPhone || configuredBrand.phone || '+919326990050',
+    email: configuredBrand.email || 'propertyfinderrealestate@gmail.com',
+    address: addressParts.length
+      ? addressParts.join(', ')
+      : 'Shop No. 9, Ground Floor, Building No. 3, Deepanjali Co-operative Housing Society Ltd., Baf-Hira Nagar, Lower Kharodi, Off. Marve Road, Malad West, Mumbai, Maharashtra 400095, India'
   };
 
   function renderNavbar() {
