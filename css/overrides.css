@@ -709,3 +709,10 @@ a:focus:not(:focus-visible) {
     box-sizing: border-box !important;
   }
 }
+
+/* ── Mobile footer clearance for fixed contact buttons ── */
+@media screen and (max-width: 768px) {
+  .footer {
+    padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px));
+  }
+}
