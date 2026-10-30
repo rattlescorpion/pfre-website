@@ -14,19 +14,33 @@
       tagline: 'Your Trusted Real Estate Partner in Mumbai',
       proprietor: 'Saurav Ganesh Chowdhury',
       established: '2018',
-      reraNumber: 'A51800000412',
-      licenseType: 'MahaRERA Registered Real Estate Agent',
+
+      // MahaRERA agent registration
+      // Registration has not yet been applied for or obtained.
+      reraNumber: '',
+      reraStatus: 'Not yet applied for or obtained; training in progress',
+      licenseType: 'MahaRERA agent registration not yet obtained',
+
+      // Contact details
       phone: '+919326990050',
-      displayPhone: '+91 93269 90050',
+      displayPhone: '+919326990050',
       whatsapp: '+919326990050',
-      email: 'propertyfinderre@gmail.com',
+      email: 'propertyfinderrealestate@gmail.com',
+
+      // Official office address
       officeAddress: {
-        line1: 'Shop No. 2, Ground Floor, Baf-Hira Nagar',
-        line2: 'Jankalyan Nagar Road, Malad West',
+        line1: 'Shop No. 9, Ground Floor, Building No. 3',
+        line2: 'Deepanjali Co-operative Housing Society Ltd.',
+        line3: 'Baf-Hira Nagar, Lower Kharodi, Off. Marve Road',
+        line4: 'Malad West',
         city: 'Mumbai',
         state: 'Maharashtra',
         pincode: '400095',
         country: 'India',
+
+        // Preserved from the existing configuration.
+        // Verify these coordinates before using them as the
+        // precise location of the corrected office address.
         coordinates: {
           latitude: 19.1886,
           longitude: 72.8485
