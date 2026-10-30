@@ -24,7 +24,7 @@
     name: configuredBrand.name || 'Property Finder Real Estate',
     phone: configuredBrand.phone || '+919326990050',
     displayPhone: configuredBrand.displayPhone || configuredBrand.phone || '+919326990050',
-    email: configuredBrand.email || 'propertyfinderrealestate@gmail.com',
+    email: configuredBrand.email || 'propertyfinderre@gmail.com',
     address: addressParts.length
       ? addressParts.join(', ')
       : 'Shop No. 9, Ground Floor, Building No. 3, Deepanjali Co-operative Housing Society Ltd., Baf-Hira Nagar, Lower Kharodi, Off. Marve Road, Malad West, Mumbai, Maharashtra 400095, India'
