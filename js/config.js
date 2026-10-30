@@ -25,7 +25,7 @@
       phone: '+919326990050',
       displayPhone: '+919326990050',
       whatsapp: '+919326990050',
-      email: 'propertyfinderrealestate@gmail.com',
+      email: 'propertyfinderre@gmail.com',
 
       // Official office address
       officeAddress: {
