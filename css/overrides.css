@@ -737,3 +737,48 @@ a:focus:not(:focus-visible) {
     overflow-wrap: anywhere;
   }
 }
+
+/* Contact page mobile repair: override utility styles loaded later */
+@media screen and (max-width: 768px) {
+  body:has(#mainContactForm) .floating-actions,
+  body:has(#mainContactForm) #backToTop {
+    display: none !important;
+  }
+
+  body:has(#mainContactForm) .contact-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  body:has(#mainContactForm) aside,
+  body:has(#mainContactForm) aside .contact-form-card,
+  body:has(#mainContactForm) aside .d-flex {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  body:has(#mainContactForm) aside .contact-form-card .d-flex.justify-between {
+    align-items: flex-start !important;
+    flex-wrap: wrap !important;
+    gap: 4px 12px !important;
+  }
+
+  body:has(#mainContactForm) aside .contact-form-card .d-flex.justify-between > * {
+    min-width: 0 !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  body:has(#mainContactForm) aside .contact-form-card a.btn {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    justify-content: center !important;
+  }
+}
