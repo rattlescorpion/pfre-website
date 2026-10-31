@@ -716,3 +716,24 @@ a:focus:not(:focus-visible) {
     padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Contact page: prevent fixed widgets from covering helplines on phones */
+@media screen and (max-width: 768px) {
+  body:has(#mainContactForm) .floating-actions {
+    display: none !important;
+  }
+
+  body:has(#mainContactForm) aside,
+  body:has(#mainContactForm) aside .contact-form-card,
+  body:has(#mainContactForm) aside .d-flex,
+  body:has(#mainContactForm) aside .btn {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  body:has(#mainContactForm) aside .btn {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
