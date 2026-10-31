@@ -51,24 +51,38 @@
   }
 
   function initBackToTop() {
-    const backBtn = document.getElementById('backToTop');
-    if (!backBtn) return;
+    function bindButton(backBtn) {
+      if (!backBtn || backBtn.dataset.pfreBackToTopBound === 'true') return;
+      backBtn.dataset.pfreBackToTopBound = 'true';
 
-    window.addEventListener('scroll', function () {
-      if (window.scrollY > 300) {
-        backBtn.classList.add('show', 'visible');
-      } else {
-        backBtn.classList.remove('show', 'visible');
+      function updateVisibility() {
+        const shouldShow = window.scrollY > 300;
+        backBtn.classList.toggle('show', shouldShow);
+        backBtn.classList.toggle('visible', shouldShow);
       }
-    }, { passive: true });
 
-    backBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      window.scrollTo({
-        top: 0,
-        behavior: 'smooth'
+      window.addEventListener('scroll', updateVisibility, { passive: true });
+      backBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
+      updateVisibility();
+    }
+
+    const existing = document.getElementById('backToTop');
+    if (existing) {
+      bindButton(existing);
+      return;
+    }
+
+    /* Shared layout may create this button later in the same DOM-ready cycle. */
+    const observer = new MutationObserver(function () {
+      const button = document.getElementById('backToTop');
+      if (!button) return;
+      bindButton(button);
+      observer.disconnect();
     });
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   function initCookieConsent() {
