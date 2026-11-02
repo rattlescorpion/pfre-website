@@ -964,18 +964,30 @@ async function hydratePropertyDetail() {
 
   try {
     let properties = [];
+    let apiResponseValid = false;
     const apiRes = await fetch('/api/properties?limit=100', { cache: 'no-store', credentials: 'same-origin' });
     if (apiRes.ok) {
       const apiData = await apiRes.json();
-      properties = Array.isArray(apiData) ? apiData : (Array.isArray(apiData.properties) ? apiData.properties : []);
+      if (Array.isArray(apiData)) {
+        properties = apiData;
+        apiResponseValid = true;
+      } else if (apiData && apiData.success === true && Array.isArray(apiData.properties)) {
+        properties = apiData.properties;
+        apiResponseValid = true;
+      }
     }
-    if (!properties.length) {
+
+    // Only use the backup when the API is unavailable or returns an invalid response.
+    // A valid empty API result is authoritative and must not resurrect stale backup listings.
+    if (!apiResponseValid) {
       const backupRes = await fetch('/data/properties.json', { cache: 'no-store' });
       if (backupRes.ok) {
         const backupData = await backupRes.json();
-        properties = Array.isArray(backupData) ? backupData : (Array.isArray(backupData.properties) ? backupData.properties : []);
+        properties = Array.isArray(backupData) ? backupData : (Array.isArray(backupData?.properties) ? backupData.properties : []);
       }
     }
+
+    properties = properties.filter(p => p && p.isDeleted !== true);
     const prop = properties.find(p => p.id === propertyId);
     if (!prop) {
       const title = document.getElementById('propTitle');
