@@ -1277,6 +1277,9 @@
                     <option value="industrial_property">Industrial Property</option>
                     <option value="warehouse_godown">Warehouse / Godown</option>
                     <option value="agricultural_land">Agricultural Land</option>
+                    <option value="co_living">Co-Living / Shared Accommodation</option>
+                    <option value="paying_guest">Paying Guest (PG) / Hostel</option>
+                    <option value="serviced_apartment">Serviced Apartment</option>
                     <option value="other">Other</option>
                   </select>
                 </div>
@@ -1407,6 +1410,18 @@
               <div class="form-grid-2">
                 <div class="admin-group"><label for="pGatedCommunity">Gated community</label><select id="pGatedCommunity" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
                 <div class="admin-group"><label for="pFoodPreference">Food preference / property rule</label><select id="pFoodPreference" class="admin-select"><option value="Not specified">Not specified</option><option value="Vegetarian">Vegetarian</option><option value="Non-vegetarian allowed">Non-vegetarian allowed</option><option value="Both">Both allowed</option></select></div>
+              </div>
+              <div class="admin-group rental-only" id="rentalArrangementGroup">
+                <label for="pRentalArrangement">Rental / Occupancy Arrangement</label>
+                <select id="pRentalArrangement" class="admin-select">
+                  <option value="standard_rent">Standard Rent / Lease</option>
+                  <option value="heavy_deposit">Heavy Deposit</option>
+                  <option value="co_living">Co-Living / Shared Accommodation</option>
+                  <option value="paying_guest">Paying Guest (PG)</option>
+                  <option value="serviced_apartment">Serviced Apartment</option>
+                  <option value="short_term">Short-Term / Holiday Stay</option>
+                  <option value="other">Other Arrangement</option>
+                </select>
               </div>
               <div class="admin-group rental-only" id="rentalPolicyGroup">
                 <label for="pRentalPolicy">Society / Owner Rental Policy (optional)</label>
@@ -2285,7 +2300,7 @@
       const mappings = [
         { fieldKey: 'bhk', selectId: 'pBhk', fallback: [['1', '1 BHK'], ['2', '2 BHK'], ['3', '3 BHK'], ['4', '4+ BHK']] },
         { fieldKey: 'locality', selectId: 'pLocality', fallback: [['Malad West', 'Malad West'], ['Goregaon East', 'Goregaon East'], ['Andheri West', 'Andheri West'], ['Andheri East', 'Andheri East'], ['Kandivali West', 'Kandivali West'], ['Borivali West', 'Borivali West']] },
-        { fieldKey: 'property_type', selectId: 'pPropertyType', fallback: [['flat_apartment', 'Flat / Apartment'], ['studio_apartment', 'Studio Apartment'], ['penthouse', 'Penthouse'], ['bungalow', 'Bungalow'], ['villa', 'Villa'], ['independent_house', 'Independent House'], ['row_house', 'Row House'], ['residential_plot', 'Residential Plot / Land'], ['commercial_shop', 'Commercial Shop'], ['office_space', 'Office Space'], ['commercial_property', 'Commercial Property'], ['industrial_property', 'Industrial Property'], ['warehouse_godown', 'Warehouse / Godown'], ['agricultural_land', 'Agricultural Land'], ['other', 'Other']] },
+        { fieldKey: 'property_type', selectId: 'pPropertyType', fallback: [['flat_apartment', 'Flat / Apartment'], ['studio_apartment', 'Studio Apartment'], ['penthouse', 'Penthouse'], ['bungalow', 'Bungalow'], ['villa', 'Villa'], ['independent_house', 'Independent House'], ['row_house', 'Row House'], ['residential_plot', 'Residential Plot / Land'], ['commercial_shop', 'Commercial Shop'], ['office_space', 'Office Space'], ['commercial_property', 'Commercial Property'], ['industrial_property', 'Industrial Property'], ['warehouse_godown', 'Warehouse / Godown'], ['agricultural_land', 'Agricultural Land'], ['co_living', 'Co-Living / Shared Accommodation'], ['paying_guest', 'Paying Guest (PG) / Hostel'], ['serviced_apartment', 'Serviced Apartment'], ['other', 'Other']] },
         { fieldKey: 'property_category', selectId: 'pPropertyCategory', fallback: [['private', 'Private'], ['collector', 'Collector'], ['sra', 'SRA'], ['mhada', 'MHADA'], ['cidco', 'CIDCO'], ['midc', 'MIDC'], ['other_government_authority', 'Other Government / Authority'], ['other', 'Other']] },
         { fieldKey: 'furnishing', selectId: 'pFurnishing', fallback: [['unfurnished', 'Unfurnished'], ['semi_furnished', 'Semi-Furnished'], ['fully_furnished', 'Fully Furnished']] }
       ];
@@ -2399,7 +2414,7 @@
         parkingType: $('pParkingType').value,
         gatedCommunity: $('pGatedCommunity').value,
         foodPreference: $('pFoodPreference').value,
-        rentalPolicy: $('pRentalPolicy').value.trim(),
+        rentalArrangement: $('pRentalArrangement').value,\n        rentalPolicy: $('pRentalPolicy').value.trim(),
         reraId: $('pRera').value.trim() || 'Verified Resale',
         images,
         amenities: selectedAmenities,
