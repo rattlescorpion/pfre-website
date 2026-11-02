@@ -10,7 +10,7 @@
   const API_CONFIG = {
     endpoints: {
       properties: '/api/properties',
-      projects: '/data/projects.json',
+      projects: '/api/post-project',
       contacts: '/api/contacts',
       addProperty: '/api/add-property',
       postProject: '/api/post-project',
@@ -110,17 +110,31 @@
      */
     async getProjects() {
       try {
-        const response = await fetch(API_CONFIG.endpoints.projects, { cache: 'no-cache' });
+        const response = await fetch(API_CONFIG.endpoints.projects, { cache: 'no-store' });
         if (!response.ok) throw new Error(`HTTP error ${response.status}`);
-        const data = await response.json();
-        if (Array.isArray(data) && data.length > 0) {
-          localStorage.setItem(API_CONFIG.storageKeys.projects, JSON.stringify(data));
-          return data;
+        const result = await response.json();
+        if (result && result.success === true && Array.isArray(result.projects) && result.projects.length > 0) {
+          localStorage.setItem(API_CONFIG.storageKeys.projects, JSON.stringify(result.projects));
+          return result.projects;
         }
-      } catch (err) {
-        console.warn('Network fetch failed for projects, loading local cache:', err.message);
+        throw new Error('Project API returned no active records; checking the JSON backup.');
+      } catch (apiError) {
+        console.warn('Project API unavailable; trying the JSON backup:', apiError.message);
       }
-      return JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.projects) || '[]');
+
+      try {
+        const response = await fetch('/data/projects.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+        const backup = await response.json();
+        if (Array.isArray(backup) && backup.length > 0) {
+          localStorage.setItem(API_CONFIG.storageKeys.projects, JSON.stringify(backup));
+          return backup;
+        }
+        throw new Error('Project backup is empty or invalid.');
+      } catch (backupError) {
+        console.warn('Project JSON backup unavailable; using the last local cache:', backupError.message);
+        return JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.projects) || '[]');
+      }
     },
 
     async getProjectBySlug(slug) {
