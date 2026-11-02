@@ -330,7 +330,7 @@ function normalizeProperty(input) {
     parkingType: enumField(input.parkingType, 'Parking type', ['Not specified', 'Open', 'Covered', 'Stack', 'Stilt', 'Podium', 'Basement', 'Mechanical']),
     gatedCommunity: enumField(input.gatedCommunity, 'Gated community', ['Yes', 'No', 'Not specified']),
     foodPreference: enumField(input.foodPreference, 'Food preference', ['Not specified', 'Vegetarian', 'Non-vegetarian allowed', 'Both']),
-    rentalArrangement: enumField(input.rentalArrangement, 'Rental arrangement', ['standard_rent','heavy_deposit','co_living','paying_guest','serviced_apartment','short_term','other']),
+    rentalArrangement: enumField(input.rentalArrangement || 'standard_rent', 'Rental arrangement', ['standard_rent','heavy_deposit','co_living','paying_guest','serviced_apartment','short_term','other']),
     rentalPolicy: textField(input.rentalPolicy || '', 'Society / Owner Rental Policy', 1000),
     reraId: textField(input.reraId || '', 'RERA ID', 64),
     featured: input.featured === true,
@@ -415,7 +415,7 @@ async function saveToDatabase(property) {
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
         $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
         $21, $22, $23, $24, $25, $26, $27, $28, $29, $30,
-        $31, $32, $33, $34, $35, $36
+        $31, $32, $33, $34, $35, $36, $37
       )
       ON CONFLICT (id) DO UPDATE SET
         title = EXCLUDED.title, intent = EXCLUDED.intent, bhk = EXCLUDED.bhk,
@@ -432,7 +432,7 @@ async function saveToDatabase(property) {
         facing = EXCLUDED.facing, parking_2w = EXCLUDED.parking_2w,
         parking_4w = EXCLUDED.parking_4w, parking_type = EXCLUDED.parking_type,
         gated_community = EXCLUDED.gated_community, food_preference = EXCLUDED.food_preference,
-        rental_policy = EXCLUDED.rental_policy,
+        rental_policy = EXCLUDED.rental_policy, rental_arrangement = EXCLUDED.rental_arrangement,
         rera_id = EXCLUDED.rera_id, featured = EXCLUDED.featured,
         images = EXCLUDED.images, amenities = EXCLUDED.amenities
     `, [
