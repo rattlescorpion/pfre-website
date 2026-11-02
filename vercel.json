@@ -61,7 +61,7 @@
       ]
     },
     {
-      "source": "/(admin|login|crm|contacts|inventory|schedule|analytics|finance|hrms|legal|email-templates|cms|business-blueprint|card|403|404|500)(\\.html)?",
+      "source": "/(admin|login|crm|contacts|inventory|schedule|analytics|finance|expenses|hrms|legal|email-templates|cms|business-blueprint|card|403|404|500)(\\.html)?",
       "headers": [
         {
           "key": "X-Robots-Tag",
