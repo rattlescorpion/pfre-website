@@ -20,6 +20,7 @@
     'crm.html': ['super_admin', 'admin', 'agent'],
     'contacts.html': ['super_admin', 'admin', 'agent'],
     'finance.html': ['super_admin'],
+    'expenses.html': ['super_admin'],
     'hrms.html': ['super_admin', 'admin'],
     'schedule.html': ['super_admin', 'admin', 'agent'],
     'agreement-registration.html': ['super_admin', 'admin'],
