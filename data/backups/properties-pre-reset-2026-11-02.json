@@ -1,0 +1,133 @@
+[
+  {
+    "id": "pfre-mvovkyiz",
+    "title": "Auris Bliss 2 BHK Flat on Rent",
+    "intent": "rent",
+    "bhk": 2,
+    "locality": "Malad West",
+    "address": "New Link Road, D'Monte Lane, Malad West, Mumbai, Maharashtra, 400064, India",
+    "priceDisplay": "₹1,00,000",
+    "priceNumeric": 100000,
+    "carpetArea": 618,
+    "builtUpArea": 0,
+    "areaType": "carpet",
+    "securityDepositDisplay": "300000",
+    "brokerageDisplay": "One month's rent",
+    "bathrooms": 2,
+    "floor": "23th Floor",
+    "lift": "Yes",
+    "petsAllowed": "Not specified",
+    "tenantPreference": "Any",
+    "toiletType": "Western",
+    "facing": "Not specified",
+    "parking2W": "Yes",
+    "parking4W": "Yes",
+    "parkingType": "Not specified",
+    "gatedCommunity": "Yes",
+    "foodPreference": "Both",
+    "rentalPolicy": "",
+    "reraId": "P51800000970",
+    "featured": true,
+    "images": [
+      "/images/og-banner.jpg"
+    ],
+    "amenities": [
+      "High-Speed Elevators",
+      "Covered Podium Parking",
+      "24/7 Security & CCTV",
+      "Clubhouse",
+      "Swimming Pool",
+      "Gymnasium",
+      "Piped Gas"
+    ],
+    "createdAt": "2026-10-26T06:28:16.715Z"
+  },
+  {
+    "id": "pfre-mvocnxu7",
+    "title": "Sunder Jamnotri 2 BHK",
+    "intent": "rent",
+    "bhk": 2,
+    "locality": "Malad West",
+    "address": "Sunder Nagar, Malad West, Mumbai, Maharashtra, 400064, India",
+    "priceDisplay": "₹60,000/-",
+    "priceNumeric": 60000,
+    "carpetArea": 660,
+    "builtUpArea": 0,
+    "areaType": "carpet",
+    "securityDepositDisplay": "240000",
+    "brokerageDisplay": "One month's rent",
+    "bathrooms": 2,
+    "floor": "6th Floor",
+    "lift": "Yes",
+    "petsAllowed": "No",
+    "tenantPreference": "Any",
+    "toiletType": "Western",
+    "facing": "Not specified",
+    "parking2W": "Yes",
+    "parking4W": "Yes",
+    "parkingType": "Not specified",
+    "gatedCommunity": "Yes",
+    "foodPreference": "Both",
+    "rentalPolicy": "Tenant verification and society approval required.",
+    "reraId": "Verified Resale",
+    "featured": true,
+    "images": [
+      "/images/og-banner.jpg"
+    ],
+    "amenities": [
+      "High-Speed Elevators",
+      "24/7 Security & CCTV"
+    ],
+    "createdAt": "2026-10-25T21:38:43.089Z"
+  },
+  {
+    "id": "pfre-mvo7uaqc",
+    "title": "Shivraj Heights 1 BHK",
+    "intent": "rent",
+    "bhk": 1,
+    "locality": "Kandivali West",
+    "address": "Damu Anna Date Marg, Babrekar Nagar, Kandivali West, Mumbai, Maharashtra, 400067, India",
+    "priceDisplay": "₹28,000",
+    "priceNumeric": 28000,
+    "carpetArea": 400,
+    "builtUpArea": 0,
+    "areaType": "carpet",
+    "securityDepositDisplay": "",
+    "brokerageDisplay": "",
+    "bathrooms": 2,
+    "floor": "Not specified",
+    "reraId": "P51800016497",
+    "featured": true,
+    "images": [
+      "/images/properties/living.webp"
+    ],
+    "amenities": [
+      "24/7 Security & CCTV",
+      "Piped Gas"
+    ],
+    "createdAt": "2026-10-25T19:23:41.652Z"
+  },
+  {
+    "id": "pfre-mvo31cwg",
+    "title": "Deepanjali 1 BHK Flat",
+    "intent": "rent",
+    "bhk": 1,
+    "locality": "Malad West",
+    "address": "Deepanjali Co-operative Housing Society Limited, Baf-Hira Nagar, Off. Marve Road, Lower Kharodi, Malad West, Mumbai, Maharashtra, 400095, India",
+    "priceDisplay": "₹23,000/- per month",
+    "priceNumeric": 23000,
+    "carpetArea": 450,
+    "bathrooms": 2,
+    "floor": "Not specified",
+    "reraId": "Verified Resale",
+    "featured": true,
+    "images": [
+      "/images/properties/living.webp"
+    ],
+    "amenities": [
+      "24/7 Security & CCTV",
+      "Piped Gas"
+    ],
+    "createdAt": "2026-10-25T17:09:12.977Z"
+  }
+]
