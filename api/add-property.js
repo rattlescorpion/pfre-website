@@ -330,7 +330,7 @@ function normalizeProperty(input) {
     parkingType: enumField(input.parkingType, 'Parking type', ['Not specified', 'Open', 'Covered', 'Stack', 'Stilt', 'Podium', 'Basement', 'Mechanical']),
     gatedCommunity: enumField(input.gatedCommunity, 'Gated community', ['Yes', 'No', 'Not specified']),
     foodPreference: enumField(input.foodPreference, 'Food preference', ['Not specified', 'Vegetarian', 'Non-vegetarian allowed', 'Both']),
-    rentalPolicy: textField(input.rentalPolicy || '', 'Society / Owner Rental Policy', 1000),
+    rentalArrangement: enumField(input.rentalArrangement, 'Rental arrangement', ['standard_rent','heavy_deposit','co_living','paying_guest','serviced_apartment','short_term','other']),\n    rentalPolicy: textField(input.rentalPolicy || '', 'Society / Owner Rental Policy', 1000),
     reraId: textField(input.reraId || '', 'RERA ID', 64),
     featured: input.featured === true,
     images: imageField(input.images),
@@ -397,7 +397,7 @@ async function saveToDatabase(property) {
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_type VARCHAR(32) DEFAULT 'Not specified';
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';\n      ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_arrangement VARCHAR(32) NOT NULL DEFAULT 'standard_rent';
     `);
 
     await client.query(`
@@ -407,7 +407,7 @@ async function saveToDatabase(property) {
         carpet_area, built_up_area, area_type, security_deposit_display,
         brokerage_display, bathrooms, floor, lift, pets_allowed, tenant_preference,
         toilet_type, facing, parking_2w, parking_4w, parking_type, gated_community,
-        food_preference, rental_policy, rera_id, featured, images, amenities, created_at
+        food_preference, rental_policy, rental_arrangement, rera_id, featured, images, amenities, created_at
       )
       VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
@@ -442,7 +442,7 @@ async function saveToDatabase(property) {
       property.brokerageDisplay, property.bathrooms, property.floor, property.lift,
       property.petsAllowed, property.tenantPreference, property.toiletType, property.facing,
       property.parking2W, property.parking4W, property.parkingType, property.gatedCommunity,
-      property.foodPreference, property.rentalPolicy, property.reraId, property.featured,
+      property.foodPreference, property.rentalPolicy, property.rentalArrangement, property.reraId, property.featured,
       JSON.stringify(property.images), JSON.stringify(property.amenities), property.createdAt
     ]);
 
