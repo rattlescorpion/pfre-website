@@ -59,7 +59,7 @@ function normalizeRow(row) {
     parkingType: row.parking_type ?? 'Not specified',
     gatedCommunity: row.gated_community ?? 'Not specified',
     foodPreference: row.food_preference ?? 'Not specified',
-    rentalPolicy: row.rental_policy ?? '',
+    rentalPolicy: row.rental_policy ?? '',\n    rentalArrangement: row.rental_arrangement ?? 'standard_rent',
     reraId: row.rera_id ?? '',
     featured: row.featured === true,
     images: Array.isArray(row.images) ? row.images : [],
@@ -94,7 +94,7 @@ async function readFromPostgres(limit) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_type VARCHAR(32) DEFAULT 'Not specified';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';\n    ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_arrangement VARCHAR(32) NOT NULL DEFAULT 'standard_rent';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
