@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 
 const COOKIE = '__Host-pfre_session';
-const ROLES = new Set(['owner', 'admin', 'super_admin']);
+const ROLES = new Set(['owner', 'admin', 'super_admin', 'agent']);
 const databaseUrl = process.env.POSTGRES_URL || process.env.DATABASE_URL;
 const pool = databaseUrl ? new Pool({
   connectionString: databaseUrl,
