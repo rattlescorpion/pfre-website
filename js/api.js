@@ -9,7 +9,7 @@
 
   const API_CONFIG = {
     endpoints: {
-      properties: '/data/properties.json',
+      properties: '/api/properties',
       projects: '/data/projects.json',
       contacts: '/api/contacts',
       addProperty: '/api/add-property',
