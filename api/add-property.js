@@ -330,7 +330,8 @@ function normalizeProperty(input) {
     parkingType: enumField(input.parkingType, 'Parking type', ['Not specified', 'Open', 'Covered', 'Stack', 'Stilt', 'Podium', 'Basement', 'Mechanical']),
     gatedCommunity: enumField(input.gatedCommunity, 'Gated community', ['Yes', 'No', 'Not specified']),
     foodPreference: enumField(input.foodPreference, 'Food preference', ['Not specified', 'Vegetarian', 'Non-vegetarian allowed', 'Both']),
-    rentalArrangement: enumField(input.rentalArrangement, 'Rental arrangement', ['standard_rent','heavy_deposit','co_living','paying_guest','serviced_apartment','short_term','other']),\n    rentalPolicy: textField(input.rentalPolicy || '', 'Society / Owner Rental Policy', 1000),
+    rentalArrangement: enumField(input.rentalArrangement, 'Rental arrangement', ['standard_rent','heavy_deposit','co_living','paying_guest','serviced_apartment','short_term','other']),
+    rentalPolicy: textField(input.rentalPolicy || '', 'Society / Owner Rental Policy', 1000),
     reraId: textField(input.reraId || '', 'RERA ID', 64),
     featured: input.featured === true,
     images: imageField(input.images),
@@ -397,7 +398,8 @@ async function saveToDatabase(property) {
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_type VARCHAR(32) DEFAULT 'Not specified';
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';\n      ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_arrangement VARCHAR(32) NOT NULL DEFAULT 'standard_rent';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_arrangement VARCHAR(32) NOT NULL DEFAULT 'standard_rent';
     `);
 
     await client.query(`
