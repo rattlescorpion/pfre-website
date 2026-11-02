@@ -102,5 +102,27 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/leads",
+      "destination": "/api/operations?action=leads"
+    },
+    {
+      "source": "/api/expenses",
+      "destination": "/api/operations?action=expenses"
+    },
+    {
+      "source": "/api/project-configurations",
+      "destination": "/api/project-relations?action=configurations"
+    },
+    {
+      "source": "/api/project-nearby-places",
+      "destination": "/api/project-relations?action=nearby-places"
+    },
+    {
+      "source": "/api/project-land-references",
+      "destination": "/api/project-relations?action=land-references"
+    }
   ]
 }
