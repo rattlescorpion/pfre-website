@@ -1,0 +1,153 @@
+[
+  {
+    "id": "proj-auris-serenity-mld",
+    "title": "Auris Serenity",
+    "slug": "auris-serenity-malad-west",
+    "developer": "Sheth Creators and Transcon Developers",
+    "location": "New Link Road, Malad West, Mumbai",
+    "category": "ready",
+    "type": "Residential",
+    "description": "Luxury 54-storey sea-view towers offering lifestyle podium amenities, high-speed elevators, and proximity to Malad West metro station.",
+    "config": "2, 3, 4 BHK",
+    "priceRange": "₹2.10 Cr – ₹4.85 Cr",
+    "carpetArea": "780 – 1650 sq.ft",
+    "reraId": "P51800001082",
+    "possession": "Ready OC Received",
+    "status": "Ready to Move",
+    "featured": true,
+    "images": [
+      "/images/projects/auris-serenity-facade.webp",
+      "/images/projects/auris-serenity-amenities.webp",
+      "/images/projects/auris-serenity-lobby.webp"
+    ],
+    "amenities": [
+      "Clubhouse",
+      "Swimming Pool",
+      "Gymnasium",
+      "Podium Parking",
+      "Tennis Court",
+      "24/7 Security and CCTV"
+    ],
+    "createdAt": "2026-01-10T10:00:00.000Z",
+    "updatedAt": "2026-04-12T09:00:00.000Z"
+  },
+  {
+    "id": "proj-oberoi-elysian-gor",
+    "title": "Oberoi Elysian",
+    "slug": "oberoi-elysian-goregaon-east",
+    "developer": "Oberoi Realty",
+    "location": "Oberoi Garden City, Off Western Express Highway, Goregaon East, Mumbai",
+    "category": "uc",
+    "type": "Residential",
+    "description": "Premium high-rise development featuring expansive landscaped greens, views of Aarey Forest, and direct access to Oberoi Mall.",
+    "config": "3, 4 BHK",
+    "priceRange": "₹4.50 Cr – ₹7.25 Cr",
+    "carpetArea": "1350 – 2100 sq.ft",
+    "reraId": "P51800027667",
+    "possession": "December 2027",
+    "status": "Under Construction",
+    "featured": true,
+    "images": [
+      "/images/projects/oberoi-elysian-exterior.webp",
+      "/images/projects/oberoi-elysian-living.webp"
+    ],
+    "amenities": [
+      "Infinity Edge Pool",
+      "Squash Court",
+      "Jogging Track",
+      "Banquet Hall",
+      "Electric Vehicle Charging Station"
+    ],
+    "createdAt": "2026-01-15T11:30:00.000Z",
+    "updatedAt": "2026-04-10T15:20:00.000Z"
+  },
+  {
+    "id": "proj-kalpataru-elegante-knd",
+    "title": "Kalpataru Elegante",
+    "slug": "kalpataru-elegante-kandivali-east",
+    "developer": "Kalpataru Limited",
+    "location": "Akurli Road, Kandivali East, Mumbai",
+    "category": "launch",
+    "type": "Residential",
+    "description": "Architecturally designed contemporary tower located five minutes from the Western Express Highway with intelligent layouts and cross-ventilation.",
+    "config": "1, 2 BHK",
+    "priceRange": "₹98 Lakh – ₹1.65 Cr",
+    "carpetArea": "430 – 680 sq.ft",
+    "reraId": "P51800030142",
+    "possession": "June 2028",
+    "status": "New Launch",
+    "featured": false,
+    "images": [
+      "/images/projects/kalpataru-elegante-tower.webp",
+      "/images/projects/kalpataru-elegante-sample.webp"
+    ],
+    "amenities": [
+      "Rooftop Sky Lounge",
+      "Fitness Centre",
+      "Yoga Deck",
+      "High-Speed Elevators"
+    ],
+    "createdAt": "2026-02-01T08:45:00.000Z",
+    "updatedAt": "2026-03-25T14:10:00.000Z"
+  },
+  {
+    "id": "proj-rustomjee-seasons-bkce",
+    "title": "Rustomjee Seasons",
+    "slug": "rustomjee-seasons-bandra-east",
+    "developer": "Rustomjee Group",
+    "location": "Off BKC Connect, Kalanagar, Bandra East, Mumbai",
+    "category": "ready",
+    "type": "Residential",
+    "description": "Gated high-end residential sanctuary near the commercial core of BKC with indoor cinema, gaming zone, and spa.",
+    "config": "3, 4 BHK",
+    "priceRange": "₹6.80 Cr – ₹11.50 Cr",
+    "carpetArea": "1480 – 2450 sq.ft",
+    "reraId": "P51800001433",
+    "possession": "Ready OC Received",
+    "status": "Ready to Move",
+    "featured": true,
+    "images": [
+      "/images/projects/rustomjee-seasons-aerial.webp",
+      "/images/projects/rustomjee-seasons-deck.webp"
+    ],
+    "amenities": [
+      "Mini Theatre",
+      "Spa and Sauna",
+      "Children Play Arena",
+      "Multi-Tier Security",
+      "Concierge Desk"
+    ],
+    "createdAt": "2026-02-14T10:15:00.000Z",
+    "updatedAt": "2026-04-05T11:40:00.000Z"
+  },
+  {
+    "id": "proj-veena-velocity-and",
+    "title": "Veena Velocity Commercial",
+    "slug": "veena-velocity-andheri-east",
+    "developer": "Veena Developers",
+    "location": "Near Chakala Metro Station, Andheri Kurla Road, Andheri East, Mumbai",
+    "category": "uc",
+    "type": "Commercial",
+    "description": "Grade A commercial corporate tower designed with glass facade, double-height entrance lobby, and flexible floor plates for corporate offices and consulting firms.",
+    "config": "Boutique and Corporate Offices",
+    "priceRange": "₹1.45 Cr – ₹8.20 Cr",
+    "carpetArea": "510 – 3200 sq.ft",
+    "reraId": "P51800028901",
+    "possession": "March 2027",
+    "status": "Under Construction",
+    "featured": false,
+    "images": [
+      "/images/projects/veena-velocity-facade.webp",
+      "/images/projects/veena-velocity-floorplan.webp"
+    ],
+    "amenities": [
+      "Double Height Grand Lobby",
+      "Central Air Conditioning Provision",
+      "Multi-Level Basement Parking",
+      "High-Speed Passenger and Service Lifts",
+      "24/7 Power Backup"
+    ],
+    "createdAt": "2026-03-05T12:00:00.000Z",
+    "updatedAt": "2026-04-12T07:30:00.000Z"
+  }
+]
