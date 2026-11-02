@@ -57,7 +57,8 @@ async function schema(client) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_category VARCHAR(150) NOT NULL DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';\n    ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_arrangement VARCHAR(32) NOT NULL DEFAULT 'standard_rent';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_arrangement VARCHAR(32) NOT NULL DEFAULT 'standard_rent';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;`);
