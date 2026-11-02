@@ -246,56 +246,53 @@
      * Leads & Public Enquiries
      */
     async submitInquiry(inquiryData) {
-      const payload = {
-        id: 'lead-' + Date.now().toString(36),
-        name: inquiryData.name || '',
-        phone: inquiryData.phone || '',
-        email: inquiryData.email || '',
-        source: inquiryData.source || 'website_form',
-        intent: inquiryData.intent || 'buy',
-        locality: inquiryData.locality || 'Malad West',
-        budget: inquiryData.budget || '',
-        message: inquiryData.message || '',
-        ts: Date.now(),
-        createdAt: new Date().toISOString()
+      const params = new URLSearchParams(window.location.search);
+      const attribution = {
+        utm_source: params.get('utm_source'),
+        utm_medium: params.get('utm_medium'),
+        utm_campaign: params.get('utm_campaign'),
+        utm_content: params.get('utm_content'),
+        utm_term: params.get('utm_term'),
+        gclid: params.get('gclid'),
+        fbclid: params.get('fbclid')
       };
-
+      const attributionText = Object.entries(attribution)
+        .filter(([key, value]) => value && String(value).trim())
+        .map(([key, value]) => key + ': ' + String(value).trim().slice(0, 200))
+        .join(' | ');
+      const notes = [
+        inquiryData.message ? String(inquiryData.message).trim() : '',
+        'Marketing attribution: ' + (attributionText || 'No UTM or ad click ID found'),
+        'Landing page: ' + window.location.pathname,
+        'Referrer: ' + String(document.referrer || 'Direct / unknown').slice(0, 500)
+      ].filter(Boolean).join('\n');
+      const intentMap = { sell: 'sell', lease: 'lease', loan: 'loan' };
+      const lead = {
+        name: String(inquiryData.name || '').trim(),
+        phone: String(inquiryData.phone || '').trim(),
+        email: String(inquiryData.email || '').trim(),
+        intent: intentMap[inquiryData.intent] || inquiryData.intent || 'buy',
+        locality: String(inquiryData.locality || 'Malad West').trim(),
+        budget: String(inquiryData.budget || '').trim(),
+        notes,
+        source: 'website_form'
+      };
+      const response = await fetch(API_CONFIG.endpoints.leads, {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ lead, honeypot: '' })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success !== true) {
+        throw new Error(result.error || 'The enquiry could not be saved. Please retry or call PFRE directly.');
+      }
+      // Only record a successful submission locally after the server confirms it.
       const localEnquiries = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.enquiries) || '[]');
-      localEnquiries.unshift(payload);
-      localStorage.setItem(API_CONFIG.storageKeys.enquiries, JSON.stringify(localEnquiries));
-
-      const crmLeads = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.crmLeads) || '[]');
-      const alreadyLogged = crmLeads.some(l => l.phone === payload.phone && payload.phone !== '');
-      if (!alreadyLogged) {
-        crmLeads.unshift({
-          ...payload,
-          stage: 'new',
-          priority: 'hot',
-          activities: [
-            {
-              type: 'lead_received',
-              note: `Web form submitted from ${payload.source}`,
-              ts: payload.createdAt
-            }
-          ]
-        });
-        localStorage.setItem(API_CONFIG.storageKeys.crmLeads, JSON.stringify(crmLeads));
-      }
-
-      try {
-        const response = await fetch(API_CONFIG.endpoints.leads, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (response.ok) {
-          return { success: true, data: payload, synced: true };
-        }
-      } catch (err) {
-        console.log('Lead queued locally for CRM auto-sync:', err.message);
-      }
-
-      return { success: true, data: payload, synced: false };
+      localEnquiries.unshift({ ...lead, id: result.lead?.id || '', createdAt: new Date().toISOString() });
+      localStorage.setItem(API_CONFIG.storageKeys.enquiries, JSON.stringify(localEnquiries.slice(0, 100)));
+      return { success: true, data: result.lead || lead, synced: true };
     }
   };
 
