@@ -40,17 +40,33 @@
      */
     async getProperties() {
       try {
-        const response = await fetch(API_CONFIG.endpoints.properties, { cache: 'no-cache' });
+        const response = await fetch('/api/properties', { cache: 'no-store' });
         if (!response.ok) throw new Error(`HTTP error ${response.status}`);
-        const data = await response.json();
-        if (Array.isArray(data) && data.length > 0) {
-          localStorage.setItem(API_CONFIG.storageKeys.properties, JSON.stringify(data));
-          return data;
+
+        const result = await response.json();
+        if (result && result.success === true && Array.isArray(result.properties)) {
+          localStorage.setItem(API_CONFIG.storageKeys.properties, JSON.stringify(result.properties));
+          return result.properties;
         }
-      } catch (err) {
-        console.warn('Network fetch failed for properties, loading local cache:', err.message);
+        throw new Error('Property API returned an invalid response');
+      } catch (apiError) {
+        console.warn('Property API unavailable; trying the JSON backup:', apiError.message);
       }
-      return JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.properties) || '[]');
+
+      try {
+        const response = await fetch('/data/properties.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+
+        const backup = await response.json();
+        if (Array.isArray(backup)) {
+          localStorage.setItem(API_CONFIG.storageKeys.properties, JSON.stringify(backup));
+          return backup;
+        }
+        throw new Error('Property backup must contain an array');
+      } catch (backupError) {
+        console.warn('Property backup unavailable; using the last local cache:', backupError.message);
+        return JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.properties) || '[]');
+      }
     },
 
     async getPropertyById(id) {
@@ -80,11 +96,13 @@
         }
         throw new Error(result.error || 'Server rejected property creation');
       } catch (err) {
-        console.warn('API addProperty offline, storing in browser cache:', err.message);
-        const cached = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.properties) || '[]');
-        cached.unshift(propertyData);
-        localStorage.setItem(API_CONFIG.storageKeys.properties, JSON.stringify(cached));
-        return { success: true, data: propertyData, offline: true, error: err.message };
+        console.error('Property creation failed; the server did not confirm the save:', err.message);
+        return {
+          success: false,
+          offline: true,
+          data: null,
+          error: 'The property was not confirmed as saved on the server. Please reconnect and try again.'
+        };
       }
     },
 
