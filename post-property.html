@@ -421,6 +421,22 @@
           const possession = document.getElementById('ppPossession').value;
           const remarks = document.getElementById('ppRemarks').value.trim();
           const ownerName = document.getElementById('ppOwnerName').value.trim();
+          // Preserve non-sensitive campaign attribution so PFRE can evaluate Google/Meta Ads leads.
+          const attributionParams = new URLSearchParams(window.location.search);
+          const attribution = {
+            utm_source: attributionParams.get('utm_source'),
+            utm_medium: attributionParams.get('utm_medium'),
+            utm_campaign: attributionParams.get('utm_campaign'),
+            utm_content: attributionParams.get('utm_content'),
+            utm_term: attributionParams.get('utm_term'),
+            gclid: attributionParams.get('gclid'),
+            fbclid: attributionParams.get('fbclid'),
+            landingPage: window.location.pathname
+          };
+          const attributionLine = Object.entries(attribution)
+            .filter(([key, value]) => value && String(value).trim())
+            .map(([key, value]) => key + ': ' + String(value).trim().slice(0, 200))
+            .join(' | ');
           const ownerPhone = document.getElementById('ppOwnerPhone').value.trim();
           const ownerRole = document.getElementById('ppOwnerRole').value;
           const arrangement = document.getElementById('ppRentalArrangement').value;
@@ -443,6 +459,9 @@
             'Rental arrangement: ' + (intent === 'sell' ? 'not applicable' : arrangement),
             'Owner role: ' + ownerRole,
             'Remarks: ' + (remarks || 'None'),
+            'Marketing attribution: ' + (attributionLine || 'No UTM or ad click ID found'),
+            'Referrer: ' + String(document.referrer || 'Direct / unknown').slice(0, 500),
+            'Consent to contact and verify property: confirmed',
             'Price: ' + priceDisplay
           ].join('\n');
           const response = await fetch('/api/leads', {
