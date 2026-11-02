@@ -236,7 +236,7 @@ async function handleLogin() {
 
     // The server must set an HttpOnly, Secure, SameSite cookie. Never store an auth token in browser storage.
     const user = result.user;
-    const allowedRoles = new Set(['super_admin', 'admin', 'agent']);
+    const allowedRoles = new Set(['super_admin', 'admin', 'agent', 'owner']);
     if (!user.email || !allowedRoles.has(user.role)) {
       throw new Error('The server returned an invalid account profile. Please contact the administrator.');
     }
