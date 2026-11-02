@@ -396,112 +396,83 @@
   <script src="/js/app-shell.js"></script>
   <script src="/js/layout.js"></script>
 
-  <!-- Post Property Client Controller -->
+  <!-- Public owner submission: send to the server; do not claim browser-local saves are CRM records. -->
   <script>
     (function () {
       'use strict';
-
-      const postForm = document.getElementById('publicPostPropertyForm');
-      if (!postForm) return;
-
-      postForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-
-        const intent = document.getElementById('ppIntent').value;
-        const category = document.getElementById('ppCategory').value;
-        const rentalArrangement = document.getElementById('ppRentalArrangement').value;
-        const bhk = document.getElementById('ppBhk').value;
-        const locality = document.getElementById('ppLocality').value;
-        const building = document.getElementById('ppBuilding').value.trim();
-        const address = document.getElementById('ppAddress').value.trim();
-        const floor = document.getElementById('ppFloor').value.trim();
-        const carpet = Number(document.getElementById('ppCarpet').value) || 0;
-        const price = Number(document.getElementById('ppPrice').value) || 0;
-        const maintenance = document.getElementById('ppMaintenance').value.trim();
-        const possession = document.getElementById('ppPossession').value;
-        const remarks = document.getElementById('ppRemarks').value.trim();
-        const ownerName = document.getElementById('ppOwnerName').value.trim();
-        const ownerPhone = document.getElementById('ppOwnerPhone').value.trim();
-        const ownerRole = document.getElementById('ppOwnerRole').value;
-
-        // Format price display
-        let priceDisplay = '₹' + price.toLocaleString('en-IN');
-        if (intent === 'sell') {
-          if (price >= 10000000) {
-            priceDisplay = '₹' + (price / 10000000).toFixed(2) + ' Cr';
-          } else if (price >= 100000) {
-            priceDisplay = '₹' + (price / 100000).toFixed(2) + ' Lakh';
-          }
-        } else {
-          priceDisplay = priceDisplay + ' / month';
-        }
-
-        // Format title
-        const configText = bhk === 'commercial' ? 'Commercial Space' : bhk + ' BHK';
-        const title = building + ' ' + configText + ' ' + (intent === 'sell' ? 'for Sale' : 'on Rent');
-
-        // Store into internal catalog
-        const newProperty = {
-          id: 'pfre-post-' + Date.now().toString(36).substr(-4),
-          title: title,
-          locality: locality,
-          address: address + ', ' + building + ', ' + locality,
-          intent: intent === 'sell' ? 'buy' : 'rent',
-          propertyType: category,
-          rentalArrangement: intent === 'sell' ? 'standard_rent' : rentalArrangement,
-          bhk: bhk,
-          carpetArea: carpet,
-          priceNumeric: price,
-          priceDisplay: priceDisplay,
-          floor: floor || 'N/A',
-          reraId: 'Verification in Progress',
-          status: 'available',
-          description: remarks || (configText + ' in ' + building + ', ' + locality + '. Possession: ' + possession + '.'),
-          ownerContact: {
-            name: ownerName,
-            phone: ownerPhone,
-            role: ownerRole
-          },
-          submittedAt: new Date().toISOString()
-        };
-
+      const form = document.getElementById('publicPostPropertyForm');
+      if (!form) return;
+      form.insertAdjacentHTML('afterbegin', '<div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><label for="ppWebsite">Leave this field empty</label><input id="ppWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>');
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const button = form.querySelector('[type="submit"]');
+        if (button) { button.disabled = true; button.dataset.originalText = button.textContent; button.textContent = 'Submitting securely…'; }
         try {
-          const catalogRaw = localStorage.getItem('pfre_catalog_inventory');
-          const catalog = catalogRaw ? JSON.parse(catalogRaw) : [];
-          catalog.unshift(newProperty);
-          localStorage.setItem('pfre_catalog_inventory', JSON.stringify(catalog));
-        } catch (err) {
-          // Continue gracefully
-        }
-
-        // Log telemetry event
-        if (window.pfreTracker && typeof window.pfreTracker.trackEvent === 'function') {
-          window.pfreTracker.trackEvent('property_post', 'form_submission', title);
-        }
-
-        // Also record lead entry into CRM
-        try {
-          const leadsRaw = localStorage.getItem('pfre_crm_leads');
-          const leads = leadsRaw ? JSON.parse(leadsRaw) : [];
-          leads.unshift({
-            id: 'lead-post-' + Date.now().toString(36).substr(-4),
-            name: ownerName,
-            phone: ownerPhone,
-            intent: intent === 'sell' ? 'sell' : 'lease',
-            locality: locality,
-            budget: priceDisplay,
-            stage: 'new',
-            source: 'post_property_form',
-            notes: 'Owner posted ' + title + '. Carpet: ' + carpet + ' sq ft. Price: ' + priceDisplay,
-            createdAt: new Date().toISOString()
+          const intent = document.getElementById('ppIntent').value;
+          const category = document.getElementById('ppCategory').value;
+          const bhk = document.getElementById('ppBhk').value;
+          const locality = document.getElementById('ppLocality').value;
+          const building = document.getElementById('ppBuilding').value.trim();
+          const address = document.getElementById('ppAddress').value.trim();
+          const floor = document.getElementById('ppFloor').value.trim();
+          const carpet = Number(document.getElementById('ppCarpet').value) || 0;
+          const price = Number(document.getElementById('ppPrice').value) || 0;
+          const maintenance = document.getElementById('ppMaintenance').value.trim();
+          const possession = document.getElementById('ppPossession').value;
+          const remarks = document.getElementById('ppRemarks').value.trim();
+          const ownerName = document.getElementById('ppOwnerName').value.trim();
+          const ownerPhone = document.getElementById('ppOwnerPhone').value.trim();
+          const ownerRole = document.getElementById('ppOwnerRole').value;
+          const arrangement = document.getElementById('ppRentalArrangement').value;
+          if (!ownerName || !ownerPhone || !building || !address) throw new Error('Please complete the required owner and property details.');
+          let priceDisplay = '₹' + price.toLocaleString('en-IN');
+          if (intent === 'sell') {
+            if (price >= 10000000) priceDisplay = '₹' + (price / 10000000).toFixed(2) + ' Cr';
+            else if (price >= 100000) priceDisplay = '₹' + (price / 100000).toFixed(2) + ' Lakh';
+          } else priceDisplay += ' / month';
+          const configText = bhk === 'commercial' ? 'Commercial Space' : bhk + ' BHK';
+          const title = building + ' ' + configText + ' ' + (intent === 'sell' ? 'for Sale' : 'for Rent');
+          const notes = [
+            'Owner listing request: ' + title,
+            'Property type: ' + category,
+            'Address: ' + address + ', ' + building + ', ' + locality,
+            'Carpet area: ' + carpet + ' sq ft',
+            'Floor: ' + (floor || 'Not specified'),
+            'Maintenance: ' + (maintenance || 'Not specified'),
+            'Possession: ' + possession,
+            'Rental arrangement: ' + (intent === 'sell' ? 'not applicable' : arrangement),
+            'Owner role: ' + ownerRole,
+            'Remarks: ' + (remarks || 'None'),
+            'Price: ' + priceDisplay
+          ].join('\n');
+          const response = await fetch('/api/leads', {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              honeypot: document.getElementById('ppWebsite').value,
+              lead: {
+                name: ownerName,
+                phone: ownerPhone,
+                intent: intent === 'sell' ? 'buy' : 'rent',
+                locality,
+                budget: priceDisplay,
+                notes,
+                source: 'website_form'
+              }
+            })
           });
-          localStorage.setItem('pfre_crm_leads', JSON.stringify(leads));
-        } catch (err) {
-          // Continue gracefully
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true) throw new Error(result.error || 'The server could not receive your request. Please try again.');
+          if (window.pfreTracker && typeof window.pfreTracker.trackEvent === 'function') window.pfreTracker.trackEvent('property_post', 'form_submission', title);
+          form.reset();
+          alert('Thank you ' + ownerName + '. Your request has been received by Property Finder Real Estate. This is a submission for verification, not a live published listing. Our team will contact you after reviewing the details.');
+        } catch (error) {
+          alert(error.message || 'Submission failed. Please try again or contact our office directly.');
+        } finally {
+          if (button) { button.disabled = false; button.textContent = button.dataset.originalText || 'Submit Property'; }
         }
-
-        alert('Thank you ' + ownerName + '. Your property listing for ' + title + ' has been submitted. Our advisor Saurav Chowdhury will verify the title details and contact you shortly.');
-        postForm.reset();
       });
     })();
   </script>
