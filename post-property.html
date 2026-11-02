@@ -110,6 +110,9 @@
                       <option value="penthouse">penthouse or duplex</option>
                       <option value="commercial_office">commercial office</option>
                       <option value="commercial_shop">retail shop or showroom</option>
+                      <option value="co_living">co-living / shared accommodation</option>
+                      <option value="paying_guest">paying guest (PG) / hostel</option>
+                      <option value="serviced_apartment">serviced apartment</option>
                     </select>
                   </div>
 
@@ -123,6 +126,18 @@
                       <option value="commercial">commercial unit</option>
                     </select>
                   </div>
+                </div>
+                <div class="form-group mt-3">
+                  <label class="form-label" for="ppRentalArrangement">rental / occupancy arrangement</label>
+                  <select id="ppRentalArrangement" class="form-control">
+                    <option value="standard_rent">standard rent / lease</option>
+                    <option value="heavy_deposit">heavy deposit</option>
+                    <option value="co_living">co-living / shared accommodation</option>
+                    <option value="paying_guest">paying guest (PG)</option>
+                    <option value="serviced_apartment">serviced apartment</option>
+                    <option value="short_term">short-term / holiday stay</option>
+                    <option value="other">other arrangement</option>
+                  </select>
                 </div>
               </div>
 
@@ -394,6 +409,7 @@
 
         const intent = document.getElementById('ppIntent').value;
         const category = document.getElementById('ppCategory').value;
+        const rentalArrangement = document.getElementById('ppRentalArrangement').value;
         const bhk = document.getElementById('ppBhk').value;
         const locality = document.getElementById('ppLocality').value;
         const building = document.getElementById('ppBuilding').value.trim();
@@ -431,6 +447,8 @@
           locality: locality,
           address: address + ', ' + building + ', ' + locality,
           intent: intent === 'sell' ? 'buy' : 'rent',
+          propertyType: category,
+          rentalArrangement: intent === 'sell' ? 'standard_rent' : rentalArrangement,
           bhk: bhk,
           carpetArea: carpet,
           priceNumeric: price,
