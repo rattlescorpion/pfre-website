@@ -75,10 +75,9 @@
     },
 
     async addProperty(propertyData, adminPassword = '') {
-      const payload = {
-        adminPassword: adminPassword || sessionStorage.getItem(API_CONFIG.storageKeys.authToken) || 'pfre2026',
-        property: propertyData
-      };
+      // Authentication is provided by the same-origin signed session cookie.
+      // Never ship a fallback admin password or trust a client-supplied password.
+      const payload = { property: propertyData };
 
       try {
         const response = await fetch(API_CONFIG.endpoints.addProperty, {
@@ -130,10 +129,8 @@
     },
 
     async addProject(projectData, adminPassword = '') {
-      const payload = {
-        adminPassword: adminPassword || sessionStorage.getItem(API_CONFIG.storageKeys.authToken) || 'pfre2026',
-        project: projectData
-      };
+      // Authentication is provided by the same-origin signed session cookie.
+      const payload = { project: projectData };
 
       try {
         const response = await fetch(API_CONFIG.endpoints.postProject, {
@@ -151,11 +148,8 @@
         }
         throw new Error(result.error || 'Server rejected project creation');
       } catch (err) {
-        console.warn('API addProject offline, storing in browser cache:', err.message);
-        const cached = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.projects) || '[]');
-        cached.unshift(projectData);
-        localStorage.setItem(API_CONFIG.storageKeys.projects, JSON.stringify(cached));
-        return { success: true, data: projectData, offline: true, error: err.message };
+        console.error('Project creation was not confirmed by the server:', err.message);
+        return { success: false, offline: true, data: null, error: 'The project was not saved. Reconnect and retry.' };
       }
     },
 
@@ -204,16 +198,8 @@
         }
         throw new Error(result.error || 'Server failed to save contact');
       } catch (err) {
-        console.warn('Contacts API offline, updating local cache:', err.message);
-        const list = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.contacts) || '[]');
-        const idx = list.findIndex(c => c.id === contactData.id);
-        if (idx !== -1) {
-          list[idx] = { ...list[idx], ...contactData };
-        } else {
-          list.unshift(contactData);
-        }
-        localStorage.setItem(API_CONFIG.storageKeys.contacts, JSON.stringify(list));
-        return { success: true, data: contactData, offline: true };
+        console.error('Contact save was not confirmed by the server:', err.message);
+        return { success: false, data: null, offline: true, error: 'The contact was not saved. Reconnect and retry.' };
       }
     },
 
@@ -237,11 +223,8 @@
         }
         throw new Error(result.error || 'Delete rejected by server');
       } catch (err) {
-        console.warn('Delete contact API offline, updating local cache:', err.message);
-        let list = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.contacts) || '[]');
-        list = list.filter(c => c.id !== id);
-        localStorage.setItem(API_CONFIG.storageKeys.contacts, JSON.stringify(list));
-        return { success: true, offline: true };
+        console.error('Contact deletion was not confirmed by the server:', err.message);
+        return { success: false, offline: true, error: 'The contact was not deleted. Reconnect and retry.' };
       }
     },
 
