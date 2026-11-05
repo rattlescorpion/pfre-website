@@ -106,7 +106,9 @@ export default async function handler(req, res) {
     const payloadPart = sessionToken.split('.')[0];
     const session = JSON.parse(Buffer.from(payloadPart, 'base64url').toString('utf8'));
     if (session.role === 'admin') {
-      if (!Number.isSafeInteger(session.staffAccountId) || !Number.isSafeInteger(session.teamMemberId) ||
+      const staffAccountId = String(session.staffAccountId || '');
+      const teamMemberId = String(session.teamMemberId || '');
+      if (!/^\\d+$/.test(staffAccountId) || !/^\\d+$/.test(teamMemberId) ||
           typeof session.email !== 'string') {
         return response(res, 401, { success: false, error: 'Admin staff session is no longer valid.' });
       }
@@ -117,7 +119,7 @@ export default async function handler(req, res) {
             AND LOWER(BTRIM(a.email))=$3 AND a.role_key='admin'
             AND a.status='active' AND m.status='active'
           LIMIT 1`,
-        [session.staffAccountId, session.teamMemberId, session.email.trim().toLowerCase()]
+        [staffAccountId, teamMemberId, session.email.trim().toLowerCase()]
       );
       if (!live.rows.length) {
         return response(res, 401, { success: false, error: 'Admin account is inactive or has changed. Please sign in again.' });
