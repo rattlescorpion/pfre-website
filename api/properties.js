@@ -128,7 +128,8 @@ async function readFromPostgres(limit) {
        id, title, intent, bhk, locality, property_type, property_category,
        authority_name, authority_details, furnishing, address,
        price_display, price_numeric, carpet_area, usable_area, mofa_area, builder_area,
-       built_up_area, plot_area, area_type, security_deposit_display, brokerage_display,
+       built_up_area, super_built_up_area, plot_area, water_availability, water_frequency, water_timing,
+       area_type, security_deposit_display, brokerage_display,
        bathrooms, floor, lift, pets_allowed, tenant_preference, toilet_type,
        facing, parking_2w, parking_4w, parking_type, gated_community, food_preference, rental_policy,
        rera_id, featured, images, amenities, created_at, is_deleted, deleted_at, updated_at
