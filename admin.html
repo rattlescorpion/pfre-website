@@ -2424,6 +2424,12 @@
         previousUnit = unitSelect.value;
         updateAreaConversion(id);
       });
+      $('adminPropertyForm').addEventListener('reset', () => {
+        window.setTimeout(() => {
+          previousUnit = unitSelect.value;
+          updateAreaConversion(id);
+        }, 0);
+      });
     });
 
     async function submitNewProperty() {
