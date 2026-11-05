@@ -135,7 +135,8 @@
           locality: formData.get('locality') || 'Malad West',
           budget: formData.get('budget') || '',
           message: formData.get('message') || formData.get('notes') || '',
-          source: form.getAttribute('data-source') || window.location.pathname.replace(/^\/|\.html$/g, '') || 'website'
+          source: form.getAttribute('data-source') || window.location.pathname.replace(/^\/|\.html$/g, '') || 'website',
+          honeypot: formData.get('website') || ''
         };
 
         try {
