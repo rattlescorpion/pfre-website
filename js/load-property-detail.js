@@ -84,13 +84,20 @@
 
     const carpetEl = document.getElementById('propDetailCarpet');
     if (carpetEl) {
-      const isBuiltUp = prop.areaType === 'built-up' || (!prop.carpetArea && prop.builtUpArea);
-      const areaValue = isBuiltUp ? prop.builtUpArea : prop.carpetArea;
-      const primaryArea = areaValue ? `${Number(areaValue).toFixed(2).replace(/\.00$/, '')} sq. ft. (≈ ${(Number(areaValue) / 10.7639104167).toFixed(2)} sq. m.; ${isBuiltUp ? 'built-up' : 'carpet'})` : 'On Request';
-      const plotArea = Number(prop.plotArea) > 0
-        ? ` | Plot: ${Number(prop.plotArea).toFixed(2).replace(/\.00$/, '')} sq. ft. (≈ ${(Number(prop.plotArea) / 10.7639104167).toFixed(2)} sq. m.)`
-        : '';
-      carpetEl.textContent = primaryArea + plotArea;
+      const areaMeasurements = [
+        ['RERA Carpet Area', prop.carpetArea],
+        ['Built-up Area', prop.builtUpArea],
+        ['Super Built-up Area', prop.superBuiltUpArea],
+        ['Usable Area', prop.usableArea],
+        ['MOFA Area', prop.mofaArea],
+        ['Builder Area', prop.builderArea],
+        ['Plot Area', prop.plotArea]
+      ].filter(([, value]) => Number(value) > 0)
+        .map(([label, value]) => `${label}: ${Number(value).toFixed(2).replace(/\.00$/, '')} sq. ft. (≈ ${(Number(value) / 10.7639104167).toFixed(2)} sq. m.)`);
+      const water = prop.waterAvailability === 'Available'
+        ? `Water Supply: Available${prop.waterFrequency ? ' · ' + prop.waterFrequency : ''}${prop.waterTiming ? ' · ' + prop.waterTiming : ''}`
+        : prop.waterAvailability === 'Unavailable' ? 'Water Supply: Unavailable' : '';
+      carpetEl.textContent = [...areaMeasurements, water].filter(Boolean).join(' | ') || 'Area details on request';
     }
 
     const bathEl = document.getElementById('propDetailBaths');
