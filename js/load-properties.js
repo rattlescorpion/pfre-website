@@ -25,6 +25,13 @@
     return '₹' + num.toLocaleString('en-IN');
   }
 
+  function formatArea(value) {
+    const sqft = Number(value);
+    if (!Number.isFinite(sqft) || sqft <= 0) return 'On Request';
+    const sqm = sqft / 10.7639104167;
+    return sqft.toFixed(2).replace(/\\.00$/, '') + ' sq. ft. (≈ ' + sqm.toFixed(2) + ' sq. m.)';
+  }
+
   function getCategoryBadge(intent) {
     const type = (intent || 'buy').toLowerCase();
     if (type === 'rent') {
@@ -74,8 +81,9 @@
             </div>
             <div class="spec-item">
               <label>${item.areaType === 'built-up' || (!item.carpetArea && item.builtUpArea) ? 'Built-up Area' : 'Carpet Area'}</label>
-              <span>${(item.areaType === 'built-up' ? item.builtUpArea : item.carpetArea) ? (item.areaType === 'built-up' ? item.builtUpArea : item.carpetArea) + ' sq.ft' : 'On Request'}</span>
+              <span>${formatArea(item.areaType === 'built-up' ? item.builtUpArea : item.carpetArea)}</span>
             </div>
+            ${Number(item.plotArea) > 0 ? `<div class="spec-item"><label>Plot Area</label><span>${formatArea(item.plotArea)}</span></div>` : ''}
             <div class="spec-item">
               <label>Floor</label>
               <span>${item.floor || 'Middle'}</span>
