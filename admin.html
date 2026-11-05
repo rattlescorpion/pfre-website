@@ -1360,7 +1360,24 @@
 
               <div class="form-grid-2">
                 <div class="admin-group">
-                  <label for="pCarpet">Carpet Area</label>
+                  <label for="pUsableArea">Usable Area (optional)</label>
+                  <div style="display:flex;gap:8px"><input type="number" id="pUsableArea" class="admin-input" min="0" step="0.01" placeholder="Usable area"><select id="pUsableAreaUnit" class="admin-select" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select></div>
+                  <small id="pUsableAreaConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group">
+                  <label for="pMofaArea">MOFA Area (optional)</label>
+                  <div style="display:flex;gap:8px"><input type="number" id="pMofaArea" class="admin-input" min="0" step="0.01" placeholder="MOFA area"><select id="pMofaAreaUnit" class="admin-select" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select></div>
+                  <small id="pMofaAreaConversion" class="status-message" aria-live="polite"></small>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group">
+                  <label for="pBuilderArea">Builder Area (optional)</label>
+                  <div style="display:flex;gap:8px"><input type="number" id="pBuilderArea" class="admin-input" min="0" step="0.01" placeholder="Builder-stated area"><select id="pBuilderAreaUnit" class="admin-select" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select></div>
+                  <small id="pBuilderAreaConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group">
+                  <label for="pCarpet">RERA Carpet Area</label>
                   <div style="display:flex;gap:8px">
                     <input type="number" id="pCarpet" class="admin-input" min="0" step="0.01" placeholder="e.g. 725">
                     <select id="pCarpetUnit" class="admin-select" aria-label="Carpet area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
@@ -2409,7 +2426,7 @@
       const sqm = unit.value === 'sqm' ? value : value / SQFT_PER_SQM;
       output.textContent = '≈ ' + sqft.toFixed(2) + ' sq. ft. / ' + sqm.toFixed(2) + ' sq. m.';
     }
-    ['pCarpet', 'pBuiltUp', 'pPlotArea'].forEach(id => {
+    ['pCarpet', 'pBuiltUp', 'pPlotArea', 'pUsableArea', 'pMofaArea', 'pBuilderArea'].forEach(id => {
       const unitSelect = $(id + 'Unit');
       let previousUnit = unitSelect.value;
       $(id).addEventListener('input', () => updateAreaConversion(id));
@@ -2460,6 +2477,9 @@
 
       const priceNumeric = Number($('pPriceNumeric').value);
       const carpetArea = areaInputToSquareFeet('pCarpet');
+      const usableArea = areaInputToSquareFeet('pUsableArea');
+      const mofaArea = areaInputToSquareFeet('pMofaArea');
+      const builderArea = areaInputToSquareFeet('pBuilderArea');
       const builtUpArea = areaInputToSquareFeet('pBuiltUp');
       const plotArea = areaInputToSquareFeet('pPlotArea');
 
@@ -2468,6 +2488,9 @@
         !Number.isFinite(carpetArea) || carpetArea < 0 || carpetArea > 1000000 ||
         !Number.isFinite(builtUpArea) || builtUpArea < 0 || builtUpArea > 1000000 ||
         !Number.isFinite(plotArea) || plotArea < 0 || plotArea > 100000000 ||
+        !Number.isFinite(usableArea) || usableArea < 0 || usableArea > 1000000 ||
+        !Number.isFinite(mofaArea) || mofaArea < 0 || mofaArea > 1000000 ||
+        !Number.isFinite(builderArea) || builderArea < 0 || builderArea > 1000000 ||
         (carpetArea === 0 && builtUpArea === 0)
       ) {
         status.style.color = 'var(--red)';
@@ -2492,6 +2515,9 @@
         priceDisplay: $('pPriceDisplay').value.trim(),
         priceNumeric,
         carpetArea,
+        usableArea,
+        mofaArea,
+        builderArea,
         builtUpArea,
         plotArea,
         areaType: $('pAreaType').value,
