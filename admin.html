@@ -2613,13 +2613,15 @@
         .filter(Boolean);
 
       const priceNumeric = Number($('pPriceNumeric').value);
-      const carpetArea = areaInputToSquareFeet('pCarpet');
-      const usableArea = areaInputToSquareFeet('pUsableArea');
-      const mofaArea = areaInputToSquareFeet('pMofaArea');
-      const builderArea = areaInputToSquareFeet('pBuilderArea');
-      const builtUpArea = areaInputToSquareFeet('pBuiltUp');
-      const superBuiltUpArea = areaInputToSquareFeet('pSuperBuiltUp');
-      const plotArea = areaInputToSquareFeet('pPlotArea');
+      // Hidden measurement fields are not selected by the user. Ignore any
+      // browser autofill or stale value left in a hidden input.
+      const carpetArea = $('areaFieldCarpet').hidden ? 0 : areaInputToSquareFeet('pCarpet');
+      const usableArea = $('areaFieldUsableArea').hidden ? 0 : areaInputToSquareFeet('pUsableArea');
+      const mofaArea = $('areaFieldMofaArea').hidden ? 0 : areaInputToSquareFeet('pMofaArea');
+      const builderArea = $('areaFieldBuilderArea').hidden ? 0 : areaInputToSquareFeet('pBuilderArea');
+      const builtUpArea = $('areaFieldBuiltUp').hidden ? 0 : areaInputToSquareFeet('pBuiltUp');
+      const superBuiltUpArea = $('areaFieldSuperBuiltUp').hidden ? 0 : areaInputToSquareFeet('pSuperBuiltUp');
+      const plotArea = $('areaFieldPlotArea').hidden ? 0 : areaInputToSquareFeet('pPlotArea');
       const waterAvailability = $('pWaterAvailability').value;
       const waterFrequency = waterAvailability === 'Available' ? $('pWaterFrequency').value : '';
       const waterTiming = waterAvailability === 'Available' ? $('pWaterTiming').value.trim() : '';
