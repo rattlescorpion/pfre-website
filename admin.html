@@ -2002,7 +2002,7 @@
       ['bhk','BHK configuration','number'],['locality','Locality','text'],
       ['propertyType','Property type','text'],['propertyCategory','Property category','text'],
       ['authorityName','Authority name','text'],['authorityDetails','Authority details','textarea'],
-      ['furnishing','Furnishing','text'],['rentalArrangement','Rental arrangement','text'],
+      ['furnishing','Furnishing','text'],['rentalArrangement','Rental arrangement','select',['standard_rent','heavy_deposit','co_living','paying_guest','serviced_apartment','short_term','other']],
       ['address','Full address','text'],['priceDisplay','Display price','text'],['priceNumeric','Numeric price (INR)','number'],
       ['carpetArea','RERA Carpet Area (sq. ft.)','number'],['usableArea','Usable Area (sq. ft.)','number'],
       ['mofaArea','MOFA Area (sq. ft.)','number'],['builderArea','Builder Area (sq. ft.)','number'],
@@ -2013,6 +2013,15 @@
       ['waterTiming','Water supply timing','textarea'],['securityDepositDisplay','Security deposit','text'],
       ['brokerageDisplay','Brokerage','text'],['bathrooms','Bathrooms','number'],['floor','Floor','text'],
       ['reraId','MahaRERA ID / OC status','text'],['featured','Featured listing','select',['true','false']],
+      ['lift','Lift','select',['Yes','No','Not specified']],['petsAllowed','Pets allowed','select',['Yes','No','Not specified']],
+      ['tenantPreference','Occupancy preference','select',['Not specified','Any','Family','Bachelors','Bachelorettes','Working professionals']],
+      ['toiletType','Toilet type','select',['Not specified','Western','Indian','Both']],
+      ['facing','Facing','select',['Not specified','North','South','East','West','North-East','North-West','South-East','South-West']],
+      ['parking2W','2-wheeler parking','select',['Yes','No','Not specified']],['parking4W','4-wheeler parking','select',['Yes','No','Not specified']],
+      ['parkingType','Parking type','select',['Not specified','Open','Covered','Stack','Stilt','Podium','Basement','Mechanical']],
+      ['gatedCommunity','Gated community','select',['Yes','No','Not specified']],
+      ['foodPreference','Food preference','select',['Not specified','Vegetarian','Non-vegetarian allowed','Both']],
+      ['rentalPolicy','Society / Owner Rental Policy','textarea'],
       ['images','Image paths / URLs (comma separated)','text'],['amenities','Amenities (comma separated)','text']
     ];
     function closeManagedPropertyEditor() {
