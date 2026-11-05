@@ -2491,7 +2491,7 @@
         !Number.isFinite(usableArea) || usableArea < 0 || usableArea > 1000000 ||
         !Number.isFinite(mofaArea) || mofaArea < 0 || mofaArea > 1000000 ||
         !Number.isFinite(builderArea) || builderArea < 0 || builderArea > 1000000 ||
-        (carpetArea === 0 && builtUpArea === 0)
+        (carpetArea === 0 && usableArea === 0 && mofaArea === 0 && builderArea === 0 && builtUpArea === 0 && plotArea === 0)
       ) {
         status.style.color = 'var(--red)';
         status.textContent = 'Enter a valid positive price and at least one valid area value.';
