@@ -79,11 +79,15 @@
               <label>Configuration</label>
               <span>${item.bhk ? item.bhk + ' BHK' : 'Office Space'}</span>
             </div>
-            <div class="spec-item">
-              <label>${item.areaType === 'built-up' || (!item.carpetArea && item.builtUpArea) ? 'Built-up Area' : 'Carpet Area'}</label>
-              <span>${formatArea(item.areaType === 'built-up' ? item.builtUpArea : item.carpetArea)}</span>
-            </div>
-            ${Number(item.plotArea) > 0 ? `<div class="spec-item"><label>Plot Area</label><span>${formatArea(item.plotArea)}</span></div>` : ''}
+            ${[
+              ['RERA Carpet Area', item.carpetArea],
+              ['Built-up Area', item.builtUpArea],
+              ['Super Built-up Area', item.superBuiltUpArea],
+              ['Usable Area', item.usableArea],
+              ['MOFA Area', item.mofaArea],
+              ['Builder Area', item.builderArea],
+              ['Plot Area', item.plotArea]
+            ].filter(([, value]) => Number(value) > 0).map(([label, value]) => `<div class="spec-item"><label>${label}</label><span>${formatArea(value)}</span></div>`).join('')}
             <div class="spec-item">
               <label>Floor</label>
               <span>${item.floor || 'Middle'}</span>
