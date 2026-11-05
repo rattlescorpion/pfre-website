@@ -541,6 +541,10 @@
       <div class="enq-price" id="sidebarPrice">₹1.85 Cr <small style="font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text-muted)">onwards</small></div>
 
       <form id="propertyEnquiryForm" onsubmit="event.preventDefault(); submitEnquiry();">
+        <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;">
+          <label for="enq-website">Leave this field empty</label>
+          <input type="text" id="enq-website" name="website" tabindex="-1" autocomplete="off">
+        </div>
         <input class="enq-input" id="enq-name" type="text" placeholder="Your Full Name *" required autocomplete="name">
         <input class="enq-input" id="enq-phone" type="tel" placeholder="Phone Number *" required autocomplete="tel">
         <input class="enq-input" id="enq-email" type="email" placeholder="Email Address" autocomplete="email">
@@ -920,7 +924,8 @@ async function submitEnquiry() {
       intent: property.intent === 'rent' || property.intent === 'lease' ? 'rent' : 'buy',
       locality: property.locality || 'Malad West',
       budget: property.priceDisplay || '',
-      message: leadMessage
+      message: leadMessage,
+      honeypot: document.getElementById('enq-website')?.value || ''
     });
     const form = document.getElementById('propertyEnquiryForm');
     if (form) form.reset();
