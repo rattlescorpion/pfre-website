@@ -404,7 +404,7 @@
     <div class="prop-specs">
       <div class="spec-item"><div class="spec-val" id="specBeds">3</div><div class="spec-lbl">Bedrooms</div></div>
       <div class="spec-item"><div class="spec-val" id="specBaths">2</div><div class="spec-lbl">Bathrooms</div></div>
-      <div class="spec-item"><div class="spec-val" id="specCarpet">1,240</div><div class="spec-lbl">Carpet (sq.ft)</div></div>
+      <div class="spec-item"><div class="spec-val" id="specCarpet">1,240</div><div class="spec-lbl">Area (sq.ft)</div></div>
       <div class="spec-item"><div class="spec-val" id="specFloor">7th / 15</div><div class="spec-lbl">Floor Level</div></div>
     </div>
 
@@ -446,7 +446,8 @@
         <tbody id="techDetailsBody">
           <tr><td>Property Type</td><td id="techPropType">Not specified</td></tr>
           <tr><td>Configuration</td><td id="techConfig">Not specified</td></tr>
-          <tr><td>Carpet Area</td><td id="techCarpet">Not specified</td></tr>
+          <tr><td>Area Measurements</td><td id="techCarpet">Not specified</td></tr>
+          <tr><td>Water Supply</td><td id="techWater">Not specified</td></tr>
           <tr><td>Facing Direction</td><td id="techFacing">Not specified</td></tr>
           <tr><td>Possession Status</td><td id="techPossession">Not specified</td></tr>
           <tr><td>Car Parking</td><td id="techParking">Not specified</td></tr>
@@ -1003,7 +1004,7 @@ async function hydratePropertyDetail() {
     // Head / SEO updates
     document.title = `${prop.title} | Property Finder Real Estate`;
     const metaDescEl = document.getElementById('metaDesc');
-    if (metaDescEl) metaDescEl.content = `${prop.title} for ${prop.intent === 'buy' ? 'sale' : 'rent'} in ${prop.locality}, Mumbai. ${prop.carpetArea} sq.ft. Price: ${prop.priceDisplay}.`;
+    if (metaDescEl) metaDescEl.content = `${prop.title} for ${prop.intent === 'buy' ? 'sale' : 'rent'} in ${prop.locality}, Mumbai. Price: ${prop.priceDisplay}.`;
 
     // Breadcrumb
     const bcCurrent = document.getElementById('breadcrumbCurrent');
@@ -1044,7 +1045,15 @@ async function hydratePropertyDetail() {
     // Core Specs
     if (document.getElementById('specBeds')) document.getElementById('specBeds').textContent = prop.bhk ? prop.bhk : '—';
     if (document.getElementById('specBaths')) document.getElementById('specBaths').textContent = prop.bathrooms ? prop.bathrooms : '—';
-    if (document.getElementById('specCarpet')) document.getElementById('specCarpet').textContent = prop.carpetArea ? prop.carpetArea.toLocaleString('en-IN') : '—';
+    const areaEntries = [
+      ['RERA Carpet', prop.carpetArea], ['Built-up', prop.builtUpArea],
+      ['Super Built-up', prop.superBuiltUpArea], ['Usable', prop.usableArea],
+      ['MOFA', prop.mofaArea], ['Builder', prop.builderArea], ['Plot', prop.plotArea]
+    ].filter(([, value]) => Number(value) > 0);
+    if (document.getElementById('specCarpet')) {
+      const primaryArea = areaEntries[0];
+      document.getElementById('specCarpet').textContent = primaryArea ? Number(primaryArea[1]).toLocaleString('en-IN') : '—';
+    }
     if (document.getElementById('specFloor')) document.getElementById('specFloor').textContent = prop.floor ? prop.floor : '—';
 
     // Build overview from the selected listing only.
@@ -1053,7 +1062,7 @@ async function hydratePropertyDetail() {
       const kind = prop.intent === 'buy' ? 'for sale' : (prop.intent === 'rent' ? 'for rent' : 'available');
       const facts = [];
       if (prop.bhk) facts.push(`${prop.bhk} BHK`);
-      if (prop.carpetArea) facts.push(`${Number(prop.carpetArea).toLocaleString('en-IN')} sq.ft carpet area`);
+      areaEntries.forEach(([label, value]) => facts.push(`${Number(value).toLocaleString('en-IN')} sq.ft ${label.toLowerCase()} area`));
       if (prop.floor) facts.push(prop.floor);
       overviewSummary.textContent = [`${prop.title} is ${kind}${prop.locality ? ` in ${prop.locality}` : ''}.`, facts.length ? `Listed details: ${facts.join(', ')}.` : '', prop.address ? `Address: ${prop.address}.` : ''].filter(Boolean).join(' ');
     }
@@ -1086,7 +1095,11 @@ async function hydratePropertyDetail() {
     };
     setText('techPropType', prop.propType ? prop.propType.toUpperCase() : (prop.intent === 'rent' || prop.intent === 'buy' ? 'Residential' : 'Not specified'));
     setText('techConfig', prop.bhk ? `${prop.bhk} BHK` : 'Not specified');
-    setText('techCarpet', prop.carpetArea ? `${Number(prop.carpetArea).toLocaleString('en-IN')} sq.ft` : 'Not specified');
+    setText('techCarpet', areaEntries.length ? areaEntries.map(([label, value]) => `${label}: ${Number(value).toLocaleString('en-IN')} sq.ft (≈ ${(Number(value) / 10.7639104167).toFixed(2)} sq. m.)`).join(' · ') : 'Not specified');
+    const waterText = prop.waterAvailability === 'Available'
+      ? `Available${prop.waterFrequency ? ' · ' + prop.waterFrequency : ''}${prop.waterTiming ? ' · ' + prop.waterTiming : ''}`
+      : prop.waterAvailability === 'Unavailable' ? 'Unavailable' : 'Not specified';
+    setText('techWater', waterText);
     setText('techFacing', prop.facing);
     setText('techPossession', prop.possessionStatus);
     const parking = [prop.parking2W === 'Yes' ? 'Two-wheeler' : '', prop.parking4W === 'Yes' ? 'Four-wheeler' : ''].filter(Boolean).join(', ');
