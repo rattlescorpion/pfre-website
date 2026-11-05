@@ -887,71 +887,50 @@ async function submitEnquiry() {
     return;
   }
 
-  const name = document.getElementById('enq-name')?.value?.trim();
-  const phone = document.getElementById('enq-phone')?.value?.trim();
+  const name = document.getElementById('enq-name')?.value?.trim() || '';
+  const phone = document.getElementById('enq-phone')?.value?.trim() || '';
   const email = document.getElementById('enq-email')?.value?.trim() || '';
-  const purpose = document.getElementById('enq-purpose')?.value || '';
+  const purpose = document.getElementById('enq-purpose')?.value || 'Schedule Site Visit';
   const message = document.getElementById('enq-message')?.value?.trim() || '';
 
   if (!name || !phone) {
-    if (typeof window.showToast === 'function') {
-      window.showToast('Please enter your name and phone number.', 'error');
-    }
+    if (typeof window.showToast === 'function') window.showToast('Please enter your name and phone number.', 'error');
+    return;
+  }
+  if (!window.pfreApi || typeof window.pfreApi.submitInquiry !== 'function') {
+    if (typeof window.showToast === 'function') window.showToast('Enquiry service is unavailable. Please call PFRE directly.', 'error');
     return;
   }
 
   const btn = document.getElementById('enqSubmitBtn');
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = '⏳ Sending…';
-  }
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Sending…'; }
 
-  const data = {
-    name,
-    phone,
-    email,
-    purpose,
-    message,
-    property: `${currentPropertyData.title} (${currentPropertyData.id})`,
-    propertyId: currentPropertyData.id,
-    page: 'property-detail',
-    source: 'property_detail_page',
-    ts: new Date().toISOString()
-  };
+  const property = window.currentPropertyData || currentPropertyData || {};
+  const propertyTitle = String(property.title || 'Property enquiry');
+  const propertyId = String(property.id || '');
+  const leadMessage = [
+    'Property: ' + propertyTitle + (propertyId ? ' [ID: ' + propertyId + ']' : ''),
+    'Enquiry purpose: ' + purpose,
+    message
+  ].filter(Boolean).join('\n');
 
-  /* LocalStorage Queue Backup */
   try {
-    const list = JSON.parse(localStorage.getItem('pfre_enquiries') || '[]');
-    list.push(data);
-    localStorage.setItem('pfre_enquiries', JSON.stringify(list.slice(-20)));
-  } catch (_) {}
-
-  /* Forward to Formspree */
-  const formspreeId = window.PFRE_CONFIG?.FORMSPREE_ID;
-  if (formspreeId && formspreeId !== 'YOUR_FORMSPREE_ID') {
-    fetch('https://formspree.io/f/' + encodeURIComponent(formspreeId), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(data)
-    }).catch(() => {});
-  }
-
-  /* Dispatch via Omni Platform API Client */
-  if (window.PFREApi?.leads) {
-    window.PFREApi.leads.create(data).catch(() => {});
-  }
-
-  setTimeout(() => {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = '📤 Request Callback';
-    }
+    await window.pfreApi.submitInquiry({
+      name, phone, email,
+      intent: property.intent === 'rent' || property.intent === 'lease' ? 'rent' : 'buy',
+      locality: property.locality || 'Malad West',
+      budget: property.priceDisplay || '',
+      message: leadMessage
+    });
     const form = document.getElementById('propertyEnquiryForm');
     if (form) form.reset();
-    if (typeof window.showToast === 'function') {
-      window.showToast('✅ Enquiry sent! Our Malad West desk will call you within 1 hour.', 'success');
-    }
-  }, 400);
+    if (typeof window.showToast === 'function') window.showToast('Enquiry received. Our team will contact you shortly.', 'success');
+  } catch (error) {
+    console.error('Property enquiry submission failed:', error);
+    if (typeof window.showToast === 'function') window.showToast(error.message || 'Enquiry could not be sent. Please retry or call PFRE.', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '📤 Request Callback'; }
+  }
 }
 
 // Dynamic Hydration Engine
