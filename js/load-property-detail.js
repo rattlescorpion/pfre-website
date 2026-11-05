@@ -86,7 +86,11 @@
     if (carpetEl) {
       const isBuiltUp = prop.areaType === 'built-up' || (!prop.carpetArea && prop.builtUpArea);
       const areaValue = isBuiltUp ? prop.builtUpArea : prop.carpetArea;
-      carpetEl.textContent = areaValue ? `${Number(areaValue).toFixed(2).replace(/\.00$/, '')} sq. ft. (≈ ${(Number(areaValue) / 10.7639104167).toFixed(2)} sq. m.; ${isBuiltUp ? 'built-up' : 'carpet'})` : 'On Request';
+      const primaryArea = areaValue ? `${Number(areaValue).toFixed(2).replace(/\.00$/, '')} sq. ft. (≈ ${(Number(areaValue) / 10.7639104167).toFixed(2)} sq. m.; ${isBuiltUp ? 'built-up' : 'carpet'})` : 'On Request';
+      const plotArea = Number(prop.plotArea) > 0
+        ? ` | Plot: ${Number(prop.plotArea).toFixed(2).replace(/\.00$/, '')} sq. ft. (≈ ${(Number(prop.plotArea) / 10.7639104167).toFixed(2)} sq. m.)`
+        : '';
+      carpetEl.textContent = primaryArea + plotArea;
     }
 
     const bathEl = document.getElementById('propDetailBaths');
