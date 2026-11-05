@@ -43,6 +43,9 @@ function normalizeRow(row) {
     priceDisplay: row.price_display,
     priceNumeric: Number(row.price_numeric ?? 0),
     carpetArea: Number(row.carpet_area ?? 0),
+    usableArea: Number(row.usable_area ?? 0),
+    mofaArea: Number(row.mofa_area ?? 0),
+    builderArea: Number(row.builder_area ?? 0),
     builtUpArea: Number(row.built_up_area ?? 0),
     plotArea: Number(row.plot_area ?? 0),
     areaType: row.area_type ?? 'carpet',
@@ -82,6 +85,9 @@ async function readFromPostgres(limit) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS usable_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS mofa_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS built_up_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS plot_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ALTER COLUMN carpet_area TYPE NUMERIC(12,2) USING carpet_area::NUMERIC(12,2);
@@ -110,7 +116,7 @@ async function readFromPostgres(limit) {
     `SELECT
        id, title, intent, bhk, locality, property_type, property_category,
        authority_name, authority_details, furnishing, address,
-       price_display, price_numeric, carpet_area,
+       price_display, price_numeric, carpet_area, usable_area, mofa_area, builder_area,
        built_up_area, plot_area, area_type, security_deposit_display, brokerage_display,
        bathrooms, floor, lift, pets_allowed, tenant_preference, toilet_type,
        facing, parking_2w, parking_4w, parking_type, gated_community, food_preference, rental_policy,
