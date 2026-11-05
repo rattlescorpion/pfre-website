@@ -1964,6 +1964,32 @@
       if (address.trim()) fields.address = address.trim();
       if (locality.trim()) fields.locality = locality.trim();
       if (priceNumericRaw.trim()) fields.priceNumeric = Number(priceNumericRaw.trim());
+      const promptAreaInSquareFeet = (label) => {
+        const raw = prompt(label + ' (enter value; leave blank to keep unchanged):');
+        if (raw === null) return null;
+        if (!raw.trim()) return '';
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value < 0) throw new Error(label + ' must be a valid non-negative number.');
+        const unit = prompt('Unit for ' + label + ': enter SQFT for square feet or SQM for square metres.', 'SQFT');
+        if (unit === null) return null;
+        const normalizedUnit = unit.trim().toLowerCase();
+        if (!['sqft', 'sqm'].includes(normalizedUnit)) throw new Error('Enter SQFT or SQM for ' + label + '.');
+        return Math.round((normalizedUnit === 'sqm' ? value * 10.7639104167 : value) * 100) / 100;
+      };
+      try {
+        const carpet = promptAreaInSquareFeet('Carpet area');
+        if (carpet === null) return;
+        if (carpet !== '') fields.carpetArea = carpet;
+        const builtUp = promptAreaInSquareFeet('Built-up area');
+        if (builtUp === null) return;
+        if (builtUp !== '') fields.builtUpArea = builtUp;
+        const plot = promptAreaInSquareFeet('Plot area');
+        if (plot === null) return;
+        if (plot !== '') fields.plotArea = plot;
+      } catch (error) {
+        alert(error.message);
+        return;
+      }
       if (!Object.keys(fields).length) { alert('No changes entered.'); return; }
       if (!confirm('Save these changes to property ' + id + '?')) return;
       try {
