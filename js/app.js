@@ -139,17 +139,10 @@
         };
 
         try {
-          if (window.pfreApi && typeof window.pfreApi.submitInquiry === 'function') {
-            await window.pfreApi.submitInquiry(payload);
-          } else {
-            const cached = JSON.parse(localStorage.getItem('pfre_enquiries') || '[]');
-            cached.unshift({
-              ...payload,
-              id: 'lead-' + Date.now().toString(36),
-              createdAt: new Date().toISOString()
-            });
-            localStorage.setItem('pfre_enquiries', JSON.stringify(cached));
+          if (!window.pfreApi || typeof window.pfreApi.submitInquiry !== 'function') {
+            throw new Error('The enquiry service is unavailable. No enquiry was submitted.');
           }
+          await window.pfreApi.submitInquiry(payload);
 
           if (typeof window.showToast === 'function') {
             window.showToast('Thank you! Our property advisor will call you shortly.', 'success');
