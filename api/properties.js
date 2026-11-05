@@ -46,6 +46,9 @@ function normalizeRow(row) {
     usableArea: Number(row.usable_area ?? 0),
     mofaArea: Number(row.mofa_area ?? 0),
     builderArea: Number(row.builder_area ?? 0),
+    usableArea: Number(row.usable_area ?? 0),
+    mofaArea: Number(row.mofa_area ?? 0),
+    builderArea: Number(row.builder_area ?? 0),
     builtUpArea: Number(row.built_up_area ?? 0),
     plotArea: Number(row.plot_area ?? 0),
     areaType: row.area_type ?? 'carpet',
@@ -85,6 +88,9 @@ async function readFromPostgres(limit) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS usable_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS mofa_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS usable_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS mofa_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
