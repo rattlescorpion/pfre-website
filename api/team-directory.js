@@ -80,6 +80,11 @@ const cols = 'id, employee_code, full_name, email, phone, job_title, department,
 export default async function handler(req, res) {
   res.setHeader('Allow', 'GET, POST, PUT, DELETE');
   if (!['GET', 'POST', 'PUT', 'DELETE'].includes(req.method)) return response(res, 405, { success: false, error: 'Method not allowed.' });
+  // Require an explicit same-origin Origin header for every mutation.
+  // Read-only GET requests may omit Origin, but a state-changing request may not.
+  if (req.method !== 'GET' && !req.headers.origin) {
+    return response(res, 403, { success: false, error: 'Origin header required for team directory changes.' });
+  }
   if (req.headers.origin) {
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
     try {
