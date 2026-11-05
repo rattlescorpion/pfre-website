@@ -61,6 +61,9 @@ async function schema(client) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS usable_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS mofa_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS usable_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS mofa_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS plot_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ALTER COLUMN carpet_area TYPE NUMERIC(12,2) USING carpet_area::NUMERIC(12,2);
     ALTER TABLE properties ALTER COLUMN built_up_area TYPE NUMERIC(12,2) USING built_up_area::NUMERIC(12,2);
@@ -75,7 +78,7 @@ const fields = {
   propertyCategory:['property_category','text',150], authorityName:['authority_name','text',150],
   authorityDetails:['authority_details','text',2000], furnishing:['furnishing','text',150], rentalArrangement:['rental_arrangement','enum',['standard_rent','heavy_deposit','co_living','paying_guest','serviced_apartment','short_term','other']],
   address:['address','text',500], priceDisplay:['price_display','text',64],
-  priceNumeric:['price_numeric','int',0,9000000000000], carpetArea:['carpet_area','decimal',0,1000000], usableArea:['usable_area','decimal',0,1000000], mofaArea:['mofa_area','decimal',0,1000000], builderArea:['builder_area','decimal',0,1000000],
+  priceNumeric:['price_numeric','int',0,9000000000000], carpetArea:['carpet_area','decimal',0,1000000], usableArea:['usable_area','decimal',0,1000000], mofaArea:['mofa_area','decimal',0,1000000], builderArea:['builder_area','decimal',0,1000000], usableArea:['usable_area','decimal',0,1000000], mofaArea:['mofa_area','decimal',0,1000000], builderArea:['builder_area','decimal',0,1000000],
   builtUpArea:['built_up_area','decimal',0,1000000], plotArea:['plot_area','decimal',0,100000000], areaType:['area_type','enum',['carpet','built-up']],
   securityDepositDisplay:['security_deposit_display','text',100], brokerageDisplay:['brokerage_display','text',100],
   bathrooms:['bathrooms','int',0,30], floor:['floor','text',64], reraId:['rera_id','text',64],
@@ -103,7 +106,7 @@ function mapRow(r) {
   return { id:r.id,title:r.title,intent:r.intent,bhk:Number(r.bhk??2),locality:r.locality,
     propertyType:r.property_type??'',propertyCategory:r.property_category??'',authorityName:r.authority_name??'',
     authorityDetails:r.authority_details??'',furnishing:r.furnishing??'',rentalArrangement:r.rental_arrangement??'standard_rent',address:r.address??'',
-    priceDisplay:r.price_display,priceNumeric:Number(r.price_numeric??0),carpetArea:Number(r.carpet_area??0),usableArea:Number(r.usable_area??0),mofaArea:Number(r.mofa_area??0),builderArea:Number(r.builder_area??0),
+    priceDisplay:r.price_display,priceNumeric:Number(r.price_numeric??0),carpetArea:Number(r.carpet_area??0),usableArea:Number(r.usable_area??0),mofaArea:Number(r.mofa_area??0),builderArea:Number(r.builder_area??0),usableArea:Number(r.usable_area??0),mofaArea:Number(r.mofa_area??0),builderArea:Number(r.builder_area??0),
     builtUpArea:Number(r.built_up_area??0),plotArea:Number(r.plot_area??0),areaType:r.area_type??'carpet',securityDepositDisplay:r.security_deposit_display??'',
     brokerageDisplay:r.brokerage_display??'',bathrooms:Number(r.bathrooms??2),floor:r.floor??'Not specified',
     reraId:r.rera_id??'',featured:r.featured===true,images:Array.isArray(r.images)?r.images:[],
