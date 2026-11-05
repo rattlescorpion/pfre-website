@@ -33,7 +33,13 @@ function readSession(req) {
     const p = JSON.parse(Buffer.from(pieces[0], 'base64url').toString('utf8'));
     if (!p || typeof p.email !== 'string' || !['owner', 'admin'].includes(p.role) ||
         !Number.isInteger(p.exp) || p.exp <= Math.floor(Date.now() / 1000)) return null;
-    return { email: p.email.trim().toLowerCase(), role: p.role };
+    return {
+      email: p.email.trim().toLowerCase(),
+      role: p.role,
+      ...(Number.isSafeInteger(p.staffAccountId) && Number.isSafeInteger(p.teamMemberId)
+        ? { staffAccountId: p.staffAccountId, teamMemberId: p.teamMemberId }
+        : {})
+    };
   } catch { return null; }
 }
 function sameOrigin(req) {
@@ -116,7 +122,6 @@ async function acceptInvite(res, body) {
     return reply(res, 400, { success: false, error: 'Choose a password between 12 and 128 characters.' });
   }
   const tokenHash = hashToken(token);
-  const passwordHash = await makePasswordHash(password);
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -134,6 +139,18 @@ async function acceptInvite(res, body) {
     if (!invite || invite.member_status !== 'active' || invite.member_email !== invite.email) {
       await client.query('ROLLBACK');
       return reply(res, 400, { success: false, error: 'The invitation link is invalid, expired, or the team member is inactive.' });
+    }
+
+    // Perform the expensive password derivation only after a valid, unused invite
+    // has been locked, preventing arbitrary invalid tokens from consuming scrypt CPU.
+    const passwordHash = await makePasswordHash(password);
+    const emailOwner = await client.query(
+      'SELECT team_member_id FROM pfre_staff_accounts WHERE LOWER(BTRIM(email))=$1 AND team_member_id<>$2 LIMIT 1',
+      [invite.email, invite.team_member_id]
+    );
+    if (emailOwner.rows.length) {
+      await client.query('ROLLBACK');
+      return reply(res, 409, { success: false, error: 'This email address is already linked to another staff account. Contact the administrator.' });
     }
     await client.query(
       `INSERT INTO pfre_staff_accounts
@@ -177,6 +194,28 @@ export default async function handler(req, res) {
   const actor = readSession(req);
   if (!actor) return reply(res, 401, { success: false, error: 'Owner or Admin sign-in is required.' });
   if (!sameOrigin(req)) return reply(res, 403, { success: false, error: 'Cross-origin requests are not allowed.' });
+  if (actor.role === 'admin') {
+    if (!pool || !actor.staffAccountId || !actor.teamMemberId) {
+      return reply(res, 401, { success: false, error: 'Admin staff session is no longer valid.' });
+    }
+    try {
+      const liveAdmin = await pool.query(
+        `SELECT a.id FROM pfre_staff_accounts a
+           JOIN pfre_team_members m ON m.id=a.team_member_id
+          WHERE a.id=$1 AND a.team_member_id=$2
+            AND LOWER(BTRIM(a.email))=$3 AND a.role_key='admin'
+            AND a.status='active' AND m.status='active'
+          LIMIT 1`,
+        [actor.staffAccountId, actor.teamMemberId, actor.email]
+      );
+      if (!liveAdmin.rows.length) {
+        return reply(res, 401, { success: false, error: 'Admin account is inactive or has changed. Please sign in again.' });
+      }
+    } catch (error) {
+      console.error('PFRE staff inviter verification failed:', error?.message || 'unknown');
+      return reply(res, 503, { success: false, error: 'Admin account verification is temporarily unavailable.' });
+    }
+  }
   try { return await createInvite(req, res, actor, body); }
   catch (error) {
     console.error('PFRE staff invitation creation failed:', error?.message || 'unknown');
