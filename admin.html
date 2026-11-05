@@ -2384,15 +2384,18 @@
       output.textContent = '≈ ' + sqft.toFixed(2) + ' sq. ft. / ' + sqm.toFixed(2) + ' sq. m.';
     }
     ['pCarpet', 'pBuiltUp', 'pPlotArea'].forEach(id => {
+      const unitSelect = $(id + 'Unit');
+      let previousUnit = unitSelect.value;
       $(id).addEventListener('input', () => updateAreaConversion(id));
-      $(id + 'Unit').addEventListener('change', () => {
+      unitSelect.addEventListener('change', () => {
         const input = $(id);
         if (input.value.trim()) {
-          const converted = areaInputToSquareFeet(id);
-          input.value = $(id + 'Unit').value === 'sqm'
-            ? (converted / SQFT_PER_SQM).toFixed(2)
-            : converted.toFixed(2);
+          const value = Number(input.value);
+          const sqft = previousUnit === 'sqm' ? value * SQFT_PER_SQM : value;
+          const converted = unitSelect.value === 'sqm' ? sqft / SQFT_PER_SQM : sqft;
+          input.value = converted.toFixed(2);
         }
+        previousUnit = unitSelect.value;
         updateAreaConversion(id);
       });
     });
