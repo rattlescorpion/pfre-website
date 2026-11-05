@@ -325,6 +325,10 @@ function normalizeProperty(input) {
     mofaArea: decimalField(input.mofaArea, 'MOFA area', 0, 1_000_000),
     builderArea: decimalField(input.builderArea, 'Builder area', 0, 1_000_000),
     builtUpArea: decimalField(input.builtUpArea, 'Built-up area', 0, 1_000_000),
+    superBuiltUpArea: decimalField(input.superBuiltUpArea, 'Super built-up area', 0, 1_000_000),
+    waterAvailability: enumField(input.waterAvailability, 'Water availability', ['Not specified', 'Available', 'Unavailable']),
+    waterFrequency: input.waterAvailability === 'Available' ? enumField(input.waterFrequency, 'Water frequency', ['Not specified', '24 Hours', 'Once a Day', 'Twice a Day', 'Alternate Days', 'Once in Two Days', 'Other']) : '',
+    waterTiming: input.waterAvailability === 'Available' && input.waterFrequency !== '24 Hours' ? textField(input.waterTiming || '', 'Water timing', 500) : '',
     plotArea: decimalField(input.plotArea, 'Plot area', 0, 100_000_000),
     areaType: input.areaType === 'built-up' ? 'built-up' : 'carpet',
     securityDepositDisplay: textField(input.securityDepositDisplay, 'Security deposit', 100),
@@ -379,6 +383,10 @@ async function saveToDatabase(property) {
         mofa_area NUMERIC(12,2) DEFAULT 0,
         builder_area NUMERIC(12,2) DEFAULT 0,
         built_up_area NUMERIC(12,2) DEFAULT 0,
+        super_built_up_area NUMERIC(12,2) DEFAULT 0,
+        water_availability VARCHAR(24) DEFAULT 'Not specified',
+        water_frequency VARCHAR(32) DEFAULT '',
+        water_timing VARCHAR(500) DEFAULT '',
         plot_area NUMERIC(12,2) DEFAULT 0,
         area_type VARCHAR(16) DEFAULT 'carpet',
         security_deposit_display VARCHAR(100) DEFAULT '',
@@ -404,6 +412,10 @@ async function saveToDatabase(property) {
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS built_up_area NUMERIC(12,2) DEFAULT 0;
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS plot_area NUMERIC(12,2) DEFAULT 0;
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS super_built_up_area NUMERIC(12,2) DEFAULT 0;
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_availability VARCHAR(24) DEFAULT 'Not specified';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_frequency VARCHAR(32) DEFAULT '';
+      ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_timing VARCHAR(500) DEFAULT '';
       ALTER TABLE properties ALTER COLUMN carpet_area TYPE NUMERIC(12,2) USING carpet_area::NUMERIC(12,2);
       ALTER TABLE properties ALTER COLUMN built_up_area TYPE NUMERIC(12,2) USING built_up_area::NUMERIC(12,2);
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS area_type VARCHAR(16) DEFAULT 'carpet';
@@ -427,7 +439,7 @@ async function saveToDatabase(property) {
       INSERT INTO properties (
         id, title, intent, bhk, locality, property_type, property_category,
         authority_name, authority_details, furnishing, address, price_display, price_numeric,
-        carpet_area, usable_area, mofa_area, builder_area, built_up_area, plot_area, area_type, security_deposit_display,
+        carpet_area, usable_area, mofa_area, builder_area, built_up_area, super_built_up_area, plot_area, water_availability, water_frequency, water_timing, area_type, security_deposit_display,
         brokerage_display, bathrooms, floor, lift, pets_allowed, tenant_preference,
         toilet_type, facing, parking_2w, parking_4w, parking_type, gated_community,
         food_preference, rental_policy, rental_arrangement, rera_id, featured, images, amenities, created_at
@@ -436,7 +448,8 @@ async function saveToDatabase(property) {
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
         $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
         $21, $22, $23, $24, $25, $26, $27, $28, $29, $30,
-        $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41
+        $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41,
+        $42, $43, $44
       )
       ON CONFLICT (id) DO UPDATE SET
         title = EXCLUDED.title, intent = EXCLUDED.intent, bhk = EXCLUDED.bhk,
@@ -448,6 +461,10 @@ async function saveToDatabase(property) {
         carpet_area = EXCLUDED.carpet_area, usable_area = EXCLUDED.usable_area,
         mofa_area = EXCLUDED.mofa_area, builder_area = EXCLUDED.builder_area,
         built_up_area = EXCLUDED.built_up_area,
+        super_built_up_area = EXCLUDED.super_built_up_area,
+        water_availability = EXCLUDED.water_availability,
+        water_frequency = EXCLUDED.water_frequency,
+        water_timing = EXCLUDED.water_timing,
         plot_area = EXCLUDED.plot_area, area_type = EXCLUDED.area_type, security_deposit_display = EXCLUDED.security_deposit_display,
         brokerage_display = EXCLUDED.brokerage_display, bathrooms = EXCLUDED.bathrooms,
         floor = EXCLUDED.floor, lift = EXCLUDED.lift, pets_allowed = EXCLUDED.pets_allowed,
@@ -464,7 +481,9 @@ async function saveToDatabase(property) {
       property.authorityDetails, property.furnishing, property.address,
       property.priceDisplay, property.priceNumeric, property.carpetArea,
       property.usableArea, property.mofaArea, property.builderArea,
-      property.builtUpArea, property.plotArea, property.areaType, property.securityDepositDisplay,
+      property.builtUpArea, property.superBuiltUpArea, property.plotArea,
+      property.waterAvailability, property.waterFrequency, property.waterTiming,
+      property.areaType, property.securityDepositDisplay,
       property.brokerageDisplay, property.bathrooms, property.floor, property.lift,
       property.petsAllowed, property.tenantPreference, property.toiletType, property.facing,
       property.parking2W, property.parking4W, property.parkingType, property.gatedCommunity,
