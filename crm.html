@@ -241,8 +241,11 @@
         </div>
 
         <div class="form-group mb-4">
-          <label class="form-label" for="nlAssignedTo">assign lead to (agent name or email)</label>
-          <input type="text" id="nlAssignedTo" class="form-control" maxlength="255" placeholder="Enter team member name or email">
+          <label class="form-label" for="nlAssignedTo">assign lead to (active team member)</label>
+          <select id="nlAssignedTo" class="form-control">
+            <option value="">Unassigned</option>
+          </select>
+          <small class="text-muted">Team members are loaded from the PFRE Team Directory.</small>
         </div>
         <div class="form-group mb-3">
           <label class="form-label" for="nlNotes">property requirements &amp; notes</label>
