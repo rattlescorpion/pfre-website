@@ -276,7 +276,7 @@
         credentials: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ lead, honeypot: '' })
+        body: JSON.stringify({ lead, honeypot: String(inquiryData.honeypot || '') })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || result.success !== true) {
