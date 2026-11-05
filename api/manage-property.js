@@ -74,6 +74,17 @@ async function schema(client) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_arrangement VARCHAR(32) NOT NULL DEFAULT 'standard_rent';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS lift VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS pets_allowed VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS tenant_preference VARCHAR(64) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS toilet_type VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS facing VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_2w VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_4w VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_type VARCHAR(32) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;`);
 }
 const fields = {
@@ -86,6 +97,15 @@ const fields = {
   builtUpArea:['built_up_area','decimal',0,1000000], plotArea:['plot_area','decimal',0,100000000], areaType:['area_type','enum',['carpet','built-up']],
   securityDepositDisplay:['security_deposit_display','text',100], brokerageDisplay:['brokerage_display','text',100],
   bathrooms:['bathrooms','int',0,30], floor:['floor','text',64], reraId:['rera_id','text',64],
+  lift:['lift','enum',['Yes','No','Not specified']], petsAllowed:['pets_allowed','enum',['Yes','No','Not specified']],
+  tenantPreference:['tenant_preference','enum',['Not specified','Any','Family','Bachelors','Bachelorettes','Working professionals']],
+  toiletType:['toilet_type','enum',['Not specified','Western','Indian','Both']],
+  facing:['facing','enum',['Not specified','North','South','East','West','North-East','North-West','South-East','South-West']],
+  parking2W:['parking_2w','enum',['Yes','No','Not specified']], parking4W:['parking_4w','enum',['Yes','No','Not specified']],
+  parkingType:['parking_type','enum',['Not specified','Open','Covered','Stack','Stilt','Podium','Basement','Mechanical']],
+  gatedCommunity:['gated_community','enum',['Yes','No','Not specified']],
+  foodPreference:['food_preference','enum',['Not specified','Vegetarian','Non-vegetarian allowed','Both']],
+  rentalPolicy:['rental_policy','text',1000],
   featured:['featured','bool'], images:['images','json'], amenities:['amenities','json']
 };
 function validate(input) {
@@ -114,6 +134,10 @@ function mapRow(r) {
     builtUpArea:Number(r.built_up_area??0),plotArea:Number(r.plot_area??0),areaType:r.area_type??'carpet',securityDepositDisplay:r.security_deposit_display??'',
     brokerageDisplay:r.brokerage_display??'',bathrooms:Number(r.bathrooms??2),floor:r.floor??'Not specified',
     reraId:r.rera_id??'',featured:r.featured===true,images:Array.isArray(r.images)?r.images:[],
+    lift:r.lift??'Not specified',petsAllowed:r.pets_allowed??'Not specified',tenantPreference:r.tenant_preference??'Not specified',
+    toiletType:r.toilet_type??'Not specified',facing:r.facing??'Not specified',parking2W:r.parking_2w??'Not specified',
+    parking4W:r.parking_4w??'Not specified',parkingType:r.parking_type??'Not specified',gatedCommunity:r.gated_community??'Not specified',
+    foodPreference:r.food_preference??'Not specified',rentalPolicy:r.rental_policy??'',
     amenities:Array.isArray(r.amenities)?r.amenities:[],createdAt:r.created_at??null,isDeleted:r.is_deleted===true,
     deletedAt:r.deleted_at??null,updatedAt:r.updated_at??null };
 }
