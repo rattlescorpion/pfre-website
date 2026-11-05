@@ -25,7 +25,13 @@ BEGIN
 END;
 $block$;
 
-CREATE INDEX IF NOT EXISTS pfre_leads_assigned_team_member_id_idx
-  ON public.pfre_leads (assigned_team_member_id);
+DO $block$
+BEGIN
+  IF to_regclass('public.pfre_leads') IS NOT NULL THEN
+    CREATE INDEX IF NOT EXISTS pfre_leads_assigned_team_member_id_idx
+      ON public.pfre_leads (assigned_team_member_id);
+  END IF;
+END;
+$block$;
 
 COMMIT;
