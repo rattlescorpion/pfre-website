@@ -81,7 +81,7 @@ async function createInvite(req, res, actor, body) {
     return reply(res, 400, { success: false, error: 'The selected team member must be active and have a valid email address.' });
   }
   const email = String(member.email).trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return reply(res, 400, { success: false, error: 'The team member email address is invalid.' });
   }
   const token = crypto.randomBytes(32).toString('base64url');
