@@ -46,9 +46,10 @@ function normalizeRow(row) {
     usableArea: Number(row.usable_area ?? 0),
     mofaArea: Number(row.mofa_area ?? 0),
     builderArea: Number(row.builder_area ?? 0),
-    usableArea: Number(row.usable_area ?? 0),
-    mofaArea: Number(row.mofa_area ?? 0),
-    builderArea: Number(row.builder_area ?? 0),
+    superBuiltUpArea: Number(row.super_built_up_area ?? 0),
+    waterAvailability: row.water_availability ?? 'Not specified',
+    waterFrequency: row.water_frequency ?? '',
+    waterTiming: row.water_timing ?? '',
     builtUpArea: Number(row.built_up_area ?? 0),
     plotArea: Number(row.plot_area ?? 0),
     areaType: row.area_type ?? 'carpet',
@@ -91,6 +92,10 @@ async function readFromPostgres(limit) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS usable_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS mofa_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS super_built_up_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_availability VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_frequency VARCHAR(32) DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_timing VARCHAR(500) DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS usable_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS mofa_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
