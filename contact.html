@@ -62,6 +62,10 @@
             </div>
 
             <form class="pfre-lead-form" id="mainContactForm" data-pfre-inquiry data-source="contact-page">
+              <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;">
+                <label for="contactWebsite">Leave this field empty</label>
+                <input type="text" id="contactWebsite" name="website" tabindex="-1" autocomplete="off">
+              </div>
               <div class="d-grid grid-cols-2 gap-4 mb-4">
                 <div class="form-group">
                   <label class="form-label" for="contactFullName">full name *</label>
