@@ -177,6 +177,13 @@ function textField(value, name, maxLength, required = false) {
   return result;
 }
 
+function decimalField(value, name, min, max, fallback = 0) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < min || number > max) throw new Error(name + ' is outside the allowed range.');
+  return Math.round(number * 100) / 100;
+}
+
 function integerField(value, name, min, max, fallback = 0) {
   if (value === undefined || value === null || value === '') {
     return fallback;
