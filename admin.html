@@ -2574,6 +2574,7 @@
     });
     function updateWaterSupplyFields() {
       const available = $('pWaterAvailability').value === 'Available';
+      $('pWaterFrequency').required = available;
       $('pWaterFrequencyGroup').hidden = !available;
       const frequency = $('pWaterFrequency').value;
       const needsTiming = available && frequency !== '24 Hours';
