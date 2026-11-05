@@ -2040,9 +2040,44 @@
         const builtUp = promptAreaInSquareFeet('Built-up area');
         if (builtUp === null) return;
         if (builtUp !== '') fields.builtUpArea = builtUp;
+        const superBuiltUp = promptAreaInSquareFeet('Super built-up area');
+        if (superBuiltUp === null) return;
+        if (superBuiltUp !== '') fields.superBuiltUpArea = superBuiltUp;
+        const usable = promptAreaInSquareFeet('Usable area');
+        if (usable === null) return;
+        if (usable !== '') fields.usableArea = usable;
+        const mofa = promptAreaInSquareFeet('MOFA area');
+        if (mofa === null) return;
+        if (mofa !== '') fields.mofaArea = mofa;
+        const builder = promptAreaInSquareFeet('Builder area');
+        if (builder === null) return;
+        if (builder !== '') fields.builderArea = builder;
         const plot = promptAreaInSquareFeet('Plot area');
         if (plot === null) return;
         if (plot !== '') fields.plotArea = plot;
+        const waterAvailability = prompt('Water supply availability (Available / Unavailable; leave blank to keep unchanged):');
+        if (waterAvailability === null) return;
+        if (waterAvailability.trim()) {
+          const normalizedWater = waterAvailability.trim();
+          if (!['Available', 'Unavailable'].includes(normalizedWater)) throw new Error('Enter Available or Unavailable for water supply.');
+          fields.waterAvailability = normalizedWater;
+          if (normalizedWater === 'Unavailable') {
+            fields.waterFrequency = '';
+            fields.waterTiming = '';
+          } else {
+            const frequency = prompt('Water supply frequency (24 Hours / Once a Day / Twice a Day / Alternate Days / Once in Two Days / Other):');
+            if (frequency === null) return;
+            if (!['24 Hours', 'Once a Day', 'Twice a Day', 'Alternate Days', 'Once in Two Days', 'Other'].includes(frequency.trim())) throw new Error('Enter a valid water supply frequency.');
+            fields.waterFrequency = frequency.trim();
+            if (frequency.trim() !== '24 Hours') {
+              const timing = prompt('Water supply timing (leave blank if not known):');
+              if (timing === null) return;
+              fields.waterTiming = timing.trim();
+            } else {
+              fields.waterTiming = '';
+            }
+          }
+        }
       } catch (error) {
         alert(error.message);
         return;
@@ -2501,7 +2536,7 @@
     function refreshAreaMeasurementOptions() {
       const select = $('pAddAreaType');
       const addButton = $('pAddAreaButton');
-      const used = new Set(Object.entries(AREA_MEASUREMENT_FIELDS).filter(([, id]) => !$ (id).hidden).map(([key]) => key));
+      const used = new Set(Object.entries(AREA_MEASUREMENT_FIELDS).filter(([, id]) => !$(id).hidden).map(([key]) => key));
       Array.from(select.options).forEach(option => {
         if (option.value) option.disabled = used.has(option.value);
       });
