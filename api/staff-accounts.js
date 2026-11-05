@@ -80,22 +80,25 @@ async function createInvite(req, res, actor, body) {
   }
   const token = crypto.randomBytes(32).toString('base64url');
   const tokenHash = hashToken(token);
-  await pool.query('BEGIN');
+  const client = await pool.connect();
   try {
-    await pool.query(
+    await client.query('BEGIN');
+    await client.query(
       "UPDATE pfre_staff_invites SET revoked_at=CURRENT_TIMESTAMP WHERE team_member_id=$1 AND used_at IS NULL AND revoked_at IS NULL",
       [memberId]
     );
-    await pool.query(
+    await client.query(
       `INSERT INTO pfre_staff_invites
         (team_member_id,email,role_key,token_hash,expires_at,created_by)
        VALUES ($1,$2,$3,$4,CURRENT_TIMESTAMP + INTERVAL '24 hours',$5)`,
       [memberId, email, role, tokenHash, actor.email]
     );
-    await pool.query('COMMIT');
+    await client.query('COMMIT');
   } catch (error) {
-    await pool.query('ROLLBACK');
+    await client.query('ROLLBACK');
     throw error;
+  } finally {
+    client.release();
   }
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
   const inviteUrl = 'https://' + host + '/staff-activate.html?token=' + encodeURIComponent(token);
