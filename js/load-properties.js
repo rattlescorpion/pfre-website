@@ -29,7 +29,7 @@
     const sqft = Number(value);
     if (!Number.isFinite(sqft) || sqft <= 0) return 'On Request';
     const sqm = sqft / 10.7639104167;
-    return sqft.toFixed(2).replace(/\\.00$/, '') + ' sq. ft. (≈ ' + sqm.toFixed(2) + ' sq. m.)';
+    return sqft.toFixed(2).replace(/\.00$/, '') + ' sq. ft. (≈ ' + sqm.toFixed(2) + ' sq. m.)';
   }
 
   function getCategoryBadge(intent) {
