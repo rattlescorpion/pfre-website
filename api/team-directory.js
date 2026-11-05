@@ -94,6 +94,39 @@ export default async function handler(req, res) {
   }
   if (!authenticated(req)) return response(res, secret.length < 32 ? 503 : 401, { success: false, error: secret.length < 32 ? 'Authentication is not configured.' : 'Authentication required.' });
   if (!pool) return response(res, 503, { success: false, error: 'PostgreSQL is not configured.' });
+
+  // Admin staff sessions must still belong to an active account and active team member.
+  // The Owner's existing environment-based session remains compatible.
+  let sessionToken = '';
+  for (const part of String(req.headers.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > -1 && part.slice(0, i).trim() === cookieName) sessionToken = part.slice(i + 1).trim();
+  }
+  try {
+    const payloadPart = sessionToken.split('.')[0];
+    const session = JSON.parse(Buffer.from(payloadPart, 'base64url').toString('utf8'));
+    if (session.role === 'admin') {
+      if (!Number.isSafeInteger(session.staffAccountId) || !Number.isSafeInteger(session.teamMemberId) ||
+          typeof session.email !== 'string') {
+        return response(res, 401, { success: false, error: 'Admin staff session is no longer valid.' });
+      }
+      const live = await pool.query(
+        `SELECT a.id FROM pfre_staff_accounts a
+           JOIN pfre_team_members m ON m.id=a.team_member_id
+          WHERE a.id=$1 AND a.team_member_id=$2
+            AND LOWER(BTRIM(a.email))=$3 AND a.role_key='admin'
+            AND a.status='active' AND m.status='active'
+          LIMIT 1`,
+        [session.staffAccountId, session.teamMemberId, session.email.trim().toLowerCase()]
+      );
+      if (!live.rows.length) {
+        return response(res, 401, { success: false, error: 'Admin account is inactive or has changed. Please sign in again.' });
+      }
+    }
+  } catch (error) {
+    console.error('PFRE team directory session verification failed:', error?.message || 'unknown');
+    return response(res, 503, { success: false, error: 'Account verification is temporarily unavailable.' });
+  }
   let client;
   try {
     client = await pool.connect();
