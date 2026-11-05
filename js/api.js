@@ -200,10 +200,7 @@
             'Content-Type': 'application/json',
             ...getAuthHeader()
           },
-          body: JSON.stringify({
-            adminPassword: sessionStorage.getItem(API_CONFIG.storageKeys.authToken) || 'pfre2026',
-            contact: contactData
-          })
+          body: JSON.stringify({ contact: contactData })
         });
 
         const result = await response.json().catch(() => ({}));
@@ -225,10 +222,7 @@
             'Content-Type': 'application/json',
             ...getAuthHeader()
           },
-          body: JSON.stringify({
-            adminPassword: sessionStorage.getItem(API_CONFIG.storageKeys.authToken) || 'pfre2026',
-            id
-          })
+          body: JSON.stringify({ id })
         });
 
         const result = await response.json().catch(() => ({}));
