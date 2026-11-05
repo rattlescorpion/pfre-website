@@ -48,7 +48,7 @@ async function schema(client) {
     id VARCHAR(64) PRIMARY KEY, title VARCHAR(255) NOT NULL, intent VARCHAR(32) NOT NULL,
     bhk INTEGER DEFAULT 2, locality VARCHAR(128) NOT NULL, address TEXT,
     price_display VARCHAR(64) NOT NULL, price_numeric BIGINT DEFAULT 0,
-    carpet_area NUMERIC(12,2) DEFAULT 0, usable_area NUMERIC(12,2) DEFAULT 0, mofa_area NUMERIC(12,2) DEFAULT 0, builder_area NUMERIC(12,2) DEFAULT 0, built_up_area NUMERIC(12,2) DEFAULT 0, plot_area NUMERIC(12,2) DEFAULT 0, area_type VARCHAR(16) DEFAULT 'carpet',
+    carpet_area NUMERIC(12,2) DEFAULT 0, usable_area NUMERIC(12,2) DEFAULT 0, mofa_area NUMERIC(12,2) DEFAULT 0, builder_area NUMERIC(12,2) DEFAULT 0, built_up_area NUMERIC(12,2) DEFAULT 0, super_built_up_area NUMERIC(12,2) DEFAULT 0, water_availability VARCHAR(24) DEFAULT 'Not specified', water_frequency VARCHAR(32) DEFAULT '', water_timing VARCHAR(500) DEFAULT '', plot_area NUMERIC(12,2) DEFAULT 0, area_type VARCHAR(16) DEFAULT 'carpet',
     security_deposit_display VARCHAR(100) DEFAULT '', brokerage_display VARCHAR(100) DEFAULT '',
     bathrooms INTEGER DEFAULT 2, floor VARCHAR(64), rera_id VARCHAR(64), featured BOOLEAN DEFAULT FALSE,
     images JSONB DEFAULT '[]'::jsonb, amenities JSONB DEFAULT '[]'::jsonb, created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
@@ -61,6 +61,10 @@ async function schema(client) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS usable_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS mofa_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS super_built_up_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_availability VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_frequency VARCHAR(32) DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_timing VARCHAR(500) DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS usable_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS mofa_area NUMERIC(12,2) DEFAULT 0;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
@@ -78,7 +82,7 @@ const fields = {
   propertyCategory:['property_category','text',150], authorityName:['authority_name','text',150],
   authorityDetails:['authority_details','text',2000], furnishing:['furnishing','text',150], rentalArrangement:['rental_arrangement','enum',['standard_rent','heavy_deposit','co_living','paying_guest','serviced_apartment','short_term','other']],
   address:['address','text',500], priceDisplay:['price_display','text',64],
-  priceNumeric:['price_numeric','int',0,9000000000000], carpetArea:['carpet_area','decimal',0,1000000], usableArea:['usable_area','decimal',0,1000000], mofaArea:['mofa_area','decimal',0,1000000], builderArea:['builder_area','decimal',0,1000000], usableArea:['usable_area','decimal',0,1000000], mofaArea:['mofa_area','decimal',0,1000000], builderArea:['builder_area','decimal',0,1000000],
+  priceNumeric:['price_numeric','int',0,9000000000000], carpetArea:['carpet_area','decimal',0,1000000], usableArea:['usable_area','decimal',0,1000000], mofaArea:['mofa_area','decimal',0,1000000], builderArea:['builder_area','decimal',0,1000000], superBuiltUpArea:['super_built_up_area','decimal',0,1000000], waterAvailability:['water_availability','enum',['Not specified','Available','Unavailable']], waterFrequency:['water_frequency','enum',['','Not specified','24 Hours','Once a Day','Twice a Day','Alternate Days','Once in Two Days','Other']], waterTiming:['water_timing','text',500],
   builtUpArea:['built_up_area','decimal',0,1000000], plotArea:['plot_area','decimal',0,100000000], areaType:['area_type','enum',['carpet','built-up']],
   securityDepositDisplay:['security_deposit_display','text',100], brokerageDisplay:['brokerage_display','text',100],
   bathrooms:['bathrooms','int',0,30], floor:['floor','text',64], reraId:['rera_id','text',64],
@@ -106,7 +110,7 @@ function mapRow(r) {
   return { id:r.id,title:r.title,intent:r.intent,bhk:Number(r.bhk??2),locality:r.locality,
     propertyType:r.property_type??'',propertyCategory:r.property_category??'',authorityName:r.authority_name??'',
     authorityDetails:r.authority_details??'',furnishing:r.furnishing??'',rentalArrangement:r.rental_arrangement??'standard_rent',address:r.address??'',
-    priceDisplay:r.price_display,priceNumeric:Number(r.price_numeric??0),carpetArea:Number(r.carpet_area??0),usableArea:Number(r.usable_area??0),mofaArea:Number(r.mofa_area??0),builderArea:Number(r.builder_area??0),usableArea:Number(r.usable_area??0),mofaArea:Number(r.mofa_area??0),builderArea:Number(r.builder_area??0),
+    priceDisplay:r.price_display,priceNumeric:Number(r.price_numeric??0),carpetArea:Number(r.carpet_area??0),usableArea:Number(r.usable_area??0),mofaArea:Number(r.mofa_area??0),builderArea:Number(r.builder_area??0),superBuiltUpArea:Number(r.super_built_up_area??0),waterAvailability:r.water_availability??'Not specified',waterFrequency:r.water_frequency??'',waterTiming:r.water_timing??'',
     builtUpArea:Number(r.built_up_area??0),plotArea:Number(r.plot_area??0),areaType:r.area_type??'carpet',securityDepositDisplay:r.security_deposit_display??'',
     brokerageDisplay:r.brokerage_display??'',bathrooms:Number(r.bathrooms??2),floor:r.floor??'Not specified',
     reraId:r.rera_id??'',featured:r.featured===true,images:Array.isArray(r.images)?r.images:[],
