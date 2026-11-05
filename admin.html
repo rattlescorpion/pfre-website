@@ -1358,50 +1358,85 @@
                 </div>
               </div>
 
-              <div class="form-grid-2">
-                <div class="admin-group">
-                  <label for="pUsableArea">Usable Area (optional)</label>
-                  <div style="display:flex;gap:8px"><input type="number" id="pUsableArea" class="admin-input" min="0" step="0.01" placeholder="Usable area"><select id="pUsableAreaUnit" class="admin-select" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select></div>
-                  <small id="pUsableAreaConversion" class="status-message" aria-live="polite"></small>
+              <div class="admin-group">
+                <label for="pAddAreaType">Area Measurements (add only what is available)</label>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <select id="pAddAreaType" class="admin-select">
+                    <option value="">Select an area measurement</option>
+                    <option value="carpet">RERA Carpet Area</option><option value="built-up">Built-up Area</option><option value="super-built-up">Super Built-up Area</option><option value="usable">Usable Area</option><option value="mofa">MOFA Area</option><option value="builder">Builder Area</option><option value="plot">Plot Area</option>
+                  </select>
+                  <button type="button" id="pAddAreaButton" class="topbar-btn primary">Add Area</button>
                 </div>
-                <div class="admin-group">
-                  <label for="pMofaArea">MOFA Area (optional)</label>
-                  <div style="display:flex;gap:8px"><input type="number" id="pMofaArea" class="admin-input" min="0" step="0.01" placeholder="MOFA area"><select id="pMofaAreaUnit" class="admin-select" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select></div>
-                  <small id="pMofaAreaConversion" class="status-message" aria-live="polite"></small>
-                </div>
+                <small class="status-message">Only measurements you add will appear in this form and on the property listing.</small>
               </div>
-              <div class="form-grid-2">
-                <div class="admin-group">
-                  <label for="pBuilderArea">Builder Area (optional)</label>
-                  <div style="display:flex;gap:8px"><input type="number" id="pBuilderArea" class="admin-input" min="0" step="0.01" placeholder="Builder-stated area"><select id="pBuilderAreaUnit" class="admin-select" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select></div>
-                  <small id="pBuilderAreaConversion" class="status-message" aria-live="polite"></small>
-                </div>
-                <div class="admin-group">
+              <div class="form-grid-2" id="areaMeasurementsContainer">
+                <div class="admin-group" id="areaFieldCarpet" hidden>
                   <label for="pCarpet">RERA Carpet Area</label>
                   <div style="display:flex;gap:8px">
                     <input type="number" id="pCarpet" class="admin-input" min="0" step="0.01" placeholder="e.g. 725">
-                    <select id="pCarpetUnit" class="admin-select" aria-label="Carpet area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <select id="pCarpetUnit" class="admin-select" aria-label="RERA Carpet Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldCarpet" aria-label="Remove RERA Carpet Area">×</button>
                   </div>
                   <small id="pCarpetConversion" class="status-message" aria-live="polite"></small>
                 </div>
-                <div class="admin-group">
+                <div class="admin-group" id="areaFieldBuiltUp" hidden>
                   <label for="pBuiltUp">Built-up Area</label>
                   <div style="display:flex;gap:8px">
                     <input type="number" id="pBuiltUp" class="admin-input" min="0" step="0.01" placeholder="e.g. 850">
-                    <select id="pBuiltUpUnit" class="admin-select" aria-label="Built-up area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <select id="pBuiltUpUnit" class="admin-select" aria-label="Built-up Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldBuiltUp" aria-label="Remove Built-up Area">×</button>
                   </div>
                   <small id="pBuiltUpConversion" class="status-message" aria-live="polite"></small>
                 </div>
-              </div>
-              <div class="form-grid-2">
-                <div class="admin-group">
-                  <label for="pPlotArea">Plot Area (optional)</label>
+                <div class="admin-group" id="areaFieldSuperBuiltUp" hidden>
+                  <label for="pSuperBuiltUp">Super Built-up Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pSuperBuiltUp" class="admin-input" min="0" step="0.01" placeholder="e.g. 1000">
+                    <select id="pSuperBuiltUpUnit" class="admin-select" aria-label="Super Built-up Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldSuperBuiltUp" aria-label="Remove Super Built-up Area">×</button>
+                  </div>
+                  <small id="pSuperBuiltUpConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group" id="areaFieldUsableArea" hidden>
+                  <label for="pUsableArea">Usable Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pUsableArea" class="admin-input" min="0" step="0.01" placeholder="Usable area">
+                    <select id="pUsableAreaUnit" class="admin-select" aria-label="Usable Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldUsableArea" aria-label="Remove Usable Area">×</button>
+                  </div>
+                  <small id="pUsableAreaConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group" id="areaFieldMofaArea" hidden>
+                  <label for="pMofaArea">MOFA Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pMofaArea" class="admin-input" min="0" step="0.01" placeholder="MOFA area as stated in documents">
+                    <select id="pMofaAreaUnit" class="admin-select" aria-label="MOFA Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldMofaArea" aria-label="Remove MOFA Area">×</button>
+                  </div>
+                  <small id="pMofaAreaConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group" id="areaFieldBuilderArea" hidden>
+                  <label for="pBuilderArea">Builder Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pBuilderArea" class="admin-input" min="0" step="0.01" placeholder="Builder-stated area">
+                    <select id="pBuilderAreaUnit" class="admin-select" aria-label="Builder Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldBuilderArea" aria-label="Remove Builder Area">×</button>
+                  </div>
+                  <small id="pBuilderAreaConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group" id="areaFieldPlotArea" hidden>
+                  <label for="pPlotArea">Plot Area</label>
                   <div style="display:flex;gap:8px">
                     <input type="number" id="pPlotArea" class="admin-input" min="0" step="0.01" placeholder="e.g. 1000">
-                    <select id="pPlotAreaUnit" class="admin-select" aria-label="Plot area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <select id="pPlotAreaUnit" class="admin-select" aria-label="Plot Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldPlotArea" aria-label="Remove Plot Area">×</button>
                   </div>
                   <small id="pPlotAreaConversion" class="status-message" aria-live="polite"></small>
                 </div>
+              </div>
+              <div class="admin-group" hidden>
+                <label for="pAreaType">Area used as primary area</label>
+                <select id="pAreaType" class="admin-select"><option value="carpet">Carpet area</option><option value="built-up">Built-up area</option></select>
               </div>
               <div class="form-grid-2">
                 <div class="admin-group">
@@ -1445,6 +1480,11 @@
                 <div class="admin-group"><label for="pParking2W">2-wheeler parking</label><select id="pParking2W" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Available</option><option value="No">Not available</option></select></div>
                 <div class="admin-group"><label for="pParking4W">4-wheeler parking</label><select id="pParking4W" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Available</option><option value="No">Not available</option></select></div>
               </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="pWaterAvailability">Water Supply Availability</label><select id="pWaterAvailability" class="admin-select"><option value="Not specified">Not specified</option><option value="Available">Available</option><option value="Unavailable">Unavailable</option></select></div>
+                <div class="admin-group" id="pWaterFrequencyGroup" hidden><label for="pWaterFrequency">Water Supply Frequency</label><select id="pWaterFrequency" class="admin-select"><option value="">Select frequency</option><option>24 Hours</option><option>Once a Day</option><option>Twice a Day</option><option>Alternate Days</option><option>Once in Two Days</option><option>Other</option></select></div>
+              </div>
+              <div class="admin-group" id="pWaterTimingGroup" hidden><label for="pWaterTiming">Water Supply Timing</label><textarea id="pWaterTiming" class="admin-input" rows="2" maxlength="500" placeholder="e.g. 6:00 AM – 8:00 AM and 7:00 PM – 8:00 PM"></textarea><small class="status-message">Enter one or more time slots. For 24-hour supply, timing is optional.</small></div>
               <div class="form-grid-2">
                 <div class="admin-group"><label for="pGatedCommunity">Gated community</label><select id="pGatedCommunity" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
                 <div class="admin-group"><label for="pFoodPreference">Food preference / property rule</label><select id="pFoodPreference" class="admin-select"><option value="Not specified">Not specified</option><option value="Vegetarian">Vegetarian</option><option value="Non-vegetarian allowed">Non-vegetarian allowed</option><option value="Both">Both allowed</option></select></div>
@@ -2426,7 +2466,7 @@
       const sqm = unit.value === 'sqm' ? value : value / SQFT_PER_SQM;
       output.textContent = '≈ ' + sqft.toFixed(2) + ' sq. ft. / ' + sqm.toFixed(2) + ' sq. m.';
     }
-    ['pCarpet', 'pBuiltUp', 'pPlotArea', 'pUsableArea', 'pMofaArea', 'pBuilderArea'].forEach(id => {
+    ['pCarpet', 'pBuiltUp', 'pSuperBuiltUp', 'pPlotArea', 'pUsableArea', 'pMofaArea', 'pBuilderArea'].forEach(id => {
       const unitSelect = $(id + 'Unit');
       let previousUnit = unitSelect.value;
       $(id).addEventListener('input', () => updateAreaConversion(id));
@@ -2448,6 +2488,71 @@
         }, 0);
       });
     });
+
+    const AREA_MEASUREMENT_FIELDS = {
+      carpet: 'areaFieldCarpet',
+      'built-up': 'areaFieldBuiltUp',
+      'super-built-up': 'areaFieldSuperBuiltUp',
+      usable: 'areaFieldUsableArea',
+      mofa: 'areaFieldMofaArea',
+      builder: 'areaFieldBuilderArea',
+      plot: 'areaFieldPlotArea'
+    };
+    function refreshAreaMeasurementOptions() {
+      const select = $('pAddAreaType');
+      const addButton = $('pAddAreaButton');
+      const used = new Set(Object.entries(AREA_MEASUREMENT_FIELDS).filter(([, id]) => !$ (id).hidden).map(([key]) => key));
+      Array.from(select.options).forEach(option => {
+        if (option.value) option.disabled = used.has(option.value);
+      });
+      addButton.disabled = !select.value || used.has(select.value);
+    }
+    $('pAddAreaType').addEventListener('change', refreshAreaMeasurementOptions);
+    $('pAddAreaButton').addEventListener('click', () => {
+      const key = $('pAddAreaType').value;
+      const wrapperId = AREA_MEASUREMENT_FIELDS[key];
+      if (!wrapperId) return;
+      $(wrapperId).hidden = false;
+      $('pAddAreaType').value = '';
+      refreshAreaMeasurementOptions();
+      $(wrapperId).querySelector('input').focus();
+    });
+    $('areaMeasurementsContainer').addEventListener('click', event => {
+      const button = event.target.closest('[data-remove-area]');
+      if (!button) return;
+      const wrapper = $(button.dataset.removeArea);
+      if (!wrapper) return;
+      wrapper.querySelector('input').value = '';
+      wrapper.querySelector('small').textContent = '';
+      wrapper.hidden = true;
+      refreshAreaMeasurementOptions();
+    });
+    $('adminPropertyForm').addEventListener('reset', () => {
+      window.setTimeout(() => {
+        Object.values(AREA_MEASUREMENT_FIELDS).forEach(id => { $(id).hidden = true; });
+        $('pWaterFrequencyGroup').hidden = true;
+        $('pWaterTimingGroup').hidden = true;
+        $('pWaterFrequency').value = '';
+        $('pWaterTiming').value = '';
+        refreshAreaMeasurementOptions();
+      }, 0);
+    });
+    function updateWaterSupplyFields() {
+      const available = $('pWaterAvailability').value === 'Available';
+      $('pWaterFrequencyGroup').hidden = !available;
+      const frequency = $('pWaterFrequency').value;
+      const needsTiming = available && frequency !== '24 Hours';
+      $('pWaterTimingGroup').hidden = !needsTiming;
+      if (!available) {
+        $('pWaterFrequency').value = '';
+        $('pWaterTiming').value = '';
+      } else if (frequency === '24 Hours') {
+        $('pWaterTiming').value = '';
+      }
+    }
+    $('pWaterAvailability').addEventListener('change', updateWaterSupplyFields);
+    $('pWaterFrequency').addEventListener('change', updateWaterSupplyFields);
+    refreshAreaMeasurementOptions();
 
     async function submitNewProperty() {
       if (!sessionVerified) {
@@ -2481,17 +2586,22 @@
       const mofaArea = areaInputToSquareFeet('pMofaArea');
       const builderArea = areaInputToSquareFeet('pBuilderArea');
       const builtUpArea = areaInputToSquareFeet('pBuiltUp');
+      const superBuiltUpArea = areaInputToSquareFeet('pSuperBuiltUp');
       const plotArea = areaInputToSquareFeet('pPlotArea');
+      const waterAvailability = $('pWaterAvailability').value;
+      const waterFrequency = waterAvailability === 'Available' ? $('pWaterFrequency').value : '';
+      const waterTiming = waterAvailability === 'Available' ? $('pWaterTiming').value.trim() : '';
 
       if (
         !Number.isSafeInteger(priceNumeric) || priceNumeric <= 0 ||
         !Number.isFinite(carpetArea) || carpetArea < 0 || carpetArea > 1000000 ||
         !Number.isFinite(builtUpArea) || builtUpArea < 0 || builtUpArea > 1000000 ||
         !Number.isFinite(plotArea) || plotArea < 0 || plotArea > 100000000 ||
+        !Number.isFinite(superBuiltUpArea) || superBuiltUpArea < 0 || superBuiltUpArea > 1000000 ||
         !Number.isFinite(usableArea) || usableArea < 0 || usableArea > 1000000 ||
         !Number.isFinite(mofaArea) || mofaArea < 0 || mofaArea > 1000000 ||
         !Number.isFinite(builderArea) || builderArea < 0 || builderArea > 1000000 ||
-        (carpetArea === 0 && usableArea === 0 && mofaArea === 0 && builderArea === 0 && builtUpArea === 0 && plotArea === 0)
+        (carpetArea === 0 && usableArea === 0 && mofaArea === 0 && builderArea === 0 && builtUpArea === 0 && superBuiltUpArea === 0 && plotArea === 0)
       ) {
         status.style.color = 'var(--red)';
         status.textContent = 'Enter a valid positive price and at least one valid area value.';
@@ -2519,7 +2629,11 @@
         mofaArea,
         builderArea,
         builtUpArea,
+        superBuiltUpArea,
         plotArea,
+        waterAvailability,
+        waterFrequency,
+        waterTiming,
         areaType: $('pAreaType').value,
         securityDepositDisplay: $('pSecurityDeposit').value.trim(),
         brokerageDisplay: $('pBrokerage').value.trim(),
