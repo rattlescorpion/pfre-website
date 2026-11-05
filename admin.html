@@ -1360,12 +1360,30 @@
 
               <div class="form-grid-2">
                 <div class="admin-group">
-                  <label for="pCarpet">Carpet Area (sq.ft)</label>
-                  <input type="number" id="pCarpet" class="admin-input" min="0" step="1" placeholder="e.g. 725">
+                  <label for="pCarpet">Carpet Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pCarpet" class="admin-input" min="0" step="0.01" placeholder="e.g. 725">
+                    <select id="pCarpetUnit" class="admin-select" aria-label="Carpet area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                  </div>
+                  <small id="pCarpetConversion" class="status-message" aria-live="polite"></small>
                 </div>
                 <div class="admin-group">
-                  <label for="pBuiltUp">Built-up Area (sq.ft)</label>
-                  <input type="number" id="pBuiltUp" class="admin-input" min="0" step="1" placeholder="e.g. 850">
+                  <label for="pBuiltUp">Built-up Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pBuiltUp" class="admin-input" min="0" step="0.01" placeholder="e.g. 850">
+                    <select id="pBuiltUpUnit" class="admin-select" aria-label="Built-up area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                  </div>
+                  <small id="pBuiltUpConversion" class="status-message" aria-live="polite"></small>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group">
+                  <label for="pPlotArea">Plot Area (optional)</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pPlotArea" class="admin-input" min="0" step="0.01" placeholder="e.g. 1000">
+                    <select id="pPlotAreaUnit" class="admin-select" aria-label="Plot area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                  </div>
+                  <small id="pPlotAreaConversion" class="status-message" aria-live="polite"></small>
                 </div>
               </div>
               <div class="form-grid-2">
@@ -2343,6 +2361,42 @@
       }));
     }
 
+    const SQFT_PER_SQM = 10.7639104167;
+    function areaInputToSquareFeet(inputId) {
+      const raw = $(inputId).value.trim();
+      if (!raw) return 0;
+      const value = Number(raw);
+      const unit = $(inputId + 'Unit').value;
+      return Math.round((unit === 'sqm' ? value * SQFT_PER_SQM : value) * 100) / 100;
+    }
+    function updateAreaConversion(inputId) {
+      const input = $(inputId);
+      const unit = $(inputId + 'Unit');
+      const output = $(inputId + 'Conversion');
+      if (!input || !unit || !output) return;
+      const value = Number(input.value);
+      if (!input.value.trim() || !Number.isFinite(value) || value < 0) {
+        output.textContent = '';
+        return;
+      }
+      const sqft = unit.value === 'sqm' ? value * SQFT_PER_SQM : value;
+      const sqm = unit.value === 'sqm' ? value : value / SQFT_PER_SQM;
+      output.textContent = '≈ ' + sqft.toFixed(2) + ' sq. ft. / ' + sqm.toFixed(2) + ' sq. m.';
+    }
+    ['pCarpet', 'pBuiltUp', 'pPlotArea'].forEach(id => {
+      $(id).addEventListener('input', () => updateAreaConversion(id));
+      $(id + 'Unit').addEventListener('change', () => {
+        const input = $(id);
+        if (input.value.trim()) {
+          const converted = areaInputToSquareFeet(id);
+          input.value = $(id + 'Unit').value === 'sqm'
+            ? (converted / SQFT_PER_SQM).toFixed(2)
+            : converted.toFixed(2);
+        }
+        updateAreaConversion(id);
+      });
+    });
+
     async function submitNewProperty() {
       if (!sessionVerified) {
         window.location.replace('/login.html?redirect=admin.html');
@@ -2370,13 +2424,15 @@
         .filter(Boolean);
 
       const priceNumeric = Number($('pPriceNumeric').value);
-      const carpetArea = Number($('pCarpet').value || '0');
-      const builtUpArea = Number($('pBuiltUp').value || '0');
+      const carpetArea = areaInputToSquareFeet('pCarpet');
+      const builtUpArea = areaInputToSquareFeet('pBuiltUp');
+      const plotArea = areaInputToSquareFeet('pPlotArea');
 
       if (
         !Number.isSafeInteger(priceNumeric) || priceNumeric <= 0 ||
-        !Number.isSafeInteger(carpetArea) || carpetArea < 0 ||
-        !Number.isSafeInteger(builtUpArea) || builtUpArea < 0 ||
+        !Number.isFinite(carpetArea) || carpetArea < 0 || carpetArea > 1000000 ||
+        !Number.isFinite(builtUpArea) || builtUpArea < 0 || builtUpArea > 1000000 ||
+        !Number.isFinite(plotArea) || plotArea < 0 || plotArea > 100000000 ||
         (carpetArea === 0 && builtUpArea === 0)
       ) {
         status.style.color = 'var(--red)';
@@ -2402,6 +2458,7 @@
         priceNumeric,
         carpetArea,
         builtUpArea,
+        plotArea,
         areaType: $('pAreaType').value,
         securityDepositDisplay: $('pSecurityDeposit').value.trim(),
         brokerageDisplay: $('pBrokerage').value.trim(),
