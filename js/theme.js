@@ -192,6 +192,7 @@
         const matchedTerm = match[0];
         const glossaryKey = terms.find(term => term.toLowerCase() === matchedTerm.toLowerCase());
         abbr.title = glossary[glossaryKey];
+        abbr.setAttribute('tabindex', '0');
         abbr.textContent = matchedTerm;
         abbr.className = 'crm-glossary-term';
         fragment.appendChild(abbr);
