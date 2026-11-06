@@ -137,6 +137,17 @@
             <div><h2 id="leadPerformanceTitle" class="text-md fw-bold mb-1">Lead performance dashboard</h2><p class="text-xs text-muted mb-0">Reporting based on CRM lead records currently loaded</p></div>
             <span id="leadPerformanceScope" class="text-xxs text-muted">Current lead records</span>
           </div>
+          <div class="d-grid grid-cols-4 gap-2 mb-4" aria-label="Performance report filters">
+            <div><label class="text-xs" for="performanceReportFrom">Created from</label><input id="performanceReportFrom" class="form-control" type="date"></div>
+            <div><label class="text-xs" for="performanceReportTo">Created to</label><input id="performanceReportTo" class="form-control" type="date"></div>
+            <div><label class="text-xs" for="performanceReportStaff">Assigned staff</label><select id="performanceReportStaff" class="form-control"><option value="all">All staff</option></select></div>
+            <div><label class="text-xs" for="performanceReportLocality">Locality</label><select id="performanceReportLocality" class="form-control"><option value="all">All localities</option></select></div>
+          </div>
+          <div class="d-flex gap-2 flex-wrap mb-4">
+            <button type="button" id="exportPerformanceCsvBtn" class="btn btn-outline btn-sm">Export performance report CSV</button>
+            <button type="button" id="exportStaffPerformanceCsvBtn" class="btn btn-outline btn-sm">Export staff report CSV</button>
+            <button type="button" id="resetPerformanceFiltersBtn" class="btn btn-outline btn-sm">Reset report filters</button>
+          </div>
           <div class="stats-row grid-cols-4 d-grid gap-3 mb-4">
             <div><span class="text-xs text-muted">Total leads</span><div id="performanceTotalLeads" class="calc-result-amount">0</div></div>
             <div><span class="text-xs text-muted">Active leads</span><div id="performanceActiveLeads" class="calc-result-amount text-blue">0</div></div>
