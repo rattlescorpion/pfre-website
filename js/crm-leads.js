@@ -72,6 +72,42 @@ function downloadReportCsv(filename,headers,rows){
  const content=[headers,...rows].map(row=>row.map(reportCsvQuote).join(',')).join('\r\n');
  const url=URL.createObjectURL(new Blob(['\uFEFF'+content],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=filename+'_'+Date.now()+'.csv';document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
+
+function dailySummaryData(){
+ const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()),end=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+ const createdToday=leads.filter(l=>{const d=new Date(l.createdAt);return !Number.isNaN(d.getTime())&&d>=start&&d<end;});
+ const active=leads.filter(l=>!['closed','lost'].includes(l.stage)),closed=leads.filter(l=>l.stage==='closed');
+ const validFollowUps=leads.filter(l=>!['closed','lost'].includes(l.stage)&&l.followUpAt&&Number.isFinite(new Date(l.followUpAt).getTime()));
+ const dueToday=featureStatus.followUpScheduling?validFollowUps.filter(l=>new Date(l.followUpAt)>=start&&new Date(l.followUpAt)<end):null;
+ const overdue=featureStatus.followUpScheduling?validFollowUps.filter(l=>new Date(l.followUpAt)<now):null;
+ return {generatedAt:now,createdToday:createdToday.length,active:active.length,closed:closed.length,dueToday:dueToday?.length??null,overdue:overdue?.length??null,total:leads.length};
+}
+function renderDailySummary(){
+ const panel=$('dailyCrmSummary');if(!panel)return;
+ if(loading){$('dailyCrmSummaryGenerated').textContent='Loading CRM data…';return;}
+ const data=dailySummaryData();
+ $('dailySummaryNewLeads').textContent=data.createdToday;
+ $('dailySummaryActiveLeads').textContent=data.active;
+ $('dailySummaryClosedLeads').textContent=data.closed;
+ $('dailySummaryFollowUps').textContent=data.dueToday===null?'Unavailable':data.dueToday;
+ $('dailyCrmSummaryGenerated').textContent='Generated '+data.generatedAt.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ $('dailySummaryScope').textContent=data.total+' CRM lead records available to this account. Follow-up counts require the approved follow-up database structure; revenue and deal values are not included.';
+}
+function exportDailySummary(){
+ if(loading){notify('Please wait until CRM data has loaded.');return;}
+ const data=dailySummaryData(),stamp=data.generatedAt.toLocaleString('en-IN');
+ const rows=[
+ ['Generated at',stamp],
+ ['Lead records available to this account',data.total],
+ ['New leads created today',data.createdToday],
+ ['Active leads (current status)',data.active],
+ ['Closed leads (current status)',data.closed],
+ ['Follow-ups due today',data.dueToday===null?'Unavailable - database structure not detected':data.dueToday],
+ ['Overdue follow-ups',data.overdue===null?'Unavailable - database structure not detected':data.overdue]
+ ];
+ downloadReportCsv('pfre_daily_crm_summary',['Summary item','Value'],rows);
+}
+
 function exportPerformanceReport(){
  const report=performanceLeads();if(!report.length){notify('No leads match the report filters.');return;}
  const closed=report.filter(l=>l.stage==='closed').length,active=report.filter(l=>!['closed','lost'].includes(l.stage)).length,rows=[
@@ -139,7 +175,7 @@ const follow=featureStatus.followUpScheduling?'database fields detected':'waitin
 const history=featureStatus.activityHistory?'activity table detected':'waiting for approved database migration';
 status.textContent='CRM follow-up scheduling: '+follow+'. Activity history: '+history+'. Follow-up controls and activity actions are enabled only when the required database structures are available.';
 }
-function render(){const tb=$('leadsTableBody');if(!tb)return;metrics();renderLeadPerformance();updateFeatureStatus();renderFollowUpDashboard();if(loading){tb.innerHTML='<tr><td colspan="9" class="text-center py-6">Loading leads from PostgreSQL…</td></tr>';return;}
+function render(){const tb=$('leadsTableBody');if(!tb)return;metrics();renderLeadPerformance();updateFeatureStatus();renderFollowUpDashboard();renderDailySummary();if(loading){tb.innerHTML='<tr><td colspan="9" class="text-center py-6">Loading leads from PostgreSQL…</td></tr>';return;}
 const list=leads.filter(l=>(statusFilter==='all'||l.stage===statusFilter)&&(localityFilter==='all'||l.locality===localityFilter)&&matchesFollowUpFilter(l)&&(!searchQuery||[l.name,l.phone,l.email,l.locality,l.assignedTo,l.notes,l.intent,l.source].some(v=>String(v||'').toLowerCase().includes(searchQuery.toLowerCase()))));
 if(!list.length){tb.innerHTML='<tr><td colspan="9" class="text-center py-6">'+(leads.length?'No matching leads found.':'No saved leads yet. Use New Lead to create your first record.')+'</td></tr>';return;}
 tb.innerHTML=list.map(l=>{const d=new Date(l.createdAt),date=Number.isNaN(d.getTime())?'—':d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}),updated=new Date(l.updatedAt),updatedLabel=Number.isNaN(updated.getTime())?'—':updated.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),phone=String(l.phone||''),wa='https://wa.me/'+phone.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent('Hello '+l.name+', following up from Property Finder Real Estate regarding your property enquiry.');
@@ -196,6 +232,7 @@ render();
 }));
 ['performanceReportFrom','performanceReportTo','performanceReportStaff','performanceReportLocality'].forEach(id=>$(id)?.addEventListener('change',render));
  $('exportPerformanceCsvBtn')?.addEventListener('click',exportPerformanceReport);
+ $('exportDailySummaryCsvBtn')?.addEventListener('click',exportDailySummary);
  $('exportStaffPerformanceCsvBtn')?.addEventListener('click',exportStaffPerformanceReport);
  $('resetPerformanceFiltersBtn')?.addEventListener('click',()=>{['performanceReportFrom','performanceReportTo'].forEach(id=>{if($(id))$(id).value='';});if($('performanceReportStaff'))$('performanceReportStaff').value='all';if($('performanceReportLocality'))$('performanceReportLocality').value='all';render();});
  $('leadSearchInput')?.addEventListener('input',e=>{searchQuery=e.target.value.trim();render();});$('localityFilterSelect')?.addEventListener('change',e=>{localityFilter=e.target.value;render();});document.querySelectorAll('[data-status-filter]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-status-filter]').forEach(x=>x.classList.remove('active'));b.classList.add('active');statusFilter=b.dataset.statusFilter;render();}));
