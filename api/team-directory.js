@@ -66,8 +66,10 @@ async function sendTwilio(to, body, from) {
 }
 async function sendEmail(to, subject, textBody) {
   const key = process.env.RESEND_API_KEY;
-  const from = process.env.NOTIFICATION_FROM_EMAIL;
-  if (!key || !from) throw new Error('Email provider is not configured in Vercel.');
+  const fromAddress = process.env.MAIL_FROM_ADDRESS || process.env.NOTIFICATION_FROM_EMAIL || '';
+  const fromName = process.env.MAIL_FROM_NAME || 'Property Finder Real Estate';
+  if (!key || !fromAddress) throw new Error('Email provider is not configured in Vercel.');
+  const from = fromAddress.includes('<') ? fromAddress : `${fromName} <${fromAddress}>`;
   const result = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
