@@ -80,10 +80,10 @@
       const entries = Object.entries(glossary).sort((a, b) => a[0].localeCompare(b[0]));
       const categories = {
         'Property & Transactions': ['BHK','CAM','CHS','EMD','FSI','HNI','IFMS','LLA','LRD','NRI','UDS'],
-        'Legal & Compliance': ['AFS','AGM','ATS','CC','CIN','CRZ','EC','IOD','KYC','LOI','MCS','MOFA','MOU','NOC','OC','POA','RERA','RWA','SGM','SOP','TAT','TDS'],
+        'Legal & Compliance': ['AFS','AGM','ATS','CC','CIN','CRZ','EC','IOD','KYC','LOI','MahaRERA','MCS','MOFA','MOU','NOC','OC','POA','RERA','RWA','SGM','SOP','TAT','TDS'],
         'Finance & Taxation': ['CIBIL','EMI','FOIR','GST','GSTIN','HSN','IRR','LTV','NPV','PAN','ROI','TAN'],
         'Government & Banking': ['ASR','BMC','CIDCO','CTS','IFSC','IGR','IMPS','MCGM','MHADA','MMRDA','MSME','NEFT','RTGS','SRA','UPI'],
-        'Technology & Business': ['AI','API','CRM','CRUD','CSS','CSV','DB','HRMS','HTML','JS','JSON','KPI','MIS','PWA','PFRE','PDF','RBAC','SaaS','SEO','SQL','UI','URL','UX','OTP','SLA']
+        'Technology & Business': ['AI','API','CRM','CRUD','CSS','CSV','DB','HRMS','HTML','JS','JSON','KPI','LLP','MIS','PWA','PFRE','PDF','RBAC','SaaS','SEO','SQL','UI','URL','UX','OTP','SLA']
       };
       const categoryByTerm = {};
       Object.entries(categories).forEach(([category, terms]) => terms.forEach(term => { categoryByTerm[term] = category; }));
