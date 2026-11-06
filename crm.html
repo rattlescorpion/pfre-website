@@ -163,6 +163,21 @@
           <p class="text-xxs text-muted mt-3 mb-0">Revenue and deal conversion reports require linked deal and commission records; they are not estimated from lead stages.</p>
         </section>
 
+        <section id="dailyCrmSummary" class="calc-widget mb-6" aria-labelledby="dailyCrmSummaryTitle">
+          <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
+            <div><h2 id="dailyCrmSummaryTitle" class="text-md fw-bold mb-1">Daily CRM summary</h2><p class="text-xs text-muted mb-0">Automatically refreshed from the CRM records available to your account</p></div>
+            <span id="dailyCrmSummaryGenerated" class="text-xxs text-muted">Waiting for CRM data</span>
+          </div>
+          <div class="stats-row grid-cols-4 d-grid gap-3 mb-3">
+            <div><span class="text-xs text-muted">New leads today</span><div id="dailySummaryNewLeads" class="calc-result-amount">0</div></div>
+            <div><span class="text-xs text-muted">Active leads</span><div id="dailySummaryActiveLeads" class="calc-result-amount text-blue">0</div></div>
+            <div><span class="text-xs text-muted">Closed leads</span><div id="dailySummaryClosedLeads" class="calc-result-amount text-green">0</div></div>
+            <div><span class="text-xs text-muted">Follow-ups due today</span><div id="dailySummaryFollowUps" class="calc-result-amount">—</div></div>
+          </div>
+          <p id="dailySummaryScope" class="text-xxs text-muted mb-3">Summary will be generated after CRM data loads.</p>
+          <div class="d-flex gap-2 flex-wrap"><button type="button" id="exportDailySummaryCsvBtn" class="btn btn-outline btn-sm">Download daily summary CSV</button></div>
+        </section>
+
         <section id="followUpDashboard" class="calc-widget mb-6" aria-labelledby="followUpDashboardTitle" hidden>
           <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
             <div><h2 id="followUpDashboardTitle" class="text-md fw-bold mb-1">Daily follow-up dashboard</h2><p class="text-xs text-muted mb-0">Today's, overdue and upcoming client follow-ups</p></div>
