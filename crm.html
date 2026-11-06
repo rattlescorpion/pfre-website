@@ -137,6 +137,13 @@
             <div><h2 id="followUpDashboardTitle" class="text-md fw-bold mb-1">Daily follow-up dashboard</h2><p class="text-xs text-muted mb-0">Today's, overdue and upcoming client follow-ups</p></div>
             <span id="followUpDashboardUpdated" class="text-xxs text-muted">Based on loaded CRM leads</span>
           </div>
+          <div class="d-flex gap-2 flex-wrap mb-3" id="followUpFilters" aria-label="Filter leads by follow-up">
+            <button type="button" class="tab-pill active" data-follow-up-filter="all" aria-pressed="true">All leads</button>
+            <button type="button" class="tab-pill" data-follow-up-filter="overdue" aria-pressed="false">Overdue</button>
+            <button type="button" class="tab-pill" data-follow-up-filter="today" aria-pressed="false">Today</button>
+            <button type="button" class="tab-pill" data-follow-up-filter="upcoming" aria-pressed="false">Upcoming</button>
+            <button type="button" class="tab-pill" data-follow-up-filter="unscheduled" aria-pressed="false">Unscheduled</button>
+          </div>
           <div class="stats-row grid-cols-3 d-grid gap-3 mb-4">
             <div><span class="text-xs text-muted">Due today</span><div id="followUpTodayCount" class="calc-result-amount">0</div></div>
             <div><span class="text-xs text-muted">Overdue</span><div id="followUpOverdueCount" class="calc-result-amount text-red">0</div></div>
