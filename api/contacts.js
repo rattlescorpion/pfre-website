@@ -52,12 +52,15 @@ const defaultOrigins = [
   'https://pfre-website.vercel.app'
 ];
 
+// Trust only the exact hostname assigned to this Vercel deployment.
+const deploymentOrigin = process.env.VERCEL_URL
+  ? (process.env.VERCEL_URL.startsWith('http') ? process.env.VERCEL_URL : `https://${process.env.VERCEL_URL}`)
+  : '';
+
 const allowedOrigins = new Set([
   ...defaultOrigins,
-  ...(process.env.ALLOWED_ORIGINS || '')
-    .split(',')
-    .map(value => value.trim())
-    .filter(Boolean)
+  ...(deploymentOrigin ? [deploymentOrigin] : []),
+  ...(process.env.ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean)
 ]);
 
 function setSecurityHeaders(res) {
