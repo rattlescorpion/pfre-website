@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PFRE glossary | Property Finder Real Estate</title>
+  <meta name="description" content="Search common real estate, property documentation, finance and technology abbreviations used by Property Finder Real Estate in Mumbai.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.propertyfinderrealestate.com/glossary.html">
+  <meta name="theme-color" content="#FFFFFF">
+  <link rel="icon" type="image/png" href="/images/logo.png">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/widgets.css">
+  <link rel="stylesheet" href="/css/mobile.css">
+  <link rel="stylesheet" href="/css/overrides.css">
+  <link rel="stylesheet" href="/css/utils.css">
+  <style>
+    .glossary-tools{display:grid;gap:14px;margin:28px 0 22px}
+    .glossary-search{width:100%;min-height:48px;padding:12px 15px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#fff);color:var(--text);font:inherit}
+    .glossary-letters{display:flex;flex-wrap:wrap;gap:7px}
+    .glossary-letter{min-width:36px;min-height:36px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface,#fff);color:var(--text);font:600 13px/1 inherit;cursor:pointer}
+    .glossary-letter[aria-pressed="true"],.glossary-letter:hover{background:#1155CC;color:#fff;border-color:#1155CC}
+    .glossary-count{color:var(--text-muted);font-size:14px}
+    .glossary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+    .glossary-entry{padding:17px 18px;border:1px solid var(--border);border-radius:12px;background:var(--surface,#fff)}
+    .glossary-entry dt{font-weight:800;color:var(--blue,#1155CC);font-size:16px;margin-bottom:6px}
+    .glossary-entry dd{margin:0;color:var(--text);line-height:1.5}
+    .glossary-empty{padding:24px;border:1px dashed var(--border);border-radius:12px;color:var(--text-muted);text-align:center}
+    @media(max-width:600px){.glossary-letter{min-width:33px;min-height:34px}}
+  </style>
+</head>
+<body>
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
+  <header id="mainHeader"></header>
+
+  <main id="mainContent">
+    <section class="page-hero">
+      <div class="container">
+        <span class="section-label">PFRE reference guide</span>
+        <h1>Real estate and business <em>glossary</em></h1>
+        <p>Find the full forms and meanings of abbreviations used across property transactions, documentation, finance, compliance and technology.</p>
+        <nav class="breadcrumb" aria-label="Breadcrumb navigation">
+          <a href="/index.html">Home</a>
+          <span class="breadcrumb-sep">/</span>
+          <span>Glossary</span>
+        </nav>
+      </div>
+    </section>
+
+    <section class="container my-8" aria-labelledby="glossaryHeading">
+      <div class="calc-widget p-5">
+        <h2 id="glossaryHeading" class="text-lg fw-bold mb-2">Search the glossary</h2>
+        <p class="text-muted text-sm mb-0">Search by abbreviation or full meaning, or select a letter to narrow the list.</p>
+        <div class="glossary-tools">
+          <label for="glossarySearch" class="sr-only">Search abbreviations and meanings</label>
+          <input id="glossarySearch" class="glossary-search" type="search" placeholder="Search e.g. RERA, GST, Agreement for Sale..." autocomplete="off">
+          <div id="glossaryLetters" class="glossary-letters" aria-label="Filter glossary by first letter"></div>
+          <p id="glossaryCount" class="glossary-count" aria-live="polite">Loading glossary…</p>
+        </div>
+        <dl id="glossaryResults" class="glossary-grid"></dl>
+        <p id="glossaryEmpty" class="glossary-empty" hidden>No matching glossary terms found. Try another search.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer id="mainFooter"></footer>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/layout.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const glossary = window.PFRE_GLOSSARY || {};
+      const entries = Object.entries(glossary).sort((a, b) => a[0].localeCompare(b[0]));
+      const search = document.getElementById('glossarySearch');
+      const results = document.getElementById('glossaryResults');
+      const letters = document.getElementById('glossaryLetters');
+      const count = document.getElementById('glossaryCount');
+      const empty = document.getElementById('glossaryEmpty');
+      let selectedLetter = 'ALL';
+
+      function renderLetters() {
+        const available = [...new Set(entries.map(([term]) => term.charAt(0).toUpperCase()))].sort();
+        const choices = ['ALL', ...available];
+        letters.replaceChildren();
+        choices.forEach(letter => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'glossary-letter';
+          button.textContent = letter === 'ALL' ? 'All' : letter;
+          button.setAttribute('aria-pressed', String(selectedLetter === letter));
+          button.addEventListener('click', () => {
+            selectedLetter = letter;
+            renderLetters();
+            renderResults();
+          });
+          letters.appendChild(button);
+        });
+      }
+
+      function renderResults() {
+        const query = search.value.trim().toLowerCase();
+        const filtered = entries.filter(([term, meaning]) => {
+          const matchesQuery = !query || term.toLowerCase().includes(query) || meaning.toLowerCase().includes(query);
+          const matchesLetter = selectedLetter === 'ALL' || term.toUpperCase().startsWith(selectedLetter);
+          return matchesQuery && matchesLetter;
+        });
+
+        results.replaceChildren();
+        filtered.forEach(([term, meaning]) => {
+          const item = document.createElement('div');
+          item.className = 'glossary-entry';
+          const dt = document.createElement('dt');
+          dt.textContent = term;
+          const dd = document.createElement('dd');
+          dd.textContent = meaning;
+          item.append(dt, dd);
+          results.appendChild(item);
+        });
+
+        count.textContent = 'Showing ' + filtered.length + ' of ' + entries.length + ' terms';
+        empty.hidden = filtered.length !== 0;
+      }
+
+      search.addEventListener('input', renderResults);
+      renderLetters();
+      renderResults();
+    })();
+  </script>
+</body>
+</html>
