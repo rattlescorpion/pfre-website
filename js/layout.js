@@ -97,6 +97,7 @@
         <a href="agreement-registration.html">&#128221; Leave & License Registration</a>
         <a href="about.html">&#8505;&#65039; About Us</a>
         <a href="contact.html">&#128222; Contact Us</a>
+        <a href="/glossary.html">&#128218; Real Estate Glossary</a>
         <div class="mob-section">Direct Contact</div>
         <a href="tel:${BRAND.phone}">&#128222; Call ${BRAND.displayPhone}</a>
         <a href="https://wa.me/${BRAND.phone.replace('+', '')}?text=Hello%20Property%20Finder%20Real%20Estate,%20I%20am%20looking%20for%20property%20assistance.">&#128172; WhatsApp Us</a>
@@ -156,6 +157,7 @@
           <a href="agreement-registration.html">Leave & License Registration</a>
           <a href="/price-trends.html">Mumbai Price Trends</a>
           <a href="/nri.html">NRI Real Estate Services</a>
+          <a href="/glossary.html">Real Estate Glossary</a>
         </div>
 
         <div class="footer-col">
