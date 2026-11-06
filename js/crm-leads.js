@@ -27,6 +27,24 @@ function teamOptions(selected){return '<option value="">Unassigned</option>'+tea
 async function loadCurrentRole(){const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok||d.success!==true)throw new Error(d.message||'Your sign-in session could not be verified.');currentRole=String(d.user?.role||'');if(!['super_admin','admin','agent'].includes(currentRole))throw new Error('Your account does not have CRM access.');const owner=currentRole==='super_admin';const agent=currentRole==='agent';$('openNewLeadModalBtn')?.classList.toggle('d-none',agent);$('exportLeadsCsvBtn')?.classList.toggle('d-none',false);if(agent){const assignment=$('nlAssignedTo')?.closest('.form-group');if(assignment)assignment.classList.add('d-none');}}
 async function loadTeamMembers(){const r=await fetch(TEAM_API,{method:'GET',credentials:'same-origin',cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||d.success!==true)throw new Error(d.error||'Team Directory could not be loaded.');teamMembers=Array.isArray(d.teamMembers)?d.teamMembers:[];teamLoadError='';const formSelect=$('nlAssignedTo');if(formSelect){formSelect.innerHTML=teamOptions('');formSelect.disabled=false;}}
 
+function renderLeadPerformance(){
+const total=leads.length,closed=leads.filter(l=>l.stage==='closed').length,active=leads.filter(l=>!['closed','lost'].includes(l.stage)).length;
+const rate=total?Math.round(closed/total*100):0;
+$('performanceTotalLeads').textContent=total;$('performanceActiveLeads').textContent=active;$('performanceClosedLeads').textContent=closed;$('performanceConversionRate').textContent=rate+'%';
+$('leadPerformanceScope').textContent=total+' lead records · '+new Date().toLocaleDateString('en-IN');
+const stageLabels={new:'New',contacted:'Contacted',visit_scheduled:'Site visit',negotiation:'Negotiation',closed:'Closed',lost:'Lost'};
+const counts=(key)=>{const map=new Map();leads.forEach(l=>{const name=String(l[key]||'Other').trim()||'Other';map.set(name,(map.get(name)||0)+1);});return [...map.entries()].sort((a,b)=>b[1]-a[1]);};
+const renderBreakdown=items=>items.length?items.map(([name,count])=>'<div class="d-flex justify-between gap-2 border-bottom py-1"><span>'+esc(name)+'</span><strong>'+count+'</strong></div>').join(''):'<span class="text-muted">No records available.</span>';
+const stages=Object.keys(stageLabels).map(key=>[stageLabels[key],leads.filter(l=>l.stage===key).length]).filter(x=>x[1]>0);
+$('performanceStageBreakdown').innerHTML=renderBreakdown(stages);
+$('performanceSourceBreakdown').innerHTML=renderBreakdown(counts('source').map(([name,count])=>[name.replace(/_/g,' '),count]));
+const monthStarts=[];const current=new Date();for(let offset=5;offset>=0;offset--){monthStarts.push(new Date(current.getFullYear(),current.getMonth()-offset,1));}
+const monthly=monthStarts.map(month=>{const next=new Date(month.getFullYear(),month.getMonth()+1,1);return [month.toLocaleDateString('en-IN',{month:'short',year:'2-digit'}),leads.filter(l=>{const d=new Date(l.createdAt);return !Number.isNaN(d.getTime())&&d>=month&&d<next;}).length];});
+$('performanceMonthlyTrend').innerHTML=renderBreakdown(monthly);
+const staff=new Map();leads.forEach(l=>{const name=l.assignedTo||'Unassigned';if(!staff.has(name))staff.set(name,{total:0,active:0,closed:0});const row=staff.get(name);row.total++;if(l.stage==='closed')row.closed++;if(!['closed','lost'].includes(l.stage))row.active++;});
+const rows=[...staff.entries()].sort((a,b)=>b[1].total-a[1].total).map(([name,x])=>'<tr><td>'+esc(name)+'</td><td>'+x.total+'</td><td>'+x.active+'</td><td>'+x.closed+'</td><td>'+(x.total?Math.round(x.closed/x.total*100):0)+'%</td></tr>').join('');
+$('performanceStaffTable').innerHTML=rows||'<tr><td colspan="5" class="text-muted">No lead records available.</td></tr>';
+}
 function showActivityTimeline(leadId,activities){
 const lead=leads.find(x=>x.id===leadId);
 const backdrop=document.createElement('div');backdrop.className='modal-backdrop';backdrop.style.display='flex';backdrop.style.zIndex='1200';backdrop.setAttribute('role','presentation');
@@ -80,7 +98,7 @@ const follow=featureStatus.followUpScheduling?'database fields detected':'waitin
 const history=featureStatus.activityHistory?'activity table detected':'waiting for approved database migration';
 status.textContent='CRM follow-up scheduling: '+follow+'. Activity history: '+history+'. Follow-up controls and activity actions are enabled only when the required database structures are available.';
 }
-function render(){const tb=$('leadsTableBody');if(!tb)return;metrics();updateFeatureStatus();renderFollowUpDashboard();if(loading){tb.innerHTML='<tr><td colspan="9" class="text-center py-6">Loading leads from PostgreSQL…</td></tr>';return;}
+function render(){const tb=$('leadsTableBody');if(!tb)return;metrics();renderLeadPerformance();updateFeatureStatus();renderFollowUpDashboard();if(loading){tb.innerHTML='<tr><td colspan="9" class="text-center py-6">Loading leads from PostgreSQL…</td></tr>';return;}
 const list=leads.filter(l=>(statusFilter==='all'||l.stage===statusFilter)&&(localityFilter==='all'||l.locality===localityFilter)&&matchesFollowUpFilter(l)&&(!searchQuery||[l.name,l.phone,l.email,l.locality,l.assignedTo,l.notes,l.intent,l.source].some(v=>String(v||'').toLowerCase().includes(searchQuery.toLowerCase()))));
 if(!list.length){tb.innerHTML='<tr><td colspan="9" class="text-center py-6">'+(leads.length?'No matching leads found.':'No saved leads yet. Use New Lead to create your first record.')+'</td></tr>';return;}
 tb.innerHTML=list.map(l=>{const d=new Date(l.createdAt),date=Number.isNaN(d.getTime())?'—':d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}),updated=new Date(l.updatedAt),updatedLabel=Number.isNaN(updated.getTime())?'—':updated.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),phone=String(l.phone||''),wa='https://wa.me/'+phone.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent('Hello '+l.name+', following up from Property Finder Real Estate regarding your property enquiry.');
