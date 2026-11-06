@@ -132,6 +132,24 @@
           </div>
         </div>
 
+        <section id="followUpDashboard" class="calc-widget mb-6" aria-labelledby="followUpDashboardTitle" hidden>
+          <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
+            <div><h2 id="followUpDashboardTitle" class="text-md fw-bold mb-1">Daily follow-up dashboard</h2><p class="text-xs text-muted mb-0">Today's, overdue and upcoming client follow-ups</p></div>
+            <span id="followUpDashboardUpdated" class="text-xxs text-muted">Based on loaded CRM leads</span>
+          </div>
+          <div class="stats-row grid-cols-3 d-grid gap-3 mb-4">
+            <div><span class="text-xs text-muted">Due today</span><div id="followUpTodayCount" class="calc-result-amount">0</div></div>
+            <div><span class="text-xs text-muted">Overdue</span><div id="followUpOverdueCount" class="calc-result-amount text-red">0</div></div>
+            <div><span class="text-xs text-muted">Next 7 days</span><div id="followUpUpcomingCount" class="calc-result-amount text-blue">0</div></div>
+          </div>
+          <div class="d-grid grid-cols-3 gap-3">
+            <div><h3 class="text-xs fw-bold mb-2">Due today</h3><div id="followUpTodayList" class="text-xs">—</div></div>
+            <div><h3 class="text-xs fw-bold mb-2">Overdue</h3><div id="followUpOverdueList" class="text-xs">—</div></div>
+            <div><h3 class="text-xs fw-bold mb-2">Upcoming</h3><div id="followUpUpcomingList" class="text-xs">—</div></div>
+          </div>
+          <div class="mt-4"><h3 class="text-xs fw-bold mb-2">Follow-ups by assigned staff</h3><div id="followUpStaffSummary" class="text-xs">—</div></div>
+        </section>
+
         <p id="crmFeatureStatus" class="text-xs text-muted mb-3" role="status" aria-live="polite">Checking CRM follow-up feature availability…</p>
 
         <!-- Leads Data Table -->
@@ -147,6 +165,7 @@
                   <th style="width: 110px;">lead stage</th>
                   <th style="width: 110px;">source</th>
                   <th style="width: 120px;">recorded on</th>
+                  <th style="width: 130px;">updated on</th>
                   <th style="width: 150px;" class="text-right">actions</th>
                 </tr>
               </thead>
