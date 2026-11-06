@@ -6,6 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https: http://localhost:8000; object-src 'none'; base-uri 'self'">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>(function(){try{var t=localStorage.getItem("pfre_crm_theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
 <meta name="robots" content="noindex, nofollow">
 <title>Sign In — Property Finder Real Estate Management Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,13 +24,28 @@
   --text:#E2E8F0;
   --text-2:#94A3B8;
   --text-3:#475569;
+}
+:root[data-theme="light"]{
+  --bg:#F3F6FB;--card:#FFFFFF;--card2:#F8FAFC;--border:#DCE4F0;
+  --blue:#1155CC;--blue-hover:#0D47A1;--text:#172033;--text-2:#526078;--text-3:#64748B;
+}
+:root[data-theme="dark"]{  --bg:#070C14;
+  --card:#0F1729;
+  --card2:#111B2E;
+  --border:#1A2744;
+  --blue:#3B82F6;
+  --blue-hover:#2563EB;
+  --text:#E2E8F0;
+  --text-2:#94A3B8;
+  --text-3:#475569;
+
   --red:#EF4444;
   --green:#10B981;
   --amber:#F59E0B;
 }
 body{
   font-family:'Inter',system-ui,-apple-system,sans-serif;
-  background:radial-gradient(circle at center, #0F1A30 0%, var(--bg) 100%);
+  background:radial-gradient(circle at center, var(--card2) 0%, var(--bg) 100%);
   color:var(--text);
   min-height:100vh;
   display:flex;
@@ -44,7 +60,7 @@ body{
   padding:36px 32px;
   max-width:420px;
   width:100%;
-  box-shadow:0 20px 60px rgba(0,0,0,.6);
+  box-shadow:0 20px 60px rgba(15,23,42,.12);
 }
 .login-header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .login-logo-mark{
@@ -140,7 +156,7 @@ h1{font-family:'Playfair Display',serif;font-size:22px;margin-bottom:4px;color:v
 .demo-pill:hover{border-color:var(--blue);color:var(--blue)}
 </style>
 </head>
-<body>
+<body class="admin-body">
 
 <main class="login-card">
   <div class="login-header">
@@ -151,6 +167,7 @@ h1{font-family:'Playfair Display',serif;font-size:22px;margin-bottom:4px;color:v
     </div>
   </div>
 
+  <div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button type="button" class="demo-pill" onclick="window.pfreTheme && window.pfreTheme.toggle()" aria-label="Switch light or dark mode">◐ Theme</button></div>
   <h1>Account Sign In</h1>
   <p class="login-sub">Authenticate to access ERP, lead flows, and catalog controls.</p>
 
