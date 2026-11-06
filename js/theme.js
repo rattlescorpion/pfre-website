@@ -277,8 +277,84 @@
 
     const style = document.createElement('style');
     style.id = 'pfre-glossary-styles';
-    style.textContent = '.pfre-glossary-term{cursor:help;text-decoration:underline dotted;text-decoration-color:#64748b;text-underline-offset:3px;text-decoration-thickness:1px} .pfre-glossary-term:focus{outline:2px solid #2563eb;outline-offset:2px;border-radius:2px}';
+    style.textContent = '.pfre-glossary-term{cursor:help;text-decoration:underline dotted;text-decoration-color:#64748b;text-underline-offset:3px;text-decoration-thickness:1px} .pfre-glossary-term:focus{outline:2px solid #2563eb;outline-offset:2px;border-radius:2px} .pfre-glossary-tooltip{position:fixed;z-index:2147483000;max-width:min(320px,calc(100vw - 32px));padding:10px 12px;border-radius:8px;background:#111827;color:#fff;font:500 14px/1.45 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.22);pointer-events:none} .pfre-glossary-tooltip[hidden]{display:none}';
     document.head.appendChild(style);
+
+    const tooltip = document.createElement('div');
+    tooltip.id = 'pfre-glossary-tooltip';
+    tooltip.className = 'pfre-glossary-tooltip';
+    tooltip.setAttribute('role', 'tooltip');
+    tooltip.hidden = true;
+    document.body.appendChild(tooltip);
+
+    let activeAbbreviation = null;
+
+    function hideGlossaryTooltip() {
+      if (activeAbbreviation) activeAbbreviation.setAttribute('aria-expanded', 'false');
+      activeAbbreviation = null;
+      tooltip.hidden = true;
+      tooltip.textContent = '';
+    }
+
+    function showGlossaryTooltip(abbreviation) {
+      if (!abbreviation || !abbreviation.title) return;
+      if (activeAbbreviation && activeAbbreviation !== abbreviation) {
+        activeAbbreviation.setAttribute('aria-expanded', 'false');
+      }
+      activeAbbreviation = abbreviation;
+      abbreviation.setAttribute('aria-expanded', 'true');
+      abbreviation.setAttribute('aria-describedby', tooltip.id);
+      tooltip.textContent = abbreviation.title;
+      tooltip.hidden = false;
+
+      const rect = abbreviation.getBoundingClientRect();
+      const tipRect = tooltip.getBoundingClientRect();
+      const margin = 16;
+      const left = Math.max(margin, Math.min(
+        rect.left + (rect.width / 2) - (tipRect.width / 2),
+        window.innerWidth - tipRect.width - margin
+      ));
+      const top = rect.bottom + tipRect.height + 10 <= window.innerHeight
+        ? rect.bottom + 8
+        : Math.max(margin, rect.top - tipRect.height - 8);
+      tooltip.style.left = left + 'px';
+      tooltip.style.top = top + 'px';
+    }
+
+    document.addEventListener('click', event => {
+      const abbreviation = event.target.closest && event.target.closest('.pfre-glossary-term');
+      if (abbreviation) {
+        if (activeAbbreviation === abbreviation && !tooltip.hidden) {
+          hideGlossaryTooltip();
+        } else {
+          showGlossaryTooltip(abbreviation);
+        }
+        return;
+      }
+      if (!event.target.closest || !event.target.closest('#pfre-glossary-tooltip')) {
+        hideGlossaryTooltip();
+      }
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        hideGlossaryTooltip();
+        return;
+      }
+      if ((event.key === 'Enter' || event.key === ' ') &&
+          event.target && event.target.classList &&
+          event.target.classList.contains('pfre-glossary-term')) {
+        event.preventDefault();
+        if (activeAbbreviation === event.target && !tooltip.hidden) {
+          hideGlossaryTooltip();
+        } else {
+          showGlossaryTooltip(event.target);
+        }
+      }
+    });
+
+    window.addEventListener('resize', hideGlossaryTooltip, { passive: true });
+    window.addEventListener('scroll', hideGlossaryTooltip, { passive: true, capture: true });
 
     scan(document.body);
 
