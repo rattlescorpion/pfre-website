@@ -7,7 +7,10 @@
 (function (window, document) {
   'use strict';
 
-  const STORAGE_KEY = 'pfre_theme';
+  // Keep CRM theme preferences separate from the public website.
+  // CRM pages default to light mode; users can still opt into dark mode.
+  const IS_CRM_PAGE = !!(document.body && document.body.classList.contains('admin-body'));
+  const STORAGE_KEY = IS_CRM_PAGE ? 'pfre_crm_theme' : 'pfre_theme';
   const THEME_DARK = 'dark';
   const THEME_LIGHT = 'light';
 
@@ -31,7 +34,7 @@
     if (stored === THEME_DARK || stored === THEME_LIGHT) {
       return stored;
     }
-    return getSystemPreference();
+    return IS_CRM_PAGE ? THEME_LIGHT : getSystemPreference();
   }
 
   function updateMetaThemeColor(theme) {
@@ -81,7 +84,8 @@
   }
 
   function listenToSystemChanges() {
-    if (!window.matchMedia) return;
+    // CRM uses an intentional light default rather than inheriting the OS theme.
+    if (IS_CRM_PAGE || !window.matchMedia) return;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
     const handler = (e) => {
