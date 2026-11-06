@@ -123,6 +123,16 @@
     {
       "source": "/api/project-land-references",
       "destination": "/api/project-relations?action=land-references"
+    },
+    {
+      "source": "/api/daily-crm-report",
+      "destination": "/api/operations?action=daily-report"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/daily-crm-report",
+      "schedule": "30 3 * * *"
     }
   ]
 }
