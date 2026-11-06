@@ -275,6 +275,66 @@
       #contactsCardGrid { grid-template-columns: minmax(0, 1fr) !important; }
       #contactsCardGrid .bg-secondary > .d-flex > span:first-child { flex-basis: 76px; }
     }
+
+    /* PFRECRM light interface — aligned with the approved public-site reference. */
+    [data-theme="light"] body.admin-body {
+      --sidebar: #FFFFFF;
+      --sidebar-text: #111827;
+      --sidebar-border: #E2E8F0;
+      background: #F8FAFC;
+      font-family: var(--font-body, 'DM Sans', system-ui, sans-serif);
+    }
+    [data-theme="light"] .admin-sidebar {
+      background: var(--sidebar);
+      color: var(--sidebar-text);
+      border-right: 1px solid var(--sidebar-border);
+    }
+    [data-theme="light"] .sb-header { border-bottom-color: #E2E8F0; }
+    [data-theme="light"] .sb-brand { color: #111827; }
+    [data-theme="light"] .sb-brand-sub,
+    [data-theme="light"] .sb-group-title { color: #64748B; }
+    [data-theme="light"] .sb-item { color: #475569; }
+    [data-theme="light"] .sb-item:hover,
+    [data-theme="light"] .sb-item.active {
+      background: #EFF6FF;
+      color: #2563EB;
+    }
+    [data-theme="light"] .sb-item.active {
+      box-shadow: inset 3px 0 #2563EB;
+      font-weight: 700;
+    }
+    [data-theme="light"] .sb-user { border-top-color: #E2E8F0; }
+    [data-theme="light"] .sb-user-meta strong { color: #111827; }
+    [data-theme="light"] .sb-user-meta span { color: #64748B; }
+    [data-theme="light"] .admin-main,
+    [data-theme="light"] .admin-content { background: #F8FAFC; }
+    [data-theme="light"] .admin-topbar {
+      background: #FFFFFF;
+      border-bottom-color: #E2E8F0;
+      box-shadow: 0 2px 12px rgba(15,23,42,.035);
+    }
+    [data-theme="light"] .admin-body .calc-widget {
+      background: #FFFFFF;
+      border-color: #E2E8F0;
+      box-shadow: 0 4px 18px rgba(15,23,42,.045);
+    }
+    [data-theme="light"] .admin-body .tab-pill {
+      background: #FFFFFF;
+      border-color: #E2E8F0;
+      color: #334155;
+    }
+    [data-theme="light"] .admin-body .tab-pill.active {
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+    }
+    [data-theme="light"] #contactSearchInput,
+    [data-theme="light"] #localityDirectorySelect,
+    [data-theme="light"] #contactEntryForm .form-control {
+      background: #FFFFFF;
+      color: #111827;
+      border-color: #E2E8F0;
+    }
   </style>
 
 </head>
