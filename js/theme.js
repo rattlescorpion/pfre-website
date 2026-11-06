@@ -162,7 +162,7 @@
     };
 
     const terms = Object.keys(glossary).sort((a, b) => b.length - a.length);
-    const matcher = new RegExp('\\\\b(' + terms.join('|') + ')\\\\b', 'gi');
+    const matcher = new RegExp('\\b(' + terms.join('|') + ')\\b', 'gi');
     const excluded = 'SCRIPT,STYLE,NOSCRIPT,TEXTAREA,INPUT,SELECT,OPTION,CODE,PRE,KBD,SAMP,ABBR';
 
     function shouldSkip(textNode) {
