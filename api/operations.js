@@ -1,7 +1,8 @@
 import leadsHandler from '../lib/operations-leads.js';
 import expensesHandler from '../lib/operations-expenses.js';
+import dailyReportHandler from '../lib/operations-daily-report.js';
 
-const handlers = { leads: leadsHandler, expenses: expensesHandler };
+const handlers = { leads: leadsHandler, expenses: expensesHandler, 'daily-report': dailyReportHandler };
 export default async function handler(req, res) {
   const raw = req.query?.action;
   const action = String(Array.isArray(raw) ? raw[0] : raw || '').toLowerCase();
