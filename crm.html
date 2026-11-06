@@ -18,6 +18,13 @@
   <link rel="stylesheet" href="/css/mobile.css">
   <link rel="stylesheet" href="/css/overrides.css">
   <link rel="stylesheet" href="/css/utils.css">
+<style>
+  #crmThemeToggle{white-space:nowrap}
+  html[data-theme="light"] .admin-topbar{background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}
+  html[data-theme="light"] .calc-widget{box-shadow:0 3px 14px rgba(15,23,42,.035)}
+  html[data-theme="light"] .admin-sidebar{box-shadow:2px 0 14px rgba(15,23,42,.035)}
+  @media(max-width:600px){#crmThemeToggle{font-size:0;padding:8px 10px}#crmThemeToggle::first-letter{font-size:14px}}
+</style>
 </head>
 <body class="admin-body">
   <a href="#crmMain" class="skip-link">skip to main content</a>
@@ -75,6 +82,7 @@
         <div class="d-flex items-center gap-3">
           <button type="button" id="openNewLeadModalBtn" class="btn btn-primary btn-sm">&#43; new lead</button>
           <button type="button" id="exportLeadsCsvBtn" class="btn btn-outline btn-sm">&#128190; export csv</button>
+          <button type="button" id="crmThemeToggle" class="btn btn-outline btn-sm" aria-label="Switch light or dark mode" title="Switch light or dark mode" onclick="window.pfreTheme && window.pfreTheme.toggle()">&#9681; theme</button>
         </div>
       </header>
 
