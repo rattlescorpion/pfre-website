@@ -69,6 +69,16 @@ b.disabled=true;
 try{const d=await request('POST',{action:'follow_up',id,followUp:{followUpAt,followUpNote:note?.value.trim()||''}});leads=leads.map(l=>l.id===id?d.lead:l);render();notify(d.message||'Follow-up saved.','success');}
 catch(e){notify(e.message,'error');b.disabled=false;}
 }));
+tb.querySelectorAll('[data-complete-follow-up]').forEach(b=>b.addEventListener('click',async()=>{
+const id=b.dataset.completeFollowUp,lead=leads.find(x=>x.id===id);
+if(!lead?.followUpAt){notify('This lead has no scheduled follow-up.','error');return;}
+const outcome=prompt('Record the follow-up outcome (for example: spoke to client, no answer, visit arranged):');
+if(outcome===null||!outcome.trim())return;
+if(!confirm('Mark this follow-up as completed and save the outcome to activity history?'))return;
+b.disabled=true;
+try{const d=await request('POST',{action:'complete_follow_up',id,outcome:outcome.trim()});leads=leads.map(l=>l.id===id?d.lead:l);render();notify(d.message||'Follow-up completed.','success');}
+catch(e){notify(e.message,'error');b.disabled=false;}
+}));
 tb.querySelectorAll('[data-log-activity]').forEach(b=>b.addEventListener('click',async()=>{
 const id=b.dataset.logActivity;
 const type=prompt('Activity type: note, call, whatsapp, email, meeting, stage_change, follow_up_set, follow_up_completed','call');
