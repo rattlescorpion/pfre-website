@@ -121,6 +121,124 @@
     observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 
+  // CRM acronym glossary: recognised terms display their full form on hover/focus.
+  // Native <abbr title> keeps this lightweight and accessible without a tooltip library.
+  function initCrmGlossary() {
+    if (!IS_CRM_PAGE || document.documentElement.hasAttribute('data-crm-glossary-ready')) return;
+    document.documentElement.setAttribute('data-crm-glossary-ready', 'true');
+
+    const glossary = {
+      CRM: 'Customer Relationship Management',
+      HRMS: 'Human Resource Management System',
+      UI: 'User Interface',
+      UX: 'User Experience',
+      API: 'Application Programming Interface',
+      RBAC: 'Role-Based Access Control',
+      KPI: 'Key Performance Indicator',
+      SLA: 'Service-Level Agreement',
+      GST: 'Goods and Services Tax',
+      PAN: 'Permanent Account Number',
+      RERA: 'Real Estate (Regulation and Development) Act, 2016',
+      MahaRERA: 'Maharashtra Real Estate Regulatory Authority',
+      SQL: 'Structured Query Language',
+      AI: 'Artificial Intelligence',
+      OTP: 'One-Time Password',
+      KYC: 'Know Your Customer',
+      TDS: 'Tax Deducted at Source',
+      EMI: 'Equated Monthly Instalment',
+      PWA: 'Progressive Web App',
+      SEO: 'Search Engine Optimisation',
+      URL: 'Uniform Resource Locator',
+      HTML: 'HyperText Markup Language',
+      CSS: 'Cascading Style Sheets',
+      JS: 'JavaScript',
+      PDF: 'Portable Document Format',
+      SaaS: 'Software as a Service',
+      CRUD: 'Create, Read, Update and Delete',
+      CSV: 'Comma-Separated Values',
+      JSON: 'JavaScript Object Notation',
+      DB: 'Database',
+      PFRE: 'Property Finder Real Estate'
+    };
+
+    const terms = Object.keys(glossary).sort((a, b) => b.length - a.length);
+    const matcher = new RegExp('\\\\b(' + terms.join('|') + ')\\\\b', 'gi');
+    const excluded = 'SCRIPT,STYLE,NOSCRIPT,TEXTAREA,INPUT,SELECT,OPTION,CODE,PRE,KBD,SAMP,ABBR';
+
+    function shouldSkip(textNode) {
+      const parent = textNode.parentElement;
+      if (!parent || !parent.isConnected) return true;
+      if (parent.closest('[data-preserve-case],a[href^="mailto:"],a[href^="tel:"]')) return true;
+      return parent.closest(excluded.split(',').map(tag => tag.toLowerCase()).join(','));
+    }
+
+    function decorateTextNode(textNode) {
+      if (!textNode || textNode.nodeType !== Node.TEXT_NODE || shouldSkip(textNode)) return;
+      const value = textNode.nodeValue;
+      if (!value || !matcher.test(value)) {
+        matcher.lastIndex = 0;
+        return;
+      }
+      matcher.lastIndex = 0;
+
+      const fragment = document.createDocumentFragment();
+      let lastIndex = 0;
+      let match;
+      while ((match = matcher.exec(value)) !== null) {
+        if (match.index > lastIndex) {
+          fragment.appendChild(document.createTextNode(value.slice(lastIndex, match.index)));
+        }
+        const abbr = document.createElement('abbr');
+        const matchedTerm = match[0];
+        const glossaryKey = terms.find(term => term.toLowerCase() === matchedTerm.toLowerCase());
+        abbr.title = glossary[glossaryKey];
+        abbr.textContent = matchedTerm;
+        abbr.className = 'crm-glossary-term';
+        fragment.appendChild(abbr);
+        lastIndex = matcher.lastIndex;
+      }
+      if (lastIndex < value.length) {
+        fragment.appendChild(document.createTextNode(value.slice(lastIndex)));
+      }
+      textNode.parentNode.replaceChild(fragment, textNode);
+    }
+
+    function scan(root) {
+      if (!root) return;
+      if (root.nodeType === Node.TEXT_NODE) {
+        decorateTextNode(root);
+        return;
+      }
+      if (root.nodeType !== Node.ELEMENT_NODE && root !== document) return;
+      if (root.nodeType === Node.ELEMENT_NODE && root.matches('script,style,noscript,textarea,input,select,option,code,pre,kbd,samp,abbr,[data-preserve-case]')) return;
+
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(decorateTextNode);
+    }
+
+    const style = document.createElement('style');
+    style.id = 'crm-glossary-styles';
+    style.textContent = '.crm-glossary-term{cursor:help;text-decoration:underline dotted;text-decoration-color:#64748b;text-underline-offset:3px;text-decoration-thickness:1px} .crm-glossary-term:focus{outline:2px solid #2563eb;outline-offset:2px;border-radius:2px}';
+    document.head.appendChild(style);
+
+    scan(document.body);
+
+    if ('MutationObserver' in window && document.body) {
+      const observer = new MutationObserver(mutations => {
+        mutations.forEach(mutation => {
+          if (mutation.type === 'characterData') {
+            decorateTextNode(mutation.target);
+          } else {
+            mutation.addedNodes.forEach(scan);
+          }
+        });
+      });
+      observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
   function init() {
     const initialTheme = resolveEffectiveTheme();
     applyTheme(initialTheme, false);
