@@ -41,4 +41,5 @@ function edit(id){const m=members.find(x=>x.id===id);if(!m)return;$('memberId').
 async function deactivate(id){const m=members.find(x=>x.id===id);if(!m||!confirm('Deactivate '+m.fullName+'? Historical records are retained.'))return;try{await api('DELETE',{id});notice('Team member deactivated.');await load();}catch(e){notice(e.message,'error');}}
 $('memberForm').addEventListener('submit',async e=>{e.preventDefault();$('saveButton').disabled=true;const teamMember={employeeCode:$('employeeCode').value,fullName:$('fullName').value,email:$('email').value,phone:$('phone').value,jobTitle:$('jobTitle').value,department:$('department').value,roleKey:$('roleKey').value,status:$('status').value,notes:$('notes').value};try{const id=$('memberId').value;await api(id?'PUT':'POST',{id,teamMember});notice(id?'Team member updated.':'Team member added.');reset();await load();}catch(e){notice(e.message,'error');}finally{$('saveButton').disabled=false;}});
 $('resetButton').addEventListener('click',reset);$('refreshButton').addEventListener('click',load);$('includeInactive').addEventListener('change',load);load();
-</script></body></html>
+</script>  <script src="/js/theme.js"></script>
+</body></html>
