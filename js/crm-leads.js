@@ -14,6 +14,24 @@ function teamOptions(selected){return '<option value="">Unassigned</option>'+tea
 async function loadCurrentRole(){const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok||d.success!==true)throw new Error(d.message||'Your sign-in session could not be verified.');currentRole=String(d.user?.role||'');if(!['super_admin','admin','agent'].includes(currentRole))throw new Error('Your account does not have CRM access.');const owner=currentRole==='super_admin';const agent=currentRole==='agent';$('openNewLeadModalBtn')?.classList.toggle('d-none',agent);$('exportLeadsCsvBtn')?.classList.toggle('d-none',false);if(agent){const assignment=$('nlAssignedTo')?.closest('.form-group');if(assignment)assignment.classList.add('d-none');}}
 async function loadTeamMembers(){const r=await fetch(TEAM_API,{method:'GET',credentials:'same-origin',cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||d.success!==true)throw new Error(d.error||'Team Directory could not be loaded.');teamMembers=Array.isArray(d.teamMembers)?d.teamMembers:[];teamLoadError='';const formSelect=$('nlAssignedTo');if(formSelect){formSelect.innerHTML=teamOptions('');formSelect.disabled=false;}}
 
+function renderFollowUpDashboard(){
+const panel=$('followUpDashboard');if(!panel)return;
+panel.hidden=!featureStatus.followUpScheduling;
+if(panel.hidden)return;
+const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()),tomorrow=new Date(start);tomorrow.setDate(tomorrow.getDate()+1);
+const weekEnd=new Date(start);weekEnd.setDate(weekEnd.getDate()+7);
+const active=leads.filter(l=>!['closed','lost'].includes(l.stage)&&l.followUpAt&&Number.isFinite(new Date(l.followUpAt).getTime()));
+const overdue=active.filter(l=>new Date(l.followUpAt)<start).sort((a,b)=>new Date(a.followUpAt)-new Date(b.followUpAt));
+const today=active.filter(l=>new Date(l.followUpAt)>=start&&new Date(l.followUpAt)<tomorrow).sort((a,b)=>new Date(a.followUpAt)-new Date(b.followUpAt));
+const upcoming=active.filter(l=>new Date(l.followUpAt)>=tomorrow&&new Date(l.followUpAt)<weekEnd).sort((a,b)=>new Date(a.followUpAt)-new Date(b.followUpAt));
+$('followUpTodayCount').textContent=today.length;$('followUpOverdueCount').textContent=overdue.length;$('followUpUpcomingCount').textContent=upcoming.length;
+const renderItems=items=>items.length?items.slice(0,8).map(l=>'<div class="border rounded p-2 mb-2"><strong>'+esc(l.name)+'</strong><div class="text-xxs text-muted">'+esc(l.locality||'Location not specified')+' · '+esc(l.assignedTo||'Unassigned')+'</div><div class="text-xxs">'+esc(new Date(l.followUpAt).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}))+'</div><div class="text-xxs">'+esc(l.followUpNote||'No note added')+'</div></div>').join(''):'<p class="text-muted">No follow-ups in this group.</p>';
+$('followUpTodayList').innerHTML=renderItems(today);$('followUpOverdueList').innerHTML=renderItems(overdue);$('followUpUpcomingList').innerHTML=renderItems(upcoming);
+const groups=new Map();active.forEach(l=>{const key=l.assignedTo||'Unassigned';groups.set(key,(groups.get(key)||0)+1);});
+const summary=[...groups.entries()].sort((a,b)=>b[1]-a[1]).map(([name,count])=>'<span class="d-inline-block border rounded p-2 mr-2 mb-2">'+esc(name)+': <strong>'+count+'</strong></span>').join('');
+$('followUpStaffSummary').innerHTML=summary||'<span class="text-muted">No scheduled follow-ups.</span>';
+$('followUpDashboardUpdated').textContent='Updated '+now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})+' · '+active.length+' active scheduled follow-ups';
+}
 function updateFeatureStatus(){
 const table=$('leadsTableBody')?.closest('.table-responsive')?.parentElement;
 if(!table)return;
@@ -21,9 +39,9 @@ let status=$('crmFeatureStatus');
 if(!status){status=document.createElement('p');status.id='crmFeatureStatus';status.className='text-xs text-muted mb-3';table.parentElement.insertBefore(status,table);}
 const follow=featureStatus.followUpScheduling?'database fields detected':'waiting for approved database migration';
 const history=featureStatus.activityHistory?'activity table detected':'waiting for approved database migration';
-status.textContent='CRM follow-up scheduling: '+follow+'. Activity history: '+history+'. New controls remain disabled until their backend operations are implemented and verified.';
+status.textContent='CRM follow-up scheduling: '+follow+'. Activity history: '+history+'. Follow-up controls and activity actions are enabled only when the required database structures are available.';
 }
-function render(){const tb=$('leadsTableBody');if(!tb)return;metrics();updateFeatureStatus();if(loading){tb.innerHTML='<tr><td colspan="9" class="text-center py-6">Loading leads from PostgreSQL…</td></tr>';return;}
+function render(){const tb=$('leadsTableBody');if(!tb)return;metrics();updateFeatureStatus();renderFollowUpDashboard();if(loading){tb.innerHTML='<tr><td colspan="9" class="text-center py-6">Loading leads from PostgreSQL…</td></tr>';return;}
 const list=leads.filter(l=>(statusFilter==='all'||l.stage===statusFilter)&&(localityFilter==='all'||l.locality===localityFilter)&&(!searchQuery||[l.name,l.phone,l.email,l.locality,l.assignedTo,l.notes,l.intent,l.source].some(v=>String(v||'').toLowerCase().includes(searchQuery.toLowerCase()))));
 if(!list.length){tb.innerHTML='<tr><td colspan="9" class="text-center py-6">'+(leads.length?'No matching leads found.':'No saved leads yet. Use New Lead to create your first record.')+'</td></tr>';return;}
 tb.innerHTML=list.map(l=>{const d=new Date(l.createdAt),date=Number.isNaN(d.getTime())?'—':d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}),updated=new Date(l.updatedAt),updatedLabel=Number.isNaN(updated.getTime())?'—':updated.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),phone=String(l.phone||''),wa='https://wa.me/'+phone.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent('Hello '+l.name+', following up from Property Finder Real Estate regarding your property enquiry.');
