@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Activate Staff Account | Property Finder Real Estate</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <style>
+    body{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f7fc;font-family:Montserrat,Arial,sans-serif}
+    .activate-card{width:min(100%,440px);background:#fff;border:1px solid #e5eaf2;border-radius:16px;padding:30px;box-shadow:0 16px 44px rgba(17,45,90,.09)}
+    h1{font-size:23px;margin:0 0 8px;color:#15345f}.sub{color:#667085;font-size:14px;line-height:1.6;margin:0 0 24px}
+    label{display:block;font-weight:600;font-size:13px;margin:16px 0 7px}
+    input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+    button{width:100%;padding:13px;border:0;border-radius:8px;background:#1155cc;color:#fff;font-weight:700;margin-top:20px;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}.message{display:none;padding:12px;border-radius:8px;margin-top:16px;font-size:13px}
+    .error{display:block;background:#fff1f0;color:#a32119}.success{display:block;background:#ecfdf3;color:#067647}
+    .brand{font-size:12px;font-weight:800;letter-spacing:.08em;color:#1155cc;margin-bottom:22px}
+  </style>
+</head>
+<body>
+  <main class="activate-card">
+    <div class="brand">PROPERTY FINDER REAL ESTATE</div>
+    <h1>Activate Your Staff Account</h1>
+    <p class="sub">Choose a secure password to activate your PFRE staff sign-in. This invitation can be used only once and expires after 24 hours.</p>
+    <form id="activateForm">
+      <label for="password">New password</label>
+      <input id="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+      <label for="confirmPassword">Confirm password</label>
+      <input id="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+      <button id="activateButton" type="submit">Activate account</button>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+    </form>
+  </main>
+  <script>
+  'use strict';
+  const token=new URLSearchParams(location.search).get('token')||'';
+  const form=document.getElementById('activateForm');
+  const button=document.getElementById('activateButton');
+  const message=document.getElementById('message');
+  function show(text,kind){message.textContent=text;message.className='message '+kind;}
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const password=document.getElementById('password').value;
+    const confirm=document.getElementById('confirmPassword').value;
+    if(!token){show('This invitation link is missing its security token. Request a new invitation.','error');return;}
+    if(password.length<12||password.length>128){show('Password must be between 12 and 128 characters.','error');return;}
+    if(password!==confirm){show('The passwords do not match.','error');return;}
+    button.disabled=true;
+    try{
+      const response=await fetch('/api/staff-accounts',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({action:'accept',token,password})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||result.success!==true)throw new Error(result.error||'Account activation failed.');
+      form.reset();
+      show('Your staff account is active. You can now sign in from the PFRE login page.','success');
+      button.textContent='Account activated';
+      button.disabled=true;
+    }catch(error){show(error.message||'Unable to activate this account.','error');button.disabled=false;}
+  });
+  </script>
+</body>
+</html>

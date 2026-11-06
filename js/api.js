@@ -10,7 +10,7 @@
   const API_CONFIG = {
     endpoints: {
       properties: '/api/properties',
-      projects: '/data/projects.json',
+      projects: '/api/post-project',
       contacts: '/api/contacts',
       addProperty: '/api/add-property',
       postProject: '/api/post-project',
@@ -75,10 +75,9 @@
     },
 
     async addProperty(propertyData, adminPassword = '') {
-      const payload = {
-        adminPassword: adminPassword || sessionStorage.getItem(API_CONFIG.storageKeys.authToken) || 'pfre2026',
-        property: propertyData
-      };
+      // Authentication is provided by the same-origin signed session cookie.
+      // Never ship a fallback admin password or trust a client-supplied password.
+      const payload = { property: propertyData };
 
       try {
         const response = await fetch(API_CONFIG.endpoints.addProperty, {
@@ -111,17 +110,31 @@
      */
     async getProjects() {
       try {
-        const response = await fetch(API_CONFIG.endpoints.projects, { cache: 'no-cache' });
+        const response = await fetch(API_CONFIG.endpoints.projects, { cache: 'no-store' });
         if (!response.ok) throw new Error(`HTTP error ${response.status}`);
-        const data = await response.json();
-        if (Array.isArray(data) && data.length > 0) {
-          localStorage.setItem(API_CONFIG.storageKeys.projects, JSON.stringify(data));
-          return data;
+        const result = await response.json();
+        if (result && result.success === true && Array.isArray(result.projects) && result.projects.length > 0) {
+          localStorage.setItem(API_CONFIG.storageKeys.projects, JSON.stringify(result.projects));
+          return result.projects;
         }
-      } catch (err) {
-        console.warn('Network fetch failed for projects, loading local cache:', err.message);
+        throw new Error('Project API returned no active records; checking the JSON backup.');
+      } catch (apiError) {
+        console.warn('Project API unavailable; trying the JSON backup:', apiError.message);
       }
-      return JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.projects) || '[]');
+
+      try {
+        const response = await fetch('/data/projects.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+        const backup = await response.json();
+        if (Array.isArray(backup) && backup.length > 0) {
+          localStorage.setItem(API_CONFIG.storageKeys.projects, JSON.stringify(backup));
+          return backup;
+        }
+        throw new Error('Project backup is empty or invalid.');
+      } catch (backupError) {
+        console.warn('Project JSON backup unavailable; using the last local cache:', backupError.message);
+        return JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.projects) || '[]');
+      }
     },
 
     async getProjectBySlug(slug) {
@@ -130,10 +143,8 @@
     },
 
     async addProject(projectData, adminPassword = '') {
-      const payload = {
-        adminPassword: adminPassword || sessionStorage.getItem(API_CONFIG.storageKeys.authToken) || 'pfre2026',
-        project: projectData
-      };
+      // Authentication is provided by the same-origin signed session cookie.
+      const payload = { project: projectData };
 
       try {
         const response = await fetch(API_CONFIG.endpoints.postProject, {
@@ -151,11 +162,8 @@
         }
         throw new Error(result.error || 'Server rejected project creation');
       } catch (err) {
-        console.warn('API addProject offline, storing in browser cache:', err.message);
-        const cached = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.projects) || '[]');
-        cached.unshift(projectData);
-        localStorage.setItem(API_CONFIG.storageKeys.projects, JSON.stringify(cached));
-        return { success: true, data: projectData, offline: true, error: err.message };
+        console.error('Project creation was not confirmed by the server:', err.message);
+        return { success: false, offline: true, data: null, error: 'The project was not saved. Reconnect and retry.' };
       }
     },
 
@@ -192,10 +200,7 @@
             'Content-Type': 'application/json',
             ...getAuthHeader()
           },
-          body: JSON.stringify({
-            adminPassword: sessionStorage.getItem(API_CONFIG.storageKeys.authToken) || 'pfre2026',
-            contact: contactData
-          })
+          body: JSON.stringify({ contact: contactData })
         });
 
         const result = await response.json().catch(() => ({}));
@@ -204,16 +209,8 @@
         }
         throw new Error(result.error || 'Server failed to save contact');
       } catch (err) {
-        console.warn('Contacts API offline, updating local cache:', err.message);
-        const list = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.contacts) || '[]');
-        const idx = list.findIndex(c => c.id === contactData.id);
-        if (idx !== -1) {
-          list[idx] = { ...list[idx], ...contactData };
-        } else {
-          list.unshift(contactData);
-        }
-        localStorage.setItem(API_CONFIG.storageKeys.contacts, JSON.stringify(list));
-        return { success: true, data: contactData, offline: true };
+        console.error('Contact save was not confirmed by the server:', err.message);
+        return { success: false, data: null, offline: true, error: 'The contact was not saved. Reconnect and retry.' };
       }
     },
 
@@ -225,10 +222,7 @@
             'Content-Type': 'application/json',
             ...getAuthHeader()
           },
-          body: JSON.stringify({
-            adminPassword: sessionStorage.getItem(API_CONFIG.storageKeys.authToken) || 'pfre2026',
-            id
-          })
+          body: JSON.stringify({ id })
         });
 
         const result = await response.json().catch(() => ({}));
@@ -237,11 +231,8 @@
         }
         throw new Error(result.error || 'Delete rejected by server');
       } catch (err) {
-        console.warn('Delete contact API offline, updating local cache:', err.message);
-        let list = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.contacts) || '[]');
-        list = list.filter(c => c.id !== id);
-        localStorage.setItem(API_CONFIG.storageKeys.contacts, JSON.stringify(list));
-        return { success: true, offline: true };
+        console.error('Contact deletion was not confirmed by the server:', err.message);
+        return { success: false, offline: true, error: 'The contact was not deleted. Reconnect and retry.' };
       }
     },
 
@@ -249,56 +240,53 @@
      * Leads & Public Enquiries
      */
     async submitInquiry(inquiryData) {
-      const payload = {
-        id: 'lead-' + Date.now().toString(36),
-        name: inquiryData.name || '',
-        phone: inquiryData.phone || '',
-        email: inquiryData.email || '',
-        source: inquiryData.source || 'website_form',
-        intent: inquiryData.intent || 'buy',
-        locality: inquiryData.locality || 'Malad West',
-        budget: inquiryData.budget || '',
-        message: inquiryData.message || '',
-        ts: Date.now(),
-        createdAt: new Date().toISOString()
+      const params = new URLSearchParams(window.location.search);
+      const attribution = {
+        utm_source: params.get('utm_source'),
+        utm_medium: params.get('utm_medium'),
+        utm_campaign: params.get('utm_campaign'),
+        utm_content: params.get('utm_content'),
+        utm_term: params.get('utm_term'),
+        gclid: params.get('gclid'),
+        fbclid: params.get('fbclid')
       };
-
+      const attributionText = Object.entries(attribution)
+        .filter(([key, value]) => value && String(value).trim())
+        .map(([key, value]) => key + ': ' + String(value).trim().slice(0, 200))
+        .join(' | ');
+      const notes = [
+        inquiryData.message ? String(inquiryData.message).trim() : '',
+        'Marketing attribution: ' + (attributionText || 'No UTM or ad click ID found'),
+        'Landing page: ' + window.location.pathname,
+        'Referrer: ' + String(document.referrer || 'Direct / unknown').slice(0, 500)
+      ].filter(Boolean).join('\n');
+      const intentMap = { sell: 'sell', lease: 'lease', loan: 'loan' };
+      const lead = {
+        name: String(inquiryData.name || '').trim(),
+        phone: String(inquiryData.phone || '').trim(),
+        email: String(inquiryData.email || '').trim(),
+        intent: intentMap[inquiryData.intent] || inquiryData.intent || 'buy',
+        locality: String(inquiryData.locality || 'Malad West').trim(),
+        budget: String(inquiryData.budget || '').trim(),
+        notes,
+        source: 'website_form'
+      };
+      const response = await fetch(API_CONFIG.endpoints.leads, {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ lead, honeypot: String(inquiryData.honeypot || '') })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success !== true) {
+        throw new Error(result.error || 'The enquiry could not be saved. Please retry or call PFRE directly.');
+      }
+      // Only record a successful submission locally after the server confirms it.
       const localEnquiries = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.enquiries) || '[]');
-      localEnquiries.unshift(payload);
-      localStorage.setItem(API_CONFIG.storageKeys.enquiries, JSON.stringify(localEnquiries));
-
-      const crmLeads = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.crmLeads) || '[]');
-      const alreadyLogged = crmLeads.some(l => l.phone === payload.phone && payload.phone !== '');
-      if (!alreadyLogged) {
-        crmLeads.unshift({
-          ...payload,
-          stage: 'new',
-          priority: 'hot',
-          activities: [
-            {
-              type: 'lead_received',
-              note: `Web form submitted from ${payload.source}`,
-              ts: payload.createdAt
-            }
-          ]
-        });
-        localStorage.setItem(API_CONFIG.storageKeys.crmLeads, JSON.stringify(crmLeads));
-      }
-
-      try {
-        const response = await fetch(API_CONFIG.endpoints.leads, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (response.ok) {
-          return { success: true, data: payload, synced: true };
-        }
-      } catch (err) {
-        console.log('Lead queued locally for CRM auto-sync:', err.message);
-      }
-
-      return { success: true, data: payload, synced: false };
+      localEnquiries.unshift({ ...lead, id: result.lead?.id || '', createdAt: new Date().toISOString() });
+      localStorage.setItem(API_CONFIG.storageKeys.enquiries, JSON.stringify(localEnquiries.slice(0, 100)));
+      return { success: true, data: result.lead || lead, synced: true };
     }
   };
 

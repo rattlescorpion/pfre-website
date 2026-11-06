@@ -25,6 +25,13 @@
     return '₹' + num.toLocaleString('en-IN');
   }
 
+  function formatArea(value) {
+    const sqft = Number(value);
+    if (!Number.isFinite(sqft) || sqft <= 0) return 'On Request';
+    const sqm = sqft / 10.7639104167;
+    return sqft.toFixed(2).replace(/\.00$/, '') + ' sq. ft. (≈ ' + sqm.toFixed(2) + ' sq. m.)';
+  }
+
   function getCategoryBadge(intent) {
     const type = (intent || 'buy').toLowerCase();
     if (type === 'rent') {
@@ -72,10 +79,15 @@
               <label>Configuration</label>
               <span>${item.bhk ? item.bhk + ' BHK' : 'Office Space'}</span>
             </div>
-            <div class="spec-item">
-              <label>${item.areaType === 'built-up' || (!item.carpetArea && item.builtUpArea) ? 'Built-up Area' : 'Carpet Area'}</label>
-              <span>${(item.areaType === 'built-up' ? item.builtUpArea : item.carpetArea) ? (item.areaType === 'built-up' ? item.builtUpArea : item.carpetArea) + ' sq.ft' : 'On Request'}</span>
-            </div>
+            ${[
+              ['RERA Carpet Area', item.carpetArea],
+              ['Built-up Area', item.builtUpArea],
+              ['Super Built-up Area', item.superBuiltUpArea],
+              ['Usable Area', item.usableArea],
+              ['MOFA Area', item.mofaArea],
+              ['Builder Area', item.builderArea],
+              ['Plot Area', item.plotArea]
+            ].filter(([, value]) => Number(value) > 0).map(([label, value]) => `<div class="spec-item"><label>${label}</label><span>${formatArea(value)}</span></div>`).join('')}
             <div class="spec-item">
               <label>Floor</label>
               <span>${item.floor || 'Middle'}</span>

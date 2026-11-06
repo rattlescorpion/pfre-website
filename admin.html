@@ -911,6 +911,12 @@
         <a href="/projects.html" class="sb-item">
           <span class="sb-icon">🏗️</span><span>Projects</span>
         </a>
+        <a href="/project-master.html" class="sb-item" data-min-role="admin">
+          <span class="sb-icon">🏢</span><span>Project Master</span>
+        </a>
+        <a href="/project-master.html" class="sb-item" data-min-role="admin">
+          <span class="sb-icon">🗂️</span><span>Project Master</span>
+        </a>
 
         <div class="sb-section">Operations</div>
         <a href="schedule.html" class="sb-item">
@@ -932,6 +938,9 @@
         </a>
         <a href="finance.html" class="sb-item">
           <span class="sb-icon">💰</span><span>Finance</span>
+        </a>
+        <a href="expenses.html" class="sb-item" data-min-role="super_admin">
+          <span class="sb-icon">🧾</span><span>Daily Expenses</span>
         </a>
         <a href="calculators.html" class="sb-item">
           <span class="sb-icon">🧮</span><span>Calculators</span>
@@ -1271,6 +1280,9 @@
                     <option value="industrial_property">Industrial Property</option>
                     <option value="warehouse_godown">Warehouse / Godown</option>
                     <option value="agricultural_land">Agricultural Land</option>
+                    <option value="co_living">Co-Living / Shared Accommodation</option>
+                    <option value="paying_guest">Paying Guest (PG) / Hostel</option>
+                    <option value="serviced_apartment">Serviced Apartment</option>
                     <option value="other">Other</option>
                   </select>
                 </div>
@@ -1346,17 +1358,82 @@
                 </div>
               </div>
 
-              <div class="form-grid-2">
-                <div class="admin-group">
-                  <label for="pCarpet">Carpet Area (sq.ft)</label>
-                  <input type="number" id="pCarpet" class="admin-input" min="0" step="1" placeholder="e.g. 725">
+              <div class="admin-group">
+                <label for="pAddAreaType">Area Measurements (add only what is available)</label>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <select id="pAddAreaType" class="admin-select">
+                    <option value="">Select an area measurement</option>
+                    <option value="carpet">RERA Carpet Area</option><option value="built-up">Built-up Area</option><option value="super-built-up">Super Built-up Area</option><option value="usable">Usable Area</option><option value="mofa">MOFA Area</option><option value="builder">Builder Area</option><option value="plot">Plot Area</option>
+                  </select>
+                  <button type="button" id="pAddAreaButton" class="topbar-btn primary">Add Area</button>
                 </div>
-                <div class="admin-group">
-                  <label for="pBuiltUp">Built-up Area (sq.ft)</label>
-                  <input type="number" id="pBuiltUp" class="admin-input" min="0" step="1" placeholder="e.g. 850">
-                </div>
+                <small class="status-message">Only measurements you add will appear in this form and on the property listing.</small>
               </div>
-              <div class="form-grid-2">
+              <div class="form-grid-2" id="areaMeasurementsContainer">
+                <div class="admin-group" id="areaFieldCarpet" hidden>
+                  <label for="pCarpet">RERA Carpet Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pCarpet" class="admin-input" min="0" step="0.01" placeholder="e.g. 725">
+                    <select id="pCarpetUnit" class="admin-select" aria-label="RERA Carpet Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldCarpet" aria-label="Remove RERA Carpet Area">×</button>
+                  </div>
+                  <small id="pCarpetConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group" id="areaFieldBuiltUp" hidden>
+                  <label for="pBuiltUp">Built-up Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pBuiltUp" class="admin-input" min="0" step="0.01" placeholder="e.g. 850">
+                    <select id="pBuiltUpUnit" class="admin-select" aria-label="Built-up Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldBuiltUp" aria-label="Remove Built-up Area">×</button>
+                  </div>
+                  <small id="pBuiltUpConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group" id="areaFieldSuperBuiltUp" hidden>
+                  <label for="pSuperBuiltUp">Super Built-up Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pSuperBuiltUp" class="admin-input" min="0" step="0.01" placeholder="e.g. 1000">
+                    <select id="pSuperBuiltUpUnit" class="admin-select" aria-label="Super Built-up Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldSuperBuiltUp" aria-label="Remove Super Built-up Area">×</button>
+                  </div>
+                  <small id="pSuperBuiltUpConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group" id="areaFieldUsableArea" hidden>
+                  <label for="pUsableArea">Usable Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pUsableArea" class="admin-input" min="0" step="0.01" placeholder="Usable area">
+                    <select id="pUsableAreaUnit" class="admin-select" aria-label="Usable Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldUsableArea" aria-label="Remove Usable Area">×</button>
+                  </div>
+                  <small id="pUsableAreaConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group" id="areaFieldMofaArea" hidden>
+                  <label for="pMofaArea">MOFA Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pMofaArea" class="admin-input" min="0" step="0.01" placeholder="MOFA area as stated in documents">
+                    <select id="pMofaAreaUnit" class="admin-select" aria-label="MOFA Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldMofaArea" aria-label="Remove MOFA Area">×</button>
+                  </div>
+                  <small id="pMofaAreaConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group" id="areaFieldBuilderArea" hidden>
+                  <label for="pBuilderArea">Builder Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pBuilderArea" class="admin-input" min="0" step="0.01" placeholder="Builder-stated area">
+                    <select id="pBuilderAreaUnit" class="admin-select" aria-label="Builder Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldBuilderArea" aria-label="Remove Builder Area">×</button>
+                  </div>
+                  <small id="pBuilderAreaConversion" class="status-message" aria-live="polite"></small>
+                </div>
+                <div class="admin-group" id="areaFieldPlotArea" hidden>
+                  <label for="pPlotArea">Plot Area</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="number" id="pPlotArea" class="admin-input" min="0" step="0.01" placeholder="e.g. 1000">
+                    <select id="pPlotAreaUnit" class="admin-select" aria-label="Plot Area unit" style="max-width:105px"><option value="sqft">sq. ft.</option><option value="sqm">sq. m.</option></select>
+                    <button type="button" class="topbar-btn" data-remove-area="areaFieldPlotArea" aria-label="Remove Plot Area">×</button>
+                  </div>
+                  <small id="pPlotAreaConversion" class="status-message" aria-live="polite"></small>
+                </div>
+              </div><div class="form-grid-2">
                 <div class="admin-group">
                   <label for="pSecurityDeposit">Security Deposit (display)</label>
                   <input type="text" id="pSecurityDeposit" class="admin-input" maxlength="100" placeholder="e.g. ₹2,00,000">
@@ -1399,8 +1476,25 @@
                 <div class="admin-group"><label for="pParking4W">4-wheeler parking</label><select id="pParking4W" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Available</option><option value="No">Not available</option></select></div>
               </div>
               <div class="form-grid-2">
+                <div class="admin-group"><label for="pWaterAvailability">Water Supply Availability</label><select id="pWaterAvailability" class="admin-select"><option value="Not specified">Not specified</option><option value="Available">Available</option><option value="Unavailable">Unavailable</option></select></div>
+                <div class="admin-group" id="pWaterFrequencyGroup" hidden><label for="pWaterFrequency">Water Supply Frequency</label><select id="pWaterFrequency" class="admin-select"><option value="">Select frequency</option><option>24 Hours</option><option>Once a Day</option><option>Twice a Day</option><option>Alternate Days</option><option>Once in Two Days</option><option>Other</option></select></div>
+              </div>
+              <div class="admin-group" id="pWaterTimingGroup" hidden><label for="pWaterTiming">Water Supply Timing</label><textarea id="pWaterTiming" class="admin-input" rows="2" maxlength="500" placeholder="e.g. 6:00 AM – 8:00 AM and 7:00 PM – 8:00 PM"></textarea><small class="status-message">Enter one or more time slots. For 24-hour supply, timing is optional.</small></div>
+              <div class="form-grid-2">
                 <div class="admin-group"><label for="pGatedCommunity">Gated community</label><select id="pGatedCommunity" class="admin-select"><option value="Not specified">Not specified</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
                 <div class="admin-group"><label for="pFoodPreference">Food preference / property rule</label><select id="pFoodPreference" class="admin-select"><option value="Not specified">Not specified</option><option value="Vegetarian">Vegetarian</option><option value="Non-vegetarian allowed">Non-vegetarian allowed</option><option value="Both">Both allowed</option></select></div>
+              </div>
+              <div class="admin-group rental-only" id="rentalArrangementGroup">
+                <label for="pRentalArrangement">Rental / Occupancy Arrangement</label>
+                <select id="pRentalArrangement" class="admin-select">
+                  <option value="standard_rent">Standard Rent / Lease</option>
+                  <option value="heavy_deposit">Heavy Deposit</option>
+                  <option value="co_living">Co-Living / Shared Accommodation</option>
+                  <option value="paying_guest">Paying Guest (PG)</option>
+                  <option value="serviced_apartment">Serviced Apartment</option>
+                  <option value="short_term">Short-Term / Holiday Stay</option>
+                  <option value="other">Other Arrangement</option>
+                </select>
               </div>
               <div class="admin-group rental-only" id="rentalPolicyGroup">
                 <label for="pRentalPolicy">Society / Owner Rental Policy (optional)</label>
@@ -1877,6 +1971,7 @@
       try {
         const result = await managePropertyRequest({ action: 'list', includeDeleted: true });
         const properties = Array.isArray(result.properties) ? result.properties : [];
+        window.managedPropertiesCache = properties;
         if (!properties.length) {
           body.innerHTML = '<tr><td colspan="5" style="padding:24px;text-align:center">No properties were returned from PostgreSQL.</td></tr>';
           status.textContent = 'No database records found. GitHub-only records are not yet manageable from this screen.';
@@ -1902,35 +1997,115 @@
       }
     }
 
+    const MANAGED_EDIT_FIELDS = [
+      ['title','Listing title','text'],['intent','Listing purpose','select',['buy','rent','commercial']],
+      ['bhk','BHK configuration','number'],['locality','Locality','text'],
+      ['propertyType','Property type','text'],['propertyCategory','Property category','text'],
+      ['authorityName','Authority name','text'],['authorityDetails','Authority details','textarea'],
+      ['furnishing','Furnishing','text'],['rentalArrangement','Rental arrangement','select',['standard_rent','heavy_deposit','co_living','paying_guest','serviced_apartment','short_term','other']],
+      ['address','Full address','text'],['priceDisplay','Display price','text'],['priceNumeric','Numeric price (INR)','number'],
+      ['carpetArea','RERA Carpet Area (sq. ft.)','number'],['usableArea','Usable Area (sq. ft.)','number'],
+      ['mofaArea','MOFA Area (sq. ft.)','number'],['builderArea','Builder Area (sq. ft.)','number'],
+      ['builtUpArea','Built-up Area (sq. ft.)','number'],['superBuiltUpArea','Super Built-up Area (sq. ft.)','number'],
+      ['plotArea','Plot Area (sq. ft.)','number'],['areaType','Primary area type','select',['carpet','built-up']],
+      ['waterAvailability','Water supply availability','select',['Not specified','Available','Unavailable']],
+      ['waterFrequency','Water supply frequency','select',['','24 Hours','Once a Day','Twice a Day','Alternate Days','Once in Two Days','Other']],
+      ['waterTiming','Water supply timing','textarea'],['securityDepositDisplay','Security deposit','text'],
+      ['brokerageDisplay','Brokerage','text'],['bathrooms','Bathrooms','number'],['floor','Floor','text'],
+      ['reraId','MahaRERA ID / OC status','text'],['featured','Featured listing','select',['true','false']],
+      ['lift','Lift','select',['Yes','No','Not specified']],['petsAllowed','Pets allowed','select',['Yes','No','Not specified']],
+      ['tenantPreference','Occupancy preference','select',['Not specified','Any','Family','Bachelors','Bachelorettes','Working professionals']],
+      ['toiletType','Toilet type','select',['Not specified','Western','Indian','Both']],
+      ['facing','Facing','select',['Not specified','North','South','East','West','North-East','North-West','South-East','South-West']],
+      ['parking2W','2-wheeler parking','select',['Yes','No','Not specified']],['parking4W','4-wheeler parking','select',['Yes','No','Not specified']],
+      ['parkingType','Parking type','select',['Not specified','Open','Covered','Stack','Stilt','Podium','Basement','Mechanical']],
+      ['gatedCommunity','Gated community','select',['Yes','No','Not specified']],
+      ['foodPreference','Food preference','select',['Not specified','Vegetarian','Non-vegetarian allowed','Both']],
+      ['rentalPolicy','Society / Owner Rental Policy','textarea'],
+      ['images','Image paths / URLs (comma separated)','text'],['amenities','Amenities (comma separated)','text']
+    ];
+    function closeManagedPropertyEditor() {
+      const modal = document.getElementById('managedPropertyEditor');
+      if (modal) modal.remove();
+    }
     async function editManagedProperty(id) {
-      const body = $('managed-properties-body');
-      const row = Array.from(body.querySelectorAll('tr')).find(tr => tr.textContent.includes(id));
-      if (!row) return;
-      const title = prompt('Listing title (leave blank to keep unchanged):');
-      if (title === null) return;
-      const priceDisplay = prompt('Display price (leave blank to keep unchanged):');
-      if (priceDisplay === null) return;
-      const address = prompt('Full address (leave blank to keep unchanged):');
-      if (address === null) return;
-      const locality = prompt('Locality (leave blank to keep unchanged):');
-      if (locality === null) return;
-      const priceNumericRaw = prompt('Numeric price in INR (leave blank to keep unchanged):');
-      if (priceNumericRaw === null) return;
-      const fields = {};
-      if (title.trim()) fields.title = title.trim();
-      if (priceDisplay.trim()) fields.priceDisplay = priceDisplay.trim();
-      if (address.trim()) fields.address = address.trim();
-      if (locality.trim()) fields.locality = locality.trim();
-      if (priceNumericRaw.trim()) fields.priceNumeric = Number(priceNumericRaw.trim());
-      if (!Object.keys(fields).length) { alert('No changes entered.'); return; }
-      if (!confirm('Save these changes to property ' + id + '?')) return;
-      try {
-        const result = await managePropertyRequest({ action: 'update', id, fields });
-        $('managePropertyStatus').textContent = result.message || 'Property updated.';
-        await loadManagedProperties();
-      } catch (error) {
-        $('managePropertyStatus').textContent = error.message || 'Could not update property.';
-      }
+      const cached = window.managedPropertiesCache || [];
+      const property = cached.find(item => item.id === id);
+      if (!property) { alert('Property details could not be loaded. Refresh the inventory and try again.'); return; }
+      closeManagedPropertyEditor();
+      const modal = document.createElement('div');
+      modal.id = 'managedPropertyEditor';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.78);overflow-y:auto;padding:20px;display:flex;align-items:flex-start;justify-content:center';
+      const card = document.createElement('section');
+      card.style.cssText = 'width:min(100%,1000px);margin:20px auto;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.5)';
+      const heading = document.createElement('h2');
+      heading.textContent = 'Edit Property — ' + (property.title || id);
+      heading.style.cssText = 'font-size:19px;margin-bottom:6px';
+      const sub = document.createElement('p');
+      sub.textContent = 'All editable fields are shown together. Review the existing values and save once.';
+      sub.style.cssText = 'color:var(--text-2);font-size:12px;margin-bottom:20px';
+      const form = document.createElement('form');
+      form.id = 'managedPropertyEditForm';
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px';
+      MANAGED_EDIT_FIELDS.forEach(([key,label,type,options]) => {
+        const group = document.createElement('div');
+        group.className = 'admin-group';
+        const lab = document.createElement('label');
+        lab.textContent = label;
+        lab.htmlFor = 'managed-edit-' + key;
+        let control;
+        if (type === 'select') {
+          control = document.createElement('select'); control.className = 'admin-select';
+          options.forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=value || '(blank)'; control.appendChild(option); });
+        } else if (type === 'textarea') {
+          control = document.createElement('textarea'); control.rows=3; control.className='admin-input';
+        } else {
+          control = document.createElement('input'); control.type=type; control.className='admin-input';
+          if (type === 'number') control.step='any';
+        }
+        control.id = 'managed-edit-' + key;
+        let value = property[key];
+        if (key === 'images' || key === 'amenities') value = Array.isArray(value) ? value.join(', ') : '';
+        if (key === 'featured') value = String(value === true);
+        control.value = value == null ? '' : String(value);
+        control.dataset.field = key;
+        group.append(lab,control); grid.appendChild(group);
+      });
+      const actions = document.createElement('div');
+      actions.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px';
+      const cancel = document.createElement('button'); cancel.type='button'; cancel.className='topbar-btn'; cancel.textContent='Cancel'; cancel.onclick=closeManagedPropertyEditor;
+      const save = document.createElement('button'); save.type='submit'; save.className='topbar-btn primary'; save.textContent='Save Changes';
+      actions.append(cancel,save);
+      const status = document.createElement('p'); status.className='status-message'; status.setAttribute('role','status');
+      form.append(grid,actions,status); card.append(heading,sub,form); modal.appendChild(card); document.body.appendChild(modal);
+      form.addEventListener('submit', async event => {
+        event.preventDefault(); save.disabled=true; save.textContent='Saving…'; status.textContent='';
+        const fields = {};
+        try {
+          MANAGED_EDIT_FIELDS.forEach(([key,,type]) => {
+            const control = form.querySelector('[data-field="' + key + '"]');
+            let value = control.value;
+            if (type === 'number') {
+              if (value.trim() === '') return;
+              value = Number(value);
+              if (!Number.isFinite(value) || value < 0) throw new Error('Enter a valid non-negative value for ' + key + '.');
+              if (['bhk','bathrooms','priceNumeric'].includes(key) && !Number.isSafeInteger(value)) throw new Error(key + ' must be a whole number.');
+            }
+            if (key === 'images' || key === 'amenities') value = value.split(',').map(item=>item.trim()).filter(Boolean);
+            if (key === 'featured') value = value === 'true';
+            if (JSON.stringify(value) !== JSON.stringify(property[key] ?? (Array.isArray(value)?[]:''))) fields[key] = value;
+          });
+          if (!Object.keys(fields).length) { status.textContent='No changes detected.'; save.disabled=false; save.textContent='Save Changes'; return; }
+          const result = await managePropertyRequest({action:'update',id,fields});
+          status.textContent = result.message || 'Property updated.';
+          await loadManagedProperties();
+          if (result.storage && result.storage.database && result.storage.github) closeManagedPropertyEditor();
+        } catch (error) {
+          status.textContent = error.message || 'Could not update property.';
+        } finally { save.disabled=false; save.textContent='Save Changes'; }
+      });
+      modal.addEventListener('click', event => { if (event.target === modal) closeManagedPropertyEditor(); });
     }
 
     async function softDeleteManagedProperty(id) {
@@ -2279,7 +2454,7 @@
       const mappings = [
         { fieldKey: 'bhk', selectId: 'pBhk', fallback: [['1', '1 BHK'], ['2', '2 BHK'], ['3', '3 BHK'], ['4', '4+ BHK']] },
         { fieldKey: 'locality', selectId: 'pLocality', fallback: [['Malad West', 'Malad West'], ['Goregaon East', 'Goregaon East'], ['Andheri West', 'Andheri West'], ['Andheri East', 'Andheri East'], ['Kandivali West', 'Kandivali West'], ['Borivali West', 'Borivali West']] },
-        { fieldKey: 'property_type', selectId: 'pPropertyType', fallback: [['flat_apartment', 'Flat / Apartment'], ['studio_apartment', 'Studio Apartment'], ['penthouse', 'Penthouse'], ['bungalow', 'Bungalow'], ['villa', 'Villa'], ['independent_house', 'Independent House'], ['row_house', 'Row House'], ['residential_plot', 'Residential Plot / Land'], ['commercial_shop', 'Commercial Shop'], ['office_space', 'Office Space'], ['commercial_property', 'Commercial Property'], ['industrial_property', 'Industrial Property'], ['warehouse_godown', 'Warehouse / Godown'], ['agricultural_land', 'Agricultural Land'], ['other', 'Other']] },
+        { fieldKey: 'property_type', selectId: 'pPropertyType', fallback: [['flat_apartment', 'Flat / Apartment'], ['studio_apartment', 'Studio Apartment'], ['penthouse', 'Penthouse'], ['bungalow', 'Bungalow'], ['villa', 'Villa'], ['independent_house', 'Independent House'], ['row_house', 'Row House'], ['residential_plot', 'Residential Plot / Land'], ['commercial_shop', 'Commercial Shop'], ['office_space', 'Office Space'], ['commercial_property', 'Commercial Property'], ['industrial_property', 'Industrial Property'], ['warehouse_godown', 'Warehouse / Godown'], ['agricultural_land', 'Agricultural Land'], ['co_living', 'Co-Living / Shared Accommodation'], ['paying_guest', 'Paying Guest (PG) / Hostel'], ['serviced_apartment', 'Serviced Apartment'], ['other', 'Other']] },
         { fieldKey: 'property_category', selectId: 'pPropertyCategory', fallback: [['private', 'Private'], ['collector', 'Collector'], ['sra', 'SRA'], ['mhada', 'MHADA'], ['cidco', 'CIDCO'], ['midc', 'MIDC'], ['other_government_authority', 'Other Government / Authority'], ['other', 'Other']] },
         { fieldKey: 'furnishing', selectId: 'pFurnishing', fallback: [['unfurnished', 'Unfurnished'], ['semi_furnished', 'Semi-Furnished'], ['fully_furnished', 'Fully Furnished']] }
       ];
@@ -2319,6 +2494,118 @@
       }));
     }
 
+    const SQFT_PER_SQM = 10.7639104167;
+    function areaInputToSquareFeet(inputId) {
+      const raw = $(inputId).value.trim();
+      if (!raw) return 0;
+      const value = Number(raw);
+      const unit = $(inputId + 'Unit').value;
+      return Math.round((unit === 'sqm' ? value * SQFT_PER_SQM : value) * 100) / 100;
+    }
+    function updateAreaConversion(inputId) {
+      const input = $(inputId);
+      const unit = $(inputId + 'Unit');
+      const output = $(inputId + 'Conversion');
+      if (!input || !unit || !output) return;
+      const value = Number(input.value);
+      if (!input.value.trim() || !Number.isFinite(value) || value < 0) {
+        output.textContent = '';
+        return;
+      }
+      const sqft = unit.value === 'sqm' ? value * SQFT_PER_SQM : value;
+      const sqm = unit.value === 'sqm' ? value : value / SQFT_PER_SQM;
+      output.textContent = '≈ ' + sqft.toFixed(2) + ' sq. ft. / ' + sqm.toFixed(2) + ' sq. m.';
+    }
+    ['pCarpet', 'pBuiltUp', 'pSuperBuiltUp', 'pPlotArea', 'pUsableArea', 'pMofaArea', 'pBuilderArea'].forEach(id => {
+      const unitSelect = $(id + 'Unit');
+      let previousUnit = unitSelect.value;
+      $(id).addEventListener('input', () => updateAreaConversion(id));
+      unitSelect.addEventListener('change', () => {
+        const input = $(id);
+        if (input.value.trim()) {
+          const value = Number(input.value);
+          const sqft = previousUnit === 'sqm' ? value * SQFT_PER_SQM : value;
+          const converted = unitSelect.value === 'sqm' ? sqft / SQFT_PER_SQM : sqft;
+          input.value = converted.toFixed(2);
+        }
+        previousUnit = unitSelect.value;
+        updateAreaConversion(id);
+      });
+      $('adminPropertyForm').addEventListener('reset', () => {
+        window.setTimeout(() => {
+          previousUnit = unitSelect.value;
+          updateAreaConversion(id);
+        }, 0);
+      });
+    });
+
+    const AREA_MEASUREMENT_FIELDS = {
+      carpet: 'areaFieldCarpet',
+      'built-up': 'areaFieldBuiltUp',
+      'super-built-up': 'areaFieldSuperBuiltUp',
+      usable: 'areaFieldUsableArea',
+      mofa: 'areaFieldMofaArea',
+      builder: 'areaFieldBuilderArea',
+      plot: 'areaFieldPlotArea'
+    };
+    function refreshAreaMeasurementOptions() {
+      const select = $('pAddAreaType');
+      const addButton = $('pAddAreaButton');
+      const used = new Set(Object.entries(AREA_MEASUREMENT_FIELDS).filter(([, id]) => !$(id).hidden).map(([key]) => key));
+      Array.from(select.options).forEach(option => {
+        if (option.value) option.disabled = used.has(option.value);
+      });
+      addButton.disabled = !select.value || used.has(select.value);
+    }
+    $('pAddAreaType').addEventListener('change', refreshAreaMeasurementOptions);
+    $('pAddAreaButton').addEventListener('click', () => {
+      const key = $('pAddAreaType').value;
+      const wrapperId = AREA_MEASUREMENT_FIELDS[key];
+      if (!wrapperId) return;
+      $(wrapperId).hidden = false;
+      $('pAddAreaType').value = '';
+      refreshAreaMeasurementOptions();
+      $(wrapperId).querySelector('input').focus();
+    });
+    $('areaMeasurementsContainer').addEventListener('click', event => {
+      const button = event.target.closest('[data-remove-area]');
+      if (!button) return;
+      const wrapper = $(button.dataset.removeArea);
+      if (!wrapper) return;
+      wrapper.querySelector('input').value = '';
+      wrapper.querySelector('small').textContent = '';
+      wrapper.hidden = true;
+      refreshAreaMeasurementOptions();
+    });
+    $('adminPropertyForm').addEventListener('reset', () => {
+      window.setTimeout(() => {
+        Object.values(AREA_MEASUREMENT_FIELDS).forEach(id => { $(id).hidden = true; });
+        $('pWaterFrequencyGroup').hidden = true;
+        $('pWaterTimingGroup').hidden = true;
+        $('pWaterFrequency').value = '';
+        $('pWaterTiming').value = '';
+        $('pWaterFrequency').required = false;
+        refreshAreaMeasurementOptions();
+      }, 0);
+    });
+    function updateWaterSupplyFields() {
+      const available = $('pWaterAvailability').value === 'Available';
+      $('pWaterFrequency').required = available;
+      $('pWaterFrequencyGroup').hidden = !available;
+      const frequency = $('pWaterFrequency').value;
+      const needsTiming = available && frequency !== '24 Hours';
+      $('pWaterTimingGroup').hidden = !needsTiming;
+      if (!available) {
+        $('pWaterFrequency').value = '';
+        $('pWaterTiming').value = '';
+      } else if (frequency === '24 Hours') {
+        $('pWaterTiming').value = '';
+      }
+    }
+    $('pWaterAvailability').addEventListener('change', updateWaterSupplyFields);
+    $('pWaterFrequency').addEventListener('change', updateWaterSupplyFields);
+    refreshAreaMeasurementOptions();
+
     async function submitNewProperty() {
       if (!sessionVerified) {
         window.location.replace('/login.html?redirect=admin.html');
@@ -2346,14 +2633,29 @@
         .filter(Boolean);
 
       const priceNumeric = Number($('pPriceNumeric').value);
-      const carpetArea = Number($('pCarpet').value || '0');
-      const builtUpArea = Number($('pBuiltUp').value || '0');
+      // Hidden measurement fields are not selected by the user. Ignore any
+      // browser autofill or stale value left in a hidden input.
+      const carpetArea = $('areaFieldCarpet').hidden ? 0 : areaInputToSquareFeet('pCarpet');
+      const usableArea = $('areaFieldUsableArea').hidden ? 0 : areaInputToSquareFeet('pUsableArea');
+      const mofaArea = $('areaFieldMofaArea').hidden ? 0 : areaInputToSquareFeet('pMofaArea');
+      const builderArea = $('areaFieldBuilderArea').hidden ? 0 : areaInputToSquareFeet('pBuilderArea');
+      const builtUpArea = $('areaFieldBuiltUp').hidden ? 0 : areaInputToSquareFeet('pBuiltUp');
+      const superBuiltUpArea = $('areaFieldSuperBuiltUp').hidden ? 0 : areaInputToSquareFeet('pSuperBuiltUp');
+      const plotArea = $('areaFieldPlotArea').hidden ? 0 : areaInputToSquareFeet('pPlotArea');
+      const waterAvailability = $('pWaterAvailability').value;
+      const waterFrequency = waterAvailability === 'Available' ? $('pWaterFrequency').value : '';
+      const waterTiming = waterAvailability === 'Available' ? $('pWaterTiming').value.trim() : '';
 
       if (
         !Number.isSafeInteger(priceNumeric) || priceNumeric <= 0 ||
-        !Number.isSafeInteger(carpetArea) || carpetArea < 0 ||
-        !Number.isSafeInteger(builtUpArea) || builtUpArea < 0 ||
-        (carpetArea === 0 && builtUpArea === 0)
+        !Number.isFinite(carpetArea) || carpetArea < 0 || carpetArea > 1000000 ||
+        !Number.isFinite(builtUpArea) || builtUpArea < 0 || builtUpArea > 1000000 ||
+        !Number.isFinite(plotArea) || plotArea < 0 || plotArea > 100000000 ||
+        !Number.isFinite(superBuiltUpArea) || superBuiltUpArea < 0 || superBuiltUpArea > 1000000 ||
+        !Number.isFinite(usableArea) || usableArea < 0 || usableArea > 1000000 ||
+        !Number.isFinite(mofaArea) || mofaArea < 0 || mofaArea > 1000000 ||
+        !Number.isFinite(builderArea) || builderArea < 0 || builderArea > 1000000 ||
+        (carpetArea === 0 && usableArea === 0 && mofaArea === 0 && builderArea === 0 && builtUpArea === 0 && superBuiltUpArea === 0 && plotArea === 0)
       ) {
         status.style.color = 'var(--red)';
         status.textContent = 'Enter a valid positive price and at least one valid area value.';
@@ -2377,7 +2679,15 @@
         priceDisplay: $('pPriceDisplay').value.trim(),
         priceNumeric,
         carpetArea,
+        usableArea,
+        mofaArea,
+        builderArea,
         builtUpArea,
+        superBuiltUpArea,
+        plotArea,
+        waterAvailability,
+        waterFrequency,
+        waterTiming,
         areaType: $('pAreaType').value,
         securityDepositDisplay: $('pSecurityDeposit').value.trim(),
         brokerageDisplay: $('pBrokerage').value.trim(),
@@ -2393,6 +2703,7 @@
         parkingType: $('pParkingType').value,
         gatedCommunity: $('pGatedCommunity').value,
         foodPreference: $('pFoodPreference').value,
+        rentalArrangement: $('pRentalArrangement').value,
         rentalPolicy: $('pRentalPolicy').value.trim(),
         reraId: $('pRera').value.trim() || 'Verified Resale',
         images,

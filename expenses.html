@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Expenses | Property Finder Real Estate</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="/css/styles.css">
+<style>
+:root{--pfre-blue:#1155cc}body{margin:0;background:var(--bg,#f5f7fb);color:var(--text,#172033);font-family:Montserrat,Arial,sans-serif}.expense-wrap{max-width:1240px;margin:0 auto;padding:24px}.expense-header{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:20px}.expense-card{background:var(--card,#fff);border:1px solid var(--border,#e2e8f0);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 5px 20px #0f172a0a}.expense-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.expense-field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}.expense-field input,.expense-field select,.expense-field textarea{box-sizing:border-box;width:100%;min-height:42px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:var(--input-bg,#fff);color:inherit;font:inherit}.expense-field textarea{min-height:82px}.expense-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.expense-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}.expense-kpi{padding:16px;border-radius:12px;background:#eaf1ff}.expense-kpi small{display:block;color:#475569}.expense-kpi strong{font-size:23px;color:#1155cc;display:block;margin-top:5px}.expense-table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:800px}th,td{text-align:left;padding:12px;border-bottom:1px solid #e2e8f0;font-size:13px}th{font-size:11px;text-transform:uppercase;color:#64748b}td.amount{white-space:nowrap;font-weight:750}.notice{padding:12px;border-radius:8px;margin-bottom:12px;display:none}.notice.error{display:block;background:#fee2e2;color:#991b1b}.notice.success{display:block;background:#dcfce7;color:#166534}.muted{color:#64748b;font-size:12px}@media(max-width:760px){.expense-wrap{padding:14px}.expense-grid,.expense-kpis{grid-template-columns:1fr}.expense-card{padding:15px}}
+</style>
+</head>
+<body>
+<header class="expense-wrap expense-header">
+<div><p class="muted">PROPERTY FINDER REAL ESTATE · OPERATIONS</p><h1 style="margin:0;font-size:25px">Daily Expense Register</h1><p class="muted">Record office and business expenses. Records are stored in PostgreSQL.</p></div>
+<div class="expense-actions"><a class="btn btn-outline btn-sm" href="/admin.html">Admin Dashboard</a><a class="btn btn-outline btn-sm" href="/finance.html">Brokerage Ledger</a></div>
+</header>
+<main class="expense-wrap">
+<div id="expenseNotice" class="notice" role="status"></div>
+<section class="expense-kpis" aria-label="Expense totals">
+<div class="expense-kpi"><small>Total expenses this month</small><strong id="monthTotal">₹0</strong></div>
+<div class="expense-kpi"><small>Expense entries this month</small><strong id="monthCount">0</strong></div>
+<div class="expense-kpi"><small>All active expense entries</small><strong id="allCount">0</strong></div>
+</section>
+<section class="expense-card">
+<h2 style="margin-top:0">Add expense</h2>
+<form id="expenseForm">
+<div class="expense-grid">
+<div class="expense-field"><label for="expenseDate">Expense date *</label><input type="date" id="expenseDate" required></div>
+<div class="expense-field"><label for="expenseCategory">Category *</label><select id="expenseCategory" required><option value="Office rent">Office rent</option><option value="Electricity / utilities">Electricity / utilities</option><option value="Internet / phone">Internet / phone</option><option value="Advertising / marketing">Advertising / marketing</option><option value="Travel / conveyance">Travel / conveyance</option><option value="Office supplies">Office supplies</option><option value="Staff / professional fees">Staff / professional fees</option><option value="Software / subscriptions">Software / subscriptions</option><option value="Bank charges">Bank charges</option><option value="Repairs / maintenance">Repairs / maintenance</option><option value="Government / compliance">Government / compliance</option><option value="Other">Other</option></select></div>
+<div class="expense-field"><label for="expenseAmount">Amount (₹) *</label><input type="number" id="expenseAmount" min="0.01" max="1000000000" step="0.01" required placeholder="e.g. 1250"></div>
+<div class="expense-field"><label for="expensePayment">Payment method *</label><select id="expensePayment" required><option value="upi">UPI</option><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="card">Debit / credit card</option><option value="cheque">Cheque</option><option value="other">Other</option></select></div>
+<div class="expense-field"><label for="expenseVendor">Paid to / vendor</label><input id="expenseVendor" maxlength="255" placeholder="Vendor, landlord, platform…"></div>
+<div class="expense-field"><label for="expenseReference">Receipt / transaction reference</label><input id="expenseReference" maxlength="128" placeholder="UPI ref, invoice no. (optional)"></div>
+<div class="expense-field" style="grid-column:1/-1"><label for="expenseDescription">Description / business purpose *</label><textarea id="expenseDescription" maxlength="2000" required placeholder="What was this expense for?"></textarea></div>
+</div>
+<div class="expense-actions"><button type="submit" class="btn btn-primary">Save expense</button><button type="reset" class="btn btn-outline">Clear form</button><button type="button" id="refreshExpenses" class="btn btn-outline">Refresh register</button><button type="button" id="exportExpenses" class="btn btn-outline">Export CSV</button></div>
+</form>
+</section>
+<section class="expense-card">
+<div class="expense-header"><div><h2 style="margin:0">Expense history</h2><p class="muted">Archive hides an entry from this register but retains the database record.</p></div><input id="expenseSearch" aria-label="Search expenses" placeholder="Search category, vendor, reference…" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px;min-width:230px"></div>
+<div class="expense-table-wrap"><table><thead><tr><th>Date</th><th>Category / purpose</th><th>Paid to</th><th>Method</th><th>Reference</th><th>Amount</th><th>Action</th></tr></thead><tbody id="expenseRows"><tr><td colspan="7">Loading expenses…</td></tr></tbody></table></div>
+</section>
+</main>
+<script src="/js/config.js"></script><script src="/js/auth-guard.js"></script><script src="/js/theme.js"></script><script src="/js/security.js"></script>
+<script>
+(function(){
+'use strict';
+const API='/api/expenses';let expenses=[],busy=false;
+const $=id=>document.getElementById(id);
+const esc=v=>window.pfreSecurity?.escapeHTML?window.pfreSecurity.escapeHTML(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>'₹'+Math.round(Number(v)||0).toLocaleString('en-IN');
+function notice(msg,type){const n=$('expenseNotice');n.textContent=msg;n.className='notice '+type;n.style.display='block';}
+async function request(method,body){const r=await fetch(API,{method,credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok||d.success!==true)throw Error(d.error||'Expense operation failed.');return d;}
+function render(){const q=$('expenseSearch').value.trim().toLowerCase(),now=new Date(),month=now.getMonth(),year=now.getFullYear();const thisMonth=expenses.filter(e=>{const d=new Date(e.date+'T00:00:00');return d.getMonth()===month&&d.getFullYear()===year;});$('monthTotal').textContent=money(thisMonth.reduce((s,e)=>s+Number(e.amount||0),0));$('monthCount').textContent=thisMonth.length;$('allCount').textContent=expenses.length;const list=expenses.filter(e=>[e.category,e.description,e.vendor,e.reference,e.paymentMethod].some(v=>String(v||'').toLowerCase().includes(q)));const tb=$('expenseRows');if(!list.length){tb.innerHTML='<tr><td colspan="7" class="muted">'+(expenses.length?'No matching expenses.':'No expenses recorded yet.')+'</td></tr>';return;}tb.innerHTML=list.map(e=>'<tr><td>'+esc(e.date)+'</td><td><strong>'+esc(e.category)+'</strong><br><span class="muted">'+esc(e.description)+'</span></td><td>'+esc(e.vendor||'—')+'</td><td>'+esc(e.paymentMethod.replace(/_/g,' '))+'</td><td>'+esc(e.reference||'—')+'</td><td class="amount">'+money(e.amount)+'</td><td><button class="btn btn-outline btn-sm" type="button" data-archive="'+esc(e.id)+'">Archive</button></td></tr>').join('');tb.querySelectorAll('[data-archive]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Archive this expense? It will be hidden from this register, not permanently deleted.'))return;b.disabled=true;try{await request('DELETE',{id:b.dataset.archive});expenses=expenses.filter(e=>e.id!==b.dataset.archive);render();notice('Expense archived.','success');}catch(err){notice(err.message,'error');b.disabled=false;}}));}
+async function load(){if(busy)return;busy=true;$('expenseRows').innerHTML='<tr><td colspan="7">Loading expenses from PostgreSQL…</td></tr>';try{const d=await request('GET');expenses=Array.isArray(d.expenses)?d.expenses:[];render();}catch(e){expenses=[];render();notice(e.message+' No browser-only save was used.','error');}finally{busy=false;}}
+$('expenseDate').value=new Date().toLocaleDateString('en-CA');
+$('expenseForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('[type=submit]');b.disabled=true;const expense={date:$('expenseDate').value,category:$('expenseCategory').value,amount:Number($('expenseAmount').value),paymentMethod:$('expensePayment').value,vendor:$('expenseVendor').value.trim(),reference:$('expenseReference').value.trim(),description:$('expenseDescription').value.trim()};try{const d=await request('POST',{expense});expenses.unshift(d.expense);render();e.currentTarget.reset();$('expenseDate').value=new Date().toLocaleDateString('en-CA');notice('Expense saved to PostgreSQL.','success');}catch(err){notice(err.message+' The expense was not reported as saved.','error');}finally{b.disabled=false;}});
+$('expenseSearch').addEventListener('input',render);$('refreshExpenses').addEventListener('click',load);$('exportExpenses').addEventListener('click',()=>{const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"',head=['ID','Date','Category','AmountINR','PaymentMethod','Vendor','Reference','Description','CreatedAt'],rows=expenses.map(e=>[e.id,e.date,e.category,e.amount,e.paymentMethod,e.vendor,e.reference,e.description,e.createdAt].map(quote).join(',')),blob=new Blob([head.join(',')+'\r\n'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pfre_expenses_'+Date.now()+'.csv';a.click();URL.revokeObjectURL(url);});
+load();
+})();
+</script>
+</body></html>

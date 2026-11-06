@@ -80,6 +80,11 @@ const cols = 'id, employee_code, full_name, email, phone, job_title, department,
 export default async function handler(req, res) {
   res.setHeader('Allow', 'GET, POST, PUT, DELETE');
   if (!['GET', 'POST', 'PUT', 'DELETE'].includes(req.method)) return response(res, 405, { success: false, error: 'Method not allowed.' });
+  // Require an explicit same-origin Origin header for every mutation.
+  // Read-only GET requests may omit Origin, but a state-changing request may not.
+  if (req.method !== 'GET' && !req.headers.origin) {
+    return response(res, 403, { success: false, error: 'Origin header required for team directory changes.' });
+  }
   if (req.headers.origin) {
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
     try {
@@ -89,6 +94,41 @@ export default async function handler(req, res) {
   }
   if (!authenticated(req)) return response(res, secret.length < 32 ? 503 : 401, { success: false, error: secret.length < 32 ? 'Authentication is not configured.' : 'Authentication required.' });
   if (!pool) return response(res, 503, { success: false, error: 'PostgreSQL is not configured.' });
+
+  // Admin staff sessions must still belong to an active account and active team member.
+  // The Owner's existing environment-based session remains compatible.
+  let sessionToken = '';
+  for (const part of String(req.headers.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > -1 && part.slice(0, i).trim() === cookieName) sessionToken = part.slice(i + 1).trim();
+  }
+  try {
+    const payloadPart = sessionToken.split('.')[0];
+    const session = JSON.parse(Buffer.from(payloadPart, 'base64url').toString('utf8'));
+    if (session.role === 'admin') {
+      const staffAccountId = String(session.staffAccountId || '');
+      const teamMemberId = String(session.teamMemberId || '');
+      if (!/^[0-9]+$/.test(staffAccountId) || !/^[0-9]+$/.test(teamMemberId) ||
+          typeof session.email !== 'string') {
+        return response(res, 401, { success: false, error: 'Admin staff session is no longer valid.' });
+      }
+      const live = await pool.query(
+        `SELECT a.id FROM pfre_staff_accounts a
+           JOIN pfre_team_members m ON m.id=a.team_member_id
+          WHERE a.id=$1 AND a.team_member_id=$2
+            AND LOWER(BTRIM(a.email))=$3 AND a.role_key='admin'
+            AND a.status='active' AND m.status='active'
+          LIMIT 1`,
+        [staffAccountId, teamMemberId, session.email.trim().toLowerCase()]
+      );
+      if (!live.rows.length) {
+        return response(res, 401, { success: false, error: 'Admin account is inactive or has changed. Please sign in again.' });
+      }
+    }
+  } catch (error) {
+    console.error('PFRE team directory session verification failed:', error?.message || 'unknown');
+    return response(res, 503, { success: false, error: 'Account verification is temporarily unavailable.' });
+  }
   let client;
   try {
     client = await pool.connect();

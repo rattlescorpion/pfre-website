@@ -43,7 +43,15 @@ function normalizeRow(row) {
     priceDisplay: row.price_display,
     priceNumeric: Number(row.price_numeric ?? 0),
     carpetArea: Number(row.carpet_area ?? 0),
+    usableArea: Number(row.usable_area ?? 0),
+    mofaArea: Number(row.mofa_area ?? 0),
+    builderArea: Number(row.builder_area ?? 0),
+    superBuiltUpArea: Number(row.super_built_up_area ?? 0),
+    waterAvailability: row.water_availability ?? 'Not specified',
+    waterFrequency: row.water_frequency ?? '',
+    waterTiming: row.water_timing ?? '',
     builtUpArea: Number(row.built_up_area ?? 0),
+    plotArea: Number(row.plot_area ?? 0),
     areaType: row.area_type ?? 'carpet',
     securityDepositDisplay: row.security_deposit_display ?? '',
     brokerageDisplay: row.brokerage_display ?? '',
@@ -60,6 +68,7 @@ function normalizeRow(row) {
     gatedCommunity: row.gated_community ?? 'Not specified',
     foodPreference: row.food_preference ?? 'Not specified',
     rentalPolicy: row.rental_policy ?? '',
+    rentalArrangement: row.rental_arrangement ?? 'standard_rent',
     reraId: row.rera_id ?? '',
     featured: row.featured === true,
     images: Array.isArray(row.images) ? row.images : [],
@@ -80,7 +89,20 @@ async function readFromPostgres(limit) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS built_up_area INTEGER DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS usable_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS mofa_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS super_built_up_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_availability VARCHAR(24) DEFAULT 'Not specified';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_frequency VARCHAR(32) DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS water_timing VARCHAR(500) DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS usable_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS mofa_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS builder_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS built_up_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS plot_area NUMERIC(12,2) DEFAULT 0;
+    ALTER TABLE properties ALTER COLUMN carpet_area TYPE NUMERIC(12,2) USING carpet_area::NUMERIC(12,2);
+    ALTER TABLE properties ALTER COLUMN built_up_area TYPE NUMERIC(12,2) USING built_up_area::NUMERIC(12,2);
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS area_type VARCHAR(16) DEFAULT 'carpet';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit_display VARCHAR(100) DEFAULT '';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS brokerage_display VARCHAR(100) DEFAULT '';
@@ -95,6 +117,7 @@ async function readFromPostgres(limit) {
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';
+    ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_arrangement VARCHAR(32) NOT NULL DEFAULT 'standard_rent';
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
     ALTER TABLE properties ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
@@ -104,8 +127,9 @@ async function readFromPostgres(limit) {
     `SELECT
        id, title, intent, bhk, locality, property_type, property_category,
        authority_name, authority_details, furnishing, address,
-       price_display, price_numeric, carpet_area,
-       built_up_area, area_type, security_deposit_display, brokerage_display,
+       price_display, price_numeric, carpet_area, usable_area, mofa_area, builder_area,
+       built_up_area, super_built_up_area, plot_area, water_availability, water_frequency, water_timing,
+       area_type, security_deposit_display, brokerage_display,
        bathrooms, floor, lift, pets_allowed, tenant_preference, toilet_type,
        facing, parking_2w, parking_4w, parking_type, gated_community, food_preference, rental_policy,
        rera_id, featured, images, amenities, created_at, is_deleted, deleted_at, updated_at

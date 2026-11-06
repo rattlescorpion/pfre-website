@@ -529,7 +529,7 @@
     en: {
       'brand.name': 'Property Finder Real Estate',
       'brand.tagline': 'Your Trusted Real Estate Partner in Mumbai',
-      'brand.rera': 'MahaRERA: A51800000412',
+      'brand.rera': 'MahaRERA agent registration: not yet obtained',
       'brand.established': 'Established 2018',
 
       'nav.home': 'Home',

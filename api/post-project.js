@@ -348,6 +348,14 @@ async function commitGitHubProjects(contentArray, sha, message) {
 }
 
 async function ensureDatabase(client) {
+  const existing = await client.query(
+    "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'projects'"
+  );
+  const columns = new Set(existing.rows.map(row => row.column_name));
+  if (columns.has('name') && columns.has('project_type')) {
+    return 'master';
+  }
+
   await client.query(`
     CREATE TABLE IF NOT EXISTS projects (
       id VARCHAR(64) PRIMARY KEY,
@@ -371,13 +379,10 @@ async function ensureDatabase(client) {
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
-
-    CREATE INDEX IF NOT EXISTS idx_projects_category
-      ON projects(category);
-
-    CREATE INDEX IF NOT EXISTS idx_projects_location
-      ON projects(location);
+    CREATE INDEX IF NOT EXISTS idx_projects_category ON projects(category);
+    CREATE INDEX IF NOT EXISTS idx_projects_location ON projects(location);
   `);
+  return 'legacy';
 }
 
 function formatDatabaseProject(row) {
@@ -536,12 +541,13 @@ export default async function handler(req, res) {
   }
 
   let client;
+  let databaseSchema = 'legacy';
 
   try {
     if (pool) {
       try {
         client = await pool.connect();
-        await ensureDatabase(client);
+        databaseSchema = await ensureDatabase(client);
       } catch {
         console.error('Project database unavailable.');
 
@@ -555,16 +561,38 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'GET') {
-      if (client) {
+      if (client && databaseSchema === 'master') {
         const result = await client.query(
-          'SELECT * FROM projects ORDER BY created_at DESC'
+          'SELECT * FROM projects ORDER BY updated_at DESC NULLS LAST, name ASC LIMIT 500'
         );
-
         if (result.rows.length > 0) {
-          return res.status(200).json({
-            success: true,
-            projects: result.rows.map(formatDatabaseProject)
-          });
+          const projects = result.rows.map(row => ({
+            id: row.id,
+            title: row.name,
+            slug: String(row.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+            developer: row.developer_name || '',
+            location: [row.locality, row.area_name, row.city].filter(Boolean).join(', '),
+            category: row.project_type || 'Residential',
+            type: row.project_type || 'Residential',
+            description: row.description || '',
+            config: Array.isArray(row.property_types) ? row.property_types.join(', ') : '',
+            priceRange: row.price_range || '',
+            carpetArea: row.carpet_area || '',
+            reraId: row.project_rera_id || '',
+            possession: row.possession_date || '',
+            status: row.project_status || 'unknown',
+            featured: row.featured === true,
+            images: Array.isArray(row.images) ? row.images : [],
+            amenities: Array.isArray(row.amenities) ? row.amenities : [],
+            createdAt: row.created_at,
+            updatedAt: row.updated_at
+          }));
+          return res.status(200).json({ success: true, projects });
+        }
+      } else if (client) {
+        const result = await client.query('SELECT * FROM projects ORDER BY created_at DESC');
+        if (result.rows.length > 0) {
+          return res.status(200).json({ success: true, projects: result.rows.map(formatDatabaseProject) });
         }
       }
 
@@ -573,6 +601,13 @@ export default async function handler(req, res) {
       return res.status(200).json({
         success: true,
         projects: data
+      });
+    }
+
+    if (databaseSchema === 'master' && req.method !== 'GET') {
+      return res.status(409).json({
+        success: false,
+        error: 'Project Master schema is active. Use the Project Master screen to change projects.'
       });
     }
 

@@ -25,20 +25,68 @@ body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg,#f4f7fb);co
 <div class="field" style="grid-column:1/-1"><label for="notes">Notes</label><textarea id="notes" rows="2" maxlength="4000"></textarea></div>
 </div><div class="actions"><button class="btn" type="submit" id="saveButton">Save team member</button><button class="btn secondary" type="button" id="resetButton">Clear form</button><button class="btn secondary" type="button" id="refreshButton">Refresh directory</button></div>
 </form></section>
+<section class="card" id="staffInviteCard">
+<h2>Staff sign-in invitation</h2>
+<p>Generate a one-time activation link for an active team member who has an email address. The link expires after 24 hours.</p>
+<div class="grid">
+<div class="field"><label for="inviteMember">Team member</label><select id="inviteMember"><option value="">Select an active team member</option></select></div>
+<div class="field"><label for="inviteRole">Staff sign-in role</label><select id="inviteRole"><option value="agent">Agent — assigned leads only</option><option value="admin" id="inviteAdminOption">Admin — all leads and staff invitations</option></select></div>
+</div>
+<div class="actions"><button class="btn" type="button" id="createInviteButton">Generate invitation link</button></div>
+<div id="inviteResult" aria-live="polite"></div>
+<small>Share the generated link privately with the intended employee. Do not post it in a public group.</small>
+</section>
 <section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Team members</h2><label><input type="checkbox" id="includeInactive"> Include inactive</label></div>
 <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Contact</th><th>Department / title</th><th>Role / status</th><th>Actions</th></tr></thead><tbody id="membersBody"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 let members=[];
+let currentUserRole='';
+function renderInviteMembers(){
+ const select=$('inviteMember');
+ const previous=select.value;
+ select.innerHTML='<option value="">Select an active team member</option>'+members.filter(m=>m.status==='active'&&m.email).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.fullName)+' · '+esc(m.email)+'</option>').join('');
+ if(members.some(m=>m.id===previous&&m.status==='active'&&m.email))select.value=previous;
+}
+async function loadInvitePermissions(){
+ try{
+  const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+  const d=await r.json();
+  currentUserRole=d?.user?.role||'';
+  if(currentUserRole!=='super_admin')$('inviteAdminOption').remove();
+ }catch(_){$('inviteAdminOption').remove();}
+}
+async function createStaffInvite(){
+ const teamMemberId=$('inviteMember').value;
+ const roleKey=$('inviteRole').value;
+ if(!teamMemberId){notice('Select an active team member first.','error');return;}
+ const button=$('createInviteButton');button.disabled=true;button.textContent='Generating…';
+ $('inviteResult').innerHTML='';
+ try{
+  const r=await fetch('/api/staff-accounts',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({action:'create',teamMemberId,roleKey})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||d.success!==true)throw new Error(d.error||'Invitation could not be created.');
+  const url=String(d.invite?.url||'');
+  if(!url)throw new Error('The server did not return an invitation link.');
+  const wrap=document.createElement('div');wrap.className='notice success';
+  const detail=document.createElement('p');detail.textContent='Invitation created for '+(d.invite.name||'the selected team member')+' ('+(d.invite.email||'')+'). It expires in 24 hours.';
+  const link=document.createElement('input');link.type='text';link.readOnly=true;link.value=url;link.setAttribute('aria-label','Staff invitation link');link.style.width='100%';link.style.padding='10px';link.style.margin='8px 0';
+  const copy=document.createElement('button');copy.type='button';copy.className='btn secondary';copy.textContent='Copy invitation link';
+  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(url);copy.textContent='Copied';}catch(_){link.focus();link.select();try{document.execCommand('copy');copy.textContent='Copied';}catch(__){copy.textContent='Select and copy the link';}}});
+  wrap.append(detail,link,copy);$('inviteResult').append(wrap);
+  notice('Invitation link generated. Send it privately to the selected employee.');
+ }catch(e){notice(e.message,'error');}
+ finally{button.disabled=false;button.textContent='Generate invitation link';}
+}
 function notice(message,type='success'){const n=$('notice');n.className='notice '+(type==='error'?'error':'success');n.textContent=message;}
 async function api(method,body){const r=await fetch('/api/team-directory'+($('includeInactive').checked?'?includeInactive=true':''),{method,credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','Accept':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||'Request failed.');return d;}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function reset(){ $('memberForm').reset();$('memberId').value='';$('status').value='active';$('roleKey').value='team_member';$('formTitle').textContent='Add team member';$('saveButton').textContent='Save team member';}
 function render(){const body=$('membersBody');if(!members.length){body.innerHTML='<tr><td colspan="5">No team members found.</td></tr>';return;}body.innerHTML=members.map(m=>'<tr><td><strong>'+esc(m.fullName)+'</strong><br><small>'+esc(m.employeeCode)+'</small></td><td>'+esc(m.email)+'<br>'+esc(m.phone)+'</td><td>'+esc(m.department)+'<br>'+esc(m.jobTitle)+'</td><td>'+esc(m.roleKey)+'<br>'+esc(m.status)+'</td><td><button class="btn secondary" data-edit="'+esc(m.id)+'" type="button">Edit</button> '+(m.status==='active'?'<button class="btn secondary" data-deactivate="'+esc(m.id)+'" type="button">Deactivate</button>':'')+'</td></tr>').join('');body.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>edit(b.dataset.edit)));body.querySelectorAll('[data-deactivate]').forEach(b=>b.addEventListener('click',()=>deactivate(b.dataset.deactivate)));}
-async function load(){ $('membersBody').innerHTML='<tr><td colspan="5">Loading…</td></tr>';try{const d=await api('GET');members=d.teamMembers||[];render();}catch(e){$('membersBody').innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';notice(e.message,'error');}}
+async function load(){ $('membersBody').innerHTML='<tr><td colspan="5">Loading…</td></tr>';try{const d=await api('GET');members=d.teamMembers||[];render();renderInviteMembers();}catch(e){$('membersBody').innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';notice(e.message,'error');}}
 function edit(id){const m=members.find(x=>x.id===id);if(!m)return;$('memberId').value=m.id;$('employeeCode').value=m.employeeCode;$('fullName').value=m.fullName;$('email').value=m.email;$('phone').value=m.phone;$('jobTitle').value=m.jobTitle;$('department').value=m.department;$('roleKey').value=m.roleKey;$('status').value=m.status;$('notes').value=m.notes;$('formTitle').textContent='Edit team member';$('saveButton').textContent='Update team member';window.scrollTo({top:0,behavior:'smooth'});}
 async function deactivate(id){const m=members.find(x=>x.id===id);if(!m||!confirm('Deactivate '+m.fullName+'? Historical records are retained.'))return;try{await api('DELETE',{id});notice('Team member deactivated.');await load();}catch(e){notice(e.message,'error');}}
 $('memberForm').addEventListener('submit',async e=>{e.preventDefault();$('saveButton').disabled=true;const teamMember={employeeCode:$('employeeCode').value,fullName:$('fullName').value,email:$('email').value,phone:$('phone').value,jobTitle:$('jobTitle').value,department:$('department').value,roleKey:$('roleKey').value,status:$('status').value,notes:$('notes').value};try{const id=$('memberId').value;await api(id?'PUT':'POST',{id,teamMember});notice(id?'Team member updated.':'Team member added.');reset();await load();}catch(e){notice(e.message,'error');}finally{$('saveButton').disabled=false;}});
-$('resetButton').addEventListener('click',reset);$('refreshButton').addEventListener('click',load);$('includeInactive').addEventListener('change',load);load();
+$('resetButton').addEventListener('click',reset);$('refreshButton').addEventListener('click',load);$('includeInactive').addEventListener('change',load);$('createInviteButton').addEventListener('click',createStaffInvite);loadInvitePermissions();load();
 </script></body></html>

@@ -61,7 +61,7 @@
       ]
     },
     {
-      "source": "/(admin|login|crm|contacts|inventory|schedule|analytics|finance|hrms|legal|email-templates|cms|business-blueprint|card|403|404|500)(\\.html)?",
+      "source": "/(admin|login|crm|contacts|inventory|schedule|analytics|finance|expenses|project-master|hrms|legal|email-templates|cms|business-blueprint|card|403|404|500)(\\.html)?",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -101,6 +101,38 @@
           "value": "max-age=63072000; includeSubDomains; preload"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/leads",
+      "destination": "/api/operations?action=leads"
+    },
+    {
+      "source": "/api/expenses",
+      "destination": "/api/operations?action=expenses"
+    },
+    {
+      "source": "/api/project-configurations",
+      "destination": "/api/project-relations?action=configurations"
+    },
+    {
+      "source": "/api/project-nearby-places",
+      "destination": "/api/project-relations?action=nearby-places"
+    },
+    {
+      "source": "/api/project-land-references",
+      "destination": "/api/project-relations?action=land-references"
+    },
+    {
+      "source": "/api/daily-crm-report",
+      "destination": "/api/operations?action=daily-report"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/daily-crm-report",
+      "schedule": "30 3 * * *"
     }
   ]
 }

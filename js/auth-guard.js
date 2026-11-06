@@ -16,10 +16,12 @@
   const SESSION_KEY = 'pfre_session';
 
   const ROUTE_PERMISSIONS = {
-    'admin.html': ['super_admin', 'admin'],
-    'crm.html': ['super_admin', 'admin', 'agent'],
-    'contacts.html': ['super_admin', 'admin', 'agent'],
+    'admin.html': ['super_admin', 'admin', 'owner'],
+    'crm.html': ['super_admin', 'admin', 'agent', 'owner'],
+    'contacts.html': ['super_admin', 'admin', 'agent', 'owner'],
     'finance.html': ['super_admin'],
+    'expenses.html': ['super_admin', 'owner'],
+    'project-master.html': ['super_admin', 'admin', 'owner'],
     'hrms.html': ['super_admin', 'admin'],
     'schedule.html': ['super_admin', 'admin', 'agent'],
     'agreement-registration.html': ['super_admin', 'admin'],
@@ -86,7 +88,8 @@
 
     document.querySelectorAll('[data-user-role]').forEach(function (el) {
       const labels = {
-        super_admin: 'Super Admin / Owner',
+        super_admin: 'Super Admin',
+        owner: 'Business Owner',
         admin: 'Operations Admin',
         agent: 'Consultant'
       };
@@ -141,7 +144,7 @@
     if (
       result.success !== true ||
       !result.user ||
-      !['super_admin', 'admin', 'agent'].includes(result.user.role) ||
+      !['super_admin', 'admin', 'agent', 'owner'].includes(result.user.role) ||
       !result.user.email
     ) {
       throw new Error('Invalid session response.');
