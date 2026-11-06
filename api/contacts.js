@@ -52,8 +52,17 @@ const defaultOrigins = [
   'https://pfre-website.vercel.app'
 ];
 
+// Vercel supplies the exact hostname for the current deployment.
+// Trust only that deployment origin; do not allow arbitrary *.vercel.app origins.
+const deploymentOrigin = process.env.VERCEL_URL
+  ? (process.env.VERCEL_URL.startsWith('http')
+      ? process.env.VERCEL_URL
+      : `https://${process.env.VERCEL_URL}`)
+  : '';
+
 const allowedOrigins = new Set([
   ...defaultOrigins,
+  ...(deploymentOrigin ? [deploymentOrigin] : []),
   ...(process.env.ALLOWED_ORIGINS || '')
     .split(',')
     .map(value => value.trim())
