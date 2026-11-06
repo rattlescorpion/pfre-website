@@ -19,6 +19,9 @@
     .glossary-tools{display:grid;gap:14px;margin:28px 0 22px}
     .glossary-search{width:100%;min-height:48px;padding:12px 15px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#fff);color:var(--text);font:inherit}
     .glossary-letters{display:flex;flex-wrap:wrap;gap:7px}
+    .glossary-categories{display:flex;flex-wrap:wrap;gap:8px}
+    .glossary-category{padding:8px 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface,#fff);color:var(--text);font:600 13px/1.35 inherit;cursor:pointer}
+    .glossary-category[aria-pressed="true"],.glossary-category:hover{background:#1155CC;color:#fff;border-color:#1155CC}
     .glossary-letter{min-width:36px;min-height:36px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface,#fff);color:var(--text);font:600 13px/1 inherit;cursor:pointer}
     .glossary-letter[aria-pressed="true"],.glossary-letter:hover{background:#1155CC;color:#fff;border-color:#1155CC}
     .glossary-count{color:var(--text-muted);font-size:14px}
@@ -55,6 +58,7 @@
         <div class="glossary-tools">
           <label for="glossarySearch" class="sr-only">Search abbreviations and meanings</label>
           <input id="glossarySearch" class="glossary-search" type="search" placeholder="Search e.g. RERA, GST, Agreement for Sale..." autocomplete="off">
+          <div id="glossaryCategories" class="glossary-categories" aria-label="Filter glossary by category"></div>
           <div id="glossaryLetters" class="glossary-letters" aria-label="Filter glossary by first letter"></div>
           <p id="glossaryCount" class="glossary-count" aria-live="polite">Loading glossary…</p>
         </div>
@@ -74,12 +78,41 @@
       'use strict';
       const glossary = window.PFRE_GLOSSARY || {};
       const entries = Object.entries(glossary).sort((a, b) => a[0].localeCompare(b[0]));
+      const categories = {
+        'Property & Transactions': ['BHK','CAM','CHS','EMD','FSI','HNI','IFMS','LLA','LRD','NRI','UDS'],
+        'Legal & Compliance': ['AFS','AGM','ATS','CC','CIN','CRZ','EC','IOD','KYC','LOI','MCS','MOFA','MOU','NOC','OC','POA','RERA','RWA','SGM','SOP','TAT','TDS'],
+        'Finance & Taxation': ['CIBIL','EMI','FOIR','GST','GSTIN','HSN','IRR','LTV','NPV','PAN','ROI','TAN'],
+        'Government & Banking': ['ASR','BMC','CIDCO','CTS','IFSC','IGR','IMPS','MCGM','MHADA','MMRDA','MSME','NEFT','RTGS','SRA','UPI'],
+        'Technology & Business': ['AI','API','CRM','CRUD','CSS','CSV','DB','HRMS','HTML','JS','JSON','KPI','MIS','PWA','PFRE','PDF','RBAC','SaaS','SEO','SQL','UI','URL','UX','OTP','SLA']
+      };
+      const categoryByTerm = {};
+      Object.entries(categories).forEach(([category, terms]) => terms.forEach(term => { categoryByTerm[term] = category; }));
       const search = document.getElementById('glossarySearch');
       const results = document.getElementById('glossaryResults');
       const letters = document.getElementById('glossaryLetters');
+      const categoryButtons = document.getElementById('glossaryCategories');
       const count = document.getElementById('glossaryCount');
       const empty = document.getElementById('glossaryEmpty');
       let selectedLetter = 'ALL';
+      let selectedCategory = 'ALL';
+
+      function renderCategories() {
+        const choices = ['ALL', ...Object.keys(categories)];
+        categoryButtons.replaceChildren();
+        choices.forEach(category => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'glossary-category';
+          button.textContent = category === 'ALL' ? 'All categories' : category;
+          button.setAttribute('aria-pressed', String(selectedCategory === category));
+          button.addEventListener('click', () => {
+            selectedCategory = category;
+            renderCategories();
+            renderResults();
+          });
+          categoryButtons.appendChild(button);
+        });
+      }
 
       function renderLetters() {
         const available = [...new Set(entries.map(([term]) => term.charAt(0).toUpperCase()))].sort();
@@ -89,7 +122,7 @@
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'glossary-letter';
-          button.textContent = letter === 'ALL' ? 'All' : letter;
+          button.textContent = letter === 'ALL' ? 'All letters' : letter;
           button.setAttribute('aria-pressed', String(selectedLetter === letter));
           button.addEventListener('click', () => {
             selectedLetter = letter;
@@ -105,7 +138,8 @@
         const filtered = entries.filter(([term, meaning]) => {
           const matchesQuery = !query || term.toLowerCase().includes(query) || meaning.toLowerCase().includes(query);
           const matchesLetter = selectedLetter === 'ALL' || term.toUpperCase().startsWith(selectedLetter);
-          return matchesQuery && matchesLetter;
+          const matchesCategory = selectedCategory === 'ALL' || categoryByTerm[term] === selectedCategory;
+          return matchesQuery && matchesLetter && matchesCategory;
         });
 
         results.replaceChildren();
@@ -116,7 +150,10 @@
           dt.textContent = term;
           const dd = document.createElement('dd');
           dd.textContent = meaning;
-          item.append(dt, dd);
+          const category = document.createElement('small');
+          category.textContent = categoryByTerm[term] || 'General';
+          category.style.cssText = 'display:block;margin-top:8px;color:var(--text-muted);font-size:12px';
+          item.append(dt, dd, category);
           results.appendChild(item);
         });
 
@@ -125,6 +162,7 @@
       }
 
       search.addEventListener('input', renderResults);
+      renderCategories();
       renderLetters();
       renderResults();
     });
