@@ -108,7 +108,7 @@ export default async function handler(req, res) {
     if (session.role === 'admin') {
       const staffAccountId = String(session.staffAccountId || '');
       const teamMemberId = String(session.teamMemberId || '');
-      if (!/^\\d+$/.test(staffAccountId) || !/^\\d+$/.test(teamMemberId) ||
+      if (!/^[0-9]+$/.test(staffAccountId) || !/^[0-9]+$/.test(teamMemberId) ||
           typeof session.email !== 'string') {
         return response(res, 401, { success: false, error: 'Admin staff session is no longer valid.' });
       }
