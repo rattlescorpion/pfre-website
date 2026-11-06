@@ -217,6 +217,9 @@
       MIS: 'Management Information System'
     };
 
+    // Public read-only glossary data for the dedicated glossary page.
+    window.PFRE_GLOSSARY = Object.freeze({ ...glossary });
+
     const terms = Object.keys(glossary).sort((a, b) => b.length - a.length);
     const matcher = new RegExp('\\b(' + terms.join('|') + ')\\b', 'gi');
     const excluded = 'SCRIPT,STYLE,NOSCRIPT,TEXTAREA,INPUT,SELECT,OPTION,CODE,PRE,KBD,SAMP,ABBR';
