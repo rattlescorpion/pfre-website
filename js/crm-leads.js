@@ -27,6 +27,32 @@ function teamOptions(selected){return '<option value="">Unassigned</option>'+tea
 async function loadCurrentRole(){const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok||d.success!==true)throw new Error(d.message||'Your sign-in session could not be verified.');currentRole=String(d.user?.role||'');if(!['super_admin','admin','agent'].includes(currentRole))throw new Error('Your account does not have CRM access.');const owner=currentRole==='super_admin';const agent=currentRole==='agent';$('openNewLeadModalBtn')?.classList.toggle('d-none',agent);$('exportLeadsCsvBtn')?.classList.toggle('d-none',false);if(agent){const assignment=$('nlAssignedTo')?.closest('.form-group');if(assignment)assignment.classList.add('d-none');}}
 async function loadTeamMembers(){const r=await fetch(TEAM_API,{method:'GET',credentials:'same-origin',cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||d.success!==true)throw new Error(d.error||'Team Directory could not be loaded.');teamMembers=Array.isArray(d.teamMembers)?d.teamMembers:[];teamLoadError='';const formSelect=$('nlAssignedTo');if(formSelect){formSelect.innerHTML=teamOptions('');formSelect.disabled=false;}}
 
+function showActivityTimeline(leadId,activities){
+const lead=leads.find(x=>x.id===leadId);
+const backdrop=document.createElement('div');backdrop.className='modal-backdrop';backdrop.style.display='flex';backdrop.style.zIndex='1200';backdrop.setAttribute('role','presentation');
+const card=document.createElement('section');card.className='modal-card';card.style.maxWidth='680px';card.style.width='min(680px,94vw)';card.style.maxHeight='80vh';card.style.overflowY='auto';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','leadActivityTitle');
+const header=document.createElement('div');header.className='d-flex justify-between items-center mb-3';
+const title=document.createElement('h2');title.id='leadActivityTitle';title.className='text-md fw-bold mb-0';title.textContent='Activity timeline — '+(lead?.name||leadId);
+const close=document.createElement('button');close.type='button';close.className='btn btn-outline btn-sm';close.textContent='Close';close.setAttribute('aria-label','Close activity timeline');
+header.append(title,close);card.append(header);
+const intro=document.createElement('p');intro.className='text-xs text-muted';intro.textContent=activities.length+' recorded activities · newest first';card.append(intro);
+const list=document.createElement('ol');list.className='list-unstyled';list.style.padding='0';list.style.margin='0';
+const labels={note:'Note',call:'Phone call',whatsapp:'WhatsApp',email:'Email',meeting:'Meeting',stage_change:'Stage change',follow_up_set:'Follow-up scheduled',follow_up_completed:'Follow-up completed'};
+activities.forEach(activity=>{
+const item=document.createElement('li');item.className='border rounded p-3 mb-2';
+const row=document.createElement('div');row.className='d-flex justify-between flex-wrap gap-2 mb-1';
+const kind=document.createElement('strong');kind.textContent=labels[activity.type]||String(activity.type||'Activity').replace(/_/g,' ');
+const date=document.createElement('time');const parsed=new Date(activity.createdAt);date.className='text-xxs text-muted';date.textContent=Number.isNaN(parsed.getTime())?'Date unavailable':parsed.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+row.append(kind,date);const detail=document.createElement('p');detail.className='text-sm mb-1';detail.style.whiteSpace='pre-wrap';detail.textContent=activity.details||'No details supplied';
+const author=document.createElement('p');author.className='text-xxs text-muted mb-0';author.textContent='Recorded by '+(activity.createdByEmail||'staff member');
+item.append(row,detail,author);list.append(item);
+});
+if(!activities.length){const empty=document.createElement('p');empty.className='text-sm text-muted';empty.textContent='No activity has been recorded for this lead yet.';list.append(empty);}
+card.append(list);backdrop.append(card);
+const dismiss=()=>backdrop.remove();close.addEventListener('click',dismiss);backdrop.addEventListener('click',e=>{if(e.target===backdrop)dismiss();});
+const keyHandler=e=>{if(e.key==='Escape'){dismiss();document.removeEventListener('keydown',keyHandler);}};
+document.addEventListener('keydown',keyHandler);document.body.append(backdrop);close.focus();
+}
 function renderFollowUpDashboard(){
 const panel=$('followUpDashboard');if(!panel)return;
 panel.hidden=!featureStatus.followUpScheduling;
@@ -96,8 +122,7 @@ try{
 const r=await fetch(API+'?activity=1&id='+encodeURIComponent(id),{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
 const d=await r.json().catch(()=>({}));
 if(!r.ok||d.success!==true)throw new Error(d.error||'Activity history could not be loaded.');
-const lines=(d.activities||[]).map(a=>new Date(a.createdAt).toLocaleString('en-IN')+' — '+a.type+' — '+a.details+' ('+a.createdByEmail+')');
-alert(lines.length?lines.join('\\n'):'No activity has been recorded for this lead yet.');
+showActivityTimeline(id,Array.isArray(d.activities)?d.activities:[]);
 }catch(e){notify(e.message,'error');}
 finally{b.disabled=false;}
 }));
