@@ -27,23 +27,64 @@ function teamOptions(selected){return '<option value="">Unassigned</option>'+tea
 async function loadCurrentRole(){const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok||d.success!==true)throw new Error(d.message||'Your sign-in session could not be verified.');currentRole=String(d.user?.role||'');if(!['super_admin','admin','agent'].includes(currentRole))throw new Error('Your account does not have CRM access.');const owner=currentRole==='super_admin';const agent=currentRole==='agent';$('openNewLeadModalBtn')?.classList.toggle('d-none',agent);$('exportLeadsCsvBtn')?.classList.toggle('d-none',false);if(agent){const assignment=$('nlAssignedTo')?.closest('.form-group');if(assignment)assignment.classList.add('d-none');}}
 async function loadTeamMembers(){const r=await fetch(TEAM_API,{method:'GET',credentials:'same-origin',cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||d.success!==true)throw new Error(d.error||'Team Directory could not be loaded.');teamMembers=Array.isArray(d.teamMembers)?d.teamMembers:[];teamLoadError='';const formSelect=$('nlAssignedTo');if(formSelect){formSelect.innerHTML=teamOptions('');formSelect.disabled=false;}}
 
+function reportFilterOptions(){
+ const staff=$('performanceReportStaff'),locality=$('performanceReportLocality');
+ if(!staff||!locality)return;
+ const oldStaff=staff.value||'all',oldLocality=locality.value||'all';
+ const staffNames=[...new Set(leads.map(l=>String(l.assignedTo||'Unassigned').trim()||'Unassigned'))].sort((a,b)=>a.localeCompare(b));
+ const localities=[...new Set(leads.map(l=>String(l.locality||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ staff.innerHTML='<option value="all">All staff</option>'+staffNames.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+ locality.innerHTML='<option value="all">All localities</option>'+localities.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+ staff.value=staffNames.includes(oldStaff)?oldStaff:'all';locality.value=localities.includes(oldLocality)?oldLocality:'all';
+}
+function performanceLeads(){
+ const from=$('performanceReportFrom')?.value||'',to=$('performanceReportTo')?.value||'',staff=$('performanceReportStaff')?.value||'all',locality=$('performanceReportLocality')?.value||'all';
+ let fromDate=null,toExclusive=null;
+ if(from){const [y,m,d]=from.split('-').map(Number);fromDate=new Date(y,m-1,d);}
+ if(to){const [y,m,d]=to.split('-').map(Number);toExclusive=new Date(y,m-1,d+1);}
+ return leads.filter(l=>{
+  if(staff!=='all'&&(String(l.assignedTo||'Unassigned').trim()||'Unassigned')!==staff)return false;
+  if(locality!=='all'&&String(l.locality||'').trim()!==locality)return false;
+  if(fromDate||toExclusive){const created=new Date(l.createdAt);if(Number.isNaN(created.getTime()))return false;if(fromDate&&created<fromDate)return false;if(toExclusive&&created>=toExclusive)return false;}
+  return true;
+ });
+}
 function renderLeadPerformance(){
-const total=leads.length,closed=leads.filter(l=>l.stage==='closed').length,active=leads.filter(l=>!['closed','lost'].includes(l.stage)).length;
-const rate=total?Math.round(closed/total*100):0;
-$('performanceTotalLeads').textContent=total;$('performanceActiveLeads').textContent=active;$('performanceClosedLeads').textContent=closed;$('performanceConversionRate').textContent=rate+'%';
-$('leadPerformanceScope').textContent=total+' lead records · '+new Date().toLocaleDateString('en-IN');
-const stageLabels={new:'New',contacted:'Contacted',visit_scheduled:'Site visit',negotiation:'Negotiation',closed:'Closed',lost:'Lost'};
-const counts=(key)=>{const map=new Map();leads.forEach(l=>{const name=String(l[key]||'Other').trim()||'Other';map.set(name,(map.get(name)||0)+1);});return [...map.entries()].sort((a,b)=>b[1]-a[1]);};
-const renderBreakdown=items=>items.length?items.map(([name,count])=>'<div class="d-flex justify-between gap-2 border-bottom py-1"><span>'+esc(name)+'</span><strong>'+count+'</strong></div>').join(''):'<span class="text-muted">No records available.</span>';
-const stages=Object.keys(stageLabels).map(key=>[stageLabels[key],leads.filter(l=>l.stage===key).length]).filter(x=>x[1]>0);
-$('performanceStageBreakdown').innerHTML=renderBreakdown(stages);
-$('performanceSourceBreakdown').innerHTML=renderBreakdown(counts('source').map(([name,count])=>[name.replace(/_/g,' '),count]));
-const monthStarts=[];const current=new Date();for(let offset=5;offset>=0;offset--){monthStarts.push(new Date(current.getFullYear(),current.getMonth()-offset,1));}
-const monthly=monthStarts.map(month=>{const next=new Date(month.getFullYear(),month.getMonth()+1,1);return [month.toLocaleDateString('en-IN',{month:'short',year:'2-digit'}),leads.filter(l=>{const d=new Date(l.createdAt);return !Number.isNaN(d.getTime())&&d>=month&&d<next;}).length];});
-$('performanceMonthlyTrend').innerHTML=renderBreakdown(monthly);
-const staff=new Map();leads.forEach(l=>{const name=l.assignedTo||'Unassigned';if(!staff.has(name))staff.set(name,{total:0,active:0,closed:0});const row=staff.get(name);row.total++;if(l.stage==='closed')row.closed++;if(!['closed','lost'].includes(l.stage))row.active++;});
-const rows=[...staff.entries()].sort((a,b)=>b[1].total-a[1].total).map(([name,x])=>'<tr><td>'+esc(name)+'</td><td>'+x.total+'</td><td>'+x.active+'</td><td>'+x.closed+'</td><td>'+(x.total?Math.round(x.closed/x.total*100):0)+'%</td></tr>').join('');
-$('performanceStaffTable').innerHTML=rows||'<tr><td colspan="5" class="text-muted">No lead records available.</td></tr>';
+ const report=performanceLeads(),total=report.length,closed=report.filter(l=>l.stage==='closed').length,active=report.filter(l=>!['closed','lost'].includes(l.stage)).length;
+ const rate=total?Math.round(closed/total*100):0;
+ $('performanceTotalLeads').textContent=total;$('performanceActiveLeads').textContent=active;$('performanceClosedLeads').textContent=closed;$('performanceConversionRate').textContent=rate+'%';
+ $('leadPerformanceScope').textContent=total+' of '+leads.length+' loaded leads · '+new Date().toLocaleDateString('en-IN');
+ const stageLabels={new:'New',contacted:'Contacted',visit_scheduled:'Site visit',negotiation:'Negotiation',closed:'Closed',lost:'Lost'};
+ const counts=key=>{const map=new Map();report.forEach(l=>{const name=String(l[key]||'Other').trim()||'Other';map.set(name,(map.get(name)||0)+1);});return [...map.entries()].sort((a,b)=>b[1]-a[1]);};
+ const renderBreakdown=items=>items.length?items.map(([name,count])=>'<div class="d-flex justify-between gap-2 border-bottom py-1"><span>'+esc(name)+'</span><strong>'+count+'</strong></div>').join(''):'<span class="text-muted">No records available.</span>';
+ const stages=Object.keys(stageLabels).map(key=>[stageLabels[key],report.filter(l=>l.stage===key).length]).filter(x=>x[1]>0);
+ $('performanceStageBreakdown').innerHTML=renderBreakdown(stages);
+ $('performanceSourceBreakdown').innerHTML=renderBreakdown(counts('source').map(([name,count])=>[name.replace(/_/g,' '),count]));
+ const monthStarts=[],current=new Date();for(let offset=5;offset>=0;offset--)monthStarts.push(new Date(current.getFullYear(),current.getMonth()-offset,1));
+ const monthly=monthStarts.map(month=>{const next=new Date(month.getFullYear(),month.getMonth()+1,1);return [month.toLocaleDateString('en-IN',{month:'short',year:'2-digit'}),report.filter(l=>{const d=new Date(l.createdAt);return !Number.isNaN(d.getTime())&&d>=month&&d<next;}).length];});
+ $('performanceMonthlyTrend').innerHTML=renderBreakdown(monthly);
+ const staffMap=new Map();report.forEach(l=>{const name=String(l.assignedTo||'Unassigned').trim()||'Unassigned';if(!staffMap.has(name))staffMap.set(name,{total:0,active:0,closed:0});const row=staffMap.get(name);row.total++;if(l.stage==='closed')row.closed++;if(!['closed','lost'].includes(l.stage))row.active++;});
+ const rows=[...staffMap.entries()].sort((a,b)=>b[1].total-a[1].total).map(([name,x])=>'<tr><td>'+esc(name)+'</td><td>'+x.total+'</td><td>'+x.active+'</td><td>'+x.closed+'</td><td>'+(x.total?Math.round(x.closed/x.total*100):0)+'%</td></tr>').join('');
+ $('performanceStaffTable').innerHTML=rows||'<tr><td colspan="5" class="text-muted">No lead records available.</td></tr>';
+}
+function reportCsvQuote(value){let s=String(value??'');if(/^[\s]*[=+@\- \t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+function downloadReportCsv(filename,headers,rows){
+ const content=[headers,...rows].map(row=>row.map(reportCsvQuote).join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\uFEFF'+content],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=filename+'_'+Date.now()+'.csv';document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function exportPerformanceReport(){
+ const report=performanceLeads();if(!report.length){notify('No leads match the report filters.');return;}
+ const closed=report.filter(l=>l.stage==='closed').length,active=report.filter(l=>!['closed','lost'].includes(l.stage)).length,rows=[
+ ['Metric','Total leads',report.length],['Metric','Active leads',active],['Metric','Closed leads',closed],['Metric','Lead conversion rate',Math.round(closed/report.length*100)+'%']
+ ];
+ const addGroup=(label,key)=>{const map=new Map();report.forEach(l=>{const value=String(l[key]||'Other').trim()||'Other';map.set(value,(map.get(value)||0)+1);});[...map.entries()].sort((a,b)=>b[1]-a[1]).forEach(([name,count])=>rows.push([label,name,count]));};
+ addGroup('Stage','stage');addGroup('Source','source');downloadReportCsv('pfre_lead_performance_report',['Report section','Name','Lead count'],rows);
+}
+function exportStaffPerformanceReport(){
+ const report=performanceLeads();if(!report.length){notify('No leads match the report filters.');return;}
+ const groups=new Map();report.forEach(l=>{const name=String(l.assignedTo||'Unassigned').trim()||'Unassigned';if(!groups.has(name))groups.set(name,{total:0,active:0,closed:0});const x=groups.get(name);x.total++;if(l.stage==='closed')x.closed++;if(!['closed','lost'].includes(l.stage))x.active++;});
+ const rows=[...groups.entries()].sort((a,b)=>b[1].total-a[1].total).map(([name,x])=>[name,x.total,x.active,x.closed,Math.round(x.closed/x.total*100)+'%']);
+ downloadReportCsv('pfre_staff_performance_report',['Assigned staff','Total leads','Active leads','Closed leads','Conversion rate'],rows);
 }
 function showActivityTimeline(leadId,activities){
 const lead=leads.find(x=>x.id===leadId);
@@ -146,14 +187,18 @@ finally{b.disabled=false;}
 }));
 tb.querySelectorAll('[data-archive]').forEach(b=>b.addEventListener('click',async()=>{const id=b.dataset.archive;if(!confirm('Archive this lead? The database record will be retained.'))return;b.disabled=true;try{await request('DELETE',{id});leads=leads.filter(l=>l.id!==id);render();notify('Lead archived.','success');}catch(e){notify(e.message,'error');b.disabled=false;}}));
 }
-async function load(){loading=true;render();try{const d=await request('GET');featureStatus={followUpScheduling:d.features?.followUpScheduling===true,activityHistory:d.features?.activityHistory===true};leads=Array.isArray(d.leads)?d.leads:[];localityOptions();}catch(e){leads=[];notify(e.message+' Leads were not loaded from the database.','error');}finally{loading=false;render();}}
+async function load(){loading=true;render();try{const d=await request('GET');featureStatus={followUpScheduling:d.features?.followUpScheduling===true,activityHistory:d.features?.activityHistory===true};leads=Array.isArray(d.leads)?d.leads:[];localityOptions();reportFilterOptions();}catch(e){leads=[];notify(e.message+' Leads were not loaded from the database.','error');}finally{loading=false;render();}}
 function csv(){if(!leads.length){notify('No saved leads to export.');return;}const quote=v=>{let s=String(v??'');if(/^[\s]*[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';},head=['LeadID','Name','Phone','Email','Intent','Locality','Budget','Stage','Source','AssignedTo','Notes','Created','LastUpdated'],rows=leads.map(l=>[l.id,l.name,l.phone,l.email,l.intent,l.locality,l.budget,l.stage,l.source,l.assignedTo,l.notes,l.createdAt,l.updatedAt].map(quote).join(',')),url=URL.createObjectURL(new Blob(['\uFEFF'+head.join(',')+'\r\n'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='pfre_crm_leads_'+Date.now()+'.csv';a.click();URL.revokeObjectURL(url);}
 function bind(){document.querySelectorAll('[data-follow-up-filter]').forEach(b=>b.addEventListener('click',()=>{
 followUpFilter=b.dataset.followUpFilter||'all';
 document.querySelectorAll('[data-follow-up-filter]').forEach(x=>{const selected=x===b;x.classList.toggle('active',selected);x.setAttribute('aria-pressed',selected?'true':'false');});
 render();
 }));
-$('leadSearchInput')?.addEventListener('input',e=>{searchQuery=e.target.value.trim();render();});$('localityFilterSelect')?.addEventListener('change',e=>{localityFilter=e.target.value;render();});document.querySelectorAll('[data-status-filter]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-status-filter]').forEach(x=>x.classList.remove('active'));b.classList.add('active');statusFilter=b.dataset.statusFilter;render();}));
+['performanceReportFrom','performanceReportTo','performanceReportStaff','performanceReportLocality'].forEach(id=>$(id)?.addEventListener('change',render));
+ $('exportPerformanceCsvBtn')?.addEventListener('click',exportPerformanceReport);
+ $('exportStaffPerformanceCsvBtn')?.addEventListener('click',exportStaffPerformanceReport);
+ $('resetPerformanceFiltersBtn')?.addEventListener('click',()=>{['performanceReportFrom','performanceReportTo'].forEach(id=>{if($(id))$(id).value='';});if($('performanceReportStaff'))$('performanceReportStaff').value='all';if($('performanceReportLocality'))$('performanceReportLocality').value='all';render();});
+ $('leadSearchInput')?.addEventListener('input',e=>{searchQuery=e.target.value.trim();render();});$('localityFilterSelect')?.addEventListener('change',e=>{localityFilter=e.target.value;render();});document.querySelectorAll('[data-status-filter]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-status-filter]').forEach(x=>x.classList.remove('active'));b.classList.add('active');statusFilter=b.dataset.statusFilter;render();}));
 const modal=$('newLeadModal');$('openNewLeadModalBtn')?.addEventListener('click',()=>{if(modal)modal.style.display='flex';});['closeLeadModalBtn','cancelLeadModalBtn'].forEach(id=>$(id)?.addEventListener('click',()=>{if(modal)modal.style.display='none';}));$('exportLeadsCsvBtn')?.addEventListener('click',csv);
 $('leadEntryForm')?.addEventListener('submit',async function(e){e.preventDefault();const b=this.querySelector('[type=submit]'),lead={name:$('nlName').value.trim(),phone:$('nlPhone').value.trim(),email:$('nlEmail').value.trim(),intent:$('nlIntent').value,locality:$('nlLocality').value,budget:$('nlBudget').value.trim(),stage:$('nlStage').value,source:$('nlSource').value,notes:$('nlNotes').value.trim(),assignedTeamMemberId:$('nlAssignedTo')?.value||null};if(!lead.name||!lead.phone){notify('Name and phone number are required.','error');return;}b.disabled=true;try{const d=await request('POST',{lead});leads.unshift(d.lead);localityOptions();render();this.reset();if(modal)modal.style.display='none';notify('Lead saved to PostgreSQL.','success');}catch(err){notify(err.message+' The lead was not reported as saved.','error');}finally{b.disabled=false;}});}
 document.addEventListener('DOMContentLoaded',async()=>{bind();try{await loadCurrentRole();if(currentRole!=='agent')await loadTeamMembers();else teamMembers=[];}catch(e){notify(e.message,'error');return;}load();});
