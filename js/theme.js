@@ -242,6 +242,7 @@
   function init() {
     const initialTheme = resolveEffectiveTheme();
     applyTheme(initialTheme, false);
+    initCrmGlossary();
     listenToSystemChanges();
     bindToggles();
     observeDynamicToggles();
