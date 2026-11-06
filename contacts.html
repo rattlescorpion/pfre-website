@@ -1061,5 +1061,60 @@
       });
     })();
   </script>
+
+  <!-- Sentence-case UI text: capitalize the first alphabetic character of each sentence. -->
+  <script>
+    (function () {
+      'use strict';
+      function capitalizeSentenceStarts(root) {
+        if (!root) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            const parent = node.parentElement;
+            if (!parent || !node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+            if (parent.closest('script, style, code, pre, textarea, input, select, option, [data-preserve-case]')) return NodeFilter.FILTER_REJECT;
+            if (parent.closest('a[href^="mailto:"], a[href^="tel:"]')) return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(node => {
+          node.nodeValue = node.nodeValue.replace(/(^|[.!?]\s+)(\s*)([a-z])/g, (match, boundary, spaces, letter) =>
+            boundary + spaces + letter.toUpperCase()
+          );
+        });
+      }
+      function initSentenceCase() {
+        capitalizeSentenceStarts(document.body);
+        if (!('MutationObserver' in window)) return;
+        const observer = new MutationObserver(records => {
+          records.forEach(record => {
+            if (record.type === 'characterData') {
+              const node = record.target;
+              if (node.parentElement && !node.parentElement.closest('script, style, code, pre, textarea, input, select, option, [data-preserve-case], a[href^="mailto:"], a[href^="tel:"]')) {
+                const value = node.nodeValue;
+                node.nodeValue = value.replace(/(^|[.!?]\s+)(\s*)([a-z])/g, (match, boundary, spaces, letter) => boundary + spaces + letter.toUpperCase());
+              }
+            } else {
+              record.addedNodes.forEach(node => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                  const parent = node.parentElement;
+                  if (parent && !parent.closest('script, style, code, pre, textarea, input, select, option, [data-preserve-case], a[href^="mailto:"], a[href^="tel:"]')) {
+                    node.nodeValue = node.nodeValue.replace(/(^|[.!?]\s+)(\s*)([a-z])/g, (match, boundary, spaces, letter) => boundary + spaces + letter.toUpperCase());
+                  }
+                } else if (node.nodeType === Node.ELEMENT_NODE) {
+                  capitalizeSentenceStarts(node);
+                }
+              });
+            }
+          });
+        });
+        observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSentenceCase, { once: true });
+      else initSentenceCase();
+    })();
+  </script>
 </body>
 </html>
