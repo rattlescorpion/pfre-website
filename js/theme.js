@@ -121,11 +121,11 @@
     observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  // CRM acronym glossary: recognised terms display their full form on hover/focus.
+  // Site-wide abbreviation glossary: recognised terms display their full form on hover/focus.
   // Native <abbr title> keeps this lightweight and accessible without a tooltip library.
-  function initCrmGlossary() {
-    if (!IS_CRM_PAGE || document.documentElement.hasAttribute('data-crm-glossary-ready')) return;
-    document.documentElement.setAttribute('data-crm-glossary-ready', 'true');
+  function initAbbreviationGlossary() {
+    if (document.documentElement.hasAttribute('data-pfre-glossary-ready')) return;
+    document.documentElement.setAttribute('data-pfre-glossary-ready', 'true');
 
     const glossary = {
       CRM: 'Customer Relationship Management',
@@ -138,7 +138,6 @@
       SLA: 'Service-Level Agreement',
       GST: 'Goods and Services Tax',
       PAN: 'Permanent Account Number',
-      RERA: 'Real Estate (Regulation and Development) Act, 2016',
       MahaRERA: 'Maharashtra Real Estate Regulatory Authority',
       SQL: 'Structured Query Language',
       AI: 'Artificial Intelligence',
@@ -158,7 +157,22 @@
       CSV: 'Comma-Separated Values',
       JSON: 'JavaScript Object Notation',
       DB: 'Database',
-      PFRE: 'Property Finder Real Estate'
+      PFRE: 'Property Finder Real Estate',
+      BHK: 'Bedroom, Hall and Kitchen',
+      FSI: 'Floor Space Index',
+      OC: 'Occupancy Certificate',
+      CC: 'Commencement Certificate',
+      NOC: 'No Objection Certificate',
+      LOI: 'Letter of Intent',
+      MOU: 'Memorandum of Understanding',
+      POA: 'Power of Attorney',
+      HNI: 'High-Net-Worth Individual',
+      NRI: 'Non-Resident Indian',
+      EMD: 'Earnest Money Deposit',
+      CAM: 'Common Area Maintenance',
+      IFMS: 'Interest-Free Maintenance Security',
+      LRD: 'Lease Rental Discounting',
+      RERA: 'Real Estate (Regulation and Development) Act, 2016'
     };
 
     const terms = Object.keys(glossary).sort((a, b) => b.length - a.length);
@@ -194,7 +208,7 @@
         abbr.title = glossary[glossaryKey];
         abbr.setAttribute('tabindex', '0');
         abbr.textContent = matchedTerm;
-        abbr.className = 'crm-glossary-term';
+        abbr.className = 'pfre-glossary-term';
         fragment.appendChild(abbr);
         lastIndex = matcher.lastIndex;
       }
@@ -220,8 +234,8 @@
     }
 
     const style = document.createElement('style');
-    style.id = 'crm-glossary-styles';
-    style.textContent = '.crm-glossary-term{cursor:help;text-decoration:underline dotted;text-decoration-color:#64748b;text-underline-offset:3px;text-decoration-thickness:1px} .crm-glossary-term:focus{outline:2px solid #2563eb;outline-offset:2px;border-radius:2px}';
+    style.id = 'pfre-glossary-styles';
+    style.textContent = '.pfre-glossary-term{cursor:help;text-decoration:underline dotted;text-decoration-color:#64748b;text-underline-offset:3px;text-decoration-thickness:1px} .pfre-glossary-term:focus{outline:2px solid #2563eb;outline-offset:2px;border-radius:2px}';
     document.head.appendChild(style);
 
     scan(document.body);
@@ -243,7 +257,7 @@
   function init() {
     const initialTheme = resolveEffectiveTheme();
     applyTheme(initialTheme, false);
-    initCrmGlossary();
+    initAbbreviationGlossary();
     listenToSystemChanges();
     bindToggles();
     observeDynamicToggles();
