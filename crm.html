@@ -132,6 +132,26 @@
           </div>
         </div>
 
+        <section id="leadPerformanceDashboard" class="calc-widget mb-6" aria-labelledby="leadPerformanceTitle">
+          <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
+            <div><h2 id="leadPerformanceTitle" class="text-md fw-bold mb-1">Lead performance dashboard</h2><p class="text-xs text-muted mb-0">Reporting based on CRM lead records currently loaded</p></div>
+            <span id="leadPerformanceScope" class="text-xxs text-muted">Current lead records</span>
+          </div>
+          <div class="stats-row grid-cols-4 d-grid gap-3 mb-4">
+            <div><span class="text-xs text-muted">Total leads</span><div id="performanceTotalLeads" class="calc-result-amount">0</div></div>
+            <div><span class="text-xs text-muted">Active leads</span><div id="performanceActiveLeads" class="calc-result-amount text-blue">0</div></div>
+            <div><span class="text-xs text-muted">Closed leads</span><div id="performanceClosedLeads" class="calc-result-amount text-green">0</div></div>
+            <div><span class="text-xs text-muted">Lead conversion</span><div id="performanceConversionRate" class="calc-result-amount">0%</div></div>
+          </div>
+          <div class="d-grid grid-cols-3 gap-3">
+            <div><h3 class="text-xs fw-bold mb-2">Pipeline stages</h3><div id="performanceStageBreakdown" class="text-xs">—</div></div>
+            <div><h3 class="text-xs fw-bold mb-2">Lead sources</h3><div id="performanceSourceBreakdown" class="text-xs">—</div></div>
+            <div><h3 class="text-xs fw-bold mb-2">Monthly lead trend</h3><div id="performanceMonthlyTrend" class="text-xs">—</div></div>
+          </div>
+          <div class="mt-4"><h3 class="text-xs fw-bold mb-2">Staff-wise lead performance</h3><div class="table-responsive"><table class="data-table w-100 text-xs"><thead><tr><th>Assigned staff</th><th>Total leads</th><th>Active</th><th>Closed</th><th>Conversion</th></tr></thead><tbody id="performanceStaffTable"><tr><td colspan="5">Loading performance…</td></tr></tbody></table></div></div>
+          <p class="text-xxs text-muted mt-3 mb-0">Revenue and deal conversion reports require linked deal and commission records; they are not estimated from lead stages.</p>
+        </section>
+
         <section id="followUpDashboard" class="calc-widget mb-6" aria-labelledby="followUpDashboardTitle" hidden>
           <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
             <div><h2 id="followUpDashboardTitle" class="text-md fw-bold mb-1">Daily follow-up dashboard</h2><p class="text-xs text-muted mb-0">Today's, overdue and upcoming client follow-ups</p></div>
