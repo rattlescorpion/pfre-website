@@ -152,7 +152,7 @@
           <div class="d-flex justify-between items-center mb-3">
             <div>
               <h2 id="crmActivityHeading" class="text-sm fw-bold mb-1">Recent CRM Activity</h2>
-              <p class="text-xs text-muted mb-0">Recent lead updates recorded in this browser</p>
+              <p class="text-xs text-muted mb-0">Recent lead updates shared across the CRM team</p>
             </div>
             <span class="badge badge-blue" id="crmActivityCount">0</span>
           </div>
@@ -475,6 +475,7 @@
         try {
           const data = await requestLeadApi('GET');
           serverLeads = Array.isArray(data.leads) ? data.leads : [];
+          if (window.pfreActivity && Array.isArray(data.activity)) window.pfreActivity.setRemote(data.activity);
           serverReady = true;
           serverLoadError = '';
           cacheServerLeads();
