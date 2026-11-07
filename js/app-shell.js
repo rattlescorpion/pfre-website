@@ -169,6 +169,15 @@
     });
   }
 
+  function loadWorkspaceBreadcrumbs() {
+    if (document.querySelector('script[data-pfre-breadcrumbs]')) return;
+    const script = document.createElement('script');
+    script.src = '/js/breadcrumbs.js';
+    script.defer = true;
+    script.setAttribute('data-pfre-breadcrumbs', 'true');
+    document.body.appendChild(script);
+  }
+
   function loadGlobalCommandPalette() {
     if (document.querySelector('script[data-pfre-command-palette]')) return;
     const script = document.createElement('script');
@@ -185,5 +194,6 @@
     highlightActiveNavigation();
     prefetchCriticalRoutes();
     loadGlobalCommandPalette();
+    loadWorkspaceBreadcrumbs();
   });
 })(window, document);
