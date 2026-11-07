@@ -140,6 +140,8 @@
           </div>
         </section>
 
+        <section class="calc-widget p-3 mb-4" aria-live="polite"><p class="text-xs text-muted mb-0" id="crmDataStatus">Connecting to shared CRM database…</p></section>
+
         <section class="calc-widget p-4 mb-6" id="crmActivityPanel" aria-labelledby="crmActivityHeading">
           <div class="d-flex justify-between items-center mb-3">
             <div>
@@ -410,6 +412,10 @@
       let currentLocalityFilter = 'all';
       let currentSearchQuery = '';
 
+      let serverLeads = [];
+      let serverReady = false;
+      let serverLoadError = '';
+
       function getStoredLeads() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY_LEADS);
@@ -417,14 +423,68 @@
             localStorage.setItem(STORAGE_KEY_LEADS, JSON.stringify(defaultLeads));
             return defaultLeads;
           }
-          return JSON.parse(raw);
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
         } catch (e) {
-          return defaultLeads;
+          return [];
         }
       }
 
       function saveStoredLeads(leads) {
-        localStorage.setItem(STORAGE_KEY_LEADS, JSON.stringify(leads));
+        try { localStorage.setItem(STORAGE_KEY_LEADS, JSON.stringify(leads)); }
+        catch (error) { console.warn('PFRE local lead cache could not be saved.', error); }
+      }
+
+      function visibleLeads() {
+        return serverReady ? serverLeads : getStoredLeads();
+      }
+
+      async function requestLeadApi(method, payload) {
+        const response = await fetch('/api/leads', {
+          method,
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: payload === undefined ? undefined : JSON.stringify(payload),
+          cache: 'no-store'
+        });
+        let data = {};
+        try { data = await response.json(); } catch (_) {}
+        if (!response.ok || data.success !== true) {
+          throw new Error(data.error || data.message || 'The CRM server could not complete this request.');
+        }
+        return data;
+      }
+
+      function cacheServerLeads() {
+        saveStoredLeads(serverLeads);
+      }
+
+      async function loadServerLeads() {
+        try {
+          const data = await requestLeadApi('GET');
+          serverLeads = Array.isArray(data.leads) ? data.leads : [];
+          serverReady = true;
+          serverLoadError = '';
+          cacheServerLeads();
+          renderLeads();
+          const banner = document.getElementById('crmDataStatus');
+          if (banner) banner.textContent = 'Connected to the shared CRM database. Changes are saved for authorized team users.';
+        } catch (error) {
+          serverReady = false;
+          serverLoadError = error.message || 'Unable to load shared CRM leads.';
+          renderLeads();
+          const banner = document.getElementById('crmDataStatus');
+          if (banner) banner.textContent = 'Shared CRM database is unavailable: ' + serverLoadError + ' Browser backup is shown; changes will not be represented as shared records.';
+        }
+      }
+
+      async function updateServerLead(lead) {
+        const data = await requestLeadApi('PUT', { lead });
+        const index = serverLeads.findIndex(item => item.id === data.lead.id);
+        if (index >= 0) serverLeads[index] = data.lead;
+        else serverLeads.unshift(data.lead);
+        cacheServerLeads();
+        return data.lead;
       }
 
       function updateMetrics(leads) {
@@ -501,16 +561,20 @@
             column.classList.remove('is-drop-target');
             const leadId = event.dataTransfer.getData('text/plain');
             const nextStage = column.getAttribute('data-kanban-stage');
-            const all = getStoredLeads();
+            const all = visibleLeads();
             const lead = all.find(item => String(item.id) === leadId);
             if (!lead || !PIPELINE_STAGES.some(stage => stage.id === nextStage) || lead.stage === nextStage) return;
             const previousStage = lead.stage || 'new';
-            lead.stage = nextStage;
-            lead.updatedAt = new Date().toISOString();
-            if (window.pfreActivity) window.pfreActivity.log('stage_changed', 'Lead stage changed', (lead.name || 'Unnamed lead') + ': ' + previousStage.replace(/_/g, ' ') + ' → ' + nextStage.replace(/_/g, ' '), lead.id);
-            saveStoredLeads(all);
-            renderLeads();
-            if (typeof window.showToast === 'function') window.showToast('Lead moved to ' + nextStage.replace(/_/g, ' ') + '.', 'success');
+            const updated = { ...lead, stage: nextStage, updatedAt: new Date().toISOString() };
+            if (serverReady) {
+              updateServerLead(updated).then(saved => {
+                if (window.pfreActivity) window.pfreActivity.log('stage_changed', 'Lead stage changed', (saved.name || 'Unnamed lead') + ': ' + previousStage.replace(/_/g, ' ') + ' → ' + nextStage.replace(/_/g, ' '), saved.id);
+                renderLeads();
+                if (typeof window.showToast === 'function') window.showToast('Lead stage saved to the shared CRM.', 'success');
+              }).catch(error => { lead.stage = previousStage; renderLeads(); alert(error.message); });
+            } else {
+              alert('The shared CRM database is not connected. This change was not saved.');
+            }
           });
         });
       }
@@ -565,18 +629,19 @@
             const all = getStoredLeads();
             const lead = all.find(item => String(item.id) === id);
             if (!lead) return;
-            lead.followUpAt = null;
-            lead.followUpCompletedAt = new Date().toISOString();
-            saveStoredLeads(all);
-            if (window.pfreActivity) window.pfreActivity.log('followup_completed', 'Follow-up completed', lead.name || 'Lead follow-up', lead.id);
-            renderLeads();
-            if (typeof window.showToast === 'function') window.showToast('Follow-up marked as completed.', 'success');
+            if (!serverReady) { alert('The shared CRM database is not connected. This change was not saved.'); return; }
+            const updated = { ...lead, followUpAt: null };
+            updateServerLead(updated).then(saved => {
+              if (window.pfreActivity) window.pfreActivity.log('followup_completed', 'Follow-up completed', saved.name || 'Lead follow-up', saved.id);
+              renderLeads();
+              if (typeof window.showToast === 'function') window.showToast('Follow-up marked as completed in the shared CRM.', 'success');
+            }).catch(error => alert(error.message));
           });
         });
       }
 
       function renderLeads() {
-        const allLeads = getStoredLeads();
+        const allLeads = visibleLeads();
         updateMetrics(allLeads);
 
         const filtered = allLeads.filter(lead => {
@@ -660,16 +725,18 @@
 
       function deleteLead(id) {
         if (!confirm('Are you sure you want to remove this lead record?')) return;
-        const existing = getStoredLeads();
-        const removed = existing.find(l => l.id === id);
-        const leads = existing.filter(l => l.id !== id);
-        saveStoredLeads(leads);
-        if (window.pfreActivity && removed) window.pfreActivity.log('lead_deleted', 'Lead deleted', removed.name || 'Unnamed lead', removed.id);
-        renderLeads();
+        if (!serverReady) { alert('The shared CRM database is not connected. This lead was not archived.'); return; }
+        const removed = serverLeads.find(l => l.id === id);
+        requestLeadApi('DELETE', { id }).then(() => {
+          serverLeads = serverLeads.filter(l => l.id !== id);
+          cacheServerLeads();
+          if (window.pfreActivity && removed) window.pfreActivity.log('lead_archived', 'Lead archived', removed.name || 'Unnamed lead', removed.id);
+          renderLeads();
+        }).catch(error => alert(error.message));
       }
 
       function exportCsv() {
-        const leads = getStoredLeads();
+        const leads = visibleLeads();
         if (leads.length === 0) {
           alert('No leads available to export.');
           return;
@@ -745,11 +812,13 @@
 
         const leadForm = document.getElementById('leadEntryForm');
         if (leadForm) {
-          leadForm.addEventListener('submit', function (e) {
+          leadForm.addEventListener('submit', async function (e) {
             e.preventDefault();
-            const leads = getStoredLeads();
+            if (!serverReady) {
+              alert('The shared CRM database is not connected. Please wait for the connection or sign in again. No shared lead has been created.');
+              return;
+            }
             const newRecord = {
-              id: 'lead-' + Date.now().toString(36).substr(-4),
               name: document.getElementById('nlName').value.trim(),
               phone: document.getElementById('nlPhone').value.trim(),
               email: document.getElementById('nlEmail').value.trim(),
@@ -759,19 +828,23 @@
               stage: document.getElementById('nlStage').value,
               source: document.getElementById('nlSource').value,
               followUpAt: document.getElementById('nlFollowUpAt').value || null,
-              notes: document.getElementById('nlNotes').value.trim(),
-              createdAt: new Date().toISOString()
+              notes: document.getElementById('nlNotes').value.trim()
             };
-
-            leads.unshift(newRecord);
-            saveStoredLeads(leads);
-            if (window.pfreActivity) window.pfreActivity.log('lead_created', 'New lead created', newRecord.name + ' · ' + newRecord.phone, newRecord.id);
-            renderLeads();
-            leadForm.reset();
-            if (modal) modal.style.display = 'none';
-
-            if (typeof window.showToast === 'function') {
-              window.showToast('Lead record created successfully.', 'success');
+            const submitButton = leadForm.querySelector('button[type="submit"]');
+            if (submitButton) submitButton.disabled = true;
+            try {
+              const data = await requestLeadApi('POST', { lead: newRecord });
+              serverLeads.unshift(data.lead);
+              cacheServerLeads();
+              if (window.pfreActivity) window.pfreActivity.log('lead_created', 'New lead created', data.lead.name + ' · ' + data.lead.phone, data.lead.id);
+              renderLeads();
+              leadForm.reset();
+              if (modal) modal.style.display = 'none';
+              if (typeof window.showToast === 'function') window.showToast('Lead saved to the shared CRM database.', 'success');
+            } catch (error) {
+              alert(error.message);
+            } finally {
+              if (submitButton) submitButton.disabled = false;
             }
           });
         }
@@ -786,6 +859,7 @@
         bindPipelineViewControls();
         renderLeads();
         bindEvents();
+        loadServerLeads();
       });
     })();
   </script>
