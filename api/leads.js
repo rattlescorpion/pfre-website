@@ -195,7 +195,24 @@ export default async function handler(req, res) {
       const result = await client.query(
         'SELECT * FROM public.pfre_crm_leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 1000'
       );
-      return respond(res, 200, { success: true, leads: result.rows.map(formatLead) });
+      const activityResult = await client.query(
+        `SELECT a.id, a.event_type, a.description, a.actor_email, a.created_at,
+                l.name AS lead_name
+         FROM public.pfre_crm_lead_activity a
+         LEFT JOIN public.pfre_crm_leads l ON l.id = a.lead_id
+         ORDER BY a.created_at DESC
+         LIMIT 30`
+      );
+      const activity = activityResult.rows.map(row => ({
+        id: row.id,
+        type: row.event_type,
+        title: row.event_type === 'lead_created' ? 'Lead created' :
+          row.event_type === 'lead_archived' ? 'Lead archived' :
+          row.event_type === 'lead_updated' ? 'Lead updated' : 'CRM activity',
+        description: [row.lead_name, row.description, row.actor_email].filter(Boolean).join(' · '),
+        at: row.created_at
+      }));
+      return respond(res, 200, { success: true, leads: result.rows.map(formatLead), activity });
     }
 
     const body = readBody(req);
