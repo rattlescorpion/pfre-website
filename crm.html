@@ -31,6 +31,13 @@
   .pfre-kanban-card a{font-size:11px;margin-right:10px}
   @media(max-width:900px){#leadsKanbanBoard{grid-template-columns:repeat(2,minmax(230px,1fr))}}
   @media(max-width:560px){#leadsKanbanBoard{grid-template-columns:repeat(6,minmax(230px,1fr))}}
+  .pfre-followup-list{display:grid;gap:9px}
+  .pfre-followup-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--border,#dbe3ed);border-radius:9px;padding:10px}
+  .pfre-followup-row.is-overdue{border-left:4px solid #dc2626}
+  .pfre-followup-row.is-today{border-left:4px solid #d97706}
+  .pfre-followup-row strong{font-size:12px;display:block}
+  .pfre-followup-row small{font-size:11px;color:var(--muted,#64748b)}
+  .pfre-followup-row button{white-space:nowrap}
   .pfre-activity-list{display:grid;gap:12px;max-height:360px;overflow-y:auto}
   .pfre-activity-item{display:flex;gap:11px;align-items:flex-start}
   .pfre-activity-dot{width:9px;height:9px;border-radius:50%;background:#1155CC;flex:0 0 9px;margin:5px 0 0 2px;box-shadow:0 0 0 4px rgba(17,85,204,.10)}
@@ -146,6 +153,19 @@
           </div>
         </section>
 
+        <section class="calc-widget p-4 mb-6" id="crmFollowUpPanel" aria-labelledby="crmFollowUpHeading">
+          <div class="d-flex justify-between items-center mb-3">
+            <div>
+              <h2 id="crmFollowUpHeading" class="text-sm fw-bold mb-1">Follow-up Reminders</h2>
+              <p class="text-xs text-muted mb-0">Overdue and upcoming lead follow-ups</p>
+            </div>
+            <span class="badge badge-blue" id="crmFollowUpCount">0 due</span>
+          </div>
+          <div id="crmFollowUpList" class="pfre-followup-list" aria-live="polite">
+            <p class="text-xs text-muted">No follow-ups scheduled.</p>
+          </div>
+        </section>
+
         <!-- Pipeline Filter Controls -->
         <div class="calc-widget p-4 mb-6">
           <div class="d-flex justify-between items-center flex-wrap gap-4">
@@ -194,7 +214,8 @@
                   <th style="width: 130px;">location &amp; budget</th>
                   <th style="width: 110px;">lead stage</th>
                   <th style="width: 110px;">source</th>
-                  <th style="width: 120px;">recorded on</th>
+                  <th style="width: 110px;">recorded on</th>
+                  <th style="width: 120px;">follow-up</th>
                   <th style="width: 150px;" class="text-right">actions</th>
                 </tr>
               </thead>
@@ -287,6 +308,12 @@
               <option value="referral">client referral</option>
             </select>
           </div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="nlFollowUpAt">next follow-up date</label>
+          <input type="date" id="nlFollowUpAt" class="form-control">
+          <small class="text-muted">Optional. Set a date to add this lead to the reminder list.</small>
         </div>
 
         <div class="form-group mb-4">
@@ -511,6 +538,43 @@
         show(preferred === 'kanban' ? 'kanban' : 'table');
       }
 
+      function renderFollowUps(leads) {
+        const container = document.getElementById('crmFollowUpList');
+        const count = document.getElementById('crmFollowUpCount');
+        if (!container) return;
+        const today = new Date().toISOString().slice(0, 10);
+        const pending = leads.filter(lead => lead.followUpAt && lead.stage !== 'closed' && lead.stage !== 'lost')
+          .sort((a, b) => a.followUpAt.localeCompare(b.followUpAt));
+        if (count) count.textContent = pending.filter(lead => lead.followUpAt <= today).length + ' due';
+        if (!pending.length) {
+          container.innerHTML = '<p class="text-xs text-muted">No follow-ups scheduled. Add a date when creating a lead.</p>';
+          return;
+        }
+        container.innerHTML = pending.map(lead => {
+          const overdue = lead.followUpAt < today;
+          const isToday = lead.followUpAt === today;
+          const status = overdue ? 'Overdue' : (isToday ? 'Due today' : 'Upcoming');
+          const name = window.pfreSecurity ? window.pfreSecurity.escapeHTML(lead.name || 'Unnamed lead') : String(lead.name || 'Unnamed lead').replace(/[&<>"]/g, '');
+          return '<div class="pfre-followup-row ' + (overdue ? 'is-overdue' : (isToday ? 'is-today' : '')) + '">' +
+            '<div><strong>' + name + '</strong><small>' + status + ' · ' + lead.followUpAt + ' · ' + String(lead.phone || '').replace(/[&<>"]/g, '') + '</small></div>' +
+            '<button type="button" class="btn btn-outline btn-sm" data-complete-followup="' + String(lead.id).replace(/[^a-zA-Z0-9_-]/g, '') + '">Mark done</button></div>';
+        }).join('');
+        container.querySelectorAll('[data-complete-followup]').forEach(button => {
+          button.addEventListener('click', function () {
+            const id = this.getAttribute('data-complete-followup');
+            const all = getStoredLeads();
+            const lead = all.find(item => String(item.id) === id);
+            if (!lead) return;
+            lead.followUpAt = null;
+            lead.followUpCompletedAt = new Date().toISOString();
+            saveStoredLeads(all);
+            if (window.pfreActivity) window.pfreActivity.log('followup_completed', 'Follow-up completed', lead.name || 'Lead follow-up', lead.id);
+            renderLeads();
+            if (typeof window.showToast === 'function') window.showToast('Follow-up marked as completed.', 'success');
+          });
+        });
+      }
+
       function renderLeads() {
         const allLeads = getStoredLeads();
         updateMetrics(allLeads);
@@ -530,11 +594,13 @@
 
         renderKanban(filtered);
 
+        renderFollowUps(allLeads);
+
         const tbody = document.getElementById('leadsTableBody');
         if (!tbody) return;
 
         if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-muted">no matching client leads found.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="9" class="text-center py-6 text-muted">no matching client leads found.</td></tr>';
           return;
         }
 
@@ -569,6 +635,9 @@
               </td>
               <td class="text-muted">
                 ${dateStr}
+              </td>
+              <td>
+                ${lead.followUpAt ? '<span class="badge ' + (lead.followUpAt < new Date().toISOString().slice(0,10) ? 'badge-red' : 'badge-blue') + '">' + lead.followUpAt + '</span>' : '<span class="text-muted">not set</span>'}
               </td>
               <td class="text-right">
                 <div class="d-flex justify-end gap-1">
@@ -688,6 +757,7 @@
               budget: document.getElementById('nlBudget').value.trim(),
               stage: document.getElementById('nlStage').value,
               source: document.getElementById('nlSource').value,
+              followUpAt: document.getElementById('nlFollowUpAt').value || null,
               notes: document.getElementById('nlNotes').value.trim(),
               createdAt: new Date().toISOString()
             };
