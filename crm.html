@@ -140,7 +140,13 @@
           </div>
         </section>
 
-        <section class="calc-widget p-3 mb-4" aria-live="polite"><p class="text-xs text-muted mb-0" id="crmDataStatus">Connecting to shared CRM database…</p></section>
+        <section class="calc-widget p-3 mb-4" aria-live="polite">
+          <p class="text-xs text-muted mb-2" id="crmDataStatus">Connecting to shared CRM database…</p>
+          <div id="crmLocalImportArea" hidden class="d-flex justify-between items-center flex-wrap gap-2">
+            <span class="text-xs text-muted" id="crmLocalImportMessage"></span>
+            <button type="button" class="btn btn-outline btn-sm" id="crmImportLocalLeadsBtn">Import browser backup</button>
+          </div>
+        </section>
 
         <section class="calc-widget p-4 mb-6" id="crmActivityPanel" aria-labelledby="crmActivityHeading">
           <div class="d-flex justify-between items-center mb-3">
@@ -352,6 +358,12 @@
       'use strict';
 
       const STORAGE_KEY_LEADS = 'pfre_crm_leads';
+      const IMPORTED_LOCAL_IDS_KEY = 'pfre_crm_imported_local_lead_ids';
+      let originalLocalLeads = [];
+      try {
+        const original = JSON.parse(localStorage.getItem(STORAGE_KEY_LEADS) || '[]');
+        if (Array.isArray(original)) originalLocalLeads = original;
+      } catch (_) { originalLocalLeads = []; }
 
       const defaultLeads = [
         {
@@ -469,6 +481,7 @@
           renderLeads();
           const banner = document.getElementById('crmDataStatus');
           if (banner) banner.textContent = 'Connected to the shared CRM database. Changes are saved for authorized team users.';
+          updateLocalImportPrompt();
         } catch (error) {
           serverReady = false;
           serverLoadError = error.message || 'Unable to load shared CRM leads.';
@@ -476,6 +489,76 @@
           const banner = document.getElementById('crmDataStatus');
           if (banner) banner.textContent = 'Shared CRM database is unavailable: ' + serverLoadError + ' Browser backup is shown; changes will not be represented as shared records.';
         }
+      }
+
+      function getPendingLocalLeads() {
+        let imported = [];
+        try { imported = JSON.parse(localStorage.getItem(IMPORTED_LOCAL_IDS_KEY) || '[]'); } catch (_) {}
+        if (!Array.isArray(imported)) imported = [];
+        const importedSet = new Set(imported.map(String));
+        const demoIds = new Set(['lead-101', 'lead-102', 'lead-103', 'lead-104']);
+        return originalLocalLeads.filter(lead =>
+          lead && lead.id && !demoIds.has(String(lead.id)) &&
+          !importedSet.has(String(lead.id)) &&
+          typeof lead.name === 'string' && lead.name.trim() &&
+          typeof lead.phone === 'string' && lead.phone.trim()
+        );
+      }
+
+      function updateLocalImportPrompt() {
+        const area = document.getElementById('crmLocalImportArea');
+        const message = document.getElementById('crmLocalImportMessage');
+        const button = document.getElementById('crmImportLocalLeadsBtn');
+        if (!area || !message || !button || !serverReady) return;
+        const pending = getPendingLocalLeads();
+        area.hidden = pending.length === 0;
+        message.textContent = pending.length
+          ? pending.length + ' older browser lead(s) are available. Demo sample records are excluded.'
+          : '';
+        button.disabled = pending.length === 0;
+      }
+
+      async function importLocalLeads() {
+        if (!serverReady) return;
+        const pending = getPendingLocalLeads();
+        if (!pending.length) { updateLocalImportPrompt(); return; }
+        if (!confirm('Import ' + pending.length + ' saved browser lead(s) into the shared CRM? Demo sample records will be skipped.')) return;
+        const button = document.getElementById('crmImportLocalLeadsBtn');
+        if (button) button.disabled = true;
+        let imported = [];
+        try { imported = JSON.parse(localStorage.getItem(IMPORTED_LOCAL_IDS_KEY) || '[]'); } catch (_) {}
+        if (!Array.isArray(imported)) imported = [];
+        let successCount = 0;
+        let failed = null;
+        for (const oldLead of pending) {
+          const lead = {
+            name: String(oldLead.name).trim(),
+            phone: String(oldLead.phone).trim(),
+            email: typeof oldLead.email === 'string' ? oldLead.email.trim() : '',
+            intent: ['buy','rent','commercial','lease','legal','other'].includes(oldLead.intent) ? oldLead.intent : 'other',
+            locality: typeof oldLead.locality === 'string' ? oldLead.locality : '',
+            budget: typeof oldLead.budget === 'string' ? oldLead.budget : '',
+            stage: ['new','contacted','visit_scheduled','negotiation','closed','lost'].includes(oldLead.stage) ? oldLead.stage : 'new',
+            source: typeof oldLead.source === 'string' && oldLead.source ? oldLead.source : 'legacy_import',
+            followUpAt: /^\d{4}-\d{2}-\d{2}$/.test(oldLead.followUpAt || '') ? oldLead.followUpAt : null,
+            notes: typeof oldLead.notes === 'string' ? oldLead.notes : ''
+          };
+          try {
+            const result = await requestLeadApi('POST', { lead });
+            serverLeads.unshift(result.lead);
+            imported.push(String(oldLead.id));
+            successCount += 1;
+            try { localStorage.setItem(IMPORTED_LOCAL_IDS_KEY, JSON.stringify([...new Set(imported)])); } catch (_) {}
+          } catch (error) {
+            failed = error;
+            break;
+          }
+        }
+        cacheServerLeads();
+        renderLeads();
+        updateLocalImportPrompt();
+        if (failed) alert(successCount + ' lead(s) imported. Import stopped because: ' + failed.message + ' You can safely retry the remaining records.');
+        else if (typeof window.showToast === 'function') window.showToast(successCount + ' browser lead(s) imported into the shared CRM.', 'success');
       }
 
       async function updateServerLead(lead) {
@@ -848,6 +931,9 @@
             }
           });
         }
+
+        const importButton = document.getElementById('crmImportLocalLeadsBtn');
+        if (importButton) importButton.addEventListener('click', importLocalLeads);
 
         const exportBtn = document.getElementById('exportLeadsCsvBtn');
         if (exportBtn) {
