@@ -102,5 +102,23 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/projects",
+      "destination": "/api/project-data?resource=projects"
+    },
+    {
+      "source": "/api/project-configurations",
+      "destination": "/api/project-data?resource=configurations"
+    },
+    {
+      "source": "/api/project-land-references",
+      "destination": "/api/project-data?resource=land-references"
+    },
+    {
+      "source": "/api/project-nearby-places",
+      "destination": "/api/project-data?resource=nearby-places"
+    }
   ]
 }
