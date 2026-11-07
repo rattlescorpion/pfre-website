@@ -188,6 +188,7 @@ export default async function handler(req, res) {
   if (!pool) return respond(res, 503, { success: false, error: 'PostgreSQL is not configured.' });
 
   let client;
+  let transactionStarted = false;
   try {
     client = await pool.connect();
 
@@ -196,19 +197,21 @@ export default async function handler(req, res) {
         'SELECT * FROM public.pfre_crm_leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 1000'
       );
       const activityResult = await client.query(
-        `SELECT a.id, a.event_type, a.description, a.actor_email, a.created_at,
+        \`SELECT a.id, a.event_type, a.description, a.actor_email, a.created_at,
                 l.name AS lead_name
          FROM public.pfre_crm_lead_activity a
          LEFT JOIN public.pfre_crm_leads l ON l.id = a.lead_id
          ORDER BY a.created_at DESC
-         LIMIT 30`
+         LIMIT 30\`
       );
       const activity = activityResult.rows.map(row => ({
         id: row.id,
         type: row.event_type,
         title: row.event_type === 'lead_created' ? 'Lead created' :
           row.event_type === 'lead_archived' ? 'Lead archived' :
-          row.event_type === 'lead_updated' ? 'Lead updated' : 'CRM activity',
+          row.event_type === 'lead_updated' ? 'Lead updated' :
+          row.event_type === 'stage_changed' ? 'Lead stage changed' :
+          row.event_type === 'followup_completed' ? 'Follow-up completed' : 'CRM activity',
         description: [row.lead_name, row.description, row.actor_email].filter(Boolean).join(' · '),
         at: row.created_at
       }));
@@ -216,18 +219,59 @@ export default async function handler(req, res) {
     }
 
     const body = readBody(req);
+    await client.query('BEGIN');
+    transactionStarted = true;
+
+    if (req.method === 'POST' && body.activity) {
+      const input = body.activity;
+      const leadId = field(input.leadId, 'Lead ID', 64, true);
+      const type = field(input.type, 'Activity type', 40, true);
+      const description = field(input.description, 'Activity description', 240, true);
+      if (!['stage_changed', 'followup_completed'].includes(type)) {
+        throw Object.assign(new Error('Unsupported CRM activity type.'), { status: 400 });
+      }
+      const leadCheck = await client.query(
+        'SELECT id FROM public.pfre_crm_leads WHERE id=$1 AND deleted_at IS NULL',
+        [leadId]
+      );
+      if (!leadCheck.rowCount) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+        return respond(res, 404, { success: false, error: 'Lead not found.' });
+      }
+      const inserted = await client.query(
+        \`INSERT INTO public.pfre_crm_lead_activity
+          (lead_id,event_type,description,actor_email,event_data)
+         VALUES ($1,$2,$3,$4,$5::jsonb)
+         RETURNING id,event_type,description,actor_email,created_at\`,
+        [leadId, type, description, auth.user.email, JSON.stringify({ source: 'crm_ui' })]
+      );
+      await client.query('COMMIT');
+      transactionStarted = false;
+      const row = inserted.rows[0];
+      return respond(res, 201, {
+        success: true,
+        activity: {
+          id: row.id, type: row.event_type,
+          title: type === 'stage_changed' ? 'Lead stage changed' : 'Follow-up completed',
+          description: row.description, actorEmail: row.actor_email, at: row.created_at
+        }
+      });
+    }
 
     if (req.method === 'POST') {
       const lead = normalizeLead(body.lead, true);
       await validateAssignee(client, lead.assignedTeamMemberId);
       const result = await client.query(
-        `INSERT INTO public.pfre_crm_leads
+        \`INSERT INTO public.pfre_crm_leads
           (id,name,phone,email,intent,locality,budget,stage,source,follow_up_at,notes,assigned_team_member_id,created_by,updated_by,legacy_payload)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13,$14::jsonb)
-         RETURNING *`,
+         RETURNING *\`,
         [lead.id,lead.name,lead.phone,lead.email,lead.intent,lead.locality,lead.budget,lead.stage,lead.source,lead.followUpAt,lead.notes,lead.assignedTeamMemberId,auth.user.email,JSON.stringify(body.lead)]
       );
       await logActivity(client, lead.id, 'lead_created', 'Lead created', auth.user.email, { source: lead.source });
+      await client.query('COMMIT');
+      transactionStarted = false;
       return respond(res, 201, { success: true, lead: formatLead(result.rows[0]) });
     }
 
@@ -235,20 +279,21 @@ export default async function handler(req, res) {
       const lead = normalizeLead(body.lead, false);
       await validateAssignee(client, lead.assignedTeamMemberId);
       const result = await client.query(
-        `UPDATE public.pfre_crm_leads SET
+        \`UPDATE public.pfre_crm_leads SET
           name=$2,phone=$3,email=$4,intent=$5,locality=$6,budget=$7,stage=$8,source=$9,
           follow_up_at=$10,notes=$11,assigned_team_member_id=$12,updated_by=$13,updated_at=CURRENT_TIMESTAMP
-         WHERE id=$1 AND deleted_at IS NULL RETURNING *`,
+         WHERE id=$1 AND deleted_at IS NULL RETURNING *\`,
         [lead.id,lead.name,lead.phone,lead.email,lead.intent,lead.locality,lead.budget,lead.stage,lead.source,lead.followUpAt,lead.notes,lead.assignedTeamMemberId,auth.user.email]
       );
-      if (!result.rowCount) return respond(res, 404, { success: false, error: 'Lead not found.' });
+      if (!result.rowCount) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+        return respond(res, 404, { success: false, error: 'Lead not found.' });
+      }
       await logActivity(client, lead.id, 'lead_updated', 'Lead details updated', auth.user.email, { stage: lead.stage });
+      await client.query('COMMIT');
+      transactionStarted = false;
       return respond(res, 200, { success: true, lead: formatLead(result.rows[0]) });
-    }
-
-    if (req.method === 'PATCH') {
-      // Reserved for future partial updates; current PATCH follows the validated full-record update.
-      return respond(res, 400, { success: false, error: 'Send a complete lead object for updates.' });
     }
 
     if (req.method === 'DELETE') {
@@ -257,11 +302,22 @@ export default async function handler(req, res) {
         'UPDATE public.pfre_crm_leads SET deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,updated_by=$2 WHERE id=$1 AND deleted_at IS NULL RETURNING id',
         [id, auth.user.email]
       );
-      if (!result.rowCount) return respond(res, 404, { success: false, error: 'Lead not found.' });
+      if (!result.rowCount) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+        return respond(res, 404, { success: false, error: 'Lead not found.' });
+      }
       await logActivity(client, id, 'lead_archived', 'Lead archived', auth.user.email);
+      await client.query('COMMIT');
+      transactionStarted = false;
       return respond(res, 200, { success: true, message: 'Lead archived.' });
     }
   } catch (error) {
+    if (transactionStarted && client) {
+      try { await client.query('ROLLBACK'); } catch (rollbackError) {
+        console.error('PFRE leads API rollback failed:', rollbackError?.message || 'unknown error');
+      }
+    }
     const status = Number.isInteger(error?.status) ? error.status : 500;
     if (status === 500) console.error('PFRE leads API failed:', error?.message || 'unknown error');
     if (status === 500 && /relation .* does not exist/i.test(String(error?.message || ''))) {
