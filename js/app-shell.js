@@ -169,11 +169,21 @@
     });
   }
 
+  function loadGlobalCommandPalette() {
+    if (document.querySelector('script[data-pfre-command-palette]')) return;
+    const script = document.createElement('script');
+    script.src = '/js/command-palette.js';
+    script.defer = true;
+    script.setAttribute('data-pfre-command-palette', 'true');
+    document.body.appendChild(script);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     registerServiceWorker();
     initPwaInstallPrompt();
     initNetworkStatusWatcher();
     highlightActiveNavigation();
     prefetchCriticalRoutes();
+    loadGlobalCommandPalette();
   });
 })(window, document);
