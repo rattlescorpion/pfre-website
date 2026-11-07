@@ -31,6 +31,13 @@
   .pfre-kanban-card a{font-size:11px;margin-right:10px}
   @media(max-width:900px){#leadsKanbanBoard{grid-template-columns:repeat(2,minmax(230px,1fr))}}
   @media(max-width:560px){#leadsKanbanBoard{grid-template-columns:repeat(6,minmax(230px,1fr))}}
+  .pfre-activity-list{display:grid;gap:12px;max-height:360px;overflow-y:auto}
+  .pfre-activity-item{display:flex;gap:11px;align-items:flex-start}
+  .pfre-activity-dot{width:9px;height:9px;border-radius:50%;background:#1155CC;flex:0 0 9px;margin:5px 0 0 2px;box-shadow:0 0 0 4px rgba(17,85,204,.10)}
+  .pfre-activity-copy{min-width:0}
+  .pfre-activity-copy strong{display:block;font-size:12px}
+  .pfre-activity-copy p{font-size:12px;margin:2px 0;color:var(--muted,#64748b)}
+  .pfre-activity-copy small{font-size:10px;color:var(--muted,#64748b)}
   #crmThemeToggle{white-space:nowrap}
   html[data-theme="light"] .admin-topbar{background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}
   html[data-theme="light"] .calc-widget{box-shadow:0 3px 14px rgba(15,23,42,.035)}
@@ -123,6 +130,19 @@
             <span class="text-xs fw-bold text-muted text-uppercase">in negotiation or closed</span>
             <div id="statClosedDeals" class="calc-result-amount text-green mt-1">0</div>
             <span class="text-xs text-muted">active transaction phase</span>
+          </div>
+        </section>
+
+        <section class="calc-widget p-4 mb-6" id="crmActivityPanel" aria-labelledby="crmActivityHeading">
+          <div class="d-flex justify-between items-center mb-3">
+            <div>
+              <h2 id="crmActivityHeading" class="text-sm fw-bold mb-1">Recent CRM Activity</h2>
+              <p class="text-xs text-muted mb-0">Recent lead updates recorded in this browser</p>
+            </div>
+            <span class="badge badge-blue" id="crmActivityCount">0</span>
+          </div>
+          <div id="crmActivityList" class="pfre-activity-list" aria-live="polite">
+            <p class="text-xs text-muted">Loading activity…</p>
           </div>
         </section>
 
@@ -294,6 +314,7 @@
   <script src="/js/app.js"></script>
   <script src="/js/app-shell.js"></script>
   <script src="/js/crm-quick-add.js" defer></script>
+  <script src="/js/crm-activity.js" defer></script>
   <script src="/js/crm-voice-notes.js" defer></script>
 
   <!-- In-page CRM Controller -->
@@ -456,8 +477,10 @@
             const all = getStoredLeads();
             const lead = all.find(item => String(item.id) === leadId);
             if (!lead || !PIPELINE_STAGES.some(stage => stage.id === nextStage) || lead.stage === nextStage) return;
+            const previousStage = lead.stage || 'new';
             lead.stage = nextStage;
             lead.updatedAt = new Date().toISOString();
+            if (window.pfreActivity) window.pfreActivity.log('stage_changed', 'Lead stage changed', (lead.name || 'Unnamed lead') + ': ' + previousStage.replace(/_/g, ' ') + ' → ' + nextStage.replace(/_/g, ' '), lead.id);
             saveStoredLeads(all);
             renderLeads();
             if (typeof window.showToast === 'function') window.showToast('Lead moved to ' + nextStage.replace(/_/g, ' ') + '.', 'success');
@@ -568,8 +591,11 @@
 
       function deleteLead(id) {
         if (!confirm('Are you sure you want to remove this lead record?')) return;
-        const leads = getStoredLeads().filter(l => l.id !== id);
+        const existing = getStoredLeads();
+        const removed = existing.find(l => l.id === id);
+        const leads = existing.filter(l => l.id !== id);
         saveStoredLeads(leads);
+        if (window.pfreActivity && removed) window.pfreActivity.log('lead_deleted', 'Lead deleted', removed.name || 'Unnamed lead', removed.id);
         renderLeads();
       }
 
@@ -668,6 +694,7 @@
 
             leads.unshift(newRecord);
             saveStoredLeads(leads);
+            if (window.pfreActivity) window.pfreActivity.log('lead_created', 'New lead created', newRecord.name + ' · ' + newRecord.phone, newRecord.id);
             renderLeads();
             leadForm.reset();
             if (modal) modal.style.display = 'none';
