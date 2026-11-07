@@ -82,10 +82,11 @@ CREATE TABLE IF NOT EXISTS public.family_relationships (
   CONSTRAINT family_relationships_not_self
     CHECK (person_id <> related_person_id),
   CONSTRAINT family_relationships_dates_check
-    CHECK (valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from),
-  CONSTRAINT family_relationships_unique
-    UNIQUE (person_id, related_person_id, relationship_type, valid_from)
+    CHECK (valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS family_relationships_unique_idx
+  ON public.family_relationships (person_id, related_person_id, relationship_type, COALESCE(valid_from, DATE '0001-01-01'));
 
 CREATE INDEX IF NOT EXISTS family_relationships_person_idx
   ON public.family_relationships (person_id);
