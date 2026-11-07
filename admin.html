@@ -1030,10 +1030,14 @@
       <div class="content">
         <!-- Dashboard -->
         <section class="view-panel active" id="view-dashboard">
+          <div role="note" style="padding:12px 14px;margin:0 0 16px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text-2);font-size:12px;line-height:1.6">
+            <strong style="color:var(--text)">Data source notice:</strong>
+            Property records are fetched from the server. Lead, deal, pipeline, recent-lead, activity, and weekly lead figures below are read from this browser's local storage only; they are not company-wide totals. Micro-market percentages are illustrative, not live analytics.
+          </div>
           <div class="stats-grid">
             <div class="stat-card">
               <div class="sc-header">
-                <div class="sc-label">Total Properties</div>
+                <div class="sc-label">Property Records · Server</div>
                 <div class="sc-icon" style="background:rgba(59,130,246,.12)">🏠</div>
               </div>
               <div class="sc-val" id="sc-props">—</div>
@@ -1043,31 +1047,31 @@
 
             <div class="stat-card">
               <div class="sc-header">
-                <div class="sc-label">Total Leads</div>
+                <div class="sc-label">Leads · This Browser</div>
                 <div class="sc-icon" style="background:rgba(16,185,129,.12)">📥</div>
               </div>
               <div class="sc-val" id="sc-leads">—</div>
-              <div class="sc-trend" id="sc-leads-trend">Browser-recorded leads</div>
+              <div class="sc-trend" id="sc-leads-trend">Local browser records only</div>
               <div class="sparkline" id="spark-leads"></div>
             </div>
 
             <div class="stat-card">
               <div class="sc-header">
-                <div class="sc-label">Deals Closed (Won)</div>
+                <div class="sc-label">Won Deals · This Browser</div>
                 <div class="sc-icon" style="background:rgba(245,158,11,.12)">🤝</div>
               </div>
               <div class="sc-val" id="sc-deals">—</div>
-              <div class="sc-trend" id="sc-deals-trend">Based on local CRM data</div>
+              <div class="sc-trend" id="sc-deals-trend">Local CRM records only</div>
               <div class="sparkline" id="spark-deals"></div>
             </div>
 
             <div class="stat-card">
               <div class="sc-header">
-                <div class="sc-label">Pipeline Value</div>
+                <div class="sc-label">Pipeline Estimate · This Browser</div>
                 <div class="sc-icon" style="background:rgba(139,92,246,.12)">💰</div>
               </div>
               <div class="sc-val" id="sc-pipeline">—</div>
-              <div class="sc-trend" id="sc-pipeline-trend">Based on local CRM data</div>
+              <div class="sc-trend" id="sc-pipeline-trend">Local CRM estimate; not booked revenue</div>
               <div class="sparkline" id="spark-pipeline"></div>
             </div>
           </div>
@@ -1129,7 +1133,7 @@
           <div class="charts-grid">
             <div class="chart-card">
               <div class="chart-header">
-                <div class="chart-title">Lead &amp; Property Trajectory</div>
+                <div class="chart-title">Weekly Lead Activity · This Browser</div>
                 <div class="chart-period">Last 8 Weeks</div>
               </div>
               <svg id="main-chart" width="100%" height="180"
@@ -1150,14 +1154,14 @@
                 <text x="460" y="175">Current</text>
                 <path id="chart-area-path" class="chart-area"></path>
                 <path id="chart-line-path" class="chart-line"></path>
-                <path id="chart-line2-path" class="chart-line chart-line-green"></path>
+                
               </svg>
             </div>
 
             <div class="chart-card">
               <div class="chart-header">
-                <div class="chart-title">Top Micro-Markets</div>
-                <div class="chart-period">Illustrative</div>
+                <div class="chart-title">Illustrative Micro-Market Reference</div>
+                <div class="chart-period">Not live inventory analytics</div>
               </div>
               <div id="localities-chart">
                 <div class="locality-item"><div class="loc-name">Malad West</div><div class="loc-bar"><div class="loc-fill" style="width:90%"></div></div><div class="loc-val">90%</div></div>
@@ -1172,7 +1176,7 @@
           <div class="bottom-grid">
             <div class="table-card">
               <div class="card-header">
-                <div class="card-title">Recent Web Leads</div>
+                <div class="card-title">Recent Leads · This Browser</div>
                 <a href="crm.html" class="view-all">Open CRM →</a>
               </div>
               <div class="table-scroll">
@@ -1192,7 +1196,7 @@
 
             <div class="table-card">
               <div class="card-header">
-                <div class="card-title">Event Log</div>
+                <div class="card-title">Event Log · This Browser</div>
                 <a href="crm.html#activities" class="view-all">All Activities →</a>
               </div>
               <div id="activity-feed"></div>
@@ -2307,42 +2311,26 @@
         const end = start + 7 * 86400000;
 
         return allLeads.filter(lead => {
-          const timestamp = new Date(
-            lead.createdAt || lead.ts || 0
-          ).getTime();
-
-          return Number.isFinite(timestamp) &&
-            timestamp >= start && timestamp < end;
+          const timestamp = getLeadTimestamp(lead);
+          return timestamp !== null && timestamp >= start && timestamp < end;
         }).length;
       });
 
-      // Property history is not available from the count endpoint.
-      // Do not fabricate historical inventory values.
-      const propertyCounts = Array(weeks).fill(0);
-      const maxValue = Math.max(...leadCounts, ...propertyCounts, 1);
-
-      const toPoints = values => values.map((value, index) => [
+      const maxValue = Math.max(...leadCounts, 1);
+      const points = leadCounts.map((value, index) => [
         Math.round(index * (width / (weeks - 1))),
         Math.round(
           padTop +
           (height - padTop - padBottom) * (1 - value / maxValue)
         )
       ]);
-
-      const leadPoints = toPoints(leadCounts);
-      const propertyPoints = toPoints(propertyCounts);
-
-      const toPath = points => points.map((point, index) =>
+      const path = points.map((point, index) =>
         `${index === 0 ? 'M' : 'L'}${point[0]} ${point[1]}`
       ).join(' ');
-
-      const leadPath = toPath(leadPoints);
-      const propertyPath = toPath(propertyPoints);
       const areaPath =
-        `${leadPath} L${width} ${height - padBottom} L0 ${height - padBottom} Z`;
+        `${path} L${width} ${height - padBottom} L0 ${height - padBottom} Z`;
 
-      $('chart-line-path').setAttribute('d', leadPath);
-      $('chart-line2-path').setAttribute('d', propertyPath);
+      $('chart-line-path').setAttribute('d', path);
       $('chart-area-path').setAttribute('d', areaPath);
     }
 
