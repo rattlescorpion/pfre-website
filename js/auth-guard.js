@@ -176,9 +176,128 @@
         return;
       }
 
+      function initIdleSessionMonitor() {
+        const IDLE_LIMIT_MS = 30 * 60 * 1000;
+        const WARNING_BEFORE_MS = 5 * 60 * 1000;
+        let idleTimer = null;
+        let logoutTimer = null;
+        let countdownTimer = null;
+        let remainingSeconds = 300;
+        let warning = null;
+
+        function createWarning() {
+          if (warning) return warning;
+          const style = document.createElement('style');
+          style.textContent = [
+            '#pfreIdleWarning{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.62);display:none;align-items:center;justify-content:center;padding:18px}',
+            '#pfreIdleWarning .pfre-idle-card{width:min(100%,420px);background:var(--card,#fff);color:var(--text,#0f172a);border:1px solid var(--border,#dbe3ed);border-radius:16px;padding:24px;box-shadow:0 18px 60px rgba(0,0,0,.25)}',
+            '#pfreIdleWarning h2{font-size:18px;margin:0 0 8px}',
+            '#pfreIdleWarning p{font-size:13px;line-height:1.55;color:var(--muted,#64748b);margin:0 0 16px}',
+            '#pfreIdleCountdown{font-size:28px;font-weight:800;margin:8px 0 18px;color:#dc2626;font-variant-numeric:tabular-nums}',
+            '#pfreIdleWarning .pfre-idle-actions{display:flex;gap:10px;flex-wrap:wrap}',
+            '#pfreIdleWarning button{border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer}',
+            '#pfreIdleStay{background:#1155CC;color:#fff}',
+            '#pfreIdleLogout{background:transparent;color:inherit;border:1px solid var(--border,#dbe3ed)}'
+          ].join('');
+          document.head.appendChild(style);
+
+          const overlay = document.createElement('div');
+          overlay.id = 'pfreIdleWarning';
+          overlay.setAttribute('role', 'presentation');
+          overlay.innerHTML = '<section class="pfre-idle-card" role="alertdialog" aria-modal="true" aria-labelledby="pfreIdleTitle" aria-describedby="pfreIdleDescription">' +
+            '<h2 id="pfreIdleTitle">Are you still there?</h2>' +
+            '<p id="pfreIdleDescription">For security, PFRE will sign you out after 30 minutes of inactivity. Your session will end in:</p>' +
+            '<div id="pfreIdleCountdown" aria-live="off">05:00</div>' +
+            '<div class="pfre-idle-actions"><button type="button" id="pfreIdleStay">Stay Logged In</button><button type="button" id="pfreIdleLogout">Log Out</button></div>' +
+            '</section>';
+          document.body.appendChild(overlay);
+          overlay.querySelector('#pfreIdleStay').addEventListener('click', async function () {
+            const button = this;
+            button.disabled = true;
+            button.textContent = 'Checking session…';
+            try {
+              const user = await verifyServerSession();
+              if (!user || !['super_admin', 'admin', 'agent'].includes(user.role)) {
+                throw new Error('Session is no longer valid.');
+              }
+              const refreshed = saveDisplayMetadata(user);
+              applyUiDecorations(refreshed);
+              resetIdleTimer();
+            } catch (error) {
+              window.pfreLogout();
+            } finally {
+              button.disabled = false;
+              button.textContent = 'Stay Logged In';
+            }
+          });
+          overlay.querySelector('#pfreIdleLogout').addEventListener('click', function () {
+            window.pfreLogout();
+          });
+          return overlay;
+        }
+
+        function hideWarning() {
+          if (warning) warning.style.display = 'none';
+          if (countdownTimer) clearInterval(countdownTimer);
+          countdownTimer = null;
+        }
+
+        function showWarning() {
+          warning = createWarning();
+          warning.style.display = 'flex';
+          remainingSeconds = WARNING_BEFORE_MS / 1000;
+          const counter = warning.querySelector('#pfreIdleCountdown');
+          function paintCountdown() {
+            const minutes = Math.floor(remainingSeconds / 60);
+            const seconds = remainingSeconds % 60;
+            counter.textContent = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+          }
+          paintCountdown();
+          countdownTimer = window.setInterval(function () {
+            remainingSeconds -= 1;
+            paintCountdown();
+            if (remainingSeconds <= 0) {
+              clearInterval(countdownTimer);
+              countdownTimer = null;
+              window.pfreLogout();
+            }
+          }, 1000);
+          window.setTimeout(function () {
+            const stay = warning && warning.querySelector('#pfreIdleStay');
+            if (warning && warning.style.display === 'flex' && stay) stay.focus();
+          }, 0);
+        }
+
+        function resetIdleTimer() {
+          if (idleTimer) clearTimeout(idleTimer);
+          if (logoutTimer) clearTimeout(logoutTimer);
+          hideWarning();
+          idleTimer = window.setTimeout(showWarning, IDLE_LIMIT_MS - WARNING_BEFORE_MS);
+          logoutTimer = window.setTimeout(function () {
+            window.pfreLogout();
+          }, IDLE_LIMIT_MS);
+        }
+
+        let lastPointerReset = 0;
+        ['keydown', 'click', 'touchstart', 'scroll'].forEach(function (eventName) {
+          window.addEventListener(eventName, resetIdleTimer, { passive: true });
+        });
+        window.addEventListener('mousemove', function () {
+          const now = Date.now();
+          if (now - lastPointerReset < 1000) return;
+          lastPointerReset = now;
+          resetIdleTimer();
+        }, { passive: true });
+        window.addEventListener('storage', function (event) {
+          if (event.key === SESSION_KEY && !event.newValue) window.pfreLogout();
+        });
+        resetIdleTimer();
+      }
+
       function showProtectedPage() {
         applyUiDecorations(session);
         document.documentElement.style.visibility = '';
+        initIdleSessionMonitor();
       }
 
       if (document.readyState === 'loading') {
