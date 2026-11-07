@@ -221,7 +221,7 @@
               </thead>
               <tbody id="leadsTableBody">
                 <tr>
-                  <td colspan="8" class="text-center py-6 text-muted">loading lead pipeline records...</td>
+                  <td colspan="9" class="text-center py-6 text-muted">loading lead pipeline records...</td>
                 </tr>
               </tbody>
             </table>
@@ -675,7 +675,7 @@
           return;
         }
 
-        const headers = ['LeadID', 'Name', 'Phone', 'Email', 'Intent', 'Locality', 'Budget', 'Stage', 'Source', 'Notes', 'Created'];
+        const headers = ['LeadID', 'Name', 'Phone', 'Email', 'Intent', 'Locality', 'Budget', 'Stage', 'Source', 'FollowUpAt', 'Notes', 'Created'];
         const rows = leads.map(l => [
           `"${l.id}"`,
           `"${l.name}"`,
@@ -686,6 +686,7 @@
           `"${l.budget || ''}"`,
           `"${l.stage}"`,
           `"${l.source || ''}"`,
+          `"${l.followUpAt || ''}"`,
           `"${(l.notes || '').replace(/"/g, '""')}"`,
           `"${l.createdAt}"`
         ].join(','));
