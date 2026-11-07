@@ -20,6 +20,17 @@
   <link rel="stylesheet" href="/css/overrides.css">
   <link rel="stylesheet" href="/css/utils.css">
 <style>
+  #leadsKanbanBoard{display:grid;grid-template-columns:repeat(3,minmax(230px,1fr));gap:14px;overflow-x:auto;padding-bottom:8px}
+  .pfre-kanban-column{min-width:230px;background:var(--surface,#f1f5f9);border:1px solid var(--border,#dbe3ed);border-radius:12px;padding:10px;min-height:180px}
+  .pfre-kanban-column.is-drop-target{outline:2px dashed #1155CC;outline-offset:2px}
+  .pfre-kanban-heading{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;padding:5px 4px 12px;text-transform:uppercase}
+  .pfre-kanban-card{background:var(--card,#fff);border:1px solid var(--border,#dbe3ed);border-radius:10px;padding:12px;margin-bottom:9px;cursor:grab;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+  .pfre-kanban-card:active{cursor:grabbing}
+  .pfre-kanban-card strong{display:block;font-size:13px;margin-bottom:5px}
+  .pfre-kanban-card small{display:block;color:var(--muted,#64748b);font-size:11px;margin-top:4px}
+  .pfre-kanban-card a{font-size:11px;margin-right:10px}
+  @media(max-width:900px){#leadsKanbanBoard{grid-template-columns:repeat(2,minmax(230px,1fr))}}
+  @media(max-width:560px){#leadsKanbanBoard{grid-template-columns:repeat(6,minmax(230px,1fr))}}
   #crmThemeToggle{white-space:nowrap}
   html[data-theme="light"] .admin-topbar{background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}
   html[data-theme="light"] .calc-widget{box-shadow:0 3px 14px rgba(15,23,42,.035)}
@@ -141,6 +152,15 @@
             </div>
           </div>
         </div>
+
+        <div class="d-flex justify-between items-center gap-2 mb-3" id="pipelineViewControls">
+          <strong class="text-sm">Pipeline view</strong>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-primary btn-sm" id="showTableViewBtn" aria-pressed="true">Table</button>
+            <button type="button" class="btn btn-outline btn-sm" id="showKanbanViewBtn" aria-pressed="false">Kanban board</button>
+          </div>
+        </div>
+        <section id="leadsKanbanBoard" aria-label="Leads Kanban board" style="display:none" class="mb-6"></section>
 
         <!-- Leads Data Table -->
         <div class="calc-widget p-0 overflow-hidden">
@@ -380,6 +400,93 @@
         }
       }
 
+      const PIPELINE_STAGES = [
+        { id: 'new', label: 'New Lead' },
+        { id: 'contacted', label: 'Contacted' },
+        { id: 'visit_scheduled', label: 'Site Visit' },
+        { id: 'negotiation', label: 'Negotiation' },
+        { id: 'closed', label: 'Closed' },
+        { id: 'lost', label: 'Lost' }
+      ];
+
+      function renderKanban(leads) {
+        const board = document.getElementById('leadsKanbanBoard');
+        if (!board) return;
+        board.innerHTML = PIPELINE_STAGES.map(stage => {
+          const stageLeads = leads.filter(lead => (lead.stage || 'new') === stage.id);
+          const cards = stageLeads.map(lead => {
+            const safeName = window.pfreSecurity ? window.pfreSecurity.escapeHTML(lead.name || 'Unnamed lead') : String(lead.name || 'Unnamed lead').replace(/[&<>"]/g, '');
+            const safePhone = String(lead.phone || '').replace(/[&<>"]/g, '');
+            const safeLocality = String(lead.locality || 'Location not set').replace(/[&<>"]/g, '');
+            return '<article class="pfre-kanban-card" draggable="true" data-kanban-lead="' + String(lead.id).replace(/[^a-zA-Z0-9_-]/g, '') + '">' +
+              '<strong>' + safeName + '</strong><small>' + safePhone + '</small><small>' + safeLocality + '</small>' +
+              '<small>' + String(lead.source || 'unknown').replace(/_/g, ' ') + '</small>' +
+              '<div style="margin-top:9px"><a href="tel:' + safePhone + '">Call</a><a target="_blank" rel="noopener" href="https://wa.me/' + safePhone.replace(/[^0-9]/g, '') + '">WhatsApp</a></div>' +
+              '</article>';
+          }).join('');
+          return '<div class="pfre-kanban-column" data-kanban-stage="' + stage.id + '">' +
+            '<div class="pfre-kanban-heading"><span>' + stage.label + '</span><span class="badge badge-gray">' + stageLeads.length + '</span></div>' +
+            (cards || '<p class="text-xs text-muted" style="padding:8px">Drop a lead here</p>') +
+            '</div>';
+        }).join('');
+
+        board.querySelectorAll('[data-kanban-lead]').forEach(card => {
+          card.addEventListener('dragstart', event => {
+            event.dataTransfer.setData('text/plain', card.getAttribute('data-kanban-lead'));
+            event.dataTransfer.effectAllowed = 'move';
+            card.style.opacity = '.5';
+          });
+          card.addEventListener('dragend', () => { card.style.opacity = '1'; });
+        });
+        board.querySelectorAll('[data-kanban-stage]').forEach(column => {
+          column.addEventListener('dragover', event => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            column.classList.add('is-drop-target');
+          });
+          column.addEventListener('dragleave', event => {
+            if (!column.contains(event.relatedTarget)) column.classList.remove('is-drop-target');
+          });
+          column.addEventListener('drop', event => {
+            event.preventDefault();
+            column.classList.remove('is-drop-target');
+            const leadId = event.dataTransfer.getData('text/plain');
+            const nextStage = column.getAttribute('data-kanban-stage');
+            const all = getStoredLeads();
+            const lead = all.find(item => String(item.id) === leadId);
+            if (!lead || !PIPELINE_STAGES.some(stage => stage.id === nextStage) || lead.stage === nextStage) return;
+            lead.stage = nextStage;
+            lead.updatedAt = new Date().toISOString();
+            saveStoredLeads(all);
+            renderLeads();
+            if (typeof window.showToast === 'function') window.showToast('Lead moved to ' + nextStage.replace(/_/g, ' ') + '.', 'success');
+          });
+        });
+      }
+
+      function bindPipelineViewControls() {
+        const table = document.querySelector('.calc-widget.p-0.overflow-hidden');
+        const board = document.getElementById('leadsKanbanBoard');
+        const tableBtn = document.getElementById('showTableViewBtn');
+        const boardBtn = document.getElementById('showKanbanViewBtn');
+        if (!table || !board || !tableBtn || !boardBtn) return;
+        const show = mode => {
+          const kanban = mode === 'kanban';
+          table.style.display = kanban ? 'none' : '';
+          board.style.display = kanban ? 'grid' : 'none';
+          tableBtn.className = kanban ? 'btn btn-outline btn-sm' : 'btn btn-primary btn-sm';
+          boardBtn.className = kanban ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+          tableBtn.setAttribute('aria-pressed', String(!kanban));
+          boardBtn.setAttribute('aria-pressed', String(kanban));
+          try { localStorage.setItem('pfre_crm_pipeline_view', mode); } catch (_) {}
+        };
+        tableBtn.addEventListener('click', () => show('table'));
+        boardBtn.addEventListener('click', () => show('kanban'));
+        let preferred = 'table';
+        try { preferred = localStorage.getItem('pfre_crm_pipeline_view') || 'table'; } catch (_) {}
+        show(preferred === 'kanban' ? 'kanban' : 'table');
+      }
+
       function renderLeads() {
         const allLeads = getStoredLeads();
         updateMetrics(allLeads);
@@ -396,6 +503,8 @@
           }
           return true;
         });
+
+        renderKanban(filtered);
 
         const tbody = document.getElementById('leadsTableBody');
         if (!tbody) return;
@@ -575,6 +684,7 @@
       }
 
       document.addEventListener('DOMContentLoaded', function () {
+        bindPipelineViewControls();
         renderLeads();
         bindEvents();
       });
