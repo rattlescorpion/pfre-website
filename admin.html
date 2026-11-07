@@ -2201,12 +2201,12 @@
 
         return `
           <tr>
-            <td style="font-weight:600;color:var(--text)">{'${name}'}</td>
-            <td style="font-family:var(--mono);color:var(--text-2)">{'${phone}'}</td>
-            <td style="color:var(--text-2)">{'${intent}'}</td>
-            <td><span class="badge badge-${color}">{'${safeStage}'}</span></td>
-            <td style="color:var(--text-2)">{'${source}'}</td>
-            <td style="color:var(--text-3);font-size:11px">{'${received}'}</td>
+            <td style="font-weight:600;color:var(--text)">${name}</td>
+            <td style="font-family:var(--mono);color:var(--text-2)">${phone}</td>
+            <td style="color:var(--text-2)">${intent}</td>
+            <td><span class="badge badge-${color}">${safeStage}</span></td>
+            <td style="color:var(--text-2)">${source}</td>
+            <td style="color:var(--text-3);font-size:11px">${received}</td>
           </tr>`;
       }).join('');
     }
