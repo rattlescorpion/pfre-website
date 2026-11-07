@@ -1180,7 +1180,7 @@
                   <thead>
                     <tr>
                       <th>Client</th><th>Contact</th><th>Intent</th>
-                      <th>Stage</th><th>Score</th><th>Received</th>
+                      <th>Stage</th><th>Source</th><th>Received</th>
                     </tr>
                   </thead>
                   <tbody id="recent-leads-tbody">
@@ -2151,9 +2151,25 @@
       }
     }
 
+    function getLeadTimestamp(lead) {
+      const raw = lead && (lead.createdAt || lead.ts || lead.receivedAt);
+      if (!raw) return null;
+      const timestamp = new Date(raw).getTime();
+      return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : null;
+    }
+
     function renderRecentLeads(allLeads) {
       const tbody = $('recent-leads-tbody');
-      const recent = allLeads.slice(-8).reverse();
+      const recent = allLeads
+        .map((lead, index) => ({ lead, index, timestamp: getLeadTimestamp(lead) }))
+        .sort((a, b) => {
+          if (a.timestamp === null && b.timestamp === null) return b.index - a.index;
+          if (a.timestamp === null) return 1;
+          if (b.timestamp === null) return -1;
+          return b.timestamp - a.timestamp;
+        })
+        .slice(0, 8)
+        .map(item => item.lead);
 
       if (!recent.length) {
         tbody.innerHTML =
@@ -2165,9 +2181,11 @@
         new: 'blue',
         contacted: 'amber',
         site_visit: 'purple',
+        visit_scheduled: 'purple',
         negotiation: 'amber',
         closed_won: 'green',
-        closed_lost: 'gray'
+        closed_lost: 'gray',
+        lost: 'gray'
       };
 
       tbody.innerHTML = recent.map(lead => {
@@ -2177,16 +2195,18 @@
         const phone = escapeHTML(lead.phone || '—');
         const intent = escapeHTML(lead.intent || lead.purpose || 'Residential');
         const safeStage = escapeHTML(stage.replace(/_/g, ' '));
-        const received = escapeHTML(fmtAgo(lead.createdAt || lead.ts));
+        const source = escapeHTML(lead.source || lead.leadSource || (lead.ts && !lead.createdAt ? 'Website inquiry' : 'CRM'));
+        const timestamp = getLeadTimestamp(lead);
+        const received = timestamp === null ? 'Time unavailable' : escapeHTML(fmtAgo(timestamp));
 
         return `
           <tr>
-            <td style="font-weight:600;color:var(--text)">${name}</td>
-            <td style="font-family:var(--mono);color:var(--text-2)">${phone}</td>
-            <td style="color:var(--text-2)">${intent}</td>
-            <td><span class="badge badge-${color}">${safeStage}</span></td>
-            <td style="color:var(--amber)">—</td>
-            <td style="color:var(--text-3);font-size:11px">${received}</td>
+            <td style="font-weight:600;color:var(--text)">{'${name}'}</td>
+            <td style="font-family:var(--mono);color:var(--text-2)">{'${phone}'}</td>
+            <td style="color:var(--text-2)">{'${intent}'}</td>
+            <td><span class="badge badge-${color}">{'${safeStage}'}</span></td>
+            <td style="color:var(--text-2)">{'${source}'}</td>
+            <td style="color:var(--text-3);font-size:11px">{'${received}'}</td>
           </tr>`;
       }).join('');
     }
@@ -2199,7 +2219,7 @@
           activities.push({
             type: activity.type || 'activity',
             note: activity.note || activity.type || 'Activity',
-            ts: activity.ts,
+            ts: activity.ts || activity.createdAt,
             leadName: lead.name || 'Lead'
           });
         });
@@ -2214,29 +2234,31 @@
         });
       });
 
-      activities.sort((a, b) => {
-        const timeA = new Date(a.ts || 0).getTime() || 0;
-        const timeB = new Date(b.ts || 0).getTime() || 0;
-        return timeB - timeA;
-      });
+      const dated = activities
+        .map((activity, index) => ({
+          ...activity,
+          timestamp: activity.ts ? new Date(activity.ts).getTime() : NaN,
+          index
+        }))
+        .filter(activity => Number.isFinite(activity.timestamp) && activity.timestamp > 0)
+        .sort((a, b) => b.timestamp - a.timestamp || b.index - a.index)
+        .slice(0, 8);
 
       const feed = $('activity-feed');
-      const items = activities.slice(0, 8);
-
-      if (!items.length) {
+      if (!dated.length) {
         feed.innerHTML =
-          '<div style="color:var(--text-3);font-size:12px;text-align:center;padding:20px">No recent events in this browser.</div>';
+          '<div style="color:var(--text-3);font-size:12px;text-align:center;padding:20px">No dated activity events are available in this browser.</div>';
         return;
       }
 
-      feed.innerHTML = items.map(activity => `
+      feed.innerHTML = dated.map(activity => `
         <div class="activity-item">
           <div class="act-dot ${activity.type === 'lead_received' ? 'green' : ''}"></div>
           <div class="act-text">
             <strong>${escapeHTML(activity.leadName)}</strong> —
             ${escapeHTML(activity.note)}
           </div>
-          <div class="act-time">${escapeHTML(fmtAgo(activity.ts))}</div>
+          <div class="act-time">${escapeHTML(fmtAgo(activity.timestamp))}</div>
         </div>
       `).join('');
     }
