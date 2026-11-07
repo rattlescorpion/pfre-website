@@ -1,7 +1,8 @@
 (function () {
   'use strict';
   const KEY = 'pfre_crm_activity';
-  const MAX_ITEMS = 100;\n  let remoteItems = null;
+  const MAX_ITEMS = 100;
+  let remoteItems = null;
 
   function read() {
     try {
@@ -56,12 +57,40 @@
     }
   }
 
+  async function logShared(type, description, leadId) {
+    const response = await fetch('/api/leads', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ activity: {
+        type: String(type || '').slice(0, 40),
+        description: String(description || '').slice(0, 240),
+        leadId: String(leadId || '').slice(0, 64)
+      } })
+    });
+    let payload = {};
+    try { payload = await response.json(); } catch (_) {}
+    if (!response.ok || !payload.success) {
+      throw new Error(payload.error || 'Could not save shared CRM activity.');
+    }
+    const refresh = await fetch('/api/leads', {
+      method: 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Accept': 'application/json' }
+    });
+    if (refresh.ok) {
+      const latest = await refresh.json();
+      if (latest.success && Array.isArray(latest.activity)) setRemote(latest.activity);
+    }
+    return payload.activity;
+  }
+
   function setRemote(items) {
     remoteItems = Array.isArray(items) ? items.slice(0, 30) : [];
     render();
   }
 
-  window.pfreActivity = { log, render, setRemote, getRecent: () => (remoteItems || read()).slice(0, 30) };
+  window.pfreActivity = { log, logShared, render, setRemote, getRecent: () => (remoteItems || read()).slice(0, 30) };
   document.addEventListener('DOMContentLoaded', render);
   window.addEventListener('pfre:activity-updated', render);
 })();
