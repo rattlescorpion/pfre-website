@@ -652,7 +652,7 @@
             const updated = { ...lead, stage: nextStage, updatedAt: new Date().toISOString() };
             if (serverReady) {
               updateServerLead(updated).then(saved => {
-                if (window.pfreActivity) window.pfreActivity.log('stage_changed', 'Lead stage changed', (saved.name || 'Unnamed lead') + ': ' + previousStage.replace(/_/g, ' ') + ' → ' + nextStage.replace(/_/g, ' '), saved.id);
+                if (window.pfreActivity) window.pfreActivity.logShared('stage_changed', (saved.name || 'Unnamed lead') + ': ' + previousStage.replace(/_/g, ' ') + ' → ' + nextStage.replace(/_/g, ' '), saved.id).catch(error => console.warn('Shared CRM activity was not saved:', error.message));
                 renderLeads();
                 if (typeof window.showToast === 'function') window.showToast('Lead stage saved to the shared CRM.', 'success');
               }).catch(error => { lead.stage = previousStage; renderLeads(); alert(error.message); });
@@ -716,7 +716,7 @@
             if (!serverReady) { alert('The shared CRM database is not connected. This change was not saved.'); return; }
             const updated = { ...lead, followUpAt: null };
             updateServerLead(updated).then(saved => {
-              if (window.pfreActivity) window.pfreActivity.log('followup_completed', 'Follow-up completed', saved.name || 'Lead follow-up', saved.id);
+              if (window.pfreActivity) window.pfreActivity.logShared('followup_completed', saved.name || 'Lead follow-up', saved.id).catch(error => console.warn('Shared CRM activity was not saved:', error.message));
               renderLeads();
               if (typeof window.showToast === 'function') window.showToast('Follow-up marked as completed in the shared CRM.', 'success');
             }).catch(error => alert(error.message));
@@ -920,7 +920,6 @@
               const data = await requestLeadApi('POST', { lead: newRecord });
               serverLeads.unshift(data.lead);
               cacheServerLeads();
-              if (window.pfreActivity) window.pfreActivity.log('lead_created', 'New lead created', data.lead.name + ' · ' + data.lead.phone, data.lead.id);
               renderLeads();
               leadForm.reset();
               if (modal) modal.style.display = 'none';
