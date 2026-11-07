@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const KEY = 'pfre_crm_activity';
-  const MAX_ITEMS = 100;
+  const MAX_ITEMS = 100;\n  let remoteItems = null;
 
   function read() {
     try {
@@ -20,7 +20,7 @@
     const list = document.getElementById('crmActivityList');
     const count = document.getElementById('crmActivityCount');
     if (!list) return;
-    const items = read();
+    const items = remoteItems || read();
     if (count) count.textContent = String(items.length);
     if (!items.length) {
       list.innerHTML = '<p class="text-xs text-muted">No activity recorded yet.</p>';
@@ -56,7 +56,12 @@
     }
   }
 
-  window.pfreActivity = { log, render, getRecent: () => read().slice(0, 30) };
+  function setRemote(items) {
+    remoteItems = Array.isArray(items) ? items.slice(0, 30) : [];
+    render();
+  }
+
+  window.pfreActivity = { log, render, setRemote, getRecent: () => (remoteItems || read()).slice(0, 30) };
   document.addEventListener('DOMContentLoaded', render);
   window.addEventListener('pfre:activity-updated', render);
 })();
