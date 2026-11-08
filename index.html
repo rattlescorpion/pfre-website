@@ -1762,15 +1762,6 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <!-- Cookie Consent Banner (Hidden unless unaccepted) -->
-  <div id="cookieBanner" role="dialog" aria-label="Cookie Consent">
-    <p style="margin: 0; font-size: 0.88rem;">We use cookies to improve your browsing experience and provide personalized services.</p>
-    <div style="display: flex; gap: 10px;">
-      <button type="button" class="btn btn-primary" id="cookieAcceptBtn" style="padding: 7px 14px; font-size: 0.82rem;">Accept</button>
-      <button type="button" class="btn btn-outline" id="cookieDeclineBtn" style="padding: 7px 14px; font-size: 0.82rem;">Decline</button>
-    </div>
-  </div>
-
   <!-- Floating Action Buttons -->
   <div class="floating-actions">
     <div class="fab-item">
@@ -1878,26 +1869,6 @@
         const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
         scrollProgress.style.width = scrolled + '%';
       }, { passive: true });
-
-      // 5. Cookie Banner
-      const cookieBanner = document.getElementById('cookieBanner');
-      const cookieAcceptBtn = document.getElementById('cookieAcceptBtn');
-      const cookieDeclineBtn = document.getElementById('cookieDeclineBtn');
-      if (cookieBanner && !localStorage.getItem('pfre_cookies_choice')) {
-        cookieBanner.classList.add('show');
-      }
-      if (cookieAcceptBtn) {
-        cookieAcceptBtn.addEventListener('click', function () {
-          localStorage.setItem('pfre_cookies_choice', 'accepted');
-          cookieBanner.classList.remove('show');
-        });
-      }
-      if (cookieDeclineBtn) {
-        cookieDeclineBtn.addEventListener('click', function () {
-          localStorage.setItem('pfre_cookies_choice', 'declined');
-          cookieBanner.classList.remove('show');
-        });
-      }
 
       // 6. PFRE AI Assistant Drawer
       const chatToggleBtn = document.getElementById('chatToggleBtn');
