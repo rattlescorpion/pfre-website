@@ -160,7 +160,7 @@ function validDate(value, label, nullable = true) {
   return value;
 }
 
-function normalize(resource, input) {
+function normalize(resource, input, partial = false) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw Object.assign(new Error('Resource details are required.'), { status: 400 });
   }
@@ -196,7 +196,7 @@ function normalize(resource, input) {
     }
     values[column] = value === '' ? null : value;
   }
-  for (const key of resource.required) {
+  if (!partial) for (const key of resource.required) {
     const column = resource.columns[key];
     if (values[column] === undefined || values[column] === null || values[column] === '') {
       throw Object.assign(new Error(key + ' is required.'), { status: 400 });
@@ -219,9 +219,9 @@ function camelize(row) {
   return result;
 }
 
-async function ensureMember(client, memberId) {
+async function ensureMember(client, memberId, requireActive = true) {
   const result = await client.query(
-    "SELECT id FROM public.pfre_team_members WHERE id=$1 AND status='active'",
+    'SELECT id FROM public.pfre_team_members WHERE id=$1' + (requireActive ? " AND status='active'" : ''),
     [memberId]
   );
   if (!result.rowCount) throw Object.assign(new Error('The selected team member does not exist or is inactive.'), { status: 400 });
@@ -262,8 +262,8 @@ export default async function handler(req, res) {
 
     const body = readBody(req);
     const memberId = positiveId(body.teamMemberId, 'Team member ID');
-    await ensureMember(client, memberId);
-    const values = normalize(resource, body.record);
+    await ensureMember(client, memberId, req.method === 'POST');
+    const values = normalize(resource, body.record, req.method === 'PUT');
 
     await client.query('BEGIN');
     transactionStarted = true;
