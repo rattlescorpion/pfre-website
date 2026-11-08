@@ -82,6 +82,8 @@
       </header>
 
       <main id="financeMain" class="admin-content p-6">
+        <div id="financeDbStatus" class="alert alert-info mb-4" role="status" aria-live="polite">Connecting to the Finance database...</div>
+
         <!-- Top Financial KPI Summary -->
         <section class="stats-row grid-cols-4 d-grid gap-4 mb-6">
           <div class="calc-widget">
@@ -114,10 +116,10 @@
           <div class="d-flex justify-between items-center flex-wrap gap-4">
             <div class="d-flex gap-2 flex-wrap" id="paymentStatusFilters">
               <button type="button" class="tab-pill active" data-finance-status="all">all deals</button>
-              <button type="button" class="tab-pill" data-finance-status="received">paid in full</button>
+              <button type="button" class="tab-pill" data-finance-status="paid">paid in full</button>
               <button type="button" class="tab-pill" data-finance-status="partial">partially paid</button>
-              <button type="button" class="tab-pill" data-finance-status="pending">pending payment</button>
-              <button type="button" class="tab-pill" data-finance-status="overdue">overdue</button>
+              <button type="button" class="tab-pill" data-finance-status="unpaid">unpaid</button>
+              <button type="button" class="tab-pill" data-finance-status="void">void</button>
             </div>
 
             <div class="d-flex gap-3 items-center flex-1" style="max-width: 440px;">
@@ -128,6 +130,8 @@
                 <option value="commercial_sale">commercial sale</option>
                 <option value="residential_lease">residential lease</option>
                 <option value="commercial_lease">commercial lease</option>
+                <option value="new_project">new project</option>
+                <option value="other">other</option>
               </select>
             </div>
           </div>
@@ -173,6 +177,7 @@
       </div>
 
       <form id="dealEntryForm">
+        <p class="text-xs text-muted mb-3">The invoice number will be generated automatically. Payment status will be calculated from recorded receipts.</p>
         <div class="d-grid grid-cols-2 gap-4 mb-3">
           <div class="form-group">
             <label class="form-label" for="dealProperty">property &amp; unit details *</label>
@@ -216,13 +221,8 @@
             <input type="number" id="dealRate" class="form-control" required min="0.1" max="10" step="0.1" value="2.0">
           </div>
           <div class="form-group">
-            <label class="form-label" for="dealStatus">payment stage</label>
-            <select id="dealStatus" class="form-control">
-              <option value="received">paid in full</option>
-              <option value="partial">partially paid</option>
-              <option value="pending" selected>pending</option>
-              <option value="overdue">overdue</option>
-            </select>
+            <label class="form-label" for="dealInvoiceDate">invoice date *</label>
+            <input type="date" id="dealInvoiceDate" class="form-control" required>
           </div>
         </div>
 
@@ -255,6 +255,61 @@
     </div>
   </div>
 
+
+  <!-- Record Payment Modal -->
+  <div class="modal-backdrop" id="paymentModal" style="display:none;">
+    <div class="modal-card max-w-xl">
+      <div class="d-flex justify-between items-center mb-4">
+        <h2 class="text-md fw-bold mb-0">record invoice payment</h2>
+        <button type="button" class="btn btn-outline btn-sm py-0 px-2" id="closePaymentModalBtn">&times;</button>
+      </div>
+      <p id="paymentInvoiceSummary" class="text-xs text-muted mb-3"></p>
+      <form id="paymentEntryForm">
+        <input type="hidden" id="paymentInvoiceId">
+        <div class="d-grid grid-cols-2 gap-3 mb-3">
+          <div class="form-group">
+            <label class="form-label" for="paymentDate">payment date *</label>
+            <input type="date" id="paymentDate" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="paymentAmount">amount received (₹) *</label>
+            <input type="number" id="paymentAmount" class="form-control" min="0.01" step="0.01" required>
+          </div>
+        </div>
+        <div class="d-grid grid-cols-2 gap-3 mb-3">
+          <div class="form-group">
+            <label class="form-label" for="paymentMethod">payment method *</label>
+            <select id="paymentMethod" class="form-control" required>
+              <option value="bank_transfer">bank transfer / RTGS / NEFT</option>
+              <option value="upi">UPI</option>
+              <option value="cheque">cheque</option>
+              <option value="cash">cash</option>
+              <option value="card">card</option>
+              <option value="razorpay">Razorpay</option>
+              <option value="other">other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="paymentReference">reference / UTR / cheque no.</label>
+            <input type="text" id="paymentReference" class="form-control" maxlength="120">
+          </div>
+        </div>
+        <div class="form-group mb-3">
+          <label class="form-label" for="paymentNotes">notes</label>
+          <textarea id="paymentNotes" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="d-flex justify-end gap-2">
+          <button type="button" class="btn btn-outline btn-sm" id="cancelPaymentModalBtn">cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">save payment</button>
+        </div>
+      </form>
+      <div class="mt-4">
+        <h3 class="text-sm fw-bold mb-2">payment history</h3>
+        <div id="invoicePaymentHistory" class="text-xs text-muted">Loading payment history...</div>
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts -->
   <script src="/js/config.js"></script>
   <script src="/js/auth-guard.js"></script>
@@ -267,378 +322,295 @@
   <script src="/js/app.js"></script>
   <script src="/js/app-shell.js"></script>
 
-  <!-- Finance Engine Controller -->
+  <!-- Finance Engine Controller: PostgreSQL-backed -->
   <script>
     (function () {
       'use strict';
 
-      const STORAGE_KEY_FINANCE = 'pfre_finance_ledger';
-
-      const initialLedger = [
-        {
-          id: 'INV-2026-081',
-          date: '2026-09-15',
-          property: 'Marina Enclave Flat 1402',
-          locality: 'Malad West',
-          client: 'Rajesh Sharma',
-          dealType: 'residential_sale',
-          dealValue: 18500000,
-          rate: 2.0,
-          grossBrokerage: 370000,
-          gstAmount: 66600,
-          netPayable: 436600,
-          status: 'received',
-          notes: 'Received via RTGS after agreement registration. TDS 194H deducted at 5%.'
-        },
-        {
-          id: 'INV-2026-082',
-          date: '2026-09-28',
-          property: 'Oberoi Woods Flat 1801',
-          locality: 'Goregaon East',
-          client: 'Oberoi Realty Resale Desk',
-          dealType: 'residential_sale',
-          dealValue: 29500000,
-          rate: 1.5,
-          grossBrokerage: 442500,
-          gstAmount: 79650,
-          netPayable: 522150,
-          status: 'pending',
-          notes: 'Invoice submitted. Handover clearance scheduled for next week.'
-        },
-        {
-          id: 'INV-2026-083',
-          date: '2026-10-02',
-          property: 'Morya Classic Suite 302',
-          locality: 'Andheri West',
-          client: 'Lotus Fintech LLP',
-          dealType: 'commercial_lease',
-          dealValue: 1380000,
-          rate: 8.33,
-          grossBrokerage: 115000,
-          gstAmount: 20700,
-          netPayable: 135700,
-          status: 'received',
-          notes: 'Equivalent to one month license fee. Paid by bank transfer.'
-        },
-        {
-          id: 'INV-2026-084',
-          date: '2026-10-08',
-          property: 'Palm Court Complex Flat 704',
-          locality: 'Malad West',
-          client: 'Dr. Anita Merchant',
-          dealType: 'residential_sale',
-          dealValue: 19000000,
-          rate: 2.0,
-          grossBrokerage: 380000,
-          gstAmount: 68400,
-          netPayable: 448400,
-          status: 'partial',
-          notes: '50% advance token commission realized; remainder upon society NOC.'
-        }
-      ];
-
+      const INVOICES_URL = '/api/hrms?resource=financeInvoices';
+      const PAYMENTS_URL = '/api/hrms?resource=financePayments';
+      let invoices = [];
+      let payments = [];
       let currentStatus = 'all';
       let currentType = 'all';
       let currentQuery = '';
+      let loading = false;
 
-      function getLedger() {
+      const $ = id => document.getElementById(id);
+      const today = () => new Date().toISOString().slice(0, 10);
+      const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+      function formatInr(value) {
+        const amount = Number(value) || 0;
+        return '₹' + Math.round(amount).toLocaleString('en-IN');
+      }
+      function exactInr(value) {
+        return '₹' + (Number(value) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      function paymentState(invoice) {
+        if (invoice.invoiceStatus === 'void') return 'void';
+        const paid = Number(invoice.paidAmount) || 0;
+        const total = Number(invoice.invoiceTotal) || 0;
+        if (total > 0 && paid >= total - 0.005) return 'paid';
+        if (paid > 0) return 'partial';
+        return 'unpaid';
+      }
+      function setStatus(message, kind) {
+        const el = $('financeDbStatus');
+        if (!el) return;
+        el.className = 'alert mb-4 ' + (kind === 'success' ? 'alert-success' : kind === 'error' ? 'alert-danger' : 'alert-info');
+        el.textContent = message;
+      }
+      async function apiRequest(url, options) {
+        const response = await fetch(url, Object.assign({
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        }, options || {}));
+        let data;
+        try { data = await response.json(); } catch (_) { data = {}; }
+        if (!response.ok || data.success === false) {
+          throw new Error(data.error || ('Request failed (' + response.status + ').'));
+        }
+        return data;
+      }
+      async function loadInvoices(showMessage) {
+        if (loading) return;
+        loading = true;
         try {
-          const raw = localStorage.getItem(STORAGE_KEY_FINANCE);
-          if (!raw) {
-            localStorage.setItem(STORAGE_KEY_FINANCE, JSON.stringify(initialLedger));
-            return initialLedger;
-          }
-          return JSON.parse(raw);
-        } catch (e) {
-          return initialLedger;
+          const data = await apiRequest(INVOICES_URL);
+          invoices = Array.isArray(data.records) ? data.records : [];
+          renderLedger();
+          setStatus('Connected to the shared Finance database. ' + invoices.length + ' invoice(s) loaded. Existing browser-stored records have not been changed.', 'success');
+          if (showMessage && typeof window.showToast === 'function') window.showToast('Finance records refreshed.', 'success');
+        } catch (error) {
+          invoices = [];
+          renderLedger();
+          setStatus(error.message + ' The Finance migration may not yet be installed on the Preview database. No local browser records were imported, changed or deleted.', 'error');
+        } finally {
+          loading = false;
         }
       }
-
-      function saveLedger(ledger) {
-        localStorage.setItem(STORAGE_KEY_FINANCE, JSON.stringify(ledger));
+      function updateKpis(list) {
+        const gross = list.reduce((sum, row) => sum + (row.invoiceStatus === 'void' ? 0 : Number(row.grossBrokerage) || 0), 0);
+        const collected = list.reduce((sum, row) => sum + (row.invoiceStatus === 'void' ? 0 : Number(row.paidAmount) || 0), 0);
+        const due = list.reduce((sum, row) => sum + (row.invoiceStatus === 'void' ? 0 : Number(row.balanceDue) || 0), 0);
+        const gst = list.reduce((sum, row) => sum + (row.invoiceStatus === 'void' ? 0 : Number(row.gstAmount) || 0), 0);
+        $('statGrossBilled').textContent = formatInr(gross);
+        $('statRealizedRevenue').textContent = formatInr(collected);
+        $('statPendingReceivables').textContent = formatInr(due);
+        $('statGstPayable').textContent = formatInr(gst);
       }
-
-      function formatInr(val) {
-        if (!val || isNaN(val)) return '₹0';
-        const num = Math.round(Number(val));
-        if (num >= 10000000) {
-          const cr = num / 10000000;
-          return '₹' + cr.toFixed(2) + ' Cr';
-        }
-        if (num >= 100000) {
-          const lk = num / 100000;
-          return '₹' + lk.toFixed(2) + ' Lakh';
-        }
-        return '₹' + num.toLocaleString('en-IN');
+      function badge(state) {
+        const labels = { paid: ['badge-green', 'paid in full'], partial: ['badge-gold', 'partially paid'], unpaid: ['badge-purple', 'unpaid'], void: ['badge-gray', 'void'] };
+        const item = labels[state] || ['badge-gray', state];
+        return '<span class="badge ' + item[0] + '">' + item[1] + '</span>';
       }
-
-      function formatExactInr(num) {
-        return '₹' + Math.round(num).toLocaleString('en-IN');
-      }
-
-      function updateKpis(ledger) {
-        let totalGross = 0;
-        let totalRealized = 0;
-        let totalPending = 0;
-        let totalGst = 0;
-
-        ledger.forEach(d => {
-          totalGross += Number(d.grossBrokerage) || 0;
-          totalGst += Number(d.gstAmount) || 0;
-
-          if (d.status === 'received') {
-            totalRealized += Number(d.netPayable) || 0;
-          } else if (d.status === 'partial') {
-            totalRealized += (Number(d.netPayable) || 0) * 0.5;
-            totalPending += (Number(d.netPayable) || 0) * 0.5;
-          } else {
-            totalPending += Number(d.netPayable) || 0;
-          }
-        });
-
-        document.getElementById('statGrossBilled').textContent = formatInr(totalGross);
-        document.getElementById('statRealizedRevenue').textContent = formatInr(totalRealized);
-        document.getElementById('statPendingReceivables').textContent = formatInr(totalPending);
-        document.getElementById('statGstPayable').textContent = formatInr(totalGst);
-      }
-
-      function getStatusBadge(status) {
-        switch (status) {
-          case 'received': return '<span class="badge badge-green">cleared</span>';
-          case 'partial': return '<span class="badge badge-gold">partially paid</span>';
-          case 'pending': return '<span class="badge badge-purple">pending</span>';
-          case 'overdue': return '<span class="badge badge-amber">overdue</span>';
-          default: return '<span class="badge badge-gray">' + status + '</span>';
-        }
-      }
-
       function renderLedger() {
-        const ledger = getLedger();
-        updateKpis(ledger);
-
-        const filtered = ledger.filter(d => {
-          if (currentStatus !== 'all' && d.status !== currentStatus) return false;
-          if (currentType !== 'all' && d.dealType !== currentType) return false;
-
+        updateKpis(invoices);
+        const filtered = invoices.filter(row => {
+          const state = paymentState(row);
+          if (currentStatus !== 'all' && state !== currentStatus) return false;
+          if (currentType !== 'all' && row.transactionType !== currentType) return false;
           if (currentQuery) {
             const q = currentQuery.toLowerCase();
-            const idMatch = (d.id || '').toLowerCase().includes(q);
-            const propMatch = (d.property || '').toLowerCase().includes(q);
-            const clientMatch = (d.client || '').toLowerCase().includes(q);
-            const locMatch = (d.locality || '').toLowerCase().includes(q);
-            if (!idMatch && !propMatch && !clientMatch && !locMatch) return false;
+            const haystack = [row.invoiceNumber, row.propertyTitle, row.locality, row.billedTo].join(' ').toLowerCase();
+            if (!haystack.includes(q)) return false;
           }
           return true;
         });
-
-        const tbody = document.getElementById('financeLedgerBody');
+        const tbody = $('financeLedgerBody');
         if (!tbody) return;
-
-        if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="11" class="text-center py-6 text-muted">no financial transaction records matched.</td></tr>';
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="11" class="text-center py-6 text-muted">' +
+            (invoices.length ? 'No invoices match these filters.' : 'No invoices are available in the shared Finance database yet.') +
+            '</td></tr>';
           return;
         }
-
-        tbody.innerHTML = filtered.map(item => `
-          <tr>
-            <td><strong class="text-blue">${item.id}</strong></td>
-            <td class="text-muted">${item.date}</td>
-            <td>
-              <strong class="d-block">${window.pfreSecurity ? window.pfreSecurity.escapeHTML(item.property) : item.property}</strong>
-              <span class="text-xxs text-muted">${item.locality}</span>
-            </td>
-            <td>${window.pfreSecurity ? window.pfreSecurity.escapeHTML(item.client) : item.client}</td>
-            <td>${formatInr(item.dealValue)}</td>
-            <td>${item.rate}%</td>
-            <td class="fw-bold">${formatExactInr(item.grossBrokerage)}</td>
-            <td class="text-purple">${formatExactInr(item.gstAmount)}</td>
-            <td class="fw-bold text-green">${formatExactInr(item.netPayable)}</td>
-            <td>${getStatusBadge(item.status)}</td>
-            <td class="text-right">
-              <div class="d-flex justify-end gap-1">
-                <button type="button" class="btn btn-outline btn-sm py-1 px-2" data-toggle-status="${item.id}" title="Toggle Cleared">&#10003;</button>
-                <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-deal="${item.id}" title="Delete Deal">&times;</button>
-              </div>
-            </td>
-          </tr>
-        `).join('');
-
-        tbody.querySelectorAll('[data-toggle-status]').forEach(btn => {
-          btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-toggle-status');
-            toggleDealStatus(id);
-          });
-        });
-
-        tbody.querySelectorAll('[data-delete-deal]').forEach(btn => {
-          btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-delete-deal');
-            deleteDeal(id);
-          });
-        });
+        tbody.innerHTML = filtered.map(row => {
+          const state = paymentState(row);
+          const id = Number(row.id);
+          const canPay = row.invoiceStatus !== 'void' && Number(row.balanceDue) > 0;
+          const canVoid = row.invoiceStatus !== 'void' && Number(row.paidAmount) <= 0;
+          return '<tr>' +
+            '<td><strong class="text-blue">' + escapeHtml(row.invoiceNumber) + '</strong><div class="text-xxs text-muted">' + escapeHtml(row.invoiceStatus || '') + '</div></td>' +
+            '<td class="text-muted">' + escapeHtml(String(row.invoiceDate || '').slice(0, 10)) + '</td>' +
+            '<td><strong class="d-block">' + escapeHtml(row.propertyTitle) + '</strong><span class="text-xxs text-muted">' + escapeHtml(row.locality || '') + '</span></td>' +
+            '<td>' + escapeHtml(row.billedTo) + '</td>' +
+            '<td>' + formatInr(row.dealValue) + '</td>' +
+            '<td>' + (Number(row.brokerageRate) || 0) + '%</td>' +
+            '<td class="fw-bold">' + exactInr(row.grossBrokerage) + '</td>' +
+            '<td class="text-purple">' + exactInr(row.gstAmount) + '</td>' +
+            '<td class="fw-bold text-green">' + exactInr(row.invoiceTotal) + '<div class="text-xxs text-muted">balance ' + exactInr(row.balanceDue) + '</div></td>' +
+            '<td>' + badge(state) + '</td>' +
+            '<td class="text-right"><div class="d-flex justify-end gap-1 flex-wrap">' +
+            (canPay ? '<button type="button" class="btn btn-primary btn-sm py-1 px-2" data-record-payment="' + id + '">payment</button>' : '') +
+            (canVoid ? '<button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-void-invoice="' + id + '">void</button>' : '') +
+            '</div></td></tr>';
+        }).join('');
       }
-
-      function toggleDealStatus(id) {
-        const ledger = getLedger();
-        const deal = ledger.find(d => d.id === id);
-        if (!deal) return;
-
-        deal.status = deal.status === 'received' ? 'pending' : 'received';
-        saveLedger(ledger);
-        renderLedger();
-      }
-
-      function deleteDeal(id) {
-        if (!confirm('Are you sure you want to remove this financial ledger record?')) return;
-        const ledger = getLedger().filter(d => d.id !== id);
-        saveLedger(ledger);
-        renderLedger();
-      }
-
       function updateModalPreviews() {
-        const val = parseFloat(document.getElementById('dealValue').value) || 0;
-        const rate = parseFloat(document.getElementById('dealRate').value) || 0;
-
-        const gross = val * (rate / 100);
+        const dealValue = Number($('dealValue').value) || 0;
+        const rate = Number($('dealRate').value) || 0;
+        const gross = dealValue * rate / 100;
         const gst = gross * 0.18;
-        const total = gross + gst;
-
-        document.getElementById('modalGrossPreview').textContent = formatExactInr(gross);
-        document.getElementById('modalGstPreview').textContent = formatExactInr(gst);
-        document.getElementById('modalTotalPreview').textContent = formatExactInr(total);
+        $('modalGrossPreview').textContent = exactInr(gross);
+        $('modalGstPreview').textContent = exactInr(gst);
+        $('modalTotalPreview').textContent = exactInr(gross + gst);
       }
-
-      function exportCsv() {
-        const ledger = getLedger();
-        if (ledger.length === 0) {
-          alert('No ledger records available to export.');
-          return;
+      function generatedInvoiceNumber() {
+        const d = new Date();
+        const stamp = d.getFullYear().toString() +
+          String(d.getMonth() + 1).padStart(2, '0') +
+          String(d.getDate()).padStart(2, '0') + '-' +
+          String(d.getHours()).padStart(2, '0') +
+          String(d.getMinutes()).padStart(2, '0') +
+          String(d.getSeconds()).padStart(2, '0');
+        return 'PFRE-' + stamp;
+      }
+      async function openPaymentModal(invoiceId) {
+        const invoice = invoices.find(row => Number(row.id) === Number(invoiceId));
+        if (!invoice) return;
+        $('paymentInvoiceId').value = invoice.id;
+        $('paymentDate').value = today();
+        $('paymentAmount').value = '';
+        $('paymentAmount').max = Number(invoice.balanceDue) || '';
+        $('paymentReference').value = '';
+        $('paymentNotes').value = '';
+        $('paymentInvoiceSummary').textContent = invoice.invoiceNumber + ' · ' + invoice.billedTo +
+          ' · Outstanding: ' + exactInr(invoice.balanceDue);
+        $('paymentModal').style.display = 'flex';
+        $('invoicePaymentHistory').textContent = 'Loading payment history...';
+        try {
+          const data = await apiRequest(PAYMENTS_URL + '&invoiceId=' + encodeURIComponent(invoice.id));
+          const history = Array.isArray(data.records) ? data.records : [];
+          $('invoicePaymentHistory').innerHTML = history.length ? '<div class="table-responsive"><table class="data-table w-100 text-xs"><thead><tr><th>date</th><th>amount</th><th>method</th><th>reference</th></tr></thead><tbody>' +
+            history.map(p => '<tr><td>' + escapeHtml(String(p.paymentDate || '').slice(0, 10)) + '</td><td>' + exactInr(p.amount) + '</td><td>' + escapeHtml(p.paymentMethod || '') + '</td><td>' + escapeHtml(p.referenceNumber || '—') + '</td></tr>').join('') +
+            '</tbody></table></div>' : 'No payments recorded for this invoice.';
+        } catch (error) {
+          $('invoicePaymentHistory').textContent = 'Could not load payment history: ' + error.message;
         }
-
-        const headers = ['InvoiceID', 'Date', 'Property', 'Locality', 'Client', 'DealType', 'DealValue', 'BrokerageRate', 'GrossBrokerage', 'GST18', 'NetPayable', 'Status', 'Notes'];
-        const rows = ledger.map(d => [
-          `"${d.id}"`,
-          `"${d.date}"`,
-          `"${d.property}"`,
-          `"${d.locality}"`,
-          `"${d.client}"`,
-          `"${d.dealType}"`,
-          `"${d.dealValue}"`,
-          `"${d.rate}"`,
-          `"${d.grossBrokerage}"`,
-          `"${d.gstAmount}"`,
-          `"${d.netPayable}"`,
-          `"${d.status}"`,
-          `"${(d.notes || '').replace(/"/g, '""')}"`
-        ].join(','));
-
-        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
-        const encodedUri = encodeURI(csvContent);
+      }
+      function exportCsv() {
+        if (!invoices.length) { alert('There are no database invoices to export.'); return; }
+        const headers = ['InvoiceNumber','InvoiceDate','Property','Locality','BilledTo','TransactionType','DealValue','BrokerageRate','GrossBrokerage','GSTRate','GSTAmount','InvoiceTotal','PaidAmount','BalanceDue','InvoiceStatus'];
+        const rows = invoices.map(row => [
+          row.invoiceNumber, row.invoiceDate, row.propertyTitle, row.locality, row.billedTo,
+          row.transactionType, row.dealValue, row.brokerageRate, row.grossBrokerage,
+          row.gstRate, row.gstAmount, row.invoiceTotal, row.paidAmount, row.balanceDue, row.invoiceStatus
+        ].map(value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"').join(','));
+        const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.setAttribute('href', encodedUri);
-        link.setAttribute('download', `pfre_brokerage_ledger_${Date.now()}.csv`);
+        link.href = url;
+        link.download = 'pfre_finance_invoices_' + Date.now() + '.csv';
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
+        link.remove();
+        URL.revokeObjectURL(url);
       }
-
       function bindEvents() {
-        const searchInput = document.getElementById('dealSearchInput');
-        if (searchInput) {
-          searchInput.addEventListener('input', function (e) {
-            currentQuery = e.target.value.trim();
-            renderLedger();
-          });
-        }
-
-        const typeSelect = document.getElementById('dealTypeSelect');
-        if (typeSelect) {
-          typeSelect.addEventListener('change', function (e) {
-            currentType = e.target.value;
-            renderLedger();
-          });
-        }
-
-        const statusBtns = document.querySelectorAll('[data-finance-status]');
-        statusBtns.forEach(btn => {
-          btn.addEventListener('click', function () {
-            statusBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            currentStatus = this.getAttribute('data-finance-status');
-            renderLedger();
-          });
+        $('dealSearchInput').addEventListener('input', event => { currentQuery = event.target.value.trim(); renderLedger(); });
+        $('dealTypeSelect').addEventListener('change', event => { currentType = event.target.value; renderLedger(); });
+        document.querySelectorAll('[data-finance-status]').forEach(button => button.addEventListener('click', () => {
+          document.querySelectorAll('[data-finance-status]').forEach(item => item.classList.remove('active'));
+          button.classList.add('active');
+          currentStatus = button.getAttribute('data-finance-status');
+          renderLedger();
+        }));
+        $('financeLedgerBody').addEventListener('click', async event => {
+          const payButton = event.target.closest('[data-record-payment]');
+          const voidButton = event.target.closest('[data-void-invoice]');
+          if (payButton) return openPaymentModal(payButton.getAttribute('data-record-payment'));
+          if (voidButton) {
+            const id = Number(voidButton.getAttribute('data-void-invoice'));
+            if (!confirm('Void this unpaid invoice? This action is recorded in the Finance database.')) return;
+            try {
+              await apiRequest(INVOICES_URL, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ id, record: { invoiceStatus: 'void' } })
+              });
+              await loadInvoices(false);
+              if (typeof window.showToast === 'function') window.showToast('Invoice marked as void.', 'success');
+            } catch (error) { alert(error.message); }
+          }
         });
-
-        const openBtn = document.getElementById('openNewDealBtn');
-        const modal = document.getElementById('dealModal');
-        const closeBtn = document.getElementById('closeDealModalBtn');
-        const cancelBtn = document.getElementById('cancelDealModalBtn');
-        const form = document.getElementById('dealEntryForm');
-
-        if (openBtn && modal && form) {
-          openBtn.addEventListener('click', function () {
-            form.reset();
-            updateModalPreviews();
-            modal.style.display = 'flex';
-          });
-        }
-
-        if (closeBtn && modal) closeBtn.addEventListener('click', () => modal.style.display = 'none');
-        if (cancelBtn && modal) cancelBtn.addEventListener('click', () => modal.style.display = 'none');
-
-        const dealValInput = document.getElementById('dealValue');
-        const dealRateInput = document.getElementById('dealRate');
-        if (dealValInput) dealValInput.addEventListener('input', updateModalPreviews);
-        if (dealRateInput) dealRateInput.addEventListener('input', updateModalPreviews);
-
-        if (form) {
-          form.addEventListener('submit', function (e) {
-            e.preventDefault();
-            const ledger = getLedger();
-
-            const dealValue = parseFloat(document.getElementById('dealValue').value) || 0;
-            const rate = parseFloat(document.getElementById('dealRate').value) || 0;
-            const gross = dealValue * (rate / 100);
-            const gst = gross * 0.18;
-            const net = gross + gst;
-
-            const newDeal = {
-              id: 'INV-2026-' + Math.floor(100 + Math.random() * 900),
-              date: new Date().toISOString().split('T')[0],
-              property: document.getElementById('dealProperty').value.trim(),
-              locality: document.getElementById('dealLocality').value,
-              client: document.getElementById('dealClient').value.trim(),
-              dealType: document.getElementById('dealType').value,
-              dealValue: dealValue,
-              rate: rate,
-              grossBrokerage: Math.round(gross),
-              gstAmount: Math.round(gst),
-              netPayable: Math.round(net),
-              status: document.getElementById('dealStatus').value,
-              notes: document.getElementById('dealNotes').value.trim()
+        const modal = $('dealModal'), form = $('dealEntryForm');
+        $('openNewDealBtn').addEventListener('click', () => {
+          form.reset();
+          $('dealInvoiceDate').value = today();
+          $('dealRate').value = '2.0';
+          updateModalPreviews();
+          modal.style.display = 'flex';
+        });
+        $('closeDealModalBtn').addEventListener('click', () => modal.style.display = 'none');
+        $('cancelDealModalBtn').addEventListener('click', () => modal.style.display = 'none');
+        $('dealValue').addEventListener('input', updateModalPreviews);
+        $('dealRate').addEventListener('input', updateModalPreviews);
+        form.addEventListener('submit', async event => {
+          event.preventDefault();
+          const submit = form.querySelector('[type="submit"]');
+          submit.disabled = true;
+          try {
+            const record = {
+              invoiceNumber: generatedInvoiceNumber(),
+              invoiceDate: $('dealInvoiceDate').value,
+              propertyTitle: $('dealProperty').value.trim(),
+              locality: $('dealLocality').value,
+              billedTo: $('dealClient').value.trim(),
+              transactionType: $('dealType').value,
+              dealValue: Number($('dealValue').value),
+              brokerageRate: Number($('dealRate').value),
+              gstRate: 18,
+              notes: $('dealNotes').value.trim()
             };
-
-            ledger.unshift(newDeal);
-            saveLedger(ledger);
-            renderLedger();
+            await apiRequest(INVOICES_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ record })
+            });
+            modal.style.display = 'none';
             form.reset();
-            if (modal) modal.style.display = 'none';
-
-            if (typeof window.showToast === 'function') {
-              window.showToast('Deal recorded and invoice logged successfully.', 'success');
-            }
-          });
-        }
-
-        const exportBtn = document.getElementById('exportFinanceCsvBtn');
-        if (exportBtn) {
-          exportBtn.addEventListener('click', exportCsv);
-        }
+            await loadInvoices(false);
+            if (typeof window.showToast === 'function') window.showToast('Invoice saved to the shared Finance database.', 'success');
+          } catch (error) { alert(error.message); }
+          finally { submit.disabled = false; }
+        });
+        const paymentForm = $('paymentEntryForm');
+        const closePayment = () => { $('paymentModal').style.display = 'none'; };
+        $('closePaymentModalBtn').addEventListener('click', closePayment);
+        $('cancelPaymentModalBtn').addEventListener('click', closePayment);
+        paymentForm.addEventListener('submit', async event => {
+          event.preventDefault();
+          const submit = paymentForm.querySelector('[type="submit"]');
+          submit.disabled = true;
+          try {
+            const record = {
+              paymentDate: $('paymentDate').value,
+              amount: Number($('paymentAmount').value),
+              paymentMethod: $('paymentMethod').value,
+              referenceNumber: $('paymentReference').value.trim(),
+              notes: $('paymentNotes').value.trim()
+            };
+            await apiRequest(PAYMENTS_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ invoiceId: Number($('paymentInvoiceId').value), record })
+            });
+            closePayment();
+            await loadInvoices(false);
+            if (typeof window.showToast === 'function') window.showToast('Payment recorded and invoice balance recalculated.', 'success');
+          } catch (error) { alert(error.message); }
+          finally { submit.disabled = false; }
+        });
+        $('exportFinanceCsvBtn').addEventListener('click', exportCsv);
       }
-
       document.addEventListener('DOMContentLoaded', function () {
-        renderLedger();
         bindEvents();
+        $('dealInvoiceDate').value = today();
+        loadInvoices(false);
       });
     })();
   </script>
