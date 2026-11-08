@@ -958,7 +958,10 @@
 
 
 /* Admin mobile navigation: accessible off-canvas drawer */
-.admin-menu-toggle{display:none;width:42px;height:42px;flex:0 0 42px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:20px;cursor:pointer;place-items:center}
+.admin-menu-toggle{display:none;width:42px;height:42px;flex:0 0 42px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:0;cursor:pointer;place-items:center}
+.admin-menu-toggle svg{width:21px;height:21px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;pointer-events:none}
+.theme-toggle-btn[data-pfre-theme-icon]{font-size:0!important;padding:0;flex:0 0 42px}
+.theme-toggle-btn[data-pfre-theme-icon] svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .admin-nav-scrim{display:none}
 @media(max-width:900px){
   #dashboardApp .sidebar{display:flex!important;width:260px!important;transform:translateX(-105%);transition:transform .22s ease;z-index:1200;box-shadow:12px 0 35px rgba(15,23,42,.2)}
@@ -1103,11 +1106,11 @@
 
     <main class="main" id="main-content">
       <header class="topbar">
-        <button type="button" class="admin-menu-toggle" id="adminMenuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+        <button type="button" class="admin-menu-toggle" id="adminMenuToggle" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
         <div class="topbar-title" id="page-title">📊 Dashboard</div>
         <div class="topbar-right">
           <span id="clock" style="font-size:12px;color:var(--text-3);font-family:var(--mono)"></span>
-          <button class="theme-toggle-btn" type="button" data-pfre-theme-toggle data-pfre-theme-icon aria-label="Switch light or dark mode" title="Switch light or dark mode">☾</button>
+          <button class="theme-toggle-btn" type="button" data-pfre-theme-toggle data-pfre-theme-icon aria-label="Switch light or dark mode" title="Switch light or dark mode" data-pfre-theme-icon>☾</button>
           <button class="topbar-btn" onclick="refreshDashboard()" type="button">
             ↻ Refresh
           </button>
