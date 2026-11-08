@@ -399,6 +399,62 @@
             </table>
           </div>
         </section>
+
+        <!-- Performance targets: targets are stored separately from CRM-derived actuals -->
+        <section class="calc-widget p-4 mt-6" aria-labelledby="hrmsTargetsHeading">
+          <div class="d-flex justify-between items-center flex-wrap gap-3 mb-4">
+            <div>
+              <h2 id="hrmsTargetsHeading" class="text-md fw-bold mb-1">Performance Targets</h2>
+              <p class="text-xs text-muted mb-0">Set measurable monthly, quarterly or yearly targets. Actual results will be calculated from CRM records in a later integration.</p>
+            </div>
+            <span class="badge badge-blue">Target planning</span>
+          </div>
+          <form id="hrmsTargetForm" class="d-grid gap-3 mb-5">
+            <div class="d-grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));">
+              <label class="text-xs fw-bold">Active team member
+                <select id="targetTeamMember" class="form-control mt-1" required><option value="">Select team member</option></select>
+              </label>
+              <label class="text-xs fw-bold">Target metric
+                <select id="targetType" class="form-control mt-1" required>
+                  <option value="qualified_leads">Qualified leads</option>
+                  <option value="site_visits">Site visits</option>
+                  <option value="deals_closed">Deals closed</option>
+                  <option value="brokerage_revenue">Brokerage revenue (₹)</option>
+                  <option value="followups_completed">Follow-ups completed</option>
+                </select>
+              </label>
+              <label class="text-xs fw-bold">Target period
+                <select id="targetPeriodType" class="form-control mt-1" required>
+                  <option value="monthly">Monthly</option>
+                  <option value="quarterly">Quarterly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+              </label>
+              <label class="text-xs fw-bold">Period starts
+                <input id="targetPeriodStart" type="date" class="form-control mt-1" required>
+              </label>
+              <label class="text-xs fw-bold">Period ends
+                <input id="targetPeriodEnd" type="date" class="form-control mt-1" required>
+              </label>
+              <label class="text-xs fw-bold" id="targetValueLabel">Target value
+                <input id="targetValue" type="number" class="form-control mt-1" min="0" step="0.01" placeholder="Enter target" required>
+              </label>
+            </div>
+            <label class="text-xs fw-bold">Notes
+              <textarea id="targetNotes" class="form-control mt-1" rows="2" maxlength="4000" placeholder="Optional target context or management notes"></textarea>
+            </label>
+            <div class="d-flex items-center flex-wrap gap-3">
+              <button type="submit" id="saveTargetBtn" class="btn btn-primary btn-sm">Save performance target</button>
+              <span id="targetFormMessage" class="text-xs text-muted" role="status" aria-live="polite">Targets are stored separately; actuals are not manually entered here.</span>
+            </div>
+          </form>
+          <div class="table-responsive">
+            <table class="data-table w-100 text-xs">
+              <thead><tr><th>Team member</th><th>Metric</th><th>Period</th><th>Target value</th><th>Notes</th></tr></thead>
+              <tbody id="hrmsTargetsBody"><tr><td colspan="5" class="text-center py-5 text-muted">Performance targets will appear here after loading.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -493,9 +549,11 @@
           populateCredentialMembers();
           populateAttendanceMembers();
           populateCommissionMembers();
+          populateTargetMembers();
           loadCredentials();
           loadAttendance();
           loadCommissionPlans();
+          loadTargets();
         } catch (error) {
           showError(error.message || 'Team directory could not be loaded. Please refresh and try again.');
         }
@@ -872,6 +930,134 @@
         }
       }
 
+      function targetMessage(message, isError) {
+        const el = byId('targetFormMessage');
+        if (el) {
+          el.textContent = message;
+          el.className = 'text-xs ' + (isError ? 'text-red' : 'text-muted');
+        }
+      }
+
+      function populateTargetMembers() {
+        const select = byId('targetTeamMember');
+        if (!select) return;
+        const selected = select.value;
+        const activeMembers = teamMembers.filter(member => member.status === 'active');
+        select.innerHTML = '<option value="">Select team member</option>' + activeMembers.map(member =>
+          '<option value="' + escapeHtml(member.id) + '">' + escapeHtml(member.employeeCode + ' — ' + member.fullName) + '</option>'
+        ).join('');
+        if (selected && activeMembers.some(member => String(member.id) === selected)) select.value = selected;
+      }
+
+      function updateTargetValueLabel() {
+        const label = byId('targetValueLabel');
+        const input = byId('targetValue');
+        const revenue = byId('targetType').value === 'brokerage_revenue';
+        if (label && input) {
+          label.firstChild.textContent = revenue ? 'Target value (₹ INR)' : 'Target value (count)';
+          input.step = revenue ? '0.01' : '1';
+          input.placeholder = revenue ? 'e.g. 50000' : 'Enter whole number';
+        }
+      }
+
+      async function loadTargets() {
+        const body = byId('hrmsTargetsBody');
+        if (body) body.innerHTML = '<tr><td colspan="5" class="text-center py-5 text-muted">Loading performance targets…</td></tr>';
+        try {
+          const response = await fetch('/api/hrms?resource=targets', {
+            method: 'GET', credentials: 'same-origin', cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true || !Array.isArray(result.records)) {
+            throw new Error(result.error || 'Unable to load performance targets.');
+          }
+          renderTargets(result.records);
+        } catch (error) {
+          if (body) body.innerHTML = '<tr><td colspan="5" class="text-center py-5 text-red">' + escapeHtml(error.message || 'Performance targets could not be loaded.') + '</td></tr>';
+        }
+      }
+
+      function renderTargets(records) {
+        const body = byId('hrmsTargetsBody');
+        if (!body) return;
+        if (!records.length) {
+          body.innerHTML = '<tr><td colspan="5" class="text-center py-5 text-muted">No performance targets have been saved yet.</td></tr>';
+          return;
+        }
+        const names = new Map(teamMembers.map(member => [String(member.id), member.fullName]));
+        const metricLabels = {
+          qualified_leads: 'Qualified leads', site_visits: 'Site visits', deals_closed: 'Deals closed',
+          brokerage_revenue: 'Brokerage revenue', followups_completed: 'Follow-ups completed'
+        };
+        const periodLabels = { monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' };
+        body.innerHTML = records.map(record => {
+          const value = Number(record.targetValue);
+          const formatted = Number.isFinite(value)
+            ? (record.targetType === 'brokerage_revenue'
+              ? '₹' + value.toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' ' + escapeHtml(record.currency || 'INR')
+              : value.toLocaleString('en-IN'))
+            : '—';
+          return '<tr>' +
+            '<td>' + escapeHtml(names.get(String(record.teamMemberId)) || 'Team member #' + record.teamMemberId) + '</td>' +
+            '<td>' + escapeHtml(metricLabels[record.targetType] || record.targetType || '—') + '</td>' +
+            '<td>' + escapeHtml(periodLabels[record.periodType] || record.periodType || '—') + '<span class="d-block text-xxs text-muted">' + escapeHtml(record.periodStart || '—') + ' to ' + escapeHtml(record.periodEnd || '—') + '</span></td>' +
+            '<td><strong>' + escapeHtml(formatted) + '</strong></td>' +
+            '<td>' + escapeHtml(record.notes || '—') + '</td>' +
+            '</tr>';
+        }).join('');
+      }
+
+      async function saveTarget(event) {
+        event.preventDefault();
+        const button = byId('saveTargetBtn');
+        const teamMemberId = byId('targetTeamMember').value;
+        const periodStart = byId('targetPeriodStart').value;
+        const periodEnd = byId('targetPeriodEnd').value;
+        const targetValue = Number(byId('targetValue').value);
+        const targetType = byId('targetType').value;
+        if (!teamMemberId || !periodStart || !periodEnd || !Number.isFinite(targetValue) || targetValue < 0) {
+          targetMessage('Select a team member, both period dates and a non-negative target value.', true);
+          return;
+        }
+        if (periodEnd < periodStart) {
+          targetMessage('Period end date cannot be earlier than the period start date.', true);
+          return;
+        }
+        if (targetType !== 'brokerage_revenue' && !Number.isInteger(targetValue)) {
+          targetMessage('Count-based targets must be whole numbers.', true);
+          return;
+        }
+        const record = {
+          targetType,
+          periodType: byId('targetPeriodType').value,
+          periodStart,
+          periodEnd,
+          targetValue,
+          currency: 'INR',
+          notes: byId('targetNotes').value.trim()
+        };
+        if (button) button.disabled = true;
+        targetMessage('Saving performance target…', false);
+        try {
+          const response = await fetch('/api/hrms?resource=targets', {
+            method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ teamMemberId, record })
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true) throw new Error(result.error || 'Performance target could not be saved.');
+          byId('hrmsTargetForm').reset();
+          updateTargetValueLabel();
+          targetMessage('Performance target saved successfully.', false);
+          await loadTargets();
+        } catch (error) {
+          targetMessage(error.message || 'Performance target could not be saved.', true);
+        } finally {
+          if (button) button.disabled = false;
+        }
+      }
+
       function exportCsv() {
         const headers = ['Employee Code','Full Name','Email','Phone','Department','Job Title','Team Role','Status'];
         const rows = teamMembers.map(member => [
@@ -912,6 +1098,11 @@
         if (attendanceForm) attendanceForm.addEventListener('submit', saveAttendance);
         const commissionForm = byId('hrmsCommissionForm');
         if (commissionForm) commissionForm.addEventListener('submit', saveCommissionPlan);
+        const targetForm = byId('hrmsTargetForm');
+        if (targetForm) targetForm.addEventListener('submit', saveTarget);
+        const targetType = byId('targetType');
+        if (targetType) targetType.addEventListener('change', updateTargetValueLabel);
+        updateTargetValueLabel();
       }
 
       document.addEventListener('DOMContentLoaded', function () {
