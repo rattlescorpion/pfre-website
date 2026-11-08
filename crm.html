@@ -52,7 +52,7 @@
   html[data-theme="light"] .admin-topbar{background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}
   html[data-theme="light"] .calc-widget{box-shadow:0 3px 14px rgba(15,23,42,.035)}
   html[data-theme="light"] .admin-sidebar{box-shadow:2px 0 14px rgba(15,23,42,.035)}
-  @media(max-width:600px){#crmThemeToggle{font-size:0;padding:8px 10px}#crmThemeToggle::first-letter{font-size:14px}}
+  @media(max-width:600px){#crmThemeToggle{font-size:0;padding:0;flex:0 0 42px}}
 /* PFRE CRM visual refinement — scoped to this page */
 .admin-body{font-family:'Montserrat',system-ui,-apple-system,sans-serif;background:var(--bg-secondary,#F8FAFC)}
 .admin-sidebar .sb-item,.admin-sidebar .sb-group-title,.admin-sidebar .sb-brand-sub{text-transform:capitalize}
@@ -192,21 +192,21 @@
       </div>
 
       <nav class="sb-nav" aria-label="Admin Navigation">
-        <div class="sb-group-title">core operations</div>
+        <div class="sb-group-title">Core Operations</div>
         <a href="/admin.html" class="sb-item">&#128202; dashboard</a>
-        <a href="/crm.html" class="sb-item active">&#128101; crm leads</a>
+        <a href="/crm.html" class="sb-item active">&#128101; CRM Leads</a>
         <a href="/contacts.html" class="sb-item">&#128214; phonebook</a>
         <a href="/inventory.html" class="sb-item">&#127968; inventory</a>
         <a href="/schedule.html" class="sb-item">&#128197; inspection calendar</a>
 
-        <div class="sb-group-title">intelligence &amp; legal</div>
+        <div class="sb-group-title">Intelligence &amp; Legal</div>
         <a href="/analytics.html" class="sb-item">&#128200; analytics &amp; traffic</a>
         <a href="/price-trends.html" class="sb-item">&#128201; price trends</a>
         <a href="/agreement-registration.html" class="sb-item">&#128221; leave &amp; license</a>
         <a href="/finance.html" class="sb-item" data-min-role="super_admin">&#128178; brokerage finance</a>
-        <a href="/hrms.html" class="sb-item" data-min-role="admin">&#128188; team hrms</a>
+        <a href="/hrms.html" class="sb-item" data-min-role="admin">&#128188; Team HRMS</a>
 
-        <div class="sb-group-title">configuration</div>
+        <div class="sb-group-title">Configuration</div>
         <a href="/email-templates.html" class="sb-item">&#9993;&#65039; templates</a>
         <a href="/cms.html" class="sb-item">&#9881;&#65039; site cms</a>
         <a href="/glossary.html" class="sb-item">&#128218; real estate glossary</a>
@@ -227,7 +227,7 @@
     <div class="admin-main">
       <header class="admin-topbar">
         <div class="d-flex items-center gap-3">
-          <button type="button" class="crm-menu-toggle" id="crmMenuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+          <button type="button" class="crm-menu-toggle" id="crmMenuToggle" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
           <h1 class="text-md fw-bold mb-0">CRM Leads &amp; Customer Pipeline</h1>
           <span class="badge badge-blue" id="leadCounterBadge">0 active leads</span>
         </div>
