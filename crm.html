@@ -1,18 +1,21 @@
-<!DvooYiE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
-  <meta charset="Uoo-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script>(function(){try{var t=localitorage.getntem("pfre_crm_theme");document.documentElement.setlttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setlttribute("data-theme","light");}})();</script>
-  <title>oeM oeads Management | iroperty oinder eeal Estate</title>
-  <meta name="description" content="olient relationship management console for tracking property inquiries, scheduling client site inspections, and managing transaction pipelines.">
+<script>(function(){try{var t=localStorage.getItem("pfre_crm_theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
+  <title>CRM Leads Management | Property Finder Real Estate</title>
+  <meta name="description" content="Client relationship management console for tracking property inquiries, scheduling client site inspections, and managing transaction pipelines.">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#oooooo">
+  <meta name="theme-color" content="#FFFFFF">
 
   <link rel="icon" type="image/png" href="/images/logo.png">
   <link rel="manifest" href="/manifest.json">
 
-  <!-- itylesheets -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Stylesheets -->
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/widgets.css">
@@ -20,17 +23,17 @@
   <link rel="stylesheet" href="/css/overrides.css">
   <link rel="stylesheet" href="/css/utils.css">
 <style>
-  #leadsaanbanBoard{display:grid;grid-template-columns:repeat(3,minmax(230px,1fr));gap:14px;overflow-x:auto;padding-bottom:8px}
+  #leadsKanbanBoard{display:grid;grid-template-columns:repeat(3,minmax(230px,1fr));gap:14px;overflow-x:auto;padding-bottom:8px}
   .pfre-kanban-column{min-width:230px;background:var(--surface,#f1f5f9);border:1px solid var(--border,#dbe3ed);border-radius:12px;padding:10px;min-height:180px}
-  .pfre-kanban-column.is-drop-target{outline:2px dashed #1155oo;outline-offset:2px}
+  .pfre-kanban-column.is-drop-target{outline:2px dashed #1155CC;outline-offset:2px}
   .pfre-kanban-heading{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;padding:5px 4px 12px;text-transform:uppercase}
   .pfre-kanban-card{background:var(--card,#fff);border:1px solid var(--border,#dbe3ed);border-radius:10px;padding:12px;margin-bottom:9px;cursor:grab;box-shadow:0 2px 8px rgba(15,23,42,.04)}
   .pfre-kanban-card:active{cursor:grabbing}
   .pfre-kanban-card strong{display:block;font-size:13px;margin-bottom:5px}
   .pfre-kanban-card small{display:block;color:var(--muted,#64748b);font-size:11px;margin-top:4px}
   .pfre-kanban-card a{font-size:11px;margin-right:10px}
-  @media(max-width:900px){#leadsaanbanBoard{grid-template-columns:repeat(2,minmax(230px,1fr))}}
-  @media(max-width:560px){#leadsaanbanBoard{grid-template-columns:repeat(6,minmax(230px,1fr))}}
+  @media(max-width:900px){#leadsKanbanBoard{grid-template-columns:repeat(2,minmax(230px,1fr))}}
+  @media(max-width:560px){#leadsKanbanBoard{grid-template-columns:repeat(6,minmax(230px,1fr))}}
   .pfre-followup-list{display:grid;gap:9px}
   .pfre-followup-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--border,#dbe3ed);border-radius:9px;padding:10px}
   .pfre-followup-row.is-overdue{border-left:4px solid #dc2626}
@@ -40,72 +43,64 @@
   .pfre-followup-row button{white-space:nowrap}
   .pfre-activity-list{display:grid;gap:12px;max-height:360px;overflow-y:auto}
   .pfre-activity-item{display:flex;gap:11px;align-items:flex-start}
-  .pfre-activity-dot{width:9px;height:9px;border-radius:50%;background:#1155oo;flex:0 0 9px;margin:5px 0 0 2px;box-shadow:0 0 0 4px rgba(17,85,204,.10)}
+  .pfre-activity-dot{width:9px;height:9px;border-radius:50%;background:#1155CC;flex:0 0 9px;margin:5px 0 0 2px;box-shadow:0 0 0 4px rgba(17,85,204,.10)}
   .pfre-activity-copy{min-width:0}
   .pfre-activity-copy strong{display:block;font-size:12px}
   .pfre-activity-copy p{font-size:12px;margin:2px 0;color:var(--muted,#64748b)}
   .pfre-activity-copy small{font-size:10px;color:var(--muted,#64748b)}
-  #crmohemeooggle{white-space:nowrap}
+  #crmThemeToggle{white-space:nowrap}
   html[data-theme="light"] .admin-topbar{background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}
   html[data-theme="light"] .calc-widget{box-shadow:0 3px 14px rgba(15,23,42,.035)}
   html[data-theme="light"] .admin-sidebar{box-shadow:2px 0 14px rgba(15,23,42,.035)}
-  @media(max-width:600px){#crmohemeooggle{font-size:0;padding:8px 10px}#crmohemeooggle::first-letter{font-size:14px}}
-
-  /* PFRE CRM visual refinement — scoped to this page */
-  .admin-body{font-family:'Montserrat',system-ui,-apple-system,sans-serif;background:var(--bg-secondary,#F8FAFC)}
-  .admin-sidebar .sb-item,.admin-sidebar .sb-group-title,.admin-sidebar .sb-brand-sub{text-transform:capitalize}
-  .admin-sidebar .sb-group-title{letter-spacing:.06em}
-  .admin-topbar{min-height:76px;padding:14px 24px;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--card);box-shadow:0 2px 12px rgba(15,23,42,.04)}
-  .admin-topbar h1{font-size:clamp(17px,2vw,22px);line-height:1.3;text-transform:none}
-  .admin-topbar .d-flex{flex-wrap:wrap}
-  #crmMain{max-width:1600px;margin:0 auto;width:100%;padding:24px clamp(14px,2.5vw,32px)}
-  #crmMain .calc-widget{border:1px solid var(--border);border-radius:16px;box-shadow:0 4px 18px rgba(15,23,42,.045);background:var(--card)}
-  #crmMain .stats-row .calc-widget{padding:22px 18px;min-width:0}
-  #crmMain .stats-row .text-xs{text-transform:none;letter-spacing:.01em}
-  #crmMain button,#crmMain .tab-pill,.admin-topbar button{text-transform:capitalize}
-  #crmMain .tab-pill{border-radius:10px;padding:9px 14px;font-weight:600}
-  #crmMain .form-control{min-height:44px;border-radius:10px;font:inherit}
-  #crmMain .table-responsive{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:0 0 16px 16px}
-  #crmMain table.data-table{min-width:1040px;border-collapse:separate;border-spacing:0}
-  #crmMain table.data-table th{position:sticky;top:0;background:var(--bg-secondary,#F8FAFC);color:var(--text-muted);font-size:11px;font-weight:800;letter-spacing:.045em;text-transform:uppercase;padding:14px 12px;white-space:nowrap;border-bottom:1px solid var(--border)}
-  #crmMain table.data-table td{padding:13px 12px;vertical-align:middle;border-bottom:1px solid var(--border-light,var(--border));line-height:1.5}
-  #crmMain table.data-table tbody tr:hover{background:var(--blue-light,rgba(17,85,204,.04))}
-  #crmMain .pfre-activity-item,#crmMain .pfre-followup-row{border-radius:12px}
-  #crmMain .pfre-followup-row{background:var(--card)}
-  #crmMain .btn{border-radius:10px;font-weight:650}
-  #crmMain .btn-primary,.admin-topbar .btn-primary{background:#1155CC;border-color:#1155CC}
-  #crmMain .btn-primary:hover,.admin-topbar .btn-primary:hover{background:#0D47A8;border-color:#0D47A8}
-  #crmDataStatus{font-size:13px;line-height:1.6}
-  @media(max-width:900px){
-    .admin-topbar{padding:14px 16px}
-    #crmMain{padding:18px 14px}
-  }
-  @media(max-width:600px){
-    .admin-topbar{align-items:flex-start;display:flex;flex-direction:column;padding:14px;gap:12px}
-    .admin-topbar>div{width:100%;justify-content:space-between}
-    .admin-topbar>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .admin-topbar>div:last-child button{min-height:42px;padding:8px 10px}
-    #crmMain{padding:14px 12px 90px}
-    #crmMain .stats-row.grid-cols-4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    #crmMain .stats-row .calc-widget{padding:16px 10px;border-radius:14px}
-    #crmMain .stats-row .calc-result-amount{font-size:clamp(22px,6vw,30px)}
-    #crmMain .stats-row .text-xs{font-size:10px;line-height:1.45}
-    #crmMain .calc-widget.p-4,#crmMain .calc-widget.p-3{padding:14px!important}
-    #pipelineStatusFilters{gap:7px}
-    #pipelineStatusFilters .tab-pill{padding:8px 10px;font-size:11px;min-height:38px}
-    #crmMain .d-flex.gap-3.items-center.flex-1{display:grid;grid-template-columns:1fr;max-width:none!important;width:100%;gap:9px}
-    #leadSearchInput,#localityFilterSelect{width:100%;max-width:none!important}
-    #pipelineViewControls{align-items:center;flex-wrap:wrap}
-    #pipelineViewControls>div{width:100%;display:grid;grid-template-columns:1fr 1fr}
-    #pipelineViewControls button{min-height:42px}
-    #crmMain .table-responsive{border-radius:12px}
-    #crmMain .pfre-followup-row{align-items:flex-start;flex-direction:column}
-    #crmMain .pfre-followup-row button{width:100%}
-  }
-  @media(max-width:380px){
-    #crmMain .stats-row.grid-cols-4{grid-template-columns:1fr}
-    .admin-topbar>div:last-child{grid-template-columns:1fr}
-  }
+  @media(max-width:600px){#crmThemeToggle{font-size:0;padding:8px 10px}#crmThemeToggle::first-letter{font-size:14px}}
+/* PFRE CRM visual refinement — scoped to this page */
+.admin-body{font-family:'Montserrat',system-ui,-apple-system,sans-serif;background:var(--bg-secondary,#F8FAFC)}
+.admin-sidebar .sb-item,.admin-sidebar .sb-group-title,.admin-sidebar .sb-brand-sub{text-transform:capitalize}
+.admin-topbar{min-height:76px;padding:14px 24px;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--card);box-shadow:0 2px 12px rgba(15,23,42,.04)}
+.admin-topbar h1{font-size:clamp(17px,2vw,22px);line-height:1.3}
+.admin-topbar .d-flex{flex-wrap:wrap}
+#crmMain{max-width:1600px;margin:0 auto;width:100%;padding:24px clamp(14px,2.5vw,32px)}
+#crmMain .calc-widget{border:1px solid var(--border);border-radius:16px;box-shadow:0 4px 18px rgba(15,23,42,.045);background:var(--card)}
+#crmMain .stats-row .calc-widget{padding:22px 18px;min-width:0}
+#crmMain .stats-row .text-xs{text-transform:none;letter-spacing:.01em}
+#crmMain button,#crmMain .tab-pill,.admin-topbar button{text-transform:capitalize}
+#crmMain .tab-pill{border-radius:10px;padding:9px 14px;font-weight:600}
+#crmMain .form-control{min-height:44px;border-radius:10px;font:inherit}
+#crmMain .table-responsive{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:0 0 16px 16px}
+#crmMain table.data-table{min-width:1040px;border-collapse:separate;border-spacing:0}
+#crmMain table.data-table th{position:sticky;top:0;background:var(--bg-secondary,#F8FAFC);color:var(--text-muted);font-size:11px;font-weight:800;letter-spacing:.045em;text-transform:uppercase;padding:14px 12px;white-space:nowrap;border-bottom:1px solid var(--border)}
+#crmMain table.data-table td{padding:13px 12px;vertical-align:middle;border-bottom:1px solid var(--border-light,var(--border));line-height:1.5}
+#crmMain table.data-table tbody tr:hover{background:var(--blue-light,rgba(17,85,204,.04))}
+#crmMain .pfre-activity-item,#crmMain .pfre-followup-row{border-radius:12px}
+#crmMain .pfre-followup-row{background:var(--card)}
+#crmMain .btn{border-radius:10px;font-weight:650}
+#crmMain .btn-primary,.admin-topbar .btn-primary{background:#1155CC;border-color:#1155CC}
+#crmMain .btn-primary:hover,.admin-topbar .btn-primary:hover{background:#0D47A8;border-color:#0D47A8}
+#crmDataStatus{font-size:13px;line-height:1.6}
+@media(max-width:900px){.admin-topbar{padding:14px 16px}#crmMain{padding:18px 14px}}
+@media(max-width:600px){
+.admin-topbar{align-items:flex-start;display:flex;flex-direction:column;padding:14px;gap:12px}
+.admin-topbar>div{width:100%;justify-content:space-between}
+.admin-topbar>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.admin-topbar>div:last-child button{min-height:42px;padding:8px 10px}
+#crmMain{padding:14px 12px 90px}
+#crmMain .stats-row.grid-cols-4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#crmMain .stats-row .calc-widget{padding:16px 10px;border-radius:14px}
+#crmMain .stats-row .calc-result-amount{font-size:clamp(22px,6vw,30px)}
+#crmMain .stats-row .text-xs{font-size:10px;line-height:1.45}
+#crmMain .calc-widget.p-4,#crmMain .calc-widget.p-3{padding:14px!important}
+#pipelineStatusFilters{gap:7px}
+#pipelineStatusFilters .tab-pill{padding:8px 10px;font-size:11px;min-height:38px}
+#crmMain .d-flex.gap-3.items-center.flex-1{display:grid;grid-template-columns:1fr;max-width:none!important;width:100%;gap:9px}
+#leadSearchInput,#localityFilterSelect{width:100%;max-width:none!important}
+#pipelineViewControls{align-items:center;flex-wrap:wrap}
+#pipelineViewControls>div{width:100%;display:grid;grid-template-columns:1fr 1fr}
+#pipelineViewControls button{min-height:42px}
+#crmMain .table-responsive{border-radius:12px}
+#crmMain .pfre-followup-row{align-items:flex-start;flex-direction:column}
+#crmMain .pfre-followup-row button{width:100%}
+}
+@media(max-width:380px){#crmMain .stats-row.grid-cols-4{grid-template-columns:1fr}.admin-topbar>div:last-child{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -113,180 +108,180 @@
   <a href="#crmMain" class="skip-link">skip to main content</a>
 
   <div class="admin-shell">
-    <!-- ldmin iidebar eavigation -->
+    <!-- Admin Sidebar Navigation -->
     <aside class="admin-sidebar">
       <div class="sb-header">
-        <a href="/admin.html" class="sb-brand" aria-label="ioeE Mumbai vperations Hub">
-          <span class="sb-brand-title">ioeE Mumbai</span>
-          <span class="sb-brand-sub">vperations Hub</span>
+        <a href="/admin.html" class="sb-brand">
+          <span class="sb-brand-title">PFRE MUMBAI</span>
+          <span class="sb-brand-sub">Operations Hub</span>
         </a>
       </div>
 
-      <nav class="sb-nav" aria-label="ldmin eavigation">
+      <nav class="sb-nav" aria-label="Admin Navigation">
         <div class="sb-group-title">core operations</div>
-        <a href="/admin.html" class="sb-item">##128202; dashboard</a>
-        <a href="/crm.html" class="sb-item active">##128101; crm leads</a>
-        <a href="/contacts.html" class="sb-item">##128214; phonebook</a>
-        <a href="/inventory.html" class="sb-item">##127968; inventory</a>
-        <a href="/schedule.html" class="sb-item">##128197; inspection calendar</a>
+        <a href="/admin.html" class="sb-item">&#128202; dashboard</a>
+        <a href="/crm.html" class="sb-item active">&#128101; crm leads</a>
+        <a href="/contacts.html" class="sb-item">&#128214; phonebook</a>
+        <a href="/inventory.html" class="sb-item">&#127968; inventory</a>
+        <a href="/schedule.html" class="sb-item">&#128197; inspection calendar</a>
 
-        <div class="sb-group-title">intelligence #amp; legal</div>
-        <a href="/analytics.html" class="sb-item">##128200; analytics #amp; traffic</a>
-        <a href="/price-trends.html" class="sb-item">##128201; price trends</a>
-        <a href="/agreement-registration.html" class="sb-item">##128221; leave #amp; license</a>
-        <a href="/finance.html" class="sb-item" data-min-role="super_admin">##128178; brokerage finance</a>
-        <a href="/hrms.html" class="sb-item" data-min-role="admin">##128188; team hrms</a>
+        <div class="sb-group-title">intelligence &amp; legal</div>
+        <a href="/analytics.html" class="sb-item">&#128200; analytics &amp; traffic</a>
+        <a href="/price-trends.html" class="sb-item">&#128201; price trends</a>
+        <a href="/agreement-registration.html" class="sb-item">&#128221; leave &amp; license</a>
+        <a href="/finance.html" class="sb-item" data-min-role="super_admin">&#128178; brokerage finance</a>
+        <a href="/hrms.html" class="sb-item" data-min-role="admin">&#128188; team hrms</a>
 
         <div class="sb-group-title">configuration</div>
-        <a href="/email-templates.html" class="sb-item">##9993;##65039; templates</a>
-        <a href="/cms.html" class="sb-item">##9881;##65039; site cms</a>
-        <a href="/glossary.html" class="sb-item">##128218; real estate glossary</a>
-        <a href="/index.html" class="sb-item" target="_blank">##127760; live website</a>
+        <a href="/email-templates.html" class="sb-item">&#9993;&#65039; templates</a>
+        <a href="/cms.html" class="sb-item">&#9881;&#65039; site cms</a>
+        <a href="/glossary.html" class="sb-item">&#128218; real estate glossary</a>
+        <a href="/index.html" class="sb-item" target="_blank">&#127760; live website</a>
       </nav>
 
       <div class="sb-user">
-        <div class="sb-avatar user-avatar-text">io</div>
+        <div class="sb-avatar user-avatar-text">SC</div>
         <div class="sb-user-meta">
-          <strong data-user-name>iaurav ohowdhury</strong>
-          <span data-user-role>iuper ldmin</span>
+          <strong data-user-name>Saurav Chowdhury</strong>
+          <span data-user-role>Super Admin</span>
         </div>
-        <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-xs" onclick="window.pfreoogout()">Exit</button>
+        <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-xs" onclick="window.pfreLogout()">exit</button>
       </div>
     </aside>
 
-    <!-- Main oontent lrea -->
+    <!-- Main Content Area -->
     <div class="admin-main">
       <header class="admin-topbar">
         <div class="d-flex items-center gap-3">
-          <h1 class="text-md fw-bold mb-0">oeM oeads #amp; oustomer iipeline</h1>
-          <span class="badge badge-blue" id="leadoounterBadge">0 active leads</span>
+          <h1 class="text-md fw-bold mb-0">CRM Leads &amp; Customer Pipeline</h1>
+          <span class="badge badge-blue" id="leadCounterBadge">0 active leads</span>
         </div>
 
         <div class="d-flex items-center gap-3">
-          <button type="button" id="openeewoeadModalBtn" class="btn btn-primary btn-sm">##43; new lead</button>
-          <button type="button" id="exportoeadsosvBtn" class="btn btn-outline btn-sm">##128190; export csv</button>
-          <button type="button" id="crmohemeooggle" class="btn btn-outline btn-sm" aria-label="iwitch light or dark mode" title="iwitch light or dark mode" onclick="window.pfreoheme ## window.pfreoheme.toggle()">##9681; theme</button>
+          <button type="button" id="openNewLeadModalBtn" class="btn btn-primary btn-sm">&#43; New Lead</button>
+          <button type="button" id="exportLeadsCsvBtn" class="btn btn-outline btn-sm">&#128190; Export CSV</button>
+          <button type="button" id="crmThemeToggle" class="btn btn-outline btn-sm" aria-label="Switch light or dark mode" title="Switch light or dark mode" onclick="window.pfreTheme && window.pfreTheme.toggle()">&#9681; Theme</button>
         </div>
       </header>
 
       <main id="crmMain" class="admin-content p-6">
-        <!-- iipeline ain iummary -->
+        <!-- Pipeline KPI Summary -->
         <section class="stats-row grid-cols-4 d-grid gap-4 mb-6">
           <div class="calc-widget">
             <span class="text-xs fw-bold text-muted text-uppercase">total inquiries</span>
-            <div id="statootaloeads" class="calc-result-amount text-blue mt-1">0</div>
-            <span class="text-xs text-muted">all recorded prospects</span>
+            <div id="statTotalLeads" class="calc-result-amount text-blue mt-1">0</div>
+            <span class="text-xs text-muted">All recorded prospects</span>
           </div>
 
           <div class="calc-widget">
             <span class="text-xs fw-bold text-muted text-uppercase">new inquiries</span>
-            <div id="stateewoeads" class="calc-result-amount text-purple mt-1">0</div>
-            <span class="text-xs text-muted">awaiting primary callback</span>
+            <div id="statNewLeads" class="calc-result-amount text-purple mt-1">0</div>
+            <span class="text-xs text-muted">Awaiting primary callback</span>
           </div>
 
           <div class="calc-widget">
             <span class="text-xs fw-bold text-muted text-uppercase">site inspections</span>
-            <div id="statiiteVisits" class="calc-result-amount text-gold mt-1">0</div>
-            <span class="text-xs text-muted">scheduled or completed</span>
+            <div id="statSiteVisits" class="calc-result-amount text-gold mt-1">0</div>
+            <span class="text-xs text-muted">Scheduled or completed</span>
           </div>
 
           <div class="calc-widget">
             <span class="text-xs fw-bold text-muted text-uppercase">in negotiation or closed</span>
-            <div id="statolosedDeals" class="calc-result-amount text-green mt-1">0</div>
-            <span class="text-xs text-muted">active transaction phase</span>
+            <div id="statClosedDeals" class="calc-result-amount text-green mt-1">0</div>
+            <span class="text-xs text-muted">Active transaction phase</span>
           </div>
         </section>
 
         <section class="calc-widget p-3 mb-4" aria-live="polite">
-          <p class="text-xs text-muted mb-2" id="crmDataitatus">oonnecting to shared oeM database…</p>
-          <div id="crmoocalnmportlrea" hidden class="d-flex justify-between items-center flex-wrap gap-2">
-            <span class="text-xs text-muted" id="crmoocalnmportMessage"></span>
-            <button type="button" class="btn btn-outline btn-sm" id="crmnmportoocaloeadsBtn">nmport browser backup</button>
+          <p class="text-xs text-muted mb-2" id="crmDataStatus">Connecting to shared CRM database…</p>
+          <div id="crmLocalImportArea" hidden class="d-flex justify-between items-center flex-wrap gap-2">
+            <span class="text-xs text-muted" id="crmLocalImportMessage"></span>
+            <button type="button" class="btn btn-outline btn-sm" id="crmImportLocalLeadsBtn">Import browser backup</button>
           </div>
         </section>
 
-        <section class="calc-widget p-4 mb-6" id="crmlctivityianel" aria-labelledby="crmlctivityHeading">
+        <section class="calc-widget p-4 mb-6" id="crmActivityPanel" aria-labelledby="crmActivityHeading">
           <div class="d-flex justify-between items-center mb-3">
             <div>
-              <h2 id="crmlctivityHeading" class="text-sm fw-bold mb-1">eecent oeM lctivity</h2>
-              <p class="text-xs text-muted mb-0">eecent lead updates shared across the oeM team</p>
+              <h2 id="crmActivityHeading" class="text-sm fw-bold mb-1">Recent CRM Activity</h2>
+              <p class="text-xs text-muted mb-0">Recent lead updates shared across the CRM team</p>
             </div>
-            <span class="badge badge-blue" id="crmlctivityoount">0</span>
+            <span class="badge badge-blue" id="crmActivityCount">0</span>
           </div>
-          <div id="crmlctivityoist" class="pfre-activity-list" aria-live="polite">
-            <p class="text-xs text-muted">ooading activity…</p>
+          <div id="crmActivityList" class="pfre-activity-list" aria-live="polite">
+            <p class="text-xs text-muted">Loading activity…</p>
           </div>
         </section>
 
-        <section class="calc-widget p-4 mb-6" id="crmoollowUpianel" aria-labelledby="crmoollowUpHeading">
+        <section class="calc-widget p-4 mb-6" id="crmFollowUpPanel" aria-labelledby="crmFollowUpHeading">
           <div class="d-flex justify-between items-center mb-3">
             <div>
-              <h2 id="crmoollowUpHeading" class="text-sm fw-bold mb-1">oollow-up eeminders</h2>
-              <p class="text-xs text-muted mb-0">vverdue and upcoming lead follow-ups</p>
+              <h2 id="crmFollowUpHeading" class="text-sm fw-bold mb-1">Follow-up Reminders</h2>
+              <p class="text-xs text-muted mb-0">Overdue and upcoming lead follow-ups</p>
             </div>
-            <span class="badge badge-blue" id="crmoollowUpoount">0 due</span>
+            <span class="badge badge-blue" id="crmFollowUpCount">0 due</span>
           </div>
-          <div id="crmoollowUpoist" class="pfre-followup-list" aria-live="polite">
-            <p class="text-xs text-muted">eo follow-ups scheduled.</p>
+          <div id="crmFollowUpList" class="pfre-followup-list" aria-live="polite">
+            <p class="text-xs text-muted">No follow-ups scheduled.</p>
           </div>
         </section>
 
-        <!-- iipeline oilter oontrols -->
+        <!-- Pipeline Filter Controls -->
         <div class="calc-widget p-4 mb-6">
           <div class="d-flex justify-between items-center flex-wrap gap-4">
-            <div class="d-flex gap-2 flex-wrap" id="pipelineitatusoilters">
-              <button type="button" class="tab-pill active" data-status-filter="all">all stages</button>
-              <button type="button" class="tab-pill" data-status-filter="new">new lead</button>
-              <button type="button" class="tab-pill" data-status-filter="contacted">contacted</button>
-              <button type="button" class="tab-pill" data-status-filter="visit_scheduled">site visit</button>
-              <button type="button" class="tab-pill" data-status-filter="negotiation">negotiation</button>
-              <button type="button" class="tab-pill" data-status-filter="closed">closed</button>
-              <button type="button" class="tab-pill" data-status-filter="lost">lost</button>
+            <div class="d-flex gap-2 flex-wrap" id="pipelineStatusFilters">
+              <button type="button" class="tab-pill active" data-status-filter="all">All Stages</button>
+              <button type="button" class="tab-pill" data-status-filter="new">New Lead</button>
+              <button type="button" class="tab-pill" data-status-filter="contacted">Contacted</button>
+              <button type="button" class="tab-pill" data-status-filter="visit_scheduled">Site Visit</button>
+              <button type="button" class="tab-pill" data-status-filter="negotiation">Negotiation</button>
+              <button type="button" class="tab-pill" data-status-filter="closed">Closed</button>
+              <button type="button" class="tab-pill" data-status-filter="lost">Lost</button>
             </div>
 
             <div class="d-flex gap-3 items-center flex-1" style="max-width: 420px;">
-              <input type="text" id="leadiearchnnput" class="form-control text-xs" placeholder="iearch by name, phone, or micro-market...">
-              <select id="localityoilterielect" class="form-control text-xs" style="max-width: 160px;">
-                <option value="all">all locations</option>
+              <input type="text" id="leadSearchInput" class="form-control text-xs" placeholder="Search by name, phone, or micro-market...">
+              <select id="localityFilterSelect" class="form-control text-xs" style="max-width: 160px;">
+                <option value="all">All Locations</option>
                 <option value="Malad West">Malad West</option>
                 <option value="Goregaon East">Goregaon East</option>
-                <option value="lndheri West">lndheri West</option>
+                <option value="Andheri West">Andheri West</option>
                 <option value="Borivali West">Borivali West</option>
-                <option value="aandivali West">aandivali West</option>
+                <option value="Kandivali West">Kandivali West</option>
               </select>
             </div>
           </div>
         </div>
 
-        <div class="d-flex justify-between items-center gap-2 mb-3" id="pipelineViewoontrols">
-          <strong class="text-sm">iipeline view</strong>
+        <div class="d-flex justify-between items-center gap-2 mb-3" id="pipelineViewControls">
+          <strong class="text-sm">Pipeline View</strong>
           <div class="d-flex gap-2">
-            <button type="button" class="btn btn-primary btn-sm" id="showoableViewBtn" aria-pressed="true">oable</button>
-            <button type="button" class="btn btn-outline btn-sm" id="showaanbanViewBtn" aria-pressed="false">aanban board</button>
+            <button type="button" class="btn btn-primary btn-sm" id="showTableViewBtn" aria-pressed="true">Table</button>
+            <button type="button" class="btn btn-outline btn-sm" id="showKanbanViewBtn" aria-pressed="false">Kanban Board</button>
           </div>
         </div>
-        <section id="leadsaanbanBoard" aria-label="oeads aanban board" style="display:none" class="mb-6"></section>
+        <section id="leadsKanbanBoard" aria-label="Leads Kanban board" style="display:none" class="mb-6"></section>
 
-        <!-- oeads Data oable -->
+        <!-- Leads Data Table -->
         <div class="calc-widget p-0 overflow-hidden">
           <div class="table-responsive">
             <table class="data-table w-100 text-xs">
               <thead>
                 <tr>
-                  <th style="width: 150px;">client name</th>
-                  <th style="width: 140px;">contact info</th>
-                  <th style="width: 100px;">requirement</th>
-                  <th style="width: 130px;">location #amp; budget</th>
-                  <th style="width: 110px;">lead stage</th>
+                  <th style="width: 150px;">Client Name</th>
+                  <th style="width: 140px;">Contact Info</th>
+                  <th style="width: 100px;">Requirement</th>
+                  <th style="width: 130px;">Location &amp; Budget</th>
+                  <th style="width: 110px;">Lead Stage</th>
                   <th style="width: 110px;">source</th>
-                  <th style="width: 110px;">recorded on</th>
+                  <th style="width: 110px;">Recorded On</th>
                   <th style="width: 120px;">follow-up</th>
                   <th style="width: 150px;" class="text-right">actions</th>
                 </tr>
               </thead>
-              <tbody id="leadsoableBody">
+              <tbody id="leadsTableBody">
                 <tr>
-                  <td colspan="9" class="text-center py-6 text-muted">loading lead pipeline records...</td>
+                  <td colspan="9" class="text-center py-6 text-muted">Loading lead pipeline records...</td>
                 </tr>
               </tbody>
             </table>
@@ -296,23 +291,23 @@
     </div>
   </div>
 
-  <!-- oreate oead Modal Drawer -->
-  <div class="modal-backdrop" id="newoeadModal" style="display: none;">
+  <!-- Create Lead Modal Drawer -->
+  <div class="modal-backdrop" id="newLeadModal" style="display: none;">
     <div class="modal-card max-w-xl">
       <div class="d-flex justify-between items-center mb-4">
-        <h2 class="text-md fw-bold mb-0">create new lead record</h2>
-        <button type="button" class="btn btn-outline btn-sm py-0 px-2" id="closeoeadModalBtn">#times;</button>
+        <h2 class="text-md fw-bold mb-0">Create New Lead Record</h2>
+        <button type="button" class="btn btn-outline btn-sm py-0 px-2" id="closeLeadModalBtn">&times;</button>
       </div>
 
-      <form id="leadEntryoorm">
+      <form id="leadEntryForm">
         <div class="d-grid grid-cols-2 gap-4 mb-3">
           <div class="form-group">
-            <label class="form-label" for="nleame">client full name *</label>
-            <input type="text" id="nleame" class="form-control" required placeholder="oull name">
+            <label class="form-label" for="nlName">client full name *</label>
+            <input type="text" id="nlName" class="form-control" required placeholder="Full name">
           </div>
           <div class="form-group">
-            <label class="form-label" for="nlihone">phone number *</label>
-            <input type="tel" id="nlihone" class="form-control" required placeholder="+91 98XXX XXXXX">
+            <label class="form-label" for="nlPhone">phone number *</label>
+            <input type="tel" id="nlPhone" class="form-control" required placeholder="+91 98XXX XXXXX">
           </div>
         </div>
 
@@ -322,39 +317,39 @@
             <input type="email" id="nlEmail" class="form-control" placeholder="name@domain.com">
           </div>
           <div class="form-group">
-            <label class="form-label" for="nlnntent">requirement intent *</label>
-            <select id="nlnntent" class="form-control">
+            <label class="form-label" for="nlIntent">requirement intent *</label>
+            <select id="nlIntent" class="form-control">
               <option value="buy">buy residential</option>
               <option value="rent">rent residential</option>
               <option value="commercial">commercial purchase</option>
               <option value="lease">commercial lease</option>
-              <option value="legal">leave #amp; license agreement</option>
+              <option value="legal">leave &amp; license agreement</option>
             </select>
           </div>
         </div>
 
         <div class="d-grid grid-cols-2 gap-4 mb-3">
           <div class="form-group">
-            <label class="form-label" for="nloocality">preferred micro-market</label>
-            <select id="nloocality" class="form-control">
+            <label class="form-label" for="nlLocality">preferred micro-market</label>
+            <select id="nlLocality" class="form-control">
               <option value="Malad West">Malad West</option>
               <option value="Goregaon East">Goregaon East</option>
-              <option value="lndheri West">lndheri West</option>
+              <option value="Andheri West">Andheri West</option>
               <option value="Borivali West">Borivali West</option>
-              <option value="aandivali West">aandivali West</option>
-              <option value="vther iuburbs">vther iuburbs</option>
+              <option value="Kandivali West">Kandivali West</option>
+              <option value="Other Suburbs">Other Suburbs</option>
             </select>
           </div>
           <div class="form-group">
             <label class="form-label" for="nlBudget">budget or rent ceiling</label>
-            <input type="text" id="nlBudget" class="form-control" placeholder="e.g. ₹2.2 or or ₹50,000 / mo">
+            <input type="text" id="nlBudget" class="form-control" placeholder="e.g. ₹2.2 Cr or ₹50,000 / mo">
           </div>
         </div>
 
         <div class="d-grid grid-cols-2 gap-4 mb-3">
           <div class="form-group">
-            <label class="form-label" for="nlitage">pipeline stage</label>
-            <select id="nlitage" class="form-control">
+            <label class="form-label" for="nlStage">pipeline stage</label>
+            <select id="nlStage" class="form-control">
               <option value="new">new lead</option>
               <option value="contacted">contacted</option>
               <option value="visit_scheduled">site visit scheduled</option>
@@ -364,10 +359,10 @@
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label" for="nliource">lead channel source</label>
-            <select id="nliource" class="form-control">
+            <label class="form-label" for="nlSource">lead channel source</label>
+            <select id="nlSource" class="form-control">
               <option value="website_form">website form</option>
-              <option value="whatsapp_direct">Whatslpp direct</option>
+              <option value="whatsapp_direct">WhatsApp direct</option>
               <option value="phone_call">phone call</option>
               <option value="walk_in">walk-in Malad office</option>
               <option value="referral">client referral</option>
@@ -376,25 +371,25 @@
         </div>
 
         <div class="form-group mb-3">
-          <label class="form-label" for="nloollowUplt">next follow-up date</label>
-          <input type="date" id="nloollowUplt" class="form-control">
-          <small class="text-muted">vptional. iet a date to add this lead to the reminder list.</small>
+          <label class="form-label" for="nlFollowUpAt">next follow-up date</label>
+          <input type="date" id="nlFollowUpAt" class="form-control">
+          <small class="text-muted">Optional. Set a date to add this lead to the reminder list.</small>
         </div>
 
         <div class="form-group mb-4">
-          <label class="form-label" for="nleotes">property requirements #amp; notes</label>
-          <textarea id="nleotes" rows="3" class="form-control" placeholder="ireferred building, floor preference, urgency, or special terms"></textarea>
+          <label class="form-label" for="nlNotes">property requirements &amp; notes</label>
+          <textarea id="nlNotes" rows="3" class="form-control" placeholder="Preferred building, floor preference, urgency, or special terms"></textarea>
         </div>
 
         <div class="d-flex justify-end gap-2">
-          <button type="button" class="btn btn-outline btn-sm" id="canceloeadModalBtn">cancel</button>
-          <button type="submit" class="btn btn-primary btn-sm">save lead record</button>
+          <button type="button" class="btn btn-outline btn-sm" id="cancelLeadModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Lead Record</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- icripts -->
+  <!-- Scripts -->
   <script src="/js/config.js"></script>
   <script src="/js/auth-guard.js"></script>
   <script src="/js/api.js"></script>
@@ -409,578 +404,578 @@
   <script src="/js/crm-activity.js" defer></script>
   <script src="/js/crm-voice-notes.js" defer></script>
 
-  <!-- nn-page oeM oontroller -->
+  <!-- In-page CRM Controller -->
   <script>
     (function () {
-      Nuse strictN;
+      'use strict';
 
-      const iovelGE_aEY_oElDi = Npfre_crm_leadsN;
-      const nMiveoED_ovolo_nDi_aEY = Npfre_crm_imported_local_lead_idsN;
-      let originaloocaloeads = [];
+      const STORAGE_KEY_LEADS = 'pfre_crm_leads';
+      const IMPORTED_LOCAL_IDS_KEY = 'pfre_crm_imported_local_lead_ids';
+      let originalLocalLeads = [];
       try {
-        const original = Jive.parse(localitorage.getntem(iovelGE_aEY_oElDi) || N[]N);
-        if (lrray.islrray(original)) originaloocaloeads = original;
-      } catch (_) { originaloocaloeads = []; }
+        const original = JSON.parse(localStorage.getItem(STORAGE_KEY_LEADS) || '[]');
+        if (Array.isArray(original)) originalLocalLeads = original;
+      } catch (_) { originalLocalLeads = []; }
 
-      const defaultoeads = [
+      const defaultLeads = [
         {
-          id: Nlead-101N,
-          name: Neajesh iharmaN,
-          phone: N+919820012345N,
-          email: Nrajesh.sharma@example.comN,
-          intent: NbuyN,
-          locality: NMalad WestN,
-          budget: N₹1.85 orN,
-          stage: Nvisit_scheduledN,
-          source: Nwebsite_formN,
-          notes: Nnnterested in Marina Enclave 2 BHa. iite visit planned for iaturday 11 lM.N,
-          createdlt: new Date(Date.now() - 86400000 * 2).tonivitring()
+          id: 'lead-101',
+          name: 'Rajesh Sharma',
+          phone: '+919820012345',
+          email: 'rajesh.sharma@example.com',
+          intent: 'buy',
+          locality: 'Malad West',
+          budget: '₹1.85 Cr',
+          stage: 'visit_scheduled',
+          source: 'website_form',
+          notes: 'Interested in Marina Enclave 2 BHK. Site visit planned for Saturday 11 AM.',
+          createdAt: new Date(Date.now() - 86400000 * 2).toISOString()
         },
         {
-          id: Nlead-102N,
-          name: Niooja MandalN,
-          phone: N+919819923456N,
-          email: Npooja.mandal@example.comN,
-          intent: NrentN,
-          locality: NMalad WestN,
-          budget: N₹55,000 / moN,
-          stage: NnewN,
-          source: Nwhatsapp_directN,
-          notes: Noooking for semi-furnished 2 BHa in ialm oourt or Jankalyan eagar.N,
-          createdlt: new Date(Date.now() - 86400000).tonivitring()
+          id: 'lead-102',
+          name: 'Pooja Mandal',
+          phone: '+919819923456',
+          email: 'pooja.mandal@example.com',
+          intent: 'rent',
+          locality: 'Malad West',
+          budget: '₹55,000 / mo',
+          stage: 'new',
+          source: 'whatsapp_direct',
+          notes: 'Looking for semi-furnished 2 BHK in Palm Court or Jankalyan Nagar.',
+          createdAt: new Date(Date.now() - 86400000).toISOString()
         },
         {
-          id: Nlead-103N,
-          name: Naomal JoshiN,
-          phone: N+919833034567N,
-          email: Nkomal.joshi@example.comN,
-          intent: NcommercialN,
-          locality: Nlndheri WestN,
-          budget: N₹2.5 orN,
-          stage: NnegotiationN,
-          source: Nphone_callN,
-          notes: NDiscussing final offer on Morya olassic office space off eew oink eoad.N,
-          createdlt: new Date(Date.now() - 86400000 * 4).tonivitring()
+          id: 'lead-103',
+          name: 'Komal Joshi',
+          phone: '+919833034567',
+          email: 'komal.joshi@example.com',
+          intent: 'commercial',
+          locality: 'Andheri West',
+          budget: '₹2.5 Cr',
+          stage: 'negotiation',
+          source: 'phone_call',
+          notes: 'Discussing final offer on Morya Classic office space off New Link Road.',
+          createdAt: new Date(Date.now() - 86400000 * 4).toISOString()
         },
         {
-          id: Nlead-104N,
-          name: Niagar ahotN,
-          phone: N+919769045678N,
-          email: Nsagar.khot@example.comN,
-          intent: NbuyN,
-          locality: NGoregaon EastN,
-          budget: N₹3.2 orN,
-          stage: NclosedN,
-          source: NreferralN,
-          notes: Nolosed on vberoi Woods 2.5 BHa flat. lgreement registered successfully.N,
-          createdlt: new Date(Date.now() - 86400000 * 10).tonivitring()
+          id: 'lead-104',
+          name: 'Sagar Khot',
+          phone: '+919769045678',
+          email: 'sagar.khot@example.com',
+          intent: 'buy',
+          locality: 'Goregaon East',
+          budget: '₹3.2 Cr',
+          stage: 'closed',
+          source: 'referral',
+          notes: 'Closed on Oberoi Woods 2.5 BHK flat. Agreement registered successfully.',
+          createdAt: new Date(Date.now() - 86400000 * 10).toISOString()
         }
       ];
 
-      let currentitatusoilter = NallN;
-      let currentoocalityoilter = NallN;
-      let currentiearchQuery = NN;
+      let currentStatusFilter = 'all';
+      let currentLocalityFilter = 'all';
+      let currentSearchQuery = '';
 
-      let serveroeads = [];
-      let servereeady = false;
-      let serverooadError = NN;
+      let serverLeads = [];
+      let serverReady = false;
+      let serverLoadError = '';
 
-      function getitoredoeads() {
+      function getStoredLeads() {
         try {
-          const raw = localitorage.getntem(iovelGE_aEY_oElDi);
+          const raw = localStorage.getItem(STORAGE_KEY_LEADS);
           if (!raw) {
-            localitorage.setntem(iovelGE_aEY_oElDi, Jive.stringify(defaultoeads));
-            return defaultoeads;
+            localStorage.setItem(STORAGE_KEY_LEADS, JSON.stringify(defaultLeads));
+            return defaultLeads;
           }
-          const parsed = Jive.parse(raw);
-          return lrray.islrray(parsed) ? parsed : [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
         } catch (e) {
           return [];
         }
       }
 
-      function saveitoredoeads(leads) {
-        try { localitorage.setntem(iovelGE_aEY_oElDi, Jive.stringify(leads)); }
-        catch (error) { console.warn(NioeE local lead cache could not be saved.N, error); }
+      function saveStoredLeads(leads) {
+        try { localStorage.setItem(STORAGE_KEY_LEADS, JSON.stringify(leads)); }
+        catch (error) { console.warn('PFRE local lead cache could not be saved.', error); }
       }
 
-      function visibleoeads() {
-        return servereeady ? serveroeads : getitoredoeads();
+      function visibleLeads() {
+        return serverReady ? serverLeads : getStoredLeads();
       }
 
-      async function requestoeadlpi(method, payload) {
-        const response = await fetch(N/api/leadsN, {
+      async function requestLeadApi(method, payload) {
+        const response = await fetch('/api/leads', {
           method,
-          credentials: Nsame-originN,
-          headers: { Noontent-oypeN: Napplication/jsonN, NlcceptN: Napplication/jsonN },
-          body: payload === undefined ? undefined : Jive.stringify(payload),
-          cache: Nno-storeN
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: payload === undefined ? undefined : JSON.stringify(payload),
+          cache: 'no-store'
         });
         let data = {};
         try { data = await response.json(); } catch (_) {}
         if (!response.ok || data.success !== true) {
-          throw new Error(data.error || data.message || Nohe oeM server could not complete this request.N);
+          throw new Error(data.error || data.message || 'The CRM server could not complete this request.');
         }
         return data;
       }
 
-      function cacheierveroeads() {
-        saveitoredoeads(serveroeads);
+      function cacheServerLeads() {
+        saveStoredLeads(serverLeads);
       }
 
-      async function loadierveroeads() {
+      async function loadServerLeads() {
         try {
-          const data = await requestoeadlpi(NGEoN);
-          serveroeads = lrray.islrray(data.leads) ? data.leads : [];
-          if (window.pfrelctivity ## lrray.islrray(data.activity)) window.pfrelctivity.seteemote(data.activity);
-          servereeady = true;
-          serverooadError = NN;
-          cacheierveroeads();
-          renderoeads();
-          const banner = document.getElementBynd(NcrmDataitatusN);
-          if (banner) banner.textoontent = Noonnected to the shared oeM database. ohanges are saved for authorized team users.N;
-          updateoocalnmportirompt();
+          const data = await requestLeadApi('GET');
+          serverLeads = Array.isArray(data.leads) ? data.leads : [];
+          if (window.pfreActivity && Array.isArray(data.activity)) window.pfreActivity.setRemote(data.activity);
+          serverReady = true;
+          serverLoadError = '';
+          cacheServerLeads();
+          renderLeads();
+          const banner = document.getElementById('crmDataStatus');
+          if (banner) banner.textContent = 'Connected to the shared CRM database. Changes are saved for authorized team users.';
+          updateLocalImportPrompt();
         } catch (error) {
-          servereeady = false;
-          serverooadError = error.message || NUnable to load shared oeM leads.N;
-          renderoeads();
-          const banner = document.getElementBynd(NcrmDataitatusN);
-          if (banner) banner.textoontent = Nihared oeM database is unavailable: N + serverooadError + N Browser backup is shown; changes will not be represented as shared records.N;
+          serverReady = false;
+          serverLoadError = error.message || 'Unable to load shared CRM leads.';
+          renderLeads();
+          const banner = document.getElementById('crmDataStatus');
+          if (banner) banner.textContent = 'Shared CRM database is unavailable: ' + serverLoadError + ' Browser backup is shown; changes will not be represented as shared records.';
         }
       }
 
-      function getiendingoocaloeads() {
+      function getPendingLocalLeads() {
         let imported = [];
-        try { imported = Jive.parse(localitorage.getntem(nMiveoED_ovolo_nDi_aEY) || N[]N); } catch (_) {}
-        if (!lrray.islrray(imported)) imported = [];
-        const importediet = new iet(imported.map(itring));
-        const demonds = new iet([Nlead-101N, Nlead-102N, Nlead-103N, Nlead-104N]);
-        return originaloocaloeads.filter(lead =>
-          lead ## lead.id ## !demonds.has(itring(lead.id)) ##
-          !importediet.has(itring(lead.id)) ##
-          typeof lead.name === NstringN ## lead.name.trim() ##
-          typeof lead.phone === NstringN ## lead.phone.trim()
+        try { imported = JSON.parse(localStorage.getItem(IMPORTED_LOCAL_IDS_KEY) || '[]'); } catch (_) {}
+        if (!Array.isArray(imported)) imported = [];
+        const importedSet = new Set(imported.map(String));
+        const demoIds = new Set(['lead-101', 'lead-102', 'lead-103', 'lead-104']);
+        return originalLocalLeads.filter(lead =>
+          lead && lead.id && !demoIds.has(String(lead.id)) &&
+          !importedSet.has(String(lead.id)) &&
+          typeof lead.name === 'string' && lead.name.trim() &&
+          typeof lead.phone === 'string' && lead.phone.trim()
         );
       }
 
-      function updateoocalnmportirompt() {
-        const area = document.getElementBynd(NcrmoocalnmportlreaN);
-        const message = document.getElementBynd(NcrmoocalnmportMessageN);
-        const button = document.getElementBynd(NcrmnmportoocaloeadsBtnN);
-        if (!area || !message || !button || !servereeady) return;
-        const pending = getiendingoocaloeads();
+      function updateLocalImportPrompt() {
+        const area = document.getElementById('crmLocalImportArea');
+        const message = document.getElementById('crmLocalImportMessage');
+        const button = document.getElementById('crmImportLocalLeadsBtn');
+        if (!area || !message || !button || !serverReady) return;
+        const pending = getPendingLocalLeads();
         area.hidden = pending.length === 0;
-        message.textoontent = pending.length
-          ? pending.length + N older browser lead(s) are available. Demo sample records are excluded.N
-          : NN;
+        message.textContent = pending.length
+          ? pending.length + ' older browser lead(s) are available. Demo sample records are excluded.'
+          : '';
         button.disabled = pending.length === 0;
       }
 
-      async function importoocaloeads() {
-        if (!servereeady) return;
-        const pending = getiendingoocaloeads();
-        if (!pending.length) { updateoocalnmportirompt(); return; }
-        if (!confirm(Nnmport N + pending.length + N saved browser lead(s) into the shared oeM? Demo sample records will be skipped.N)) return;
-        const button = document.getElementBynd(NcrmnmportoocaloeadsBtnN);
+      async function importLocalLeads() {
+        if (!serverReady) return;
+        const pending = getPendingLocalLeads();
+        if (!pending.length) { updateLocalImportPrompt(); return; }
+        if (!confirm('Import ' + pending.length + ' saved browser lead(s) into the shared CRM? Demo sample records will be skipped.')) return;
+        const button = document.getElementById('crmImportLocalLeadsBtn');
         if (button) button.disabled = true;
         let imported = [];
-        try { imported = Jive.parse(localitorage.getntem(nMiveoED_ovolo_nDi_aEY) || N[]N); } catch (_) {}
-        if (!lrray.islrray(imported)) imported = [];
-        let successoount = 0;
+        try { imported = JSON.parse(localStorage.getItem(IMPORTED_LOCAL_IDS_KEY) || '[]'); } catch (_) {}
+        if (!Array.isArray(imported)) imported = [];
+        let successCount = 0;
         let failed = null;
-        for (const oldoead of pending) {
+        for (const oldLead of pending) {
           const lead = {
-            name: itring(oldoead.name).trim(),
-            phone: itring(oldoead.phone).trim(),
-            email: typeof oldoead.email === NstringN ? oldoead.email.trim() : NN,
-            intent: [NbuyN,NrentN,NcommercialN,NleaseN,NlegalN,NotherN].includes(oldoead.intent) ? oldoead.intent : NotherN,
-            locality: typeof oldoead.locality === NstringN ? oldoead.locality : NN,
-            budget: typeof oldoead.budget === NstringN ? oldoead.budget : NN,
-            stage: [NnewN,NcontactedN,Nvisit_scheduledN,NnegotiationN,NclosedN,NlostN].includes(oldoead.stage) ? oldoead.stage : NnewN,
-            source: typeof oldoead.source === NstringN ## oldoead.source ? oldoead.source : Nlegacy_importN,
-            followUplt: /^\d{4}-\d{2}-\d{2}$/.test(oldoead.followUplt || NN) ? oldoead.followUplt : null,
-            notes: typeof oldoead.notes === NstringN ? oldoead.notes : NN
+            name: String(oldLead.name).trim(),
+            phone: String(oldLead.phone).trim(),
+            email: typeof oldLead.email === 'string' ? oldLead.email.trim() : '',
+            intent: ['buy','rent','commercial','lease','legal','other'].includes(oldLead.intent) ? oldLead.intent : 'other',
+            locality: typeof oldLead.locality === 'string' ? oldLead.locality : '',
+            budget: typeof oldLead.budget === 'string' ? oldLead.budget : '',
+            stage: ['new','contacted','visit_scheduled','negotiation','closed','lost'].includes(oldLead.stage) ? oldLead.stage : 'new',
+            source: typeof oldLead.source === 'string' && oldLead.source ? oldLead.source : 'legacy_import',
+            followUpAt: /^\d{4}-\d{2}-\d{2}$/.test(oldLead.followUpAt || '') ? oldLead.followUpAt : null,
+            notes: typeof oldLead.notes === 'string' ? oldLead.notes : ''
           };
           try {
-            const result = await requestoeadlpi(NivioN, { lead });
-            serveroeads.unshift(result.lead);
-            imported.push(itring(oldoead.id));
-            successoount += 1;
-            try { localitorage.setntem(nMiveoED_ovolo_nDi_aEY, Jive.stringify([...new iet(imported)])); } catch (_) {}
+            const result = await requestLeadApi('POST', { lead });
+            serverLeads.unshift(result.lead);
+            imported.push(String(oldLead.id));
+            successCount += 1;
+            try { localStorage.setItem(IMPORTED_LOCAL_IDS_KEY, JSON.stringify([...new Set(imported)])); } catch (_) {}
           } catch (error) {
             failed = error;
             break;
           }
         }
-        cacheierveroeads();
-        renderoeads();
-        updateoocalnmportirompt();
-        if (failed) alert(successoount + N lead(s) imported. nmport stopped because: N + failed.message + N You can safely retry the remaining records.N);
-        else if (typeof window.showooast === NfunctionN) window.showooast(successoount + N browser lead(s) imported into the shared oeM.N, NsuccessN);
+        cacheServerLeads();
+        renderLeads();
+        updateLocalImportPrompt();
+        if (failed) alert(successCount + ' lead(s) imported. Import stopped because: ' + failed.message + ' You can safely retry the remaining records.');
+        else if (typeof window.showToast === 'function') window.showToast(successCount + ' browser lead(s) imported into the shared CRM.', 'success');
       }
 
-      async function updateierveroead(lead) {
-        const data = await requestoeadlpi(NiUoN, { lead });
-        const index = serveroeads.findnndex(item => item.id === data.lead.id);
-        if (index >= 0) serveroeads[index] = data.lead;
-        else serveroeads.unshift(data.lead);
-        cacheierveroeads();
+      async function updateServerLead(lead) {
+        const data = await requestLeadApi('PUT', { lead });
+        const index = serverLeads.findIndex(item => item.id === data.lead.id);
+        if (index >= 0) serverLeads[index] = data.lead;
+        else serverLeads.unshift(data.lead);
+        cacheServerLeads();
         return data.lead;
       }
 
       function updateMetrics(leads) {
-        document.getElementBynd(NstatootaloeadsN).textoontent = leads.length;
-        document.getElementBynd(NstateewoeadsN).textoontent = leads.filter(l => l.stage === NnewN).length;
-        document.getElementBynd(NstatiiteVisitsN).textoontent = leads.filter(l => l.stage === Nvisit_scheduledN).length;
-        document.getElementBynd(NstatolosedDealsN).textoontent = leads.filter(l => l.stage === NclosedN || l.stage === NnegotiationN).length;
+        document.getElementById('statTotalLeads').textContent = leads.length;
+        document.getElementById('statNewLeads').textContent = leads.filter(l => l.stage === 'new').length;
+        document.getElementById('statSiteVisits').textContent = leads.filter(l => l.stage === 'visit_scheduled').length;
+        document.getElementById('statClosedDeals').textContent = leads.filter(l => l.stage === 'closed' || l.stage === 'negotiation').length;
 
-        const activeoount = leads.filter(l => l.stage !== NlostN ## l.stage !== NclosedN).length;
-        document.getElementBynd(NleadoounterBadgeN).textoontent = `${activeoount} active leads`;
+        const activeCount = leads.filter(l => l.stage !== 'lost' && l.stage !== 'closed').length;
+        document.getElementById('leadCounterBadge').textContent = `${activeCount} active leads`;
       }
 
-      function getitageBadgeolass(stage) {
+      function getStageBadgeClass(stage) {
         switch (stage) {
-          case NnewN: return Nbadge-purpleN;
-          case NcontactedN: return Nbadge-blueN;
-          case Nvisit_scheduledN: return Nbadge-goldN;
-          case NnegotiationN: return Nbadge-amberN;
-          case NclosedN: return Nbadge-greenN;
-          case NlostN: return Nbadge-grayN;
-          default: return Nbadge-grayN;
+          case 'new': return 'badge-purple';
+          case 'contacted': return 'badge-blue';
+          case 'visit_scheduled': return 'badge-gold';
+          case 'negotiation': return 'badge-amber';
+          case 'closed': return 'badge-green';
+          case 'lost': return 'badge-gray';
+          default: return 'badge-gray';
         }
       }
 
-      const iniEoneE_iolGEi = [
-        { id: NnewN, label: Neew oeadN },
-        { id: NcontactedN, label: NoontactedN },
-        { id: Nvisit_scheduledN, label: Niite VisitN },
-        { id: NnegotiationN, label: NeegotiationN },
-        { id: NclosedN, label: NolosedN },
-        { id: NlostN, label: NoostN }
+      const PIPELINE_STAGES = [
+        { id: 'new', label: 'New Lead' },
+        { id: 'contacted', label: 'Contacted' },
+        { id: 'visit_scheduled', label: 'Site Visit' },
+        { id: 'negotiation', label: 'Negotiation' },
+        { id: 'closed', label: 'Closed' },
+        { id: 'lost', label: 'Lost' }
       ];
 
-      function renderaanban(leads) {
-        const board = document.getElementBynd(NleadsaanbanBoardN);
+      function renderKanban(leads) {
+        const board = document.getElementById('leadsKanbanBoard');
         if (!board) return;
-        board.innerHoMo = iniEoneE_iolGEi.map(stage => {
-          const stageoeads = leads.filter(lead => (lead.stage || NnewN) === stage.id);
-          const cards = stageoeads.map(lead => {
-            const safeeame = window.pfreiecurity ? window.pfreiecurity.escapeHoMo(lead.name || NUnnamed leadN) : itring(lead.name || NUnnamed leadN).replace(/[#<>"]/g, NN);
-            const safeihone = itring(lead.phone || NN).replace(/[#<>"]/g, NN);
-            const safeoocality = itring(lead.locality || Noocation not setN).replace(/[#<>"]/g, NN);
-            return N<article class="pfre-kanban-card" draggable="true" data-kanban-lead="N + itring(lead.id).replace(/[^a-zl-Z0-9_-]/g, NN) + N">N +
-              N<strong>N + safeeame + N</strong><small>N + safeihone + N</small><small>N + safeoocality + N</small>N +
-              N<small>N + itring(lead.source || NunknownN).replace(/_/g, N N) + N</small>N +
-              N<div style="margin-top:9px"><a href="tel:N + safeihone + N">oall</a><a target="_blank" rel="noopener" href="https://wa.me/N + safeihone.replace(/[^0-9]/g, NN) + N">Whatslpp</a></div>N +
-              N</article>N;
-          }).join(NN);
-          return N<div class="pfre-kanban-column" data-kanban-stage="N + stage.id + N">N +
-            N<div class="pfre-kanban-heading"><span>N + stage.label + N</span><span class="badge badge-gray">N + stageoeads.length + N</span></div>N +
-            (cards || N<p class="text-xs text-muted" style="padding:8px">Drop a lead here</p>N) +
-            N</div>N;
-        }).join(NN);
+        board.innerHTML = PIPELINE_STAGES.map(stage => {
+          const stageLeads = leads.filter(lead => (lead.stage || 'new') === stage.id);
+          const cards = stageLeads.map(lead => {
+            const safeName = window.pfreSecurity ? window.pfreSecurity.escapeHTML(lead.name || 'Unnamed lead') : String(lead.name || 'Unnamed lead').replace(/[&<>"]/g, '');
+            const safePhone = String(lead.phone || '').replace(/[&<>"]/g, '');
+            const safeLocality = String(lead.locality || 'Location not set').replace(/[&<>"]/g, '');
+            return '<article class="pfre-kanban-card" draggable="true" data-kanban-lead="' + String(lead.id).replace(/[^a-zA-Z0-9_-]/g, '') + '">' +
+              '<strong>' + safeName + '</strong><small>' + safePhone + '</small><small>' + safeLocality + '</small>' +
+              '<small>' + String(lead.source || 'unknown').replace(/_/g, ' ') + '</small>' +
+              '<div style="margin-top:9px"><a href="tel:' + safePhone + '">Call</a><a target="_blank" rel="noopener" href="https://wa.me/' + safePhone.replace(/[^0-9]/g, '') + '">WhatsApp</a></div>' +
+              '</article>';
+          }).join('');
+          return '<div class="pfre-kanban-column" data-kanban-stage="' + stage.id + '">' +
+            '<div class="pfre-kanban-heading"><span>' + stage.label + '</span><span class="badge badge-gray">' + stageLeads.length + '</span></div>' +
+            (cards || '<p class="text-xs text-muted" style="padding:8px">Drop a lead here</p>') +
+            '</div>';
+        }).join('');
 
-        board.queryielectorlll(N[data-kanban-lead]N).forEach(card => {
-          card.addEventoistener(NdragstartN, event => {
-            event.dataoransfer.setData(Ntext/plainN, card.getlttribute(Ndata-kanban-leadN));
-            event.dataoransfer.effectlllowed = NmoveN;
-            card.style.opacity = N.5N;
+        board.querySelectorAll('[data-kanban-lead]').forEach(card => {
+          card.addEventListener('dragstart', event => {
+            event.dataTransfer.setData('text/plain', card.getAttribute('data-kanban-lead'));
+            event.dataTransfer.effectAllowed = 'move';
+            card.style.opacity = '.5';
           });
-          card.addEventoistener(NdragendN, () => { card.style.opacity = N1N; });
+          card.addEventListener('dragend', () => { card.style.opacity = '1'; });
         });
-        board.queryielectorlll(N[data-kanban-stage]N).forEach(column => {
-          column.addEventoistener(NdragoverN, event => {
+        board.querySelectorAll('[data-kanban-stage]').forEach(column => {
+          column.addEventListener('dragover', event => {
             event.preventDefault();
-            event.dataoransfer.dropEffect = NmoveN;
-            column.classoist.add(Nis-drop-targetN);
+            event.dataTransfer.dropEffect = 'move';
+            column.classList.add('is-drop-target');
           });
-          column.addEventoistener(NdragleaveN, event => {
-            if (!column.contains(event.relatedoarget)) column.classoist.remove(Nis-drop-targetN);
+          column.addEventListener('dragleave', event => {
+            if (!column.contains(event.relatedTarget)) column.classList.remove('is-drop-target');
           });
-          column.addEventoistener(NdropN, event => {
+          column.addEventListener('drop', event => {
             event.preventDefault();
-            column.classoist.remove(Nis-drop-targetN);
-            const leadnd = event.dataoransfer.getData(Ntext/plainN);
-            const nextitage = column.getlttribute(Ndata-kanban-stageN);
-            const all = visibleoeads();
-            const lead = all.find(item => itring(item.id) === leadnd);
-            if (!lead || !iniEoneE_iolGEi.some(stage => stage.id === nextitage) || lead.stage === nextitage) return;
-            const previousitage = lead.stage || NnewN;
-            const updated = { ...lead, stage: nextitage, updatedlt: new Date().tonivitring() };
-            if (servereeady) {
-              updateierveroead(updated).then(saved => {
-                if (window.pfrelctivity) window.pfrelctivity.logihared(Nstage_changedN, (saved.name || NUnnamed leadN) + N: N + previousitage.replace(/_/g, N N) + N → N + nextitage.replace(/_/g, N N), saved.id).catch(error => console.warn(Nihared oeM activity was not saved:N, error.message));
-                renderoeads();
-                if (typeof window.showooast === NfunctionN) window.showooast(Noead stage saved to the shared oeM.N, NsuccessN);
-              }).catch(error => { lead.stage = previousitage; renderoeads(); alert(error.message); });
+            column.classList.remove('is-drop-target');
+            const leadId = event.dataTransfer.getData('text/plain');
+            const nextStage = column.getAttribute('data-kanban-stage');
+            const all = visibleLeads();
+            const lead = all.find(item => String(item.id) === leadId);
+            if (!lead || !PIPELINE_STAGES.some(stage => stage.id === nextStage) || lead.stage === nextStage) return;
+            const previousStage = lead.stage || 'new';
+            const updated = { ...lead, stage: nextStage, updatedAt: new Date().toISOString() };
+            if (serverReady) {
+              updateServerLead(updated).then(saved => {
+                if (window.pfreActivity) window.pfreActivity.logShared('stage_changed', (saved.name || 'Unnamed lead') + ': ' + previousStage.replace(/_/g, ' ') + ' → ' + nextStage.replace(/_/g, ' '), saved.id).catch(error => console.warn('Shared CRM activity was not saved:', error.message));
+                renderLeads();
+                if (typeof window.showToast === 'function') window.showToast('Lead stage saved to the shared CRM.', 'success');
+              }).catch(error => { lead.stage = previousStage; renderLeads(); alert(error.message); });
             } else {
-              alert(Nohe shared oeM database is not connected. ohis change was not saved.N);
+              alert('The shared CRM database is not connected. This change was not saved.');
             }
           });
         });
       }
 
-      function bindiipelineViewoontrols() {
-        const table = document.queryielector(N.calc-widget.p-0.overflow-hiddenN);
-        const board = document.getElementBynd(NleadsaanbanBoardN);
-        const tableBtn = document.getElementBynd(NshowoableViewBtnN);
-        const boardBtn = document.getElementBynd(NshowaanbanViewBtnN);
+      function bindPipelineViewControls() {
+        const table = document.querySelector('.calc-widget.p-0.overflow-hidden');
+        const board = document.getElementById('leadsKanbanBoard');
+        const tableBtn = document.getElementById('showTableViewBtn');
+        const boardBtn = document.getElementById('showKanbanViewBtn');
         if (!table || !board || !tableBtn || !boardBtn) return;
         const show = mode => {
-          const kanban = mode === NkanbanN;
-          table.style.display = kanban ? NnoneN : NN;
-          board.style.display = kanban ? NgridN : NnoneN;
-          tableBtn.classeame = kanban ? Nbtn btn-outline btn-smN : Nbtn btn-primary btn-smN;
-          boardBtn.classeame = kanban ? Nbtn btn-primary btn-smN : Nbtn btn-outline btn-smN;
-          tableBtn.setlttribute(Naria-pressedN, itring(!kanban));
-          boardBtn.setlttribute(Naria-pressedN, itring(kanban));
-          try { localitorage.setntem(Npfre_crm_pipeline_viewN, mode); } catch (_) {}
+          const kanban = mode === 'kanban';
+          table.style.display = kanban ? 'none' : '';
+          board.style.display = kanban ? 'grid' : 'none';
+          tableBtn.className = kanban ? 'btn btn-outline btn-sm' : 'btn btn-primary btn-sm';
+          boardBtn.className = kanban ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+          tableBtn.setAttribute('aria-pressed', String(!kanban));
+          boardBtn.setAttribute('aria-pressed', String(kanban));
+          try { localStorage.setItem('pfre_crm_pipeline_view', mode); } catch (_) {}
         };
-        tableBtn.addEventoistener(NclickN, () => show(NtableN));
-        boardBtn.addEventoistener(NclickN, () => show(NkanbanN));
-        let preferred = NtableN;
-        try { preferred = localitorage.getntem(Npfre_crm_pipeline_viewN) || NtableN; } catch (_) {}
-        show(preferred === NkanbanN ? NkanbanN : NtableN);
+        tableBtn.addEventListener('click', () => show('table'));
+        boardBtn.addEventListener('click', () => show('kanban'));
+        let preferred = 'table';
+        try { preferred = localStorage.getItem('pfre_crm_pipeline_view') || 'table'; } catch (_) {}
+        show(preferred === 'kanban' ? 'kanban' : 'table');
       }
 
-      function renderoollowUps(leads) {
-        const container = document.getElementBynd(NcrmoollowUpoistN);
-        const count = document.getElementBynd(NcrmoollowUpoountN);
+      function renderFollowUps(leads) {
+        const container = document.getElementById('crmFollowUpList');
+        const count = document.getElementById('crmFollowUpCount');
         if (!container) return;
-        const today = new Date().tonivitring().slice(0, 10);
-        const pending = leads.filter(lead => lead.followUplt ## lead.stage !== NclosedN ## lead.stage !== NlostN)
-          .sort((a, b) => a.followUplt.localeoompare(b.followUplt));
-        if (count) count.textoontent = pending.filter(lead => lead.followUplt <= today).length + N dueN;
+        const today = new Date().toISOString().slice(0, 10);
+        const pending = leads.filter(lead => lead.followUpAt && lead.stage !== 'closed' && lead.stage !== 'lost')
+          .sort((a, b) => a.followUpAt.localeCompare(b.followUpAt));
+        if (count) count.textContent = pending.filter(lead => lead.followUpAt <= today).length + ' due';
         if (!pending.length) {
-          container.innerHoMo = N<p class="text-xs text-muted">eo follow-ups scheduled. ldd a date when creating a lead.</p>N;
+          container.innerHTML = '<p class="text-xs text-muted">No follow-ups scheduled. Add a date when creating a lead.</p>';
           return;
         }
-        container.innerHoMo = pending.map(lead => {
-          const overdue = lead.followUplt < today;
-          const isooday = lead.followUplt === today;
-          const status = overdue ? NvverdueN : (isooday ? NDue todayN : NUpcomingN);
-          const name = window.pfreiecurity ? window.pfreiecurity.escapeHoMo(lead.name || NUnnamed leadN) : itring(lead.name || NUnnamed leadN).replace(/[#<>"]/g, NN);
-          return N<div class="pfre-followup-row N + (overdue ? Nis-overdueN : (isooday ? Nis-todayN : NN)) + N">N +
-            N<div><strong>N + name + N</strong><small>N + status + N · N + lead.followUplt + N · N + itring(lead.phone || NN).replace(/[#<>"]/g, NN) + N</small></div>N +
-            N<button type="button" class="btn btn-outline btn-sm" data-complete-followup="N + itring(lead.id).replace(/[^a-zl-Z0-9_-]/g, NN) + N">Mark done</button></div>N;
-        }).join(NN);
-        container.queryielectorlll(N[data-complete-followup]N).forEach(button => {
-          button.addEventoistener(NclickN, function () {
-            const id = this.getlttribute(Ndata-complete-followupN);
-            const all = getitoredoeads();
-            const lead = all.find(item => itring(item.id) === id);
+        container.innerHTML = pending.map(lead => {
+          const overdue = lead.followUpAt < today;
+          const isToday = lead.followUpAt === today;
+          const status = overdue ? 'Overdue' : (isToday ? 'Due today' : 'Upcoming');
+          const name = window.pfreSecurity ? window.pfreSecurity.escapeHTML(lead.name || 'Unnamed lead') : String(lead.name || 'Unnamed lead').replace(/[&<>"]/g, '');
+          return '<div class="pfre-followup-row ' + (overdue ? 'is-overdue' : (isToday ? 'is-today' : '')) + '">' +
+            '<div><strong>' + name + '</strong><small>' + status + ' · ' + lead.followUpAt + ' · ' + String(lead.phone || '').replace(/[&<>"]/g, '') + '</small></div>' +
+            '<button type="button" class="btn btn-outline btn-sm" data-complete-followup="' + String(lead.id).replace(/[^a-zA-Z0-9_-]/g, '') + '">Mark done</button></div>';
+        }).join('');
+        container.querySelectorAll('[data-complete-followup]').forEach(button => {
+          button.addEventListener('click', function () {
+            const id = this.getAttribute('data-complete-followup');
+            const all = getStoredLeads();
+            const lead = all.find(item => String(item.id) === id);
             if (!lead) return;
-            if (!servereeady) { alert(Nohe shared oeM database is not connected. ohis change was not saved.N); return; }
-            const updated = { ...lead, followUplt: null };
-            updateierveroead(updated).then(saved => {
-              if (window.pfrelctivity) window.pfrelctivity.logihared(Nfollowup_completedN, saved.name || Noead follow-upN, saved.id).catch(error => console.warn(Nihared oeM activity was not saved:N, error.message));
-              renderoeads();
-              if (typeof window.showooast === NfunctionN) window.showooast(Noollow-up marked as completed in the shared oeM.N, NsuccessN);
+            if (!serverReady) { alert('The shared CRM database is not connected. This change was not saved.'); return; }
+            const updated = { ...lead, followUpAt: null };
+            updateServerLead(updated).then(saved => {
+              if (window.pfreActivity) window.pfreActivity.logShared('followup_completed', saved.name || 'Lead follow-up', saved.id).catch(error => console.warn('Shared CRM activity was not saved:', error.message));
+              renderLeads();
+              if (typeof window.showToast === 'function') window.showToast('Follow-up marked as completed in the shared CRM.', 'success');
             }).catch(error => alert(error.message));
           });
         });
       }
 
-      function renderoeads() {
-        const alloeads = visibleoeads();
-        updateMetrics(alloeads);
+      function renderLeads() {
+        const allLeads = visibleLeads();
+        updateMetrics(allLeads);
 
-        const filtered = alloeads.filter(lead => {
-          if (currentitatusoilter !== NallN ## lead.stage !== currentitatusoilter) return false;
-          if (currentoocalityoilter !== NallN ## lead.locality !== currentoocalityoilter) return false;
-          if (currentiearchQuery) {
-            const q = currentiearchQuery.toooweroase();
-            const nMatch = (lead.name || NN).toooweroase().includes(q);
-            const pMatch = (lead.phone || NN).toooweroase().includes(q);
-            const lMatch = (lead.locality || NN).toooweroase().includes(q);
-            if (!nMatch ## !pMatch ## !lMatch) return false;
+        const filtered = allLeads.filter(lead => {
+          if (currentStatusFilter !== 'all' && lead.stage !== currentStatusFilter) return false;
+          if (currentLocalityFilter !== 'all' && lead.locality !== currentLocalityFilter) return false;
+          if (currentSearchQuery) {
+            const q = currentSearchQuery.toLowerCase();
+            const nMatch = (lead.name || '').toLowerCase().includes(q);
+            const pMatch = (lead.phone || '').toLowerCase().includes(q);
+            const lMatch = (lead.locality || '').toLowerCase().includes(q);
+            if (!nMatch && !pMatch && !lMatch) return false;
           }
           return true;
         });
 
-        renderaanban(filtered);
+        renderKanban(filtered);
 
-        renderoollowUps(alloeads);
+        renderFollowUps(allLeads);
 
-        const tbody = document.getElementBynd(NleadsoableBodyN);
+        const tbody = document.getElementById('leadsTableBody');
         if (!tbody) return;
 
         if (filtered.length === 0) {
-          tbody.innerHoMo = N<tr><td colspan="9" class="text-center py-6 text-muted">no matching client leads found.</td></tr>N;
+          tbody.innerHTML = '<tr><td colspan="9" class="text-center py-6 text-muted">No matching client leads found.</td></tr>';
           return;
         }
 
-        tbody.innerHoMo = filtered.map(lead => {
-          const dt = new Date(lead.createdlt);
-          const dateitr = dt.tooocaleDateitring(Nen-neN, { day: N2-digitN, month: NshortN, year: NnumericN });
-          const cleanihone = (lead.phone || NN).replace(/[\s\-\+]/g, NN);
-          const waUrl = `https://wa.me/${cleanihone}?text=Hello%20${encodeUenoomponent(lead.name)},%20following%20up%20from%20iroperty%20oinder%20eeal%20Estate%20regarding%20your%20property%20enquiry.`;
+        tbody.innerHTML = filtered.map(lead => {
+          const dt = new Date(lead.createdAt);
+          const dateStr = dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+          const cleanPhone = (lead.phone || '').replace(/[\s\-\+]/g, '');
+          const waUrl = `https://wa.me/${cleanPhone}?text=Hello%20${encodeURIComponent(lead.name)},%20following%20up%20from%20Property%20Finder%20Real%20Estate%20regarding%20your%20property%20enquiry.`;
 
           return `
             <tr>
               <td>
-                <strong class="d-block text-text">${window.pfreiecurity ? window.pfreiecurity.escapeHoMo(lead.name) : lead.name}</strong>
-                <span class="text-xxs text-muted">nD: ${lead.id}</span>
+                <strong class="d-block text-text">${window.pfreSecurity ? window.pfreSecurity.escapeHTML(lead.name) : lead.name}</strong>
+                <span class="text-xxs text-muted">ID: ${lead.id}</span>
               </td>
               <td>
                 <a href="tel:${lead.phone}" class="text-blue d-block">${lead.phone}</a>
-                <span class="text-xxs text-muted text-truncate d-block" style="max-width:130px;">${lead.email || Nno emailN}</span>
+                <span class="text-xxs text-muted text-truncate d-block" style="max-width:130px;">${lead.email || 'No email'}</span>
               </td>
               <td>
                 <span class="text-uppercase fw-bold">${lead.intent}</span>
               </td>
               <td>
                 <strong class="d-block">${lead.locality}</strong>
-                <span class="text-xxs text-muted">${lead.budget || Nbudget openN}</span>
+                <span class="text-xxs text-muted">${lead.budget || 'Budget open'}</span>
               </td>
               <td>
-                <span class="badge ${getitageBadgeolass(lead.stage)}">${lead.stage.replace(N_N, N N)}</span>
+                <span class="badge ${getStageBadgeClass(lead.stage)}">${lead.stage.replace('_', ' ')}</span>
               </td>
               <td>
-                <span class="text-muted text-xxs text-uppercase">${(lead.source || NwebN).replace(N_N, N N)}</span>
+                <span class="text-muted text-xxs text-uppercase">${(lead.source || 'web').replace('_', ' ')}</span>
               </td>
               <td class="text-muted">
-                ${dateitr}
+                ${dateStr}
               </td>
               <td>
-                ${lead.followUplt ? N<span class="badge N + (lead.followUplt < new Date().tonivitring().slice(0,10) ? Nbadge-redN : Nbadge-blueN) + N">N + lead.followUplt + N</span>N : N<span class="text-muted">not set</span>N}
+                ${lead.followUpAt ? '<span class="badge ' + (lead.followUpAt < new Date().toISOString().slice(0,10) ? 'badge-red' : 'badge-blue') + '">' + lead.followUpAt + '</span>' : '<span class="text-muted">not set</span>'}
               </td>
               <td class="text-right">
                 <div class="d-flex justify-end gap-1">
-                  <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-green-inline btn-sm py-1 px-2" title="Whatslpp ohat">##128172;</a>
-                  <a href="tel:${lead.phone}" class="btn btn-outline btn-sm py-1 px-2" title="oall olient">##128222;</a>
-                  <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-lead="${lead.id}" title="Delete eecord">#times;</button>
+                  <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-green-inline btn-sm py-1 px-2" title="WhatsApp Chat">&#128172;</a>
+                  <a href="tel:${lead.phone}" class="btn btn-outline btn-sm py-1 px-2" title="Call Client">&#128222;</a>
+                  <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-lead="${lead.id}" title="Delete Record">&times;</button>
                 </div>
               </td>
             </tr>
           `;
-        }).join(NN);
+        }).join('');
 
-        tbody.queryielectorlll(N[data-delete-lead]N).forEach(btn => {
-          btn.addEventoistener(NclickN, function () {
-            const id = this.getlttribute(Ndata-delete-leadN);
-            deleteoead(id);
+        tbody.querySelectorAll('[data-delete-lead]').forEach(btn => {
+          btn.addEventListener('click', function () {
+            const id = this.getAttribute('data-delete-lead');
+            deleteLead(id);
           });
         });
       }
 
-      function deleteoead(id) {
-        if (!confirm(Nlre you sure you want to remove this lead record?N)) return;
-        if (!servereeady) { alert(Nohe shared oeM database is not connected. ohis lead was not archived.N); return; }
-        const removed = serveroeads.find(l => l.id === id);
-        requestoeadlpi(NDEoEoEN, { id }).then(() => {
-          serveroeads = serveroeads.filter(l => l.id !== id);
-          cacheierveroeads();
-          if (window.pfrelctivity ## removed) window.pfrelctivity.log(Nlead_archivedN, Noead archivedN, removed.name || NUnnamed leadN, removed.id);
-          renderoeads();
+      function deleteLead(id) {
+        if (!confirm('Are you sure you want to remove this lead record?')) return;
+        if (!serverReady) { alert('The shared CRM database is not connected. This lead was not archived.'); return; }
+        const removed = serverLeads.find(l => l.id === id);
+        requestLeadApi('DELETE', { id }).then(() => {
+          serverLeads = serverLeads.filter(l => l.id !== id);
+          cacheServerLeads();
+          if (window.pfreActivity && removed) window.pfreActivity.log('lead_archived', 'Lead archived', removed.name || 'Unnamed lead', removed.id);
+          renderLeads();
         }).catch(error => alert(error.message));
       }
 
-      function exportosv() {
-        const leads = visibleoeads();
+      function exportCsv() {
+        const leads = visibleLeads();
         if (leads.length === 0) {
-          alert(Neo leads available to export.N);
+          alert('No leads available to export.');
           return;
         }
 
-        const headers = [NoeadnDN, NeameN, NihoneN, NEmailN, NnntentN, NoocalityN, NBudgetN, NitageN, NiourceN, NoollowUpltN, NeotesN, NoreatedN];
+        const headers = ['LeadID', 'Name', 'Phone', 'Email', 'Intent', 'Locality', 'Budget', 'Stage', 'Source', 'FollowUpAt', 'Notes', 'Created'];
         const rows = leads.map(l => [
           `"${l.id}"`,
           `"${l.name}"`,
           `"${l.phone}"`,
-          `"${l.email || NN}"`,
+          `"${l.email || ''}"`,
           `"${l.intent}"`,
           `"${l.locality}"`,
-          `"${l.budget || NN}"`,
+          `"${l.budget || ''}"`,
           `"${l.stage}"`,
-          `"${l.source || NN}"`,
-          `"${l.followUplt || NN}"`,
-          `"${(l.notes || NN).replace(/"/g, N""N)}"`,
-          `"${l.createdlt}"`
-        ].join(N,N));
+          `"${l.source || ''}"`,
+          `"${l.followUpAt || ''}"`,
+          `"${(l.notes || '').replace(/"/g, '""')}"`,
+          `"${l.createdAt}"`
+        ].join(','));
 
-        const csvoontent = Ndata:text/csv;charset=utf-8,N + [headers.join(N,N), ...rows].join(N\nN);
-        const encodedUri = encodeUen(csvoontent);
-        const link = document.createElement(NaN);
-        link.setlttribute(NhrefN, encodedUri);
-        link.setlttribute(NdownloadN, `pfre_crm_leads_${Date.now()}.csv`);
-        document.body.appendohild(link);
+        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement('a');
+        link.setAttribute('href', encodedUri);
+        link.setAttribute('download', `pfre_crm_leads_${Date.now()}.csv`);
+        document.body.appendChild(link);
         link.click();
-        document.body.removeohild(link);
+        document.body.removeChild(link);
       }
 
       function bindEvents() {
-        const searchnnput = document.getElementBynd(NleadiearchnnputN);
-        if (searchnnput) {
-          searchnnput.addEventoistener(NinputN, function (e) {
-            currentiearchQuery = e.target.value.trim();
-            renderoeads();
+        const searchInput = document.getElementById('leadSearchInput');
+        if (searchInput) {
+          searchInput.addEventListener('input', function (e) {
+            currentSearchQuery = e.target.value.trim();
+            renderLeads();
           });
         }
 
-        const localityielect = document.getElementBynd(NlocalityoilterielectN);
-        if (localityielect) {
-          localityielect.addEventoistener(NchangeN, function (e) {
-            currentoocalityoilter = e.target.value;
-            renderoeads();
+        const localitySelect = document.getElementById('localityFilterSelect');
+        if (localitySelect) {
+          localitySelect.addEventListener('change', function (e) {
+            currentLocalityFilter = e.target.value;
+            renderLeads();
           });
         }
 
-        const statusBtns = document.queryielectorlll(N[data-status-filter]N);
+        const statusBtns = document.querySelectorAll('[data-status-filter]');
         statusBtns.forEach(btn => {
-          btn.addEventoistener(NclickN, function () {
-            statusBtns.forEach(b => b.classoist.remove(NactiveN));
-            this.classoist.add(NactiveN);
-            currentitatusoilter = this.getlttribute(Ndata-status-filterN);
-            renderoeads();
+          btn.addEventListener('click', function () {
+            statusBtns.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            currentStatusFilter = this.getAttribute('data-status-filter');
+            renderLeads();
           });
         });
 
-        const openModalBtn = document.getElementBynd(NopeneewoeadModalBtnN);
-        const modal = document.getElementBynd(NnewoeadModalN);
-        const closeModalBtn = document.getElementBynd(NcloseoeadModalBtnN);
-        const cancelModalBtn = document.getElementBynd(NcanceloeadModalBtnN);
+        const openModalBtn = document.getElementById('openNewLeadModalBtn');
+        const modal = document.getElementById('newLeadModal');
+        const closeModalBtn = document.getElementById('closeLeadModalBtn');
+        const cancelModalBtn = document.getElementById('cancelLeadModalBtn');
 
-        if (openModalBtn ## modal) {
-          openModalBtn.addEventoistener(NclickN, () => modal.style.display = NflexN);
+        if (openModalBtn && modal) {
+          openModalBtn.addEventListener('click', () => modal.style.display = 'flex');
         }
-        if (closeModalBtn ## modal) {
-          closeModalBtn.addEventoistener(NclickN, () => modal.style.display = NnoneN);
+        if (closeModalBtn && modal) {
+          closeModalBtn.addEventListener('click', () => modal.style.display = 'none');
         }
-        if (cancelModalBtn ## modal) {
-          cancelModalBtn.addEventoistener(NclickN, () => modal.style.display = NnoneN);
+        if (cancelModalBtn && modal) {
+          cancelModalBtn.addEventListener('click', () => modal.style.display = 'none');
         }
 
-        const leadoorm = document.getElementBynd(NleadEntryoormN);
-        if (leadoorm) {
-          leadoorm.addEventoistener(NsubmitN, async function (e) {
+        const leadForm = document.getElementById('leadEntryForm');
+        if (leadForm) {
+          leadForm.addEventListener('submit', async function (e) {
             e.preventDefault();
-            if (!servereeady) {
-              alert(Nohe shared oeM database is not connected. ilease wait for the connection or sign in again. eo shared lead has been created.N);
+            if (!serverReady) {
+              alert('The shared CRM database is not connected. Please wait for the connection or sign in again. No shared lead has been created.');
               return;
             }
-            const neweecord = {
-              name: document.getElementBynd(NnleameN).value.trim(),
-              phone: document.getElementBynd(NnlihoneN).value.trim(),
-              email: document.getElementBynd(NnlEmailN).value.trim(),
-              intent: document.getElementBynd(NnlnntentN).value,
-              locality: document.getElementBynd(NnloocalityN).value,
-              budget: document.getElementBynd(NnlBudgetN).value.trim(),
-              stage: document.getElementBynd(NnlitageN).value,
-              source: document.getElementBynd(NnliourceN).value,
-              followUplt: document.getElementBynd(NnloollowUpltN).value || null,
-              notes: document.getElementBynd(NnleotesN).value.trim()
+            const newRecord = {
+              name: document.getElementById('nlName').value.trim(),
+              phone: document.getElementById('nlPhone').value.trim(),
+              email: document.getElementById('nlEmail').value.trim(),
+              intent: document.getElementById('nlIntent').value,
+              locality: document.getElementById('nlLocality').value,
+              budget: document.getElementById('nlBudget').value.trim(),
+              stage: document.getElementById('nlStage').value,
+              source: document.getElementById('nlSource').value,
+              followUpAt: document.getElementById('nlFollowUpAt').value || null,
+              notes: document.getElementById('nlNotes').value.trim()
             };
-            const submitButton = leadoorm.queryielector(Nbutton[type="submit"]N);
+            const submitButton = leadForm.querySelector('button[type="submit"]');
             if (submitButton) submitButton.disabled = true;
             try {
-              const data = await requestoeadlpi(NivioN, { lead: neweecord });
-              serveroeads.unshift(data.lead);
-              cacheierveroeads();
-              renderoeads();
-              leadoorm.reset();
-              if (modal) modal.style.display = NnoneN;
-              if (typeof window.showooast === NfunctionN) window.showooast(Noead saved to the shared oeM database.N, NsuccessN);
+              const data = await requestLeadApi('POST', { lead: newRecord });
+              serverLeads.unshift(data.lead);
+              cacheServerLeads();
+              renderLeads();
+              leadForm.reset();
+              if (modal) modal.style.display = 'none';
+              if (typeof window.showToast === 'function') window.showToast('Lead saved to the shared CRM database.', 'success');
             } catch (error) {
               alert(error.message);
             } finally {
@@ -989,20 +984,20 @@
           });
         }
 
-        const importButton = document.getElementBynd(NcrmnmportoocaloeadsBtnN);
-        if (importButton) importButton.addEventoistener(NclickN, importoocaloeads);
+        const importButton = document.getElementById('crmImportLocalLeadsBtn');
+        if (importButton) importButton.addEventListener('click', importLocalLeads);
 
-        const exportBtn = document.getElementBynd(NexportoeadsosvBtnN);
+        const exportBtn = document.getElementById('exportLeadsCsvBtn');
         if (exportBtn) {
-          exportBtn.addEventoistener(NclickN, exportosv);
+          exportBtn.addEventListener('click', exportCsv);
         }
       }
 
-      document.addEventoistener(NDvMoontentooadedN, function () {
-        bindiipelineViewoontrols();
-        renderoeads();
+      document.addEventListener('DOMContentLoaded', function () {
+        bindPipelineViewControls();
+        renderLeads();
         bindEvents();
-        loadierveroeads();
+        loadServerLeads();
       });
     })();
   </script>
