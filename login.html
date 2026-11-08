@@ -64,18 +64,20 @@ body{
 }
 .login-header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .login-logo-mark{
-  width:42px;
-  height:42px;
+  width:64px;
+  height:64px;
   border-radius:10px;
   background:rgba(59,130,246,.15);
   border:1px solid rgba(59,130,246,.3);
   display:flex;
   align-items:center;
   justify-content:center;
-  font-size:20px;
+  padding:6px;
+  overflow:hidden;
 }
-.login-header-title{font-size:15px;font-weight:700;color:var(--text);line-height:1.2}
-.login-header-sub{font-size:11px;color:var(--blue);font-weight:600;text-transform:uppercase;letter-spacing:.8px}
+.login-logo-mark img{width:100%;height:100%;object-fit:contain}
+.login-header-title{font-size:clamp(15px,4vw,18px);font-weight:800;color:var(--text);line-height:1.2}
+.login-header-sub{font-size:11px;color:var(--blue);font-weight:700;text-transform:uppercase;letter-spacing:.8px}
 h1{font-family:'Playfair Display',serif;font-size:22px;margin-bottom:4px;color:var(--text)}
 .login-sub{font-size:13px;color:var(--text-2);margin-bottom:20px}
 .field{margin-bottom:16px}
@@ -163,7 +165,7 @@ h1{font-family:'Playfair Display',serif;font-size:22px;margin-bottom:4px;color:v
 
 <main class="login-card">
   <div class="login-header">
-    <div class="login-logo-mark">🏠</div>
+    <div class="login-logo-mark"><img src="/images/logo.png" alt="Property Finder Real Estate logo"></div>
     <div>
       <div class="login-header-title">Property Finder Real Estate</div>
       <div class="login-header-sub">Management Portal</div>
@@ -180,7 +182,7 @@ h1{font-family:'Playfair Display',serif;font-size:22px;margin-bottom:4px;color:v
   <form id="login-form">
     <div class="field">
       <label for="email">Work Email</label>
-      <input type="email" id="email" autocomplete="username" placeholder="name@propertyfinderrealestate.com" required>
+      <input type="email" id="email" autocomplete="username" placeholder="Enter your work email" required>
     </div>
     <div class="field">
       <label for="password">Password / Authorization PIN</label>
