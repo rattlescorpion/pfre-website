@@ -229,7 +229,7 @@ textarea:focus,
 /* ── 5. Floating Contact Actions - Bottom-Right ── */
 .floating-actions {
   position: fixed !important;
-  bottom: 24px !important;
+  bottom: 222px !important;
   right: 20px !important;
   left: auto !important;
   z-index: 990 !important;
@@ -454,7 +454,7 @@ textarea:focus,
   }
 
   #backToTop {
-    bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(190px + env(safe-area-inset-bottom, 0px)) !important;
     right: 16px !important;
     left: auto !important;
     width: 54px !important;
