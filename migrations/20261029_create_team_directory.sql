@@ -15,7 +15,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS pfre_team_members_email_unique ON pfre_team_me
 CREATE INDEX IF NOT EXISTS pfre_team_members_active_name_idx ON pfre_team_members (status, full_name);
 
 -- Link contacts to employees by database ID without changing existing contact records.
-DO $
+DO $$
 BEGIN
   IF to_regclass('public.contacts') IS NOT NULL THEN
     ALTER TABLE public.contacts ADD COLUMN IF NOT EXISTS assigned_team_member_id BIGINT;
@@ -28,11 +28,11 @@ BEGIN
         ON DELETE SET NULL;
     END IF;
   END IF;
-END $;
+END $$;
 
 -- Link contacts to the central directory when the contacts table already exists.
 -- Existing contact rows are retained; this does not touch property inventory.
-DO $
+DO $$
 BEGIN
   IF to_regclass('public.contacts') IS NOT NULL THEN
     ALTER TABLE public.contacts
@@ -51,6 +51,6 @@ BEGIN
     CREATE INDEX IF NOT EXISTS idx_contacts_assigned_team_member_id
       ON public.contacts(assigned_team_member_id);
   END IF;
-END $;
+END $$;
 
 COMMIT;
