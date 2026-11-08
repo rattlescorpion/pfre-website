@@ -285,29 +285,34 @@ async function handleFinanceRequest(req, res, client, auth, resourceKey) {
       throw Object.assign(new Error('Enter a valid payment date, positive amount and payment method.'), { status: 400 });
     }
     await client.query('BEGIN');
-    const invoice = await client.query(
-      'SELECT id, invoice_total, invoice_status FROM public.pfre_finance_invoices WHERE id=$1 FOR UPDATE',
-      [invoiceId]
-    );
-    if (!invoice.rowCount || invoice.rows[0].invoice_status === 'void') {
-      throw Object.assign(new Error('Invoice not found or has been voided.'), { status: 404 });
+    try {
+      const invoice = await client.query(
+        'SELECT id, invoice_total, invoice_status FROM public.pfre_finance_invoices WHERE id=$1 FOR UPDATE',
+        [invoiceId]
+      );
+      if (!invoice.rowCount || invoice.rows[0].invoice_status === 'void') {
+        throw Object.assign(new Error('Invoice not found or has been voided.'), { status: 404 });
+      }
+      const paid = await client.query(
+        'SELECT COALESCE(SUM(amount),0) AS total FROM public.pfre_finance_payments WHERE invoice_id=$1',
+        [invoiceId]
+      );
+      const outstanding = Number(invoice.rows[0].invoice_total) - Number(paid.rows[0].total);
+      if (amount > outstanding + 0.005) {
+        throw Object.assign(new Error('Payment exceeds the remaining invoice balance.'), { status: 400 });
+      }
+      const result = await client.query(
+        `INSERT INTO public.pfre_finance_payments
+         (invoice_id, payment_date, amount, payment_method, reference_number, notes, created_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+        [invoiceId, paymentDate, amount, paymentMethod, referenceNumber || null, notes || null, auth.user.email]
+      );
+      return respond(res, 201, { success: true, resource: resourceKey, record: camelize(result.rows[0]) });
+      await client.query('COMMIT');
+    } catch (paymentError) {
+      try { await client.query('ROLLBACK'); } catch {}
+      throw paymentError;
     }
-    const paid = await client.query(
-      'SELECT COALESCE(SUM(amount),0) AS total FROM public.pfre_finance_payments WHERE invoice_id=$1',
-      [invoiceId]
-    );
-    const outstanding = Number(invoice.rows[0].invoice_total) - Number(paid.rows[0].total);
-    if (amount > outstanding + 0.005) {
-      throw Object.assign(new Error('Payment exceeds the remaining invoice balance.'), { status: 400 });
-    }
-    const result = await client.query(
-      `INSERT INTO public.pfre_finance_payments
-       (invoice_id, payment_date, amount, payment_method, reference_number, notes, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-      [invoiceId, paymentDate, amount, paymentMethod, referenceNumber || null, notes || null, auth.user.email]
-    );
-    await client.query('COMMIT');
-    return respond(res, 201, { success: true, resource: resourceKey, record: camelize(result.rows[0]) });
   }
 
   if (req.method === 'PUT' && resourceKey === 'financeInvoices') {
@@ -425,9 +430,9 @@ export default async function handler(req, res) {
     const status = error.status || (/duplicate key|unique constraint/i.test(messageText) ? 409 :
       /relation .* does not exist/i.test(messageText) ? 503 : 500);
     const message = status === 503
-      ? 'HRMS database tables are not installed yet. Apply the HRMS Preview migration first.'
+      ? (financeResource ? 'Finance database tables are not installed yet. Apply the Finance Preview migration first.' : 'HRMS database tables are not installed yet. Apply the HRMS Preview migration first.')
       : status === 409
-        ? 'A conflicting HRMS record already exists.'
+        ? (financeResource ? (messageText || 'A conflicting finance record already exists.') : 'A conflicting HRMS record already exists.')
         : status < 500 ? messageText : 'HRMS operation failed.';
     console.error('PFRE HRMS API error:', messageText || 'unknown');
     return respond(res, status, { success: false, error: message });
