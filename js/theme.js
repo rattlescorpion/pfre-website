@@ -108,23 +108,20 @@
     }
   }
 
+  // Use delegated click handling so both static and dynamically injected
+  // theme buttons work, including the shared header created by layout.js.
   function bindToggles() {
-    document.querySelectorAll('.theme-toggle, #themeToggle, .theme-toggle-btn, [data-pfre-theme-toggle]').forEach(btn => {
-      if (btn.hasAttribute('data-theme-bound')) return;
-      btn.setAttribute('data-theme-bound', 'true');
-      btn.addEventListener('click', function (e) {
-        e.preventDefault();
-        toggleTheme();
-      });
-    });
-  }
+    if (document.documentElement.hasAttribute('data-pfre-theme-click-bound')) return;
+    document.documentElement.setAttribute('data-pfre-theme-click-bound', 'true');
 
-  // The shared header is injected dynamically by layout.js after this file
-  // initializes. Observe later DOM additions so its theme button is bound too.
-  function observeDynamicToggles() {
-    if (!('MutationObserver' in window) || !document.documentElement) return;
-    const observer = new MutationObserver(() => bindToggles());
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('click', function (e) {
+      const button = e.target && e.target.closest
+        ? e.target.closest('.theme-toggle, #themeToggle, .theme-toggle-btn, [data-pfre-theme-toggle]')
+        : null;
+      if (!button) return;
+      e.preventDefault();
+      toggleTheme();
+    });
   }
 
   // Site-wide abbreviation glossary: recognised terms display their full form on hover/focus.
@@ -387,7 +384,6 @@
     initAbbreviationGlossary();
     listenToSystemChanges();
     bindToggles();
-    observeDynamicToggles();
   }
 
   window.pfreTheme = {
