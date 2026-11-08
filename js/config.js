@@ -18,12 +18,12 @@
       // MahaRERA agent registration
       // Registration has not yet been applied for or obtained.
       reraNumber: '',
-      reraStatus: 'Not yet applied for or obtained; training in progress',
+      reraStatus: 'MahaRERA training completed; training certificate obtained; agent registration not yet obtained',
       licenseType: 'MahaRERA agent registration not yet obtained',
 
       // Contact details
       phone: '+919326990050',
-      displayPhone: '+91 93269 90050',
+      displayPhone: '+919326990050',
       whatsapp: '+919326990050',
       email: 'propertyfinderre@gmail.com',
 
