@@ -252,6 +252,121 @@
     updateVisibility();
   }
 
+  function renderCookiePreferences() {
+    if (document.getElementById('pfreCookiePreferences')) return;
+
+    const saved = readCookiePreferences();
+    const panel = document.createElement('section');
+    panel.id = 'pfreCookiePreferences';
+    panel.className = 'pfre-cookie-panel';
+    panel.innerHTML = `
+      <button type="button" class="pfre-cookie-settings-trigger" id="pfreCookieSettingsTrigger" aria-haspopup="dialog">
+        <span aria-hidden="true">⚙</span> Cookie preferences
+      </button>
+      <div class="pfre-cookie-backdrop" id="pfreCookieBackdrop" hidden>
+        <section class="pfre-cookie-dialog" role="dialog" aria-modal="true" aria-labelledby="pfreCookieTitle" aria-describedby="pfreCookieDescription" tabindex="-1">
+          <button type="button" class="pfre-cookie-close" id="pfreCookieClose" aria-label="Close cookie preferences">×</button>
+          <div class="pfre-cookie-eyebrow">YOUR PRIVACY</div>
+          <h2 id="pfreCookieTitle">Cookie preferences</h2>
+          <p id="pfreCookieDescription">We use cookies to keep this website working and, with your permission, understand site usage and improve your experience. You can change your choices at any time.</p>
+          <div class="pfre-cookie-options">
+            <label class="pfre-cookie-option">
+              <span><strong>Necessary</strong><small>Required for security, navigation and core website features. These are always active.</small></span>
+              <input type="checkbox" checked disabled aria-label="Necessary cookies are always active">
+            </label>
+            <label class="pfre-cookie-option">
+              <span><strong>Analytics</strong><small>Helps us understand website traffic and improve pages and services.</small></span>
+              <input type="checkbox" id="pfreCookieAnalytics">
+            </label>
+            <label class="pfre-cookie-option">
+              <span><strong>Marketing</strong><small>Helps measure campaigns and make property information more relevant.</small></span>
+              <input type="checkbox" id="pfreCookieMarketing">
+            </label>
+            <label class="pfre-cookie-option">
+              <span><strong>Functional</strong><small>Remembers optional choices and enhances features such as saved preferences.</small></span>
+              <input type="checkbox" id="pfreCookieFunctional">
+            </label>
+          </div>
+          <p class="pfre-cookie-policy">Read our <a href="/privacy-policy.html#cookies">Cookie Policy</a> for more information.</p>
+          <div class="pfre-cookie-actions">
+            <button type="button" class="pfre-cookie-button pfre-cookie-secondary" id="pfreCookieReject">Reject non-essential</button>
+            <button type="button" class="pfre-cookie-button pfre-cookie-secondary" id="pfreCookieSave">Save preferences</button>
+            <button type="button" class="pfre-cookie-button pfre-cookie-primary" id="pfreCookieAccept">Accept all</button>
+          </div>
+        </section>
+      </div>`;
+    document.body.appendChild(panel);
+
+    const backdrop = panel.querySelector('#pfreCookieBackdrop');
+    const dialog = panel.querySelector('.pfre-cookie-dialog');
+    const trigger = panel.querySelector('#pfreCookieSettingsTrigger');
+    const analytics = panel.querySelector('#pfreCookieAnalytics');
+    const marketing = panel.querySelector('#pfreCookieMarketing');
+    const functional = panel.querySelector('#pfreCookieFunctional');
+    let previousFocus = null;
+
+    function readCookiePreferences() {
+      try {
+        const value = JSON.parse(localStorage.getItem('pfre_cookie_prefs') || 'null');
+        if (!value || value.version !== 1) return null;
+        return { necessary: true, analytics: !!value.analytics, marketing: !!value.marketing, functional: !!value.functional };
+      } catch (_) { return null; }
+    }
+    function openDialog() {
+      previousFocus = document.activeElement;
+      const current = readCookiePreferences() || { analytics: false, marketing: false, functional: false };
+      analytics.checked = current.analytics;
+      marketing.checked = current.marketing;
+      functional.checked = current.functional;
+      backdrop.hidden = false;
+      document.body.classList.add('pfre-cookie-open');
+      dialog.focus();
+      panel.querySelector('#pfreCookieClose').focus();
+    }
+    function closeDialog() {
+      backdrop.hidden = true;
+      document.body.classList.remove('pfre-cookie-open');
+      if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+    }
+    function savePreferences(values) {
+      const preferences = {
+        version: 1,
+        necessary: true,
+        analytics: !!values.analytics,
+        marketing: !!values.marketing,
+        functional: !!values.functional,
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        localStorage.setItem('pfre_cookie_prefs', JSON.stringify(preferences));
+        localStorage.setItem('pfre_cookie_consent', 'saved');
+      } catch (error) {
+        console.warn('PFRE cookie preferences could not be saved:', error);
+      }
+      window.PFRECookieConsent = window.PFRECookieConsent || {};
+      window.PFRECookieConsent.preferences = preferences;
+      window.dispatchEvent(new CustomEvent('pfre:cookie-consent-changed', { detail: preferences }));
+      closeDialog();
+    }
+
+    trigger.addEventListener('click', openDialog);
+    panel.querySelector('#pfreCookieClose').addEventListener('click', closeDialog);
+    backdrop.addEventListener('click', event => { if (event.target === backdrop) closeDialog(); });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !backdrop.hidden) closeDialog();
+    });
+    panel.querySelector('#pfreCookieAccept').addEventListener('click', () => savePreferences({ analytics: true, marketing: true, functional: true }));
+    panel.querySelector('#pfreCookieReject').addEventListener('click', () => savePreferences({ analytics: false, marketing: false, functional: false }));
+    panel.querySelector('#pfreCookieSave').addEventListener('click', () => savePreferences({ analytics: analytics.checked, marketing: marketing.checked, functional: functional.checked }));
+
+    window.PFRECookieConsent = {
+      getPreferences: () => readCookiePreferences() || { necessary: true, analytics: false, marketing: false, functional: false },
+      hasConsent: category => category === 'necessary' || !!(readCookiePreferences() || {})[category],
+      open: openDialog
+    };
+    if (!saved) openDialog();
+  }
+
   function bindMobileNavigation() {
     const hamburger = document.querySelector('.navbar .hamburger');
     const menu = document.querySelector('.navbar .mobile-menu');
@@ -293,6 +408,7 @@
     renderFooter();
     renderFloatingWidgets();
     bindBackToTop();
+    renderCookiePreferences();
     bindMobileNavigation();
     loadGlobalCommandPalette();
   });
