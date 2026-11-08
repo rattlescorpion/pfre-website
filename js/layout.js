@@ -23,7 +23,7 @@
   const BRAND = {
     name: configuredBrand.name || 'Property Finder Real Estate',
     phone: configuredBrand.phone || '+919326990050',
-    displayPhone: configuredBrand.displayPhone || '+91 93269 90050',
+    displayPhone: configuredBrand.displayPhone || '+919326990050',
     email: configuredBrand.email || 'propertyfinderre@gmail.com',
     address: addressParts.length
       ? addressParts.join(', ')
@@ -127,7 +127,7 @@
           <div class="footer-logo">
             <div class="footer-logo-text">
               <div class="brand">${BRAND.name}</div>
-              <div class="sub">MAHARERA AGENT REGISTRATION: NOT YET OBTAINED</div>
+              <div class="sub">MAHARERA TRAINING COMPLETED; CERTIFICATE OBTAINED · AGENT REGISTRATION NOT YET OBTAINED</div>
             </div>
           </div>
           <p class="tagline">Your Trusted Real Estate Partner in Mumbai</p>
@@ -182,7 +182,7 @@
       </div>
 
       <div class="footer-bottom">
-        <div>&copy; 2018–2026 ${BRAND.name}. All rights reserved. MahaRERA agent registration not yet obtained; training in progress</div>
+        <div>&copy; 2018–2026 ${BRAND.name}. All rights reserved. MahaRERA training completed; training certificate obtained; agent registration not yet obtained</div>
         <div style="display:flex;gap:16px;flex-wrap:wrap">
           <a href="/privacy-policy.html">Privacy Policy</a>
           <a href="/terms.html">Terms of Service</a>
