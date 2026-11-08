@@ -316,9 +316,29 @@
     }
 
     @media(max-width:768px){
-      .team-hero-cards { grid-template-columns: 1fr; max-width: 460px; }
-      .join-perks { grid-template-columns: 1fr; }
+      .team-hero-cards { grid-template-columns: minmax(0, 1fr); max-width: 460px; gap: 22px; padding: 0 14px; }
+      .join-perks { grid-template-columns: minmax(0, 1fr); gap: 18px; }
       .why-join { padding: 36px 24px; }
+      .team-profile { min-width: 0; }
+      .team-profile-body { padding: 26px 22px; }
+      .team-contact-row { gap: 8px; }
+      .team-contact-btn { min-height: 44px; padding: 10px 14px; }
+    }
+    @media(max-width:480px){
+      .team-hero-cards { padding: 0 4px; gap: 18px; }
+      .team-profile-img { height: 280px; }
+      .team-profile-body { padding: 22px 16px; }
+      .team-profile-name { font-size: 21px; overflow-wrap: anywhere; }
+      .team-contact-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+      .team-contact-btn { width: 100%; justify-content: center; }
+      .why-join { padding: 28px 18px; border-radius: 16px; }
+      .why-join h2 { font-size: 28px; }
+      .cta-btns { align-items: stretch; }
+      .cta-btns > a { width: 100%; justify-content: center; text-align: center; }
+    }
+    @media(prefers-reduced-motion:reduce){
+      .team-profile, .team-profile-img .team-photo, .profile-social, .team-contact-btn { transition: none !important; }
+      .team-profile:hover { transform: none; }
     }
   </style>
 
