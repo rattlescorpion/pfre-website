@@ -894,7 +894,9 @@
     html[data-theme="light"] .sb-item.active { background:rgba(17,85,204,.09); color:var(--blue); border-left-color:var(--blue); }
     html[data-theme="light"] .topbar-title, html[data-theme="light"] .sb-user-name { color:var(--text); }
     html[data-theme="light"] .sb-section, html[data-theme="light"] .sb-user-role { color:var(--text-3); }
-    .theme-toggle-btn { width:42px; height:42px; font-size:20px; line-height:1; display:inline-grid; place-items:center; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text-2); cursor:pointer; }
+    .theme-toggle-btn { width:42px; height:42px; min-width:42px; font-size:20px; line-height:1; display:inline-grid; place-items:center; border:1px solid var(--border); border-radius:50%; background:var(--card); color:var(--text-2); cursor:pointer; transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .2s ease; }
+     .theme-toggle-btn:active { transform:scale(.96); }
+     .theme-toggle-btn:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
     .theme-toggle-btn:hover { border-color:var(--blue); color:var(--blue); }
     @media(max-width:900px) { .topbar { padding:10px 14px; } .topbar-right { gap:6px; } }
 
