@@ -154,8 +154,12 @@ function positiveId(value, label) {
 
 function validDate(value, label, nullable = true) {
   if ((value === undefined || value === null || value === '') && nullable) return null;
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value + 'T00:00:00Z'))) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw Object.assign(new Error(label + ' must use YYYY-MM-DD.'), { status: 400 });
+  }
+  const parsed = new Date(value + 'T00:00:00Z');
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw Object.assign(new Error(label + ' must be a real calendar date.'), { status: 400 });
   }
   return value;
 }
