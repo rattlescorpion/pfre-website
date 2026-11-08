@@ -154,6 +154,9 @@ h1{font-family:'Playfair Display',serif;font-size:22px;margin-bottom:4px;color:v
   transition:all .15s;
 }
 .demo-pill:hover{border-color:var(--blue);color:var(--blue)}
+.login-theme-row{display:flex;justify-content:flex-end;margin:0 0 12px}
+.login-theme-toggle{width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.login-theme-toggle:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 </style>
 </head>
 <body class="admin-body">
@@ -167,7 +170,7 @@ h1{font-family:'Playfair Display',serif;font-size:22px;margin-bottom:4px;color:v
     </div>
   </div>
 
-  <div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button type="button" class="demo-pill" onclick="window.pfreTheme && window.pfreTheme.toggle()" aria-label="Switch light or dark mode">◐ Theme</button></div>
+  <div class="login-theme-row"><button type="button" class="login-theme-toggle" data-pfre-theme-toggle data-pfre-theme-icon aria-label="Switch light or dark mode" title="Switch light or dark mode">☾</button></div>
   <h1>Account Sign In</h1>
   <p class="login-sub">Authenticate to access ERP, lead flows, and catalog controls.</p>
 
