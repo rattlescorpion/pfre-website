@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>(function(){try{var t=localStorage.getItem("pfre_crm_theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
-  <title>human resources and agent management | Property Finder Real Estate</title>
+  <title>HRMS &amp; Team Management | Property Finder Real Estate</title>
   <meta name="description" content="Internal operations console for agent attendance tracking, performance targets, commission splits, and MahaRERA certified advisor rosters.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#FFFFFF">
@@ -135,7 +135,7 @@
         </div>
 
         <div class="d-flex items-center gap-3">
-          <button type="button" id="openAddEmployeeBtn" class="btn btn-primary btn-sm">&#43; Add Advisor</button>
+          <a href="/team-directory.html" class="btn btn-primary btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">&#43; Add / Manage Advisors</a>
           <button type="button" id="exportRosterCsvBtn" class="btn btn-outline btn-sm">&#128190; Export Roster</button>
           <button type="button" id="hrmsThemeToggle" class="theme-toggle-btn" data-pfre-theme-toggle data-pfre-theme-icon aria-label="Switch light or dark mode" title="Switch light or dark mode">&#9681;</button>
         </div>
@@ -145,27 +145,27 @@
         <!-- Team KPI Summary Row -->
         <section class="stats-row grid-cols-4 d-grid gap-4 mb-6">
           <div class="calc-widget">
+            <span class="text-xs fw-bold text-muted text-uppercase">total team members</span>
+            <div id="statTotalEmployees" class="calc-result-amount text-blue mt-1">—</div>
+            <span class="text-xs text-muted">from the central directory</span>
+          </div>
+
+          <div class="calc-widget">
             <span class="text-xs fw-bold text-muted text-uppercase">active team members</span>
-            <div id="statTotalEmployees" class="calc-result-amount text-blue mt-1">0</div>
-            <span class="text-xs text-muted">certified advisors &amp; desk staff</span>
+            <div id="statTodayVisits" class="calc-result-amount text-green mt-1">—</div>
+            <span class="text-xs text-muted">currently active in the directory</span>
           </div>
 
           <div class="calc-widget">
-            <span class="text-xs fw-bold text-muted text-uppercase">site inspections logged</span>
-            <div id="statTodayVisits" class="calc-result-amount text-green mt-1">0</div>
-            <span class="text-xs text-muted">completed across western suburbs</span>
+            <span class="text-xs fw-bold text-muted text-uppercase">departments</span>
+            <div id="statIncentivePool" class="calc-result-amount text-gold mt-1">—</div>
+            <span class="text-xs text-muted">represented in the team directory</span>
           </div>
 
           <div class="calc-widget">
-            <span class="text-xs fw-bold text-muted text-uppercase">incentive pool allocated</span>
-            <div id="statIncentivePool" class="calc-result-amount text-gold mt-1">₹0</div>
-            <span class="text-xs text-muted">current month deal bonuses</span>
-          </div>
-
-          <div class="calc-widget">
-            <span class="text-xs fw-bold text-muted text-uppercase">MahaRERA compliance rate</span>
-            <div class="calc-result-amount text-purple mt-1">100%</div>
-            <span class="text-xs text-muted">certified agent registration</span>
+            <span class="text-xs fw-bold text-muted text-uppercase">inactive team members</span>
+            <div id="statInactiveEmployees" class="calc-result-amount text-purple mt-1">—</div>
+            <span class="text-xs text-muted">retained in the central directory</span>
           </div>
         </section>
 
@@ -180,15 +180,12 @@
               <button type="button" class="tab-pill" data-dept-filter="Legal & Conveyance">legal conveyance</button>
             </div>
 
-            <div class="d-flex gap-3 items-center flex-1" style="max-width: 420px;">
-              <input type="text" id="rosterSearchInput" class="form-control text-xs" placeholder="Search by name, agent id, phone, or micro-market...">
-              <select id="territorySelect" class="form-control text-xs" style="max-width: 160px;">
-                <option value="all">all territories</option>
-                <option value="Malad West">Malad West</option>
-                <option value="Goregaon East">Goregaon East</option>
-                <option value="Andheri West">Andheri West</option>
-                <option value="Borivali West">Borivali West</option>
-                <option value="Kandivali West">Kandivali West</option>
+            <div class="d-flex gap-3 items-center flex-1" style="max-width: 460px;">
+              <input type="search" id="rosterSearchInput" class="form-control text-xs" placeholder="Search name, employee code, phone or email...">
+              <select id="teamStatusSelect" class="form-control text-xs" style="max-width: 160px;" aria-label="Filter by team status">
+                <option value="all">all statuses</option>
+                <option value="active">active</option>
+                <option value="inactive">inactive</option>
               </select>
             </div>
           </div>
@@ -200,104 +197,22 @@
             <table class="data-table w-100 text-xs">
               <thead>
                 <tr>
-                  <th style="width: 100px;">agent id</th>
-                  <th style="width: 160px;">advisor name</th>
-                  <th style="width: 150px;">department &amp; role</th>
-                  <th style="width: 140px;">contact phone</th>
-                  <th style="width: 130px;">assigned territory</th>
-                  <th style="width: 120px;">MahaRERA cert</th>
-                  <th style="width: 100px;">status</th>
-                  <th style="width: 110px;">deals closed</th>
-                  <th style="width: 120px;" class="text-right">actions</th>
+                  <th>employee code</th>
+                  <th>team member</th>
+                  <th>department &amp; job title</th>
+                  <th>contact details</th>
+                  <th>team role</th>
+                  <th>status</th>
+                  <th class="text-right">directory</th>
                 </tr>
               </thead>
               <tbody id="rosterTableBody">
-                <tr>
-                  <td colspan="9" class="text-center py-6 text-muted">loading advisory team roster...</td>
-                </tr>
+                <tr><td colspan="7" class="text-center py-6 text-muted">Loading team directory…</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </main>
-    </div>
-  </div>
-
-  <!-- Add or Edit Advisor Modal -->
-  <div class="modal-backdrop" id="employeeModal" style="display: none;">
-    <div class="modal-card max-w-xl">
-      <div class="d-flex justify-between items-center mb-4">
-        <h2 class="text-md fw-bold mb-0" id="employeeModalTitle">register new team advisor</h2>
-        <button type="button" class="btn btn-outline btn-sm py-0 px-2" id="closeEmployeeModalBtn">&times;</button>
-      </div>
-
-      <form id="employeeEntryForm">
-        <input type="hidden" id="editEmployeeId" value="">
-
-        <div class="d-grid grid-cols-2 gap-4 mb-3">
-          <div class="form-group">
-            <label class="form-label" for="empName">full name *</label>
-            <input type="text" id="empName" class="form-control" required placeholder="Advisor full name">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="empPhone">mobile phone *</label>
-            <input type="tel" id="empPhone" class="form-control" required placeholder="+91 98XXX XXXXX">
-          </div>
-        </div>
-
-        <div class="d-grid grid-cols-2 gap-4 mb-3">
-          <div class="form-group">
-            <label class="form-label" for="empEmail">official email address</label>
-            <input type="email" id="empEmail" class="form-control" placeholder="advisor@propertyfinderrealestate.com">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="empDept">department *</label>
-            <select id="empDept" class="form-control">
-              <option value="Residential Sales">Residential Sales</option>
-              <option value="Commercial Desk">Commercial Desk</option>
-              <option value="Leasing & Agreements">Leasing &amp; Registration</option>
-              <option value="Legal & Conveyance">Legal &amp; Conveyance</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="d-grid grid-cols-2 gap-4 mb-3">
-          <div class="form-group">
-            <label class="form-label" for="empTerritory">primary territory</label>
-            <select id="empTerritory" class="form-control">
-              <option value="Malad West">Malad West</option>
-              <option value="Goregaon East">Goregaon East</option>
-              <option value="Andheri West">Andheri West</option>
-              <option value="Borivali West">Borivali West</option>
-              <option value="Kandivali West">Kandivali West</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="empRera">MahaRERA certificate id</label>
-            <input type="text" id="empRera" class="form-control" placeholder="e.g. AG51800000412">
-          </div>
-        </div>
-
-        <div class="d-grid grid-cols-2 gap-4 mb-4">
-          <div class="form-group">
-            <label class="form-label" for="empStatus">operational status</label>
-            <select id="empStatus" class="form-control">
-              <option value="active">Active On Field</option>
-              <option value="on_leave">On Leave</option>
-              <option value="desk_duty">Desk Consultation Only</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="empCommissionRate">commission split percentage</label>
-            <input type="number" id="empCommissionRate" class="form-control" min="5" max="50" step="1" value="20">
-          </div>
-        </div>
-
-        <div class="d-flex justify-end gap-2">
-          <button type="button" class="btn btn-outline btn-sm" id="cancelEmployeeModalBtn">cancel</button>
-          <button type="submit" class="btn btn-primary btn-sm">save advisor record</button>
-        </div>
-      </form>
     </div>
   </div>
 
@@ -350,354 +265,132 @@
     })();
   </script>
 
-  <!-- HRMS Controller Engine -->
+  <!-- HRMS reads and reports the central PostgreSQL team directory -->
   <script>
     (function () {
       'use strict';
-
-      const STORAGE_KEY_HRMS = 'pfre_hrms_roster';
-
-      const initialTeam = [
-        {
-          id: 'EMP-01',
-          name: 'Saurav Ganesh Chowdhury',
-          dept: 'Residential Sales',
-          role: 'Founder & Principal Consultant',
-          phone: '+919326990050',
-          email: 'propertyfinderre@gmail.com',
-          territory: 'Malad West',
-          reraCert: 'A51800000412',
-          status: 'active',
-          dealsClosed: 48,
-          splitRate: 100,
-          joined: '2018-08-01'
-        },
-        {
-          id: 'EMP-02',
-          name: 'Prakash Kumbhar',
-          dept: 'Residential Sales',
-          role: 'Senior Property Advisor',
-          phone: '+919820556677',
-          email: 'prakash.k@propertyfinderrealestate.com',
-          territory: 'Goregaon East',
-          reraCert: 'AG51800010982',
-          status: 'active',
-          dealsClosed: 19,
-          splitRate: 25,
-          joined: '2021-04-15'
-        },
-        {
-          id: 'EMP-03',
-          name: 'Sagar Khot',
-          dept: 'Commercial Desk',
-          role: 'Commercial Specialist',
-          phone: '+919769045678',
-          email: 'sagar.khot@propertyfinderrealestate.com',
-          territory: 'Andheri West',
-          reraCert: 'AG51800021345',
-          status: 'active',
-          dealsClosed: 14,
-          splitRate: 25,
-          joined: '2022-01-10'
-        },
-        {
-          id: 'EMP-04',
-          name: 'Siddhesh Bagkar',
-          dept: 'Leasing & Agreements',
-          role: 'Registration Executive',
-          phone: '+919702112233',
-          email: 'siddhesh.b@propertyfinderrealestate.com',
-          territory: 'Borivali West',
-          reraCert: 'AG51800030112',
-          status: 'active',
-          dealsClosed: 32,
-          splitRate: 20,
-          joined: '2023-03-01'
-        }
-      ];
-
+      const API_URL = '/api/team-directory';
+      let teamMembers = [];
       let currentDept = 'all';
-      let currentTerritory = 'all';
+      let currentStatus = 'all';
       let currentQuery = '';
 
-      function getTeam() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY_HRMS);
-          if (!raw) {
-            localStorage.setItem(STORAGE_KEY_HRMS, JSON.stringify(initialTeam));
-            return initialTeam;
-          }
-          return JSON.parse(raw);
-        } catch (e) {
-          return initialTeam;
-        }
-      }
+      const byId = id => document.getElementById(id);
+      const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
 
-      function saveTeam(team) {
-        localStorage.setItem(STORAGE_KEY_HRMS, JSON.stringify(team));
-      }
-
-      function formatInr(val) {
-        if (!val || isNaN(val)) return '₹0';
-        return '₹' + Math.round(Number(val)).toLocaleString('en-IN');
-      }
-
-      function updateKpis(team) {
-        document.getElementById('statTotalEmployees').textContent = team.length;
-
-        let totalVisits = 0;
-        team.forEach(emp => {
-          totalVisits += (emp.dealsClosed || 0) * 3;
+      function showError(message) {
+        const body = byId('rosterTableBody');
+        if (body) body.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-red">' + escapeHtml(message) + '</td></tr>';
+        ['statTotalEmployees','statTodayVisits','statIncentivePool','statInactiveEmployees'].forEach(id => {
+          const el = byId(id); if (el) el.textContent = '—';
         });
-        document.getElementById('statTodayVisits').textContent = totalVisits;
-
-        const totalIncentive = team.reduce((acc, curr) => acc + (curr.dealsClosed || 0) * 8500, 0);
-        document.getElementById('statIncentivePool').textContent = formatInr(totalIncentive);
       }
 
-      function getStatusBadge(status) {
-        switch (status) {
-          case 'active': return '<span class="badge badge-green">on field</span>';
-          case 'on_leave': return '<span class="badge badge-gray">on leave</span>';
-          case 'desk_duty': return '<span class="badge badge-blue">desk consultation</span>';
-          default: return '<span class="badge badge-gray">' + status + '</span>';
+      async function loadTeam() {
+        const body = byId('rosterTableBody');
+        if (body) body.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-muted">Loading team directory…</td></tr>';
+        try {
+          const response = await fetch(API_URL + '?includeInactive=true', {
+            method: 'GET', credentials: 'same-origin', cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true || !Array.isArray(result.teamMembers)) {
+            throw new Error(result.error || 'Unable to load the central team directory.');
+          }
+          teamMembers = result.teamMembers;
+          updateKpis();
+          renderRoster();
+        } catch (error) {
+          showError(error.message || 'Team directory could not be loaded. Please refresh and try again.');
         }
+      }
+
+      function updateKpis() {
+        const active = teamMembers.filter(member => member.status === 'active').length;
+        const inactive = teamMembers.length - active;
+        const departments = new Set(teamMembers.map(member => (member.department || '').trim()).filter(Boolean)).size;
+        byId('statTotalEmployees').textContent = teamMembers.length;
+        byId('statTodayVisits').textContent = active;
+        byId('statIncentivePool').textContent = departments;
+        byId('statInactiveEmployees').textContent = inactive;
       }
 
       function renderRoster() {
-        const team = getTeam();
-        updateKpis(team);
-
-        const filtered = team.filter(emp => {
-          if (currentDept !== 'all' && emp.dept !== currentDept) return false;
-          if (currentTerritory !== 'all' && emp.territory !== currentTerritory) return false;
-
+        const filtered = teamMembers.filter(member => {
+          if (currentDept !== 'all' && member.department !== currentDept) return false;
+          if (currentStatus !== 'all' && member.status !== currentStatus) return false;
           if (currentQuery) {
-            const q = currentQuery.toLowerCase();
-            const nameMatch = (emp.name || '').toLowerCase().includes(q);
-            const idMatch = (emp.id || '').toLowerCase().includes(q);
-            const phoneMatch = (emp.phone || '').includes(q);
-            const terrMatch = (emp.territory || '').toLowerCase().includes(q);
-            if (!nameMatch && !idMatch && !phoneMatch && !terrMatch) return false;
+            const haystack = [member.employeeCode, member.fullName, member.email, member.phone, member.department, member.jobTitle, member.roleKey]
+              .join(' ').toLowerCase();
+            if (!haystack.includes(currentQuery)) return false;
           }
           return true;
         });
-
-        const tbody = document.getElementById('rosterTableBody');
-        if (!tbody) return;
-
-        if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="9" class="text-center py-6 text-muted">no team members matched current filter criteria.</td></tr>';
+        const body = byId('rosterTableBody');
+        if (!body) return;
+        if (!filtered.length) {
+          body.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-muted">No team members match the selected filters.</td></tr>';
           return;
         }
-
-        tbody.innerHTML = filtered.map(emp => {
-          const cleanPhone = (emp.phone || '').replace(/[\s\-\+]/g, '');
-          const waUrl = `https://wa.me/${cleanPhone}?text=Hello%20${encodeURIComponent(emp.name)},%20update%20from%20Property%20Finder%20Real%20Estate%20desk.`;
-
-          return `
-            <tr>
-              <td><strong class="text-blue">${emp.id}</strong></td>
-              <td>
-                <strong class="d-block text-text">${window.pfreSecurity ? window.pfreSecurity.escapeHTML(emp.name) : emp.name}</strong>
-                <span class="text-xxs text-muted">${emp.role || 'Property Consultant'}</span>
-              </td>
-              <td>
-                <span class="d-block">${emp.dept}</span>
-                <span class="text-xxs text-muted">split: ${emp.splitRate || 20}%</span>
-              </td>
-              <td>
-                <a href="tel:${emp.phone}" class="text-blue d-block">${emp.phone}</a>
-                <span class="text-xxs text-muted text-truncate d-block" style="max-width:140px;">${emp.email || ''}</span>
-              </td>
-              <td><strong>${emp.territory}</strong></td>
-              <td><span class="badge badge-purple">${emp.reraCert || 'Verified'}</span></td>
-              <td>${getStatusBadge(emp.status)}</td>
-              <td><strong class="text-green">${emp.dealsClosed || 0}</strong></td>
-              <td class="text-right">
-                <div class="d-flex justify-end gap-1">
-                  <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-green-inline btn-sm py-1 px-2" title="WhatsApp Message">&#128172;</a>
-                  <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-blue" data-edit-emp="${emp.id}" title="Edit Advisor">&#9998;</button>
-                  ${emp.id !== 'EMP-01' ? `
-                    <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-emp="${emp.id}" title="Delete Advisor">&times;</button>
-                  ` : ''}
-                </div>
-              </td>
-            </tr>
-          `;
+        body.innerHTML = filtered.map(member => {
+          const statusClass = member.status === 'active' ? 'badge-green' : 'badge-gray';
+          const phone = member.phone ? '<a class="text-blue" href="tel:' + escapeHtml(member.phone) + '">' + escapeHtml(member.phone) + '</a>' : '—';
+          const email = member.email ? '<a class="text-blue" href="mailto:' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a>' : '';
+          return '<tr>' +
+            '<td><strong class="text-blue">' + escapeHtml(member.employeeCode) + '</strong></td>' +
+            '<td><strong class="d-block text-text">' + escapeHtml(member.fullName) + '</strong></td>' +
+            '<td><span class="d-block">' + escapeHtml(member.department || '—') + '</span><span class="text-xxs text-muted">' + escapeHtml(member.jobTitle || '—') + '</span></td>' +
+            '<td>' + phone + (email ? '<span class="d-block text-xxs">' + email + '</span>' : '') + '</td>' +
+            '<td>' + escapeHtml(member.roleKey || 'team_member') + '</td>' +
+            '<td><span class="badge ' + statusClass + '">' + escapeHtml(member.status) + '</span></td>' +
+            '<td class="text-right"><a class="btn btn-outline btn-sm" href="/team-directory.html" style="text-decoration:none">Manage</a></td>' +
+            '</tr>';
         }).join('');
-
-        tbody.querySelectorAll('[data-edit-emp]').forEach(btn => {
-          btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-edit-emp');
-            openEditModal(id);
-          });
-        });
-
-        tbody.querySelectorAll('[data-delete-emp]').forEach(btn => {
-          btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-delete-emp');
-            deleteEmployee(id);
-          });
-        });
-      }
-
-      function openEditModal(id) {
-        const team = getTeam();
-        const emp = team.find(e => e.id === id);
-        if (!emp) return;
-
-        document.getElementById('editEmployeeId').value = emp.id;
-        document.getElementById('employeeModalTitle').textContent = 'edit advisor record';
-
-        document.getElementById('empName').value = emp.name || '';
-        document.getElementById('empPhone').value = emp.phone || '';
-        document.getElementById('empEmail').value = emp.email || '';
-        document.getElementById('empDept').value = emp.dept || 'Residential Sales';
-        document.getElementById('empTerritory').value = emp.territory || 'Malad West';
-        document.getElementById('empRera').value = emp.reraCert || '';
-        document.getElementById('empStatus').value = emp.status || 'active';
-        document.getElementById('empCommissionRate').value = emp.splitRate || 20;
-
-        const modal = document.getElementById('employeeModal');
-        if (modal) modal.style.display = 'flex';
-      }
-
-      function deleteEmployee(id) {
-        if (!confirm('Are you sure you want to remove this advisor from the active roster?')) return;
-        const team = getTeam().filter(e => e.id !== id);
-        saveTeam(team);
-        renderRoster();
       }
 
       function exportCsv() {
-        const team = getTeam();
-        if (team.length === 0) {
-          alert('No team records available to export.');
-          return;
-        }
-
-        const headers = ['AdvisorID', 'Name', 'Department', 'Role', 'Phone', 'Email', 'Territory', 'ReraCertificate', 'Status', 'DealsClosed', 'SplitPercentage'];
-        const rows = team.map(e => [
-          `"${e.id}"`,
-          `"${e.name}"`,
-          `"${e.dept}"`,
-          `"${e.role || ''}"`,
-          `"${e.phone}"`,
-          `"${e.email || ''}"`,
-          `"${e.territory}"`,
-          `"${e.reraCert || ''}"`,
-          `"${e.status}"`,
-          `"${e.dealsClosed || 0}"`,
-          `"${e.splitRate || 20}"`
-        ].join(','));
-
-        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
-        const encodedUri = encodeURI(csvContent);
+        const headers = ['Employee Code','Full Name','Email','Phone','Department','Job Title','Team Role','Status'];
+        const rows = teamMembers.map(member => [
+          member.employeeCode, member.fullName, member.email, member.phone,
+          member.department, member.jobTitle, member.roleKey, member.status
+        ]);
+        const quote = value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+        const csv = [headers, ...rows].map(row => row.map(quote).join(',')).join('\r\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.setAttribute('href', encodedUri);
-        link.setAttribute('download', `pfre_team_roster_${Date.now()}.csv`);
+        link.href = url;
+        link.download = 'pfre_team_directory_' + new Date().toISOString().slice(0,10) + '.csv';
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
+        link.remove();
+        URL.revokeObjectURL(url);
       }
 
       function bindEvents() {
-        const searchInput = document.getElementById('rosterSearchInput');
-        if (searchInput) {
-          searchInput.addEventListener('input', function (e) {
-            currentQuery = e.target.value.trim();
-            renderRoster();
-          });
-        }
-
-        const territorySelect = document.getElementById('territorySelect');
-        if (territorySelect) {
-          territorySelect.addEventListener('change', function (e) {
-            currentTerritory = e.target.value;
-            renderRoster();
-          });
-        }
-
-        const deptBtns = document.querySelectorAll('[data-dept-filter]');
-        deptBtns.forEach(btn => {
-          btn.addEventListener('click', function () {
-            deptBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            currentDept = this.getAttribute('data-dept-filter');
+        const search = byId('rosterSearchInput');
+        if (search) search.addEventListener('input', () => { currentQuery = search.value.trim().toLowerCase(); renderRoster(); });
+        const status = byId('teamStatusSelect');
+        if (status) status.addEventListener('change', () => { currentStatus = status.value; renderRoster(); });
+        document.querySelectorAll('[data-dept-filter]').forEach(button => {
+          button.addEventListener('click', () => {
+            document.querySelectorAll('[data-dept-filter]').forEach(item => item.classList.remove('active'));
+            button.classList.add('active');
+            currentDept = button.getAttribute('data-dept-filter') || 'all';
             renderRoster();
           });
         });
-
-        const openBtn = document.getElementById('openAddEmployeeBtn');
-        const modal = document.getElementById('employeeModal');
-        const closeBtn = document.getElementById('closeEmployeeModalBtn');
-        const cancelBtn = document.getElementById('cancelEmployeeModalBtn');
-        const form = document.getElementById('employeeEntryForm');
-
-        if (openBtn && modal && form) {
-          openBtn.addEventListener('click', function () {
-            form.reset();
-            document.getElementById('editEmployeeId').value = '';
-            document.getElementById('employeeModalTitle').textContent = 'register new team advisor';
-            modal.style.display = 'flex';
-          });
-        }
-
-        if (closeBtn && modal) closeBtn.addEventListener('click', () => modal.style.display = 'none');
-        if (cancelBtn && modal) cancelBtn.addEventListener('click', () => modal.style.display = 'none');
-
-        if (form) {
-          form.addEventListener('submit', function (e) {
-            e.preventDefault();
-            const team = getTeam();
-            const editId = document.getElementById('editEmployeeId').value;
-
-            const recordData = {
-              name: document.getElementById('empName').value.trim(),
-              phone: document.getElementById('empPhone').value.trim(),
-              email: document.getElementById('empEmail').value.trim(),
-              dept: document.getElementById('empDept').value,
-              role: 'Property Consultant',
-              territory: document.getElementById('empTerritory').value,
-              reraCert: document.getElementById('empRera').value.trim(),
-              status: document.getElementById('empStatus').value,
-              splitRate: Number(document.getElementById('empCommissionRate').value) || 20
-            };
-
-            if (editId) {
-              const idx = team.findIndex(e => e.id === editId);
-              if (idx !== -1) {
-                team[idx] = { ...team[idx], ...recordData };
-              }
-            } else {
-              recordData.id = 'EMP-0' + (team.length + 1);
-              recordData.dealsClosed = 0;
-              recordData.joined = new Date().toISOString().split('T')[0];
-              team.push(recordData);
-            }
-
-            saveTeam(team);
-            renderRoster();
-            form.reset();
-            if (modal) modal.style.display = 'none';
-
-            if (typeof window.showToast === 'function') {
-              window.showToast('Advisor roster updated successfully.', 'success');
-            }
-          });
-        }
-
-        const exportBtn = document.getElementById('exportRosterCsvBtn');
-        if (exportBtn) {
-          exportBtn.addEventListener('click', exportCsv);
-        }
+        const exportButton = byId('exportRosterCsvBtn');
+        if (exportButton) exportButton.addEventListener('click', exportCsv);
       }
 
       document.addEventListener('DOMContentLoaded', function () {
-        renderRoster();
         bindEvents();
-      });
+        loadTeam();
+      }, { once: true });
     })();
   </script>
 </body>
