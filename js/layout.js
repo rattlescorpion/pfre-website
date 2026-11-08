@@ -80,14 +80,14 @@
         </button>
         <a href="tel:${BRAND.phone}" class="nav-phone">&#128222; ${BRAND.displayPhone}</a>
         <a href="/post-property.html" class="btn btn-primary btn-sm">Post Property</a>
-        <button class="hamburger" aria-label="Open mobile menu" aria-expanded="false">
+        <button class="hamburger" type="button" aria-label="Open mobile menu" aria-expanded="false" aria-controls="pfreMobileMenu">
           <span></span>
           <span></span>
           <span></span>
         </button>
       </div>
 
-      <div class="mobile-menu">
+      <nav class="mobile-menu" id="pfreMobileMenu" aria-label="Mobile navigation" aria-hidden="true">
         <div class="mob-section">Navigation</div>
         <a href="/">&#127968; Home</a>
         <a href="properties.html">&#127970; All Properties</a>
@@ -102,7 +102,7 @@
         <a href="tel:${BRAND.phone}">&#128222; Call ${BRAND.displayPhone}</a>
         <a href="https://wa.me/${BRAND.phone.replace('+', '')}?text=Hello%20Property%20Finder%20Real%20Estate,%20I%20am%20looking%20for%20property%20assistance.">&#128172; WhatsApp Us</a>
         <a href="post-property.html" class="btn btn-primary mob-cta">Post Free Listing</a>
-      </div>
+      </nav>
     `;
   }
 
@@ -372,22 +372,52 @@
     const menu = document.querySelector('.navbar .mobile-menu');
     if (!hamburger || !menu || hamburger.dataset.bound === 'true') return;
     hamburger.dataset.bound = 'true';
-    const closeMenu = () => {
+
+    const closeMenu = (returnFocus = false) => {
       menu.classList.remove('open');
       hamburger.setAttribute('aria-expanded', 'false');
       hamburger.setAttribute('aria-label', 'Open mobile menu');
+      menu.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('mobile-nav-open');
+      if (returnFocus) hamburger.focus();
     };
+
+    const openMenu = () => {
+      menu.classList.add('open');
+      hamburger.setAttribute('aria-expanded', 'true');
+      hamburger.setAttribute('aria-label', 'Close mobile menu');
+      menu.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('mobile-nav-open');
+      const firstLink = menu.querySelector('a');
+      if (firstLink) firstLink.focus({ preventScroll: true });
+    };
+
+    menu.setAttribute('aria-hidden', 'true');
     hamburger.addEventListener('click', () => {
-      const open = !menu.classList.contains('open');
-      menu.classList.toggle('open', open);
-      hamburger.setAttribute('aria-expanded', String(open));
-      hamburger.setAttribute('aria-label', open ? 'Close mobile menu' : 'Open mobile menu');
-      document.body.classList.toggle('mobile-nav-open', open);
+      if (menu.classList.contains('open')) closeMenu();
+      else openMenu();
     });
-    menu.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+    menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => closeMenu()));
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') closeMenu();
+      if (event.key === 'Escape' && menu.classList.contains('open')) {
+        event.preventDefault();
+        closeMenu(true);
+      }
+      if (event.key === 'Tab' && menu.classList.contains('open')) {
+        const focusable = Array.from(menu.querySelectorAll('a[href],button:not([disabled])'));
+        if (!focusable.length) return;
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault(); first.focus();
+        }
+      }
+    });
+    document.addEventListener('click', event => {
+      if (menu.classList.contains('open') &&
+          !menu.contains(event.target) &&
+          !hamburger.contains(event.target)) closeMenu();
     });
     window.addEventListener('resize', () => {
       if (window.innerWidth > 768) closeMenu();
