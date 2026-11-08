@@ -506,8 +506,140 @@ export default async function handler(req, res) {
         params.push(auth.user.email);
       }
       params.push(id, memberId);
+      const idPlaceholder = params.length - 1;
+      const memberPlaceholder = params.length;
+      result = await client.query(
+        'UPDATE public.' + resource.table + ' SET ' + sets.join(', ') + ' WHERE id=
+      if (!result.rowCount) throw Object.assign(new Error('Record not found for this team member.'), { status: 404 });
+    }
+    await client.query('COMMIT');
+    transactionStarted = false;
+    return respond(res, req.method === 'POST' ? 201 : 200, {
+      success: true, resource: resourceKey, record: camelize(result.rows[0])
+    });
+  } catch (error) {
+    if (client && transactionStarted) {
+      try { await client.query('ROLLBACK'); } catch {}
+    }
+    const status = error.status || (/duplicate key|unique constraint/i.test(error.message || '') ? 409 :
+      /relation .* does not exist/i.test(error.message || '') ? 503 : 500);
+    const message = status === 503
+      ? 'HRMS database tables are not installed yet. Apply the HRMS Preview migration first.'
+      : status === 409
+        ? 'A conflicting HRMS record already exists.'
+        : status < 500 ? error.message : 'HRMS operation failed.';
+    console.error('PFRE HRMS API error:', error.message || 'unknown');
+    return respond(res, status, { success: false, error: message });
+  } finally {
+    if (client) client.release();
+  }
+}
+ + (index + 1));
+      result = await client.query(
+        'INSERT INTO public.' + resource.table + ' (' + columns.join(',') + ') VALUES (' + placeholders.join(',') + ') RETURNING *',
+        params
+      );
+    } else {
+      const id = positiveId(body.id, 'Record ID');
+      const entries = Object.entries(values);
+      if (!entries.length) throw Object.assign(new Error('Provide at least one field to update.'), { status: 400 });
+      const sets = entries.map(([column], index) => column + '=$' + (index + 1));
+      sets.push('updated_by=$' + (entries.length + 1), 'updated_at=CURRENT_TIMESTAMP');
+      const params = [...entries.map(([, value]) => value), auth.user.email, id, memberId];
       result = await client.query(
         'UPDATE public.' + resource.table + ' SET ' + sets.join(', ') + ' WHERE id=$' + (entries.length + 2) + ' AND team_member_id=$' + (entries.length + 3) + ' RETURNING *',
+        params
+      );
+      if (!result.rowCount) throw Object.assign(new Error('Record not found for this team member.'), { status: 404 });
+    }
+    await client.query('COMMIT');
+    transactionStarted = false;
+    return respond(res, req.method === 'POST' ? 201 : 200, {
+      success: true, resource: resourceKey, record: camelize(result.rows[0])
+    });
+  } catch (error) {
+    if (client && transactionStarted) {
+      try { await client.query('ROLLBACK'); } catch {}
+    }
+    const status = error.status || (/duplicate key|unique constraint/i.test(error.message || '') ? 409 :
+      /relation .* does not exist/i.test(error.message || '') ? 503 : 500);
+    const message = status === 503
+      ? 'HRMS database tables are not installed yet. Apply the HRMS Preview migration first.'
+      : status === 409
+        ? 'A conflicting HRMS record already exists.'
+        : status < 500 ? error.message : 'HRMS operation failed.';
+    console.error('PFRE HRMS API error:', error.message || 'unknown');
+    return respond(res, status, { success: false, error: message });
+  } finally {
+    if (client) client.release();
+  }
+}
+ + idPlaceholder + ' AND team_member_id=
+      if (!result.rowCount) throw Object.assign(new Error('Record not found for this team member.'), { status: 404 });
+    }
+    await client.query('COMMIT');
+    transactionStarted = false;
+    return respond(res, req.method === 'POST' ? 201 : 200, {
+      success: true, resource: resourceKey, record: camelize(result.rows[0])
+    });
+  } catch (error) {
+    if (client && transactionStarted) {
+      try { await client.query('ROLLBACK'); } catch {}
+    }
+    const status = error.status || (/duplicate key|unique constraint/i.test(error.message || '') ? 409 :
+      /relation .* does not exist/i.test(error.message || '') ? 503 : 500);
+    const message = status === 503
+      ? 'HRMS database tables are not installed yet. Apply the HRMS Preview migration first.'
+      : status === 409
+        ? 'A conflicting HRMS record already exists.'
+        : status < 500 ? error.message : 'HRMS operation failed.';
+    console.error('PFRE HRMS API error:', error.message || 'unknown');
+    return respond(res, status, { success: false, error: message });
+  } finally {
+    if (client) client.release();
+  }
+}
+ + (index + 1));
+      result = await client.query(
+        'INSERT INTO public.' + resource.table + ' (' + columns.join(',') + ') VALUES (' + placeholders.join(',') + ') RETURNING *',
+        params
+      );
+    } else {
+      const id = positiveId(body.id, 'Record ID');
+      const entries = Object.entries(values);
+      if (!entries.length) throw Object.assign(new Error('Provide at least one field to update.'), { status: 400 });
+      const sets = entries.map(([column], index) => column + '=$' + (index + 1));
+      sets.push('updated_by=$' + (entries.length + 1), 'updated_at=CURRENT_TIMESTAMP');
+      const params = [...entries.map(([, value]) => value), auth.user.email, id, memberId];
+      result = await client.query(
+        'UPDATE public.' + resource.table + ' SET ' + sets.join(', ') + ' WHERE id=$' + (entries.length + 2) + ' AND team_member_id=$' + (entries.length + 3) + ' RETURNING *',
+        params
+      );
+      if (!result.rowCount) throw Object.assign(new Error('Record not found for this team member.'), { status: 404 });
+    }
+    await client.query('COMMIT');
+    transactionStarted = false;
+    return respond(res, req.method === 'POST' ? 201 : 200, {
+      success: true, resource: resourceKey, record: camelize(result.rows[0])
+    });
+  } catch (error) {
+    if (client && transactionStarted) {
+      try { await client.query('ROLLBACK'); } catch {}
+    }
+    const status = error.status || (/duplicate key|unique constraint/i.test(error.message || '') ? 409 :
+      /relation .* does not exist/i.test(error.message || '') ? 503 : 500);
+    const message = status === 503
+      ? 'HRMS database tables are not installed yet. Apply the HRMS Preview migration first.'
+      : status === 409
+        ? 'A conflicting HRMS record already exists.'
+        : status < 500 ? error.message : 'HRMS operation failed.';
+    console.error('PFRE HRMS API error:', error.message || 'unknown');
+    return respond(res, status, { success: false, error: message });
+  } finally {
+    if (client) client.release();
+  }
+}
+ + memberPlaceholder + ' RETURNING *',
         params
       );
       if (!result.rowCount) throw Object.assign(new Error('Record not found for this team member.'), { status: 404 });
