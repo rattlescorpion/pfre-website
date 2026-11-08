@@ -44,10 +44,16 @@
   }
 
   function updateToggleButtons(theme) {
-    const buttons = document.querySelectorAll('.theme-toggle, #themeToggle');
+    const buttons = document.querySelectorAll('.theme-toggle, #themeToggle, .theme-toggle-btn, [data-pfre-theme-toggle]');
     buttons.forEach(btn => {
-      btn.setAttribute('aria-label', theme === THEME_DARK ? 'Switch to light mode' : 'Switch to dark mode');
+      const nextLabel = theme === THEME_DARK ? 'Switch to light mode' : 'Switch to dark mode';
+      btn.setAttribute('aria-label', nextLabel);
+      btn.setAttribute('title', nextLabel);
+      btn.setAttribute('aria-pressed', String(theme === THEME_DARK));
       btn.setAttribute('data-current-theme', theme);
+      if (btn.hasAttribute('data-pfre-theme-icon')) {
+        btn.textContent = theme === THEME_DARK ? '☀' : '☾';
+      }
     });
   }
 
@@ -103,7 +109,7 @@
   }
 
   function bindToggles() {
-    document.querySelectorAll('.theme-toggle, #themeToggle').forEach(btn => {
+    document.querySelectorAll('.theme-toggle, #themeToggle, .theme-toggle-btn, [data-pfre-theme-toggle]').forEach(btn => {
       if (btn.hasAttribute('data-theme-bound')) return;
       btn.setAttribute('data-theme-bound', 'true');
       btn.addEventListener('click', function (e) {
