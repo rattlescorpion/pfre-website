@@ -9,7 +9,7 @@ body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg,#f4f7fb);co
 </style></head>
 <body class="admin-body">
 <main>
-<header><p><a href="/admin.html">← Admin Dashboard</a> · <a href="/contacts.html">Contacts</a> · <a href="/hrms.html">HRMS</a> · <a href="/glossary.html">Real Estate Glossary</a></p><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h1>Central Team Directory</h1><button class="btn secondary" type="button" onclick="window.pfreTheme && window.pfreTheme.toggle()" aria-label="Switch light or dark mode" title="Switch light or dark mode">◐ Theme</button></div><p>Managed centrally in PostgreSQL. Only active employees appear in contact assignment by default.</p></header>
+<header><p><a href="/admin.html">← Admin Dashboard</a> · <a href="/contacts.html">Contacts</a> · <a href="/hrms.html">HRMS</a> · <a href="/glossary.html">Real Estate Glossary</a></p><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h1>Central Team Directory</h1><button class="btn secondary theme-toggle-btn" type="button" data-pfre-theme-toggle data-pfre-theme-icon aria-label="Switch light or dark mode" title="Switch light or dark mode">◐</button></div><p>Managed centrally in PostgreSQL. Only active employees appear in contact assignment by default.</p></header>
 <div id="notice" aria-live="polite"></div>
 <section class="card"><h2 id="formTitle">Add team member</h2>
 <form id="memberForm"><input type="hidden" id="memberId">
