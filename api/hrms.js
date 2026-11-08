@@ -191,6 +191,146 @@ async function ensureMember(client, id, requireActive) {
   if (!result.rowCount) throw Object.assign(new Error('The selected team member does not exist or is inactive.'), { status: 400 });
 }
 
+
+async function handleFinanceRequest(req, res, client, auth, resourceKey) {
+  if (auth.user.role !== 'super_admin') {
+    return respond(res, 403, { success: false, error: 'Only Super Admin can access the finance ledger.' });
+  }
+
+  if (req.method === 'GET') {
+    if (resourceKey === 'financeInvoices') {
+      const result = await client.query(
+        `SELECT i.*,
+          COALESCE(SUM(p.amount), 0)::numeric(16,2) AS paid_amount,
+          GREATEST(i.invoice_total - COALESCE(SUM(p.amount), 0), 0)::numeric(16,2) AS balance_due
+         FROM public.pfre_finance_invoices i
+         LEFT JOIN public.pfre_finance_payments p ON p.invoice_id = i.id
+         GROUP BY i.id
+         ORDER BY i.invoice_date DESC, i.id DESC
+         LIMIT 1000`
+      );
+      return respond(res, 200, { success: true, resource: resourceKey, records: result.rows.map(camelize) });
+    }
+    const params = [];
+    let where = '';
+    if (req.query?.invoiceId !== undefined && req.query.invoiceId !== '') {
+      params.push(positiveId(req.query.invoiceId, 'Invoice ID'));
+      where = ' WHERE invoice_id=$1';
+    }
+    const result = await client.query(
+      'SELECT * FROM public.pfre_finance_payments' + where + ' ORDER BY payment_date DESC, id DESC LIMIT 2000',
+      params
+    );
+    return respond(res, 200, { success: true, resource: resourceKey, records: result.rows.map(camelize) });
+  }
+
+  const body = readBody(req);
+  if (req.method === 'POST' && resourceKey === 'financeInvoices') {
+    const record = body.record;
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      throw Object.assign(new Error('Invoice details are required.'), { status: 400 });
+    }
+    const invoiceNumber = String(record.invoiceNumber || '').trim();
+    const invoiceDate = validDate(record.invoiceDate, 'Invoice date');
+    const propertyTitle = String(record.propertyTitle || '').trim();
+    const locality = String(record.locality || '').trim();
+    const billedTo = String(record.billedTo || '').trim();
+    const transactionType = String(record.transactionType || '');
+    const dealValue = Number(record.dealValue);
+    const brokerageRate = Number(record.brokerageRate);
+    const gstRate = record.gstRate === undefined ? 18 : Number(record.gstRate);
+    const notes = String(record.notes || '').trim();
+    const teamMemberId = record.teamMemberId ? positiveId(record.teamMemberId, 'Team member ID') : null;
+    const allowedTypes = ['residential_sale','commercial_sale','residential_lease','commercial_lease','new_project','other'];
+    if (!invoiceNumber || invoiceNumber.length > 40 || !invoiceDate || !propertyTitle || propertyTitle.length > 240 ||
+        locality.length > 120 || !billedTo || billedTo.length > 200 || !allowedTypes.includes(transactionType)) {
+      throw Object.assign(new Error('Complete the invoice number, date, property, billed client and valid transaction type.'), { status: 400 });
+    }
+    if (!Number.isFinite(dealValue) || dealValue < 0 || !Number.isFinite(brokerageRate) || brokerageRate < 0 || brokerageRate > 100 ||
+        !Number.isFinite(gstRate) || gstRate < 0 || gstRate > 100 || notes.length > 10000) {
+      throw Object.assign(new Error('Enter valid non-negative deal, brokerage and GST values.'), { status: 400 });
+    }
+    if (teamMemberId) await ensureMember(client, teamMemberId, false);
+    const round2 = value => Math.round((value + Number.EPSILON) * 100) / 100;
+    const gross = round2(dealValue * brokerageRate / 100);
+    const gst = round2(gross * gstRate / 100);
+    const total = round2(gross + gst);
+    const result = await client.query(
+      `INSERT INTO public.pfre_finance_invoices
+       (invoice_number, invoice_date, property_title, locality, billed_to, transaction_type,
+        deal_value, brokerage_rate, gross_brokerage, gst_rate, gst_amount, invoice_total,
+        invoice_status, team_member_id, notes, created_by, updated_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'issued',$13,$14,$15,$15)
+       RETURNING *`,
+      [invoiceNumber, invoiceDate, propertyTitle, locality || null, billedTo, transactionType,
+       dealValue, brokerageRate, gross, gstRate, gst, total, teamMemberId, notes || null, auth.user.email]
+    );
+    return respond(res, 201, { success: true, resource: resourceKey, record: camelize(result.rows[0]) });
+  }
+
+  if (req.method === 'POST' && resourceKey === 'financePayments') {
+    const invoiceId = positiveId(body.invoiceId, 'Invoice ID');
+    const record = body.record;
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      throw Object.assign(new Error('Payment details are required.'), { status: 400 });
+    }
+    const paymentDate = validDate(record.paymentDate, 'Payment date');
+    const amount = Number(record.amount);
+    const paymentMethod = String(record.paymentMethod || 'other');
+    const referenceNumber = String(record.referenceNumber || '').trim();
+    const notes = String(record.notes || '').trim();
+    const methods = ['cash','bank_transfer','upi','cheque','card','razorpay','other'];
+    if (!paymentDate || !Number.isFinite(amount) || amount <= 0 || !methods.includes(paymentMethod) ||
+        referenceNumber.length > 120 || notes.length > 4000) {
+      throw Object.assign(new Error('Enter a valid payment date, positive amount and payment method.'), { status: 400 });
+    }
+    await client.query('BEGIN');
+    const invoice = await client.query(
+      'SELECT id, invoice_total, invoice_status FROM public.pfre_finance_invoices WHERE id=$1 FOR UPDATE',
+      [invoiceId]
+    );
+    if (!invoice.rowCount || invoice.rows[0].invoice_status === 'void') {
+      throw Object.assign(new Error('Invoice not found or has been voided.'), { status: 404 });
+    }
+    const paid = await client.query(
+      'SELECT COALESCE(SUM(amount),0) AS total FROM public.pfre_finance_payments WHERE invoice_id=$1',
+      [invoiceId]
+    );
+    const outstanding = Number(invoice.rows[0].invoice_total) - Number(paid.rows[0].total);
+    if (amount > outstanding + 0.005) {
+      throw Object.assign(new Error('Payment exceeds the remaining invoice balance.'), { status: 400 });
+    }
+    const result = await client.query(
+      `INSERT INTO public.pfre_finance_payments
+       (invoice_id, payment_date, amount, payment_method, reference_number, notes, created_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [invoiceId, paymentDate, amount, paymentMethod, referenceNumber || null, notes || null, auth.user.email]
+    );
+    await client.query('COMMIT');
+    return respond(res, 201, { success: true, resource: resourceKey, record: camelize(result.rows[0]) });
+  }
+
+  if (req.method === 'PUT' && resourceKey === 'financeInvoices') {
+    const id = positiveId(body.id, 'Invoice ID');
+    const status = String(body.record?.invoiceStatus || '');
+    if (!['draft','issued','void'].includes(status)) {
+      throw Object.assign(new Error('Invoice status must be draft, issued or void.'), { status: 400 });
+    }
+    if (status === 'void') {
+      const payments = await client.query('SELECT 1 FROM public.pfre_finance_payments WHERE invoice_id=$1 LIMIT 1', [id]);
+      if (payments.rowCount) throw Object.assign(new Error('An invoice with recorded payments cannot be voided. Reconcile it first.'), { status: 409 });
+    }
+    const result = await client.query(
+      'UPDATE public.pfre_finance_invoices SET invoice_status=$1, updated_by=$2, updated_at=CURRENT_TIMESTAMP WHERE id=$3 RETURNING *',
+      [status, auth.user.email, id]
+    );
+    if (!result.rowCount) throw Object.assign(new Error('Invoice not found.'), { status: 404 });
+    return respond(res, 200, { success: true, resource: resourceKey, record: camelize(result.rows[0]) });
+  }
+
+  return respond(res, 405, { success: false, error: 'This finance operation is not supported.' });
+}
+
 export default async function handler(req, res) {
   res.setHeader('Allow', 'GET, POST, PUT');
   if (!['GET', 'POST', 'PUT'].includes(req.method)) return respond(res, 405, { success: false, error: 'Method not allowed.' });
@@ -200,8 +340,9 @@ export default async function handler(req, res) {
   if (!pool) return respond(res, 503, { success: false, error: 'PostgreSQL is not configured.' });
 
   const resourceKey = String(req.query?.resource || '');
+  const financeResource = ['financeInvoices', 'financePayments'].includes(resourceKey);
   const resource = RESOURCES[resourceKey];
-  if (!resource) return respond(res, 400, { success: false, error: 'Choose credentials, attendance, commissionPlans, or targets.' });
+  if (!resource && !financeResource) return respond(res, 400, { success: false, error: 'Choose credentials, attendance, commissionPlans, targets, financeInvoices, or financePayments.' });
   if (resourceKey === 'commissionPlans' && req.method !== 'GET' && auth.user.role !== 'super_admin') {
     return respond(res, 403, { success: false, error: 'Only Super Admin can create or change commission plans.' });
   }
@@ -210,6 +351,7 @@ export default async function handler(req, res) {
   let transactionStarted = false;
   try {
     client = await pool.connect();
+    if (financeResource) return await handleFinanceRequest(req, res, client, auth.user, resourceKey);
     if (req.method === 'GET') {
       const params = [];
       let where = '';
