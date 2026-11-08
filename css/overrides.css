@@ -283,47 +283,76 @@ textarea:focus,
   position: relative !important;
 }
 
-/* ── 6. Back to Top Button - Bottom-Left ── */
+/* ── 6. Back to Top Button - Floating Bottom-Right ── */
 #backToTop {
   position: fixed !important;
   bottom: 24px !important;
-  left: 20px !important;
-  right: auto !important;
+  right: 20px !important;
+  left: auto !important;
   z-index: 995 !important;
-  width: 46px !important;
-  height: 46px !important;
+  width: 58px !important;
+  height: 58px !important;
+  min-width: 58px !important;
+  min-height: 58px !important;
   border-radius: 50% !important;
-  background: var(--card, #FFFFFF) !important;
-  color: var(--blue, #2563EB) !important;
-  border: 1.5px solid var(--border, #E2E8F0) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
+  background: #FFFFFF !important;
+  color: #1155CC !important;
+  border: 1.5px solid rgba(17,85,204,.18) !important;
+  box-shadow: 0 5px 20px rgba(15,23,42,.18) !important;
   cursor: pointer !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  font-size: 18px !important;
+  font-size: 0 !important;
   font-weight: 700 !important;
   opacity: 0 !important;
   visibility: hidden !important;
-  transform: translateY(12px) scale(0.9) !important;
-  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease, background 0.2s ease, bottom 0.3s ease !important;
+  transform: translateY(12px) scale(.9) !important;
+  transition: opacity .25s ease, transform .25s ease, visibility .25s ease, box-shadow .2s ease !important;
 }
-
+#backToTop::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-top: 3px solid #1155CC;
+  border-left: 3px solid #1155CC;
+  transform: translateY(3px) rotate(45deg);
+}
+#backToTop::after {
+  content: "";
+  position: absolute;
+  width: 3px;
+  height: 22px;
+  border-radius: 3px;
+  background: #1155CC;
+  transform: translateY(4px);
+}
 #backToTop.show,
 #backToTop.visible {
   opacity: 1 !important;
   visibility: visible !important;
   transform: translateY(0) scale(1) !important;
 }
-
-#backToTop:hover {
-  background: var(--blue, #2563EB) !important;
-  color: #FFFFFF !important;
-  border-color: var(--blue, #2563EB) !important;
-  transform: translateY(-3px) scale(1.05) !important;
-  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.25) !important;
+#backToTop:hover,
+#backToTop:focus-visible {
+  background: #FFFFFF !important;
+  color: #1155CC !important;
+  border-color: #1155CC !important;
+  box-shadow: 0 7px 24px rgba(17,85,204,.24) !important;
+  transform: translateY(-3px) scale(1.04) !important;
+  outline: 3px solid rgba(17,85,204,.2) !important;
+  outline-offset: 3px !important;
 }
-
+@media (max-width: 640px) {
+  #backToTop {
+    right: 16px !important;
+    bottom: 20px !important;
+    width: 54px !important;
+    height: 54px !important;
+    min-width: 54px !important;
+    min-height: 54px !important;
+  }
+}
 /* ── 7. Cookie Banner & Modals ── */
 #cookieBanner {
   position: fixed;
