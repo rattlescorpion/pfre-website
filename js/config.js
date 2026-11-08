@@ -23,7 +23,7 @@
 
       // Contact details
       phone: '+919326990050',
-      displayPhone: '+919326990050',
+      displayPhone: '+91 93269 90050',
       whatsapp: '+919326990050',
       email: 'propertyfinderre@gmail.com',
 
