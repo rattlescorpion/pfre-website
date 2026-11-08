@@ -212,6 +212,82 @@
             </table>
           </div>
         </div>
+
+        <!-- Professional credentials and MahaRERA tracking -->
+        <section class="calc-widget p-4 mt-6" aria-labelledby="hrmsCredentialsHeading">
+          <div class="d-flex justify-between items-center flex-wrap gap-3 mb-4">
+            <div>
+              <h2 id="hrmsCredentialsHeading" class="text-md fw-bold mb-1">Professional Credentials &amp; MahaRERA Tracking</h2>
+              <p class="text-xs text-muted mb-0">Track training, examinations, applications and issued registrations separately.</p>
+            </div>
+            <span class="badge badge-blue">HRMS credentials</span>
+          </div>
+          <form id="hrmsCredentialForm" class="d-grid gap-3 mb-5">
+            <div class="d-grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));">
+              <label class="text-xs fw-bold">Team member
+                <select id="credentialTeamMember" class="form-control mt-1" required>
+                  <option value="">Select team member</option>
+                </select>
+              </label>
+              <label class="text-xs fw-bold">Credential type
+                <select id="credentialType" class="form-control mt-1" required>
+                  <option value="maharera_training">MahaRERA training / examination</option>
+                  <option value="maharera_agent">MahaRERA agent registration</option>
+                  <option value="other_professional">Other professional credential</option>
+                </select>
+              </label>
+              <label class="text-xs fw-bold">Current status
+                <select id="credentialStatus" class="form-control mt-1" required>
+                  <option value="not_started">Not started</option>
+                  <option value="training_in_progress">Training in progress</option>
+                  <option value="exam_scheduled">Examination scheduled</option>
+                  <option value="exam_passed">Examination passed</option>
+                  <option value="application_pending">Application pending</option>
+                  <option value="pending_verification">Pending verification</option>
+                  <option value="registered">Registered</option>
+                  <option value="expired">Expired</option>
+                  <option value="suspended">Suspended</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </label>
+              <label class="text-xs fw-bold">Registration number (if issued)
+                <input id="credentialRegistration" class="form-control mt-1" maxlength="120" placeholder="Enter only if issued">
+              </label>
+              <label class="text-xs fw-bold">Issuing authority
+                <input id="credentialAuthority" class="form-control mt-1" maxlength="180" placeholder="e.g. MahaRERA">
+              </label>
+              <label class="text-xs fw-bold">Training provider
+                <input id="credentialProvider" class="form-control mt-1" maxlength="180" placeholder="Training institute / provider">
+              </label>
+              <label class="text-xs fw-bold">Training completed on
+                <input id="credentialTrainingDate" type="date" class="form-control mt-1">
+              </label>
+              <label class="text-xs fw-bold">Examination date
+                <input id="credentialExamDate" type="date" class="form-control mt-1">
+              </label>
+              <label class="text-xs fw-bold">Issue date
+                <input id="credentialIssueDate" type="date" class="form-control mt-1">
+              </label>
+              <label class="text-xs fw-bold">Expiry date
+                <input id="credentialExpiryDate" type="date" class="form-control mt-1">
+              </label>
+            </div>
+            <label class="text-xs fw-bold">Notes
+              <textarea id="credentialNotes" class="form-control mt-1" rows="2" maxlength="4000" placeholder="Optional remarks and follow-up details"></textarea>
+            </label>
+            <div class="d-flex items-center flex-wrap gap-3">
+              <button type="submit" id="saveCredentialBtn" class="btn btn-primary btn-sm">Save credential</button>
+              <span id="credentialFormMessage" class="text-xs text-muted" role="status" aria-live="polite">Select a team member to add a credential.</span>
+            </div>
+          </form>
+          <div class="table-responsive">
+            <table class="data-table w-100 text-xs">
+              <thead><tr><th>Team member</th><th>Credential</th><th>Status</th><th>Registration number</th><th>Training / exam</th><th>Validity</th></tr></thead>
+              <tbody id="hrmsCredentialsBody"><tr><td colspan="6" class="text-center py-5 text-muted">Credentials will appear here after loading.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -303,6 +379,8 @@
           teamMembers = result.teamMembers;
           updateKpis();
           renderRoster();
+          populateCredentialMembers();
+          loadCredentials();
         } catch (error) {
           showError(error.message || 'Team directory could not be loaded. Please refresh and try again.');
         }
@@ -351,6 +429,120 @@
         }).join('');
       }
 
+      function credentialMessage(message, isError) {
+        const el = byId('credentialFormMessage');
+        if (el) {
+          el.textContent = message;
+          el.className = 'text-xs ' + (isError ? 'text-red' : 'text-muted');
+        }
+      }
+
+      function populateCredentialMembers() {
+        const select = byId('credentialTeamMember');
+        if (!select) return;
+        const selected = select.value;
+        select.innerHTML = '<option value="">Select team member</option>' + teamMembers.map(member =>
+          '<option value="' + escapeHtml(member.id) + '">' + escapeHtml(member.employeeCode + ' — ' + member.fullName) + '</option>'
+        ).join('');
+        if (selected && teamMembers.some(member => String(member.id) === selected)) select.value = selected;
+      }
+
+      async function loadCredentials() {
+        const body = byId('hrmsCredentialsBody');
+        if (body) body.innerHTML = '<tr><td colspan="6" class="text-center py-5 text-muted">Loading professional credentials…</td></tr>';
+        try {
+          const response = await fetch('/api/hrms?resource=credentials', {
+            method: 'GET', credentials: 'same-origin', cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true || !Array.isArray(result.records)) {
+            throw new Error(result.error || 'Unable to load professional credentials.');
+          }
+          renderCredentials(result.records);
+        } catch (error) {
+          if (body) body.innerHTML = '<tr><td colspan="6" class="text-center py-5 text-red">' + escapeHtml(error.message || 'Credentials could not be loaded.') + '</td></tr>';
+        }
+      }
+
+      function renderCredentials(records) {
+        const body = byId('hrmsCredentialsBody');
+        if (!body) return;
+        if (!records.length) {
+          body.innerHTML = '<tr><td colspan="6" class="text-center py-5 text-muted">No professional credentials have been recorded yet.</td></tr>';
+          return;
+        }
+        const names = new Map(teamMembers.map(member => [String(member.id), member.fullName]));
+        const labels = {
+          maharera_training: 'MahaRERA training / exam',
+          maharera_agent: 'MahaRERA agent registration',
+          other_professional: 'Other professional'
+        };
+        const statusLabels = {
+          not_started: 'Not started', training_in_progress: 'Training in progress',
+          exam_scheduled: 'Exam scheduled', exam_passed: 'Exam passed',
+          application_pending: 'Application pending', pending_verification: 'Pending verification',
+          registered: 'Registered', expired: 'Expired', suspended: 'Suspended',
+          rejected: 'Rejected', cancelled: 'Cancelled'
+        };
+        body.innerHTML = records.map(record => {
+          const trainingExam = [record.trainingCompletedOn ? 'Training: ' + record.trainingCompletedOn : '', record.examDate ? 'Exam: ' + record.examDate : ''].filter(Boolean).join(' · ') || '—';
+          const validity = [record.issueDate ? 'Issued: ' + record.issueDate : '', record.expiryDate ? 'Expires: ' + record.expiryDate : ''].filter(Boolean).join(' · ') || '—';
+          return '<tr>' +
+            '<td>' + escapeHtml(names.get(String(record.teamMemberId)) || 'Team member #' + record.teamMemberId) + '</td>' +
+            '<td>' + escapeHtml(labels[record.credentialType] || record.credentialType || '—') + '</td>' +
+            '<td><span class="badge ' + (record.credentialStatus === 'registered' ? 'badge-green' : 'badge-gray') + '">' + escapeHtml(statusLabels[record.credentialStatus] || record.credentialStatus || '—') + '</span></td>' +
+            '<td>' + escapeHtml(record.registrationNumber || 'Not issued / not entered') + '</td>' +
+            '<td>' + escapeHtml(trainingExam) + '</td>' +
+            '<td>' + escapeHtml(validity) + '</td>' +
+            '</tr>';
+        }).join('');
+      }
+
+      async function saveCredential(event) {
+        event.preventDefault();
+        const button = byId('saveCredentialBtn');
+        const teamMemberId = byId('credentialTeamMember').value;
+        if (!teamMemberId) {
+          credentialMessage('Select a team member first.', true);
+          return;
+        }
+        const record = {
+          credentialType: byId('credentialType').value,
+          credentialStatus: byId('credentialStatus').value,
+          registrationNumber: byId('credentialRegistration').value.trim(),
+          issuingAuthority: byId('credentialAuthority').value.trim(),
+          trainingProvider: byId('credentialProvider').value.trim(),
+          trainingCompletedOn: byId('credentialTrainingDate').value || null,
+          examDate: byId('credentialExamDate').value || null,
+          issueDate: byId('credentialIssueDate').value || null,
+          expiryDate: byId('credentialExpiryDate').value || null,
+          notes: byId('credentialNotes').value.trim()
+        };
+        if (record.credentialStatus === 'registered' && !record.registrationNumber) {
+          credentialMessage('Enter the issued registration number before selecting Registered.', true);
+          return;
+        }
+        if (button) button.disabled = true;
+        credentialMessage('Saving credential…', false);
+        try {
+          const response = await fetch('/api/hrms?resource=credentials', {
+            method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ teamMemberId, record })
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true) throw new Error(result.error || 'Credential could not be saved.');
+          byId('hrmsCredentialForm').reset();
+          credentialMessage('Credential saved successfully.', false);
+          await loadCredentials();
+        } catch (error) {
+          credentialMessage(error.message || 'Credential could not be saved.', true);
+        } finally {
+          if (button) button.disabled = false;
+        }
+      }
+
       function exportCsv() {
         const headers = ['Employee Code','Full Name','Email','Phone','Department','Job Title','Team Role','Status'];
         const rows = teamMembers.map(member => [
@@ -385,6 +577,8 @@
         });
         const exportButton = byId('exportRosterCsvBtn');
         if (exportButton) exportButton.addEventListener('click', exportCsv);
+        const credentialForm = byId('hrmsCredentialForm');
+        if (credentialForm) credentialForm.addEventListener('submit', saveCredential);
       }
 
       document.addEventListener('DOMContentLoaded', function () {
