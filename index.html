@@ -1879,35 +1879,6 @@
       <span class="fab-label">Call Us</span>
       <a class="fab-btn fab-call" aria-label="Call Us" href="tel:+919326990050"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z"/></svg></a>
     </div>
-    <div class="fab-item">
-      <span class="fab-label">AI Assistant</span>
-      <button type="button" class="fab-btn fab-ai" id="chatToggleBtn" aria-label="Open PFRE Assistant">🤖</button>
-    </div>
-  </div>
-
-  <!-- PFRE AI Assistant Widget (Hidden by default) -->
-  <div id="chatWidget" aria-hidden="true">
-    <div class="chat-header">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <span>🏠</span>
-        <div>
-          <div style="font-weight: 700; font-size: 0.92rem;">PFRE Assistant</div>
-          <div style="font-size: 0.75rem; color: #A7F3D0;">● Online — replies instantly</div>
-        </div>
-      </div>
-      <button type="button" id="chatCloseBtn" style="background: none; border: none; color: #fff; font-size: 1.1rem; cursor: pointer;">✕</button>
-    </div>
-    <div class="chat-body" id="chatMessages">
-      <p style="background: var(--pf-card); padding: 10px 12px; border-radius: 8px; margin: 0 0 10px;">
-        Hello! Welcome to Property Finder Real Estate. Are you looking to buy, rent, or lease a property in Mumbai?
-      </p>
-    </div>
-    <form class="chat-input-row" id="chatForm">
-      <input type="text" id="chatInput" placeholder="Ask about Malad, Andheri, BHK..." aria-label="Chat message">
-      <button type="submit" class="btn btn-primary" style="padding: 8px 12px;">Send</button>
-    </form>
-  </div>
-
   <!-- Compare Properties Bar (Hidden by default) -->
   <div id="compareBar" aria-hidden="true">
     <span>🔄 Compare Properties</span>
@@ -2006,46 +1977,7 @@
         scrollProgress.style.width = scrolled + '%';
       }, { passive: true });
 
-      // 6. PFRE AI Assistant Drawer
-      const chatToggleBtn = document.getElementById('chatToggleBtn');
-      const chatCloseBtn = document.getElementById('chatCloseBtn');
-      const chatWidget = document.getElementById('chatWidget');
-      const chatForm = document.getElementById('chatForm');
-      const chatInput = document.getElementById('chatInput');
-      const chatMessages = document.getElementById('chatMessages');
-
-      if (chatToggleBtn && chatWidget) {
-        chatToggleBtn.addEventListener('click', function () {
-          const isOpen = chatWidget.classList.toggle('open');
-          chatWidget.setAttribute('aria-hidden', String(!isOpen));
-        });
-      }
-      if (chatCloseBtn && chatWidget) {
-        chatCloseBtn.addEventListener('click', function () {
-          chatWidget.classList.remove('open');
-          chatWidget.setAttribute('aria-hidden', 'true');
-        });
-      }
-      if (chatForm && chatInput && chatMessages) {
-        chatForm.addEventListener('submit', function (e) {
-          e.preventDefault();
-          const msg = chatInput.value.trim();
-          if (!msg) return;
-          const userBubble = document.createElement('p');
-          userBubble.style.cssText = 'background: #2563EB; color: #fff; padding: 8px 12px; border-radius: 8px; margin: 0 0 10px; text-align: right;';
-          userBubble.textContent = msg;
-          chatMessages.appendChild(userBubble);
-          chatInput.value = '';
-
-          setTimeout(function () {
-            const botBubble = document.createElement('p');
-            botBubble.style.cssText = 'background: var(--pf-card); padding: 8px 12px; border-radius: 8px; margin: 0 0 10px;';
-            botBubble.innerHTML = 'Thank you! Our Malad West desk can share verified options right away. <a href="https://wa.me/919326990050" target="_blank" style="color:#2563EB;font-weight:700;">Chat on WhatsApp →</a>';
-            chatMessages.appendChild(botBubble);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-          }, 400);
-        });
-      }
+      // PFRE guided assistant is injected globally by /js/layout.js.
     })();
   </script>
   <script src="/js/config.js"></script>
