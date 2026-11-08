@@ -800,7 +800,7 @@ a:focus:not(:focus-visible) {
 
 /* PFRE shared cookie preferences — responsive, accessible consent controls */
 .pfre-cookie-settings-trigger {
-  position: fixed; left: 18px; bottom: 18px; z-index: 1190;
+  position: fixed; left: 18px; bottom: 76px; z-index: 1190;
   display: inline-flex; align-items: center; gap: 8px;
   padding: 10px 14px; border: 1px solid var(--border, #DCE3EF);
   border-radius: 999px; background: var(--card, #FFFFFF);
@@ -840,7 +840,7 @@ a:focus:not(:focus-visible) {
 .pfre-cookie-button:focus-visible, .pfre-cookie-close:focus-visible, .pfre-cookie-settings-trigger:focus-visible { outline: 2px solid var(--blue, #1155CC); outline-offset: 3px; }
 body.pfre-cookie-open { overflow: hidden; }
 @media (max-width: 600px) {
-  .pfre-cookie-settings-trigger { left: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); min-height: 42px; }
+  .pfre-cookie-settings-trigger { left: 12px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); min-height: 42px; }
   .pfre-cookie-dialog { padding: 24px 18px 18px; border-radius: 16px; }
   .pfre-cookie-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .pfre-cookie-primary { grid-column: 1 / -1; grid-row: 1; }
