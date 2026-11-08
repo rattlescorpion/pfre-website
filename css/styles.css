@@ -18,10 +18,10 @@ html {
 
 /* ── 2. design tokens & variables ── */
 :root {
-  --blue: #2563EB;
-  --blue-dark: #1D4ED8;
-  --blue-light: #EFF6FF;
-  --blue-muted: rgba(37, 99, 235, 0.12);
+  --blue: #1155CC;
+  --blue-dark: #0D47A1;
+  --blue-light: #EAF1FF;
+  --blue-muted: rgba(17, 85, 204, 0.12);
 
   --green: #10B981;
   --green-dark: #059669;
@@ -44,7 +44,7 @@ html {
   --text-light: #94A3B8;
 
   --border: #E2E8F0;
-  --border-focus: #2563EB;
+  --border-focus: #1155CC;
 
   --white: #FFFFFF;
   --off-white: #F8FAFC;
