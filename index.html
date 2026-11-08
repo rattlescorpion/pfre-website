@@ -1840,19 +1840,7 @@
   <!-- Interactive UI Controller Script -->
   <script>
     (function () {
-      // 1. Theme Toggle
-      const htmlEl = document.documentElement;
-      const themeToggle = document.getElementById('themeToggle');
-      const savedTheme = localStorage.getItem('pfre_theme') || 'light';
-      htmlEl.setAttribute('data-theme', savedTheme);
-
-      if (themeToggle) {
-        themeToggle.addEventListener('click', function () {
-          const current = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-          htmlEl.setAttribute('data-theme', current);
-          localStorage.setItem('pfre_theme', current);
-        });
-      }
+      // Theme handling is centralised in /js/theme.js to prevent duplicate click handlers.
 
       // 2. Mobile Menu Toggle
       const hamburgerBtn = document.getElementById('hamburgerBtn');
