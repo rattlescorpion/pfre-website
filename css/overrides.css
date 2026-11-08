@@ -310,22 +310,22 @@ textarea:focus,
   transform: translateY(12px) scale(.9) !important;
   transition: opacity .25s ease, transform .25s ease, visibility .25s ease, box-shadow .2s ease !important;
 }
-#backToTop::before {
-  content: "";
-  width: 13px;
-  height: 13px;
-  border-top: 3px solid #1155CC;
-  border-left: 3px solid #1155CC;
-  transform: translateY(3px) rotate(45deg);
-}
+#backToTop::before,
 #backToTop::after {
-  content: "";
-  position: absolute;
-  width: 3px;
-  height: 22px;
-  border-radius: 3px;
-  background: #1155CC;
-  transform: translateY(4px);
+  content: none !important;
+  display: none !important;
+}
+#backToTop svg {
+  display: block !important;
+  width: 25px !important;
+  height: 25px !important;
+  fill: none !important;
+  stroke: #1155CC !important;
+  stroke-width: 2.6 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+  flex: 0 0 auto !important;
+  pointer-events: none !important;
 }
 #backToTop.show,
 #backToTop.visible {
