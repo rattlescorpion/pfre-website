@@ -1212,6 +1212,46 @@
         display: none;
       }
     }
+
+    /* PFRE homepage hero: high-contrast light treatment */
+    .hero-section {
+      background: #FFFFFF !important;
+      color: #111827 !important;
+    }
+    .hero-section::before {
+      border-color: rgba(17,85,204,.10);
+      box-shadow: 0 0 0 42px rgba(17,85,204,.025), 0 0 0 88px rgba(17,85,204,.018);
+    }
+    .hero-section::after {
+      background: radial-gradient(circle, rgba(17,85,204,.08), transparent 68%);
+    }
+    .hero-section h1,
+    .hero-section h1 em {
+      color: #111827 !important;
+      background: none !important;
+      -webkit-text-fill-color: #111827 !important;
+    }
+    .hero-section > p { color: #475569 !important; }
+    .hero-badge {
+      color: #1E293B !important;
+      background: #F1F5F9 !important;
+      border-color: #D8E1EC !important;
+      box-shadow: 0 8px 24px rgba(15,23,42,.07) !important;
+    }
+    .hero-search-card {
+      border-color: #E2E8F0 !important;
+      box-shadow: 0 18px 48px rgba(15,23,42,.12) !important;
+    }
+    .fab-call svg {
+      width: 25px;
+      height: 25px;
+      display: block;
+      fill: none;
+      stroke: #FFFFFF;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
   </style>
 </head>
 <body>
@@ -1837,7 +1877,7 @@
     </div>
     <div class="fab-item">
       <span class="fab-label">Call Us</span>
-      <a class="fab-btn fab-call" aria-label="Call Us" href="tel:+919326990050">📞</a>
+      <a class="fab-btn fab-call" aria-label="Call Us" href="tel:+919326990050"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z"/></svg></a>
     </div>
     <div class="fab-item">
       <span class="fab-label">AI Assistant</span>
