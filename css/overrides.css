@@ -454,8 +454,8 @@ textarea:focus,
   }
 
   #backToTop {
-    bottom: calc(190px + env(safe-area-inset-bottom, 0px)) !important;
-    right: 16px !important;
+    bottom: calc(204px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 14px !important;
     left: auto !important;
     width: 54px !important;
     height: 54px !important;
@@ -480,7 +480,7 @@ textarea:focus,
 
   body:has(#cookieBanner.show) #backToTop,
   body:has(.cookie-banner.show) #backToTop {
-    bottom: 165px !important;
+    bottom: calc(351px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   body:has(#stickyEnquiry.show) .floating-actions,
@@ -490,7 +490,7 @@ textarea:focus,
 
   body:has(#stickyEnquiry.show) #backToTop,
   body:has(#stickyEnquiry[style*="display: flex"]) #backToTop {
-    bottom: 80px !important;
+    bottom: calc(266px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
