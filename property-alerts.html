@@ -60,7 +60,19 @@
 .success-banner{background:rgba(5,150,105,.1);border:1px solid var(--green);border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:12px;font-size:13px;color:#065F46}
 [data-theme="dark"] .success-banner{background:rgba(5,150,105,.15);color:#34D399}
 
-@media(max-width:600px){.form-row{grid-template-columns:1fr}.channel-row{flex-direction:column}}
+@media(max-width:600px){
+  .alerts-hero{padding:42px 18px 32px}
+  .alerts-body{padding:24px 16px 40px}
+  .alerts-steps{grid-template-columns:1fr!important}
+  .alert-card{padding:18px}
+  .form-row{grid-template-columns:1fr}
+  .channel-row{flex-direction:column}
+  .channel-btn{width:100%;justify-content:flex-start;min-height:44px}
+  .saved-alert{flex-direction:column;align-items:stretch}
+  .saved-alert-actions{width:100%;flex-wrap:wrap}
+  .act-btn{flex:1;min-height:40px}
+  .nav-actions{gap:8px;flex-wrap:wrap;justify-content:flex-end}
+}
 </style>
 </head>
 <body>
@@ -92,7 +104,7 @@
 <div class="alerts-body">
 
   <!-- How it works -->
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center">
+  <div class="alerts-steps" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center">
     <div class="alert-card" style="padding:20px">
       <div style="font-size:32px;margin-bottom:8px">🎯</div>
       <div style="font-weight:700;margin-bottom:4px">Set Your Criteria</div>
