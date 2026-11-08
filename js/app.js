@@ -7,25 +7,6 @@
 (function (window, document) {
   'use strict';
 
-  function initTheme() {
-    const toggleBtn = document.getElementById('themeToggle');
-    if (!toggleBtn) return;
-
-    toggleBtn.addEventListener('click', function () {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      const target = current === 'dark' ? 'light' : 'dark';
-
-      document.documentElement.setAttribute('data-theme', target);
-      document.documentElement.classList.remove('theme-light', 'theme-dark');
-      document.documentElement.classList.add('theme-' + target);
-      localStorage.setItem('pfre_theme', target);
-
-      const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) {
-        metaTheme.setAttribute('content', target === 'dark' ? '#070C14' : '#FFFFFF');
-      }
-    });
-  }
 
   function initMobileMenu() {
     const hamburger = document.querySelector('.hamburger');
@@ -230,7 +211,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    initTheme();
     initMobileMenu();
     initBackToTop();
     initCookieConsent();
