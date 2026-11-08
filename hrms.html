@@ -288,6 +288,58 @@
             </table>
           </div>
         </section>
+
+        <!-- Attendance management -->
+        <section class="calc-widget p-4 mt-6" aria-labelledby="hrmsAttendanceHeading">
+          <div class="d-flex justify-between items-center flex-wrap gap-3 mb-4">
+            <div>
+              <h2 id="hrmsAttendanceHeading" class="text-md fw-bold mb-1">Attendance Management</h2>
+              <p class="text-xs text-muted mb-0">Record daily attendance and review saved attendance history.</p>
+            </div>
+            <span class="badge badge-blue">Daily attendance</span>
+          </div>
+          <form id="hrmsAttendanceForm" class="d-grid gap-3 mb-5">
+            <div class="d-grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));">
+              <label class="text-xs fw-bold">Active team member
+                <select id="attendanceTeamMember" class="form-control mt-1" required><option value="">Select team member</option></select>
+              </label>
+              <label class="text-xs fw-bold">Attendance date
+                <input id="attendanceDate" type="date" class="form-control mt-1" required>
+              </label>
+              <label class="text-xs fw-bold">Attendance status
+                <select id="attendanceStatus" class="form-control mt-1" required>
+                  <option value="present">Present</option>
+                  <option value="absent">Absent</option>
+                  <option value="half_day">Half day</option>
+                  <option value="leave">Leave</option>
+                  <option value="weekly_off">Weekly off</option>
+                  <option value="holiday">Holiday</option>
+                  <option value="work_from_home">Work from home</option>
+                  <option value="field_duty">Field duty</option>
+                </select>
+              </label>
+              <label class="text-xs fw-bold">Check-in time
+                <input id="attendanceCheckIn" type="datetime-local" class="form-control mt-1">
+              </label>
+              <label class="text-xs fw-bold">Check-out time
+                <input id="attendanceCheckOut" type="datetime-local" class="form-control mt-1">
+              </label>
+            </div>
+            <label class="text-xs fw-bold">Attendance notes
+              <textarea id="attendanceNotes" class="form-control mt-1" rows="2" maxlength="2000" placeholder="Optional notes, leave details or field-duty information"></textarea>
+            </label>
+            <div class="d-flex items-center flex-wrap gap-3">
+              <button type="submit" id="saveAttendanceBtn" class="btn btn-primary btn-sm">Save attendance</button>
+              <span id="attendanceFormMessage" class="text-xs text-muted" role="status" aria-live="polite">Select a team member and date to record attendance.</span>
+            </div>
+          </form>
+          <div class="table-responsive">
+            <table class="data-table w-100 text-xs">
+              <thead><tr><th>Date</th><th>Team member</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Notes</th></tr></thead>
+              <tbody id="hrmsAttendanceBody"><tr><td colspan="6" class="text-center py-5 text-muted">Attendance history will appear here after loading.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -380,7 +432,9 @@
           updateKpis();
           renderRoster();
           populateCredentialMembers();
+          populateAttendanceMembers();
           loadCredentials();
+          loadAttendance();
         } catch (error) {
           showError(error.message || 'Team directory could not be loaded. Please refresh and try again.');
         }
@@ -543,6 +597,116 @@
         }
       }
 
+      function attendanceMessage(message, isError) {
+        const el = byId('attendanceFormMessage');
+        if (el) {
+          el.textContent = message;
+          el.className = 'text-xs ' + (isError ? 'text-red' : 'text-muted');
+        }
+      }
+
+      function populateAttendanceMembers() {
+        const select = byId('attendanceTeamMember');
+        if (!select) return;
+        const selected = select.value;
+        const activeMembers = teamMembers.filter(member => member.status === 'active');
+        select.innerHTML = '<option value="">Select team member</option>' + activeMembers.map(member =>
+          '<option value="' + escapeHtml(member.id) + '">' + escapeHtml(member.employeeCode + ' — ' + member.fullName) + '</option>'
+        ).join('');
+        if (selected && activeMembers.some(member => String(member.id) === selected)) select.value = selected;
+      }
+
+      function formatAttendanceTime(value) {
+        if (!value) return '—';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+      }
+
+      async function loadAttendance() {
+        const body = byId('hrmsAttendanceBody');
+        if (body) body.innerHTML = '<tr><td colspan="6" class="text-center py-5 text-muted">Loading attendance history…</td></tr>';
+        try {
+          const response = await fetch('/api/hrms?resource=attendance', {
+            method: 'GET', credentials: 'same-origin', cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true || !Array.isArray(result.records)) {
+            throw new Error(result.error || 'Unable to load attendance history.');
+          }
+          renderAttendance(result.records);
+        } catch (error) {
+          if (body) body.innerHTML = '<tr><td colspan="6" class="text-center py-5 text-red">' + escapeHtml(error.message || 'Attendance history could not be loaded.') + '</td></tr>';
+        }
+      }
+
+      function renderAttendance(records) {
+        const body = byId('hrmsAttendanceBody');
+        if (!body) return;
+        if (!records.length) {
+          body.innerHTML = '<tr><td colspan="6" class="text-center py-5 text-muted">No attendance records have been saved yet.</td></tr>';
+          return;
+        }
+        const names = new Map(teamMembers.map(member => [String(member.id), member.fullName]));
+        const labels = {
+          present: 'Present', absent: 'Absent', half_day: 'Half day', leave: 'Leave',
+          weekly_off: 'Weekly off', holiday: 'Holiday', work_from_home: 'Work from home', field_duty: 'Field duty'
+        };
+        body.innerHTML = records.map(record => '<tr>' +
+          '<td>' + escapeHtml(record.attendanceDate || '—') + '</td>' +
+          '<td>' + escapeHtml(names.get(String(record.teamMemberId)) || 'Team member #' + record.teamMemberId) + '</td>' +
+          '<td><span class="badge ' + (record.attendanceStatus === 'present' || record.attendanceStatus === 'field_duty' ? 'badge-green' : 'badge-gray') + '">' + escapeHtml(labels[record.attendanceStatus] || record.attendanceStatus || '—') + '</span></td>' +
+          '<td>' + escapeHtml(formatAttendanceTime(record.checkInAt)) + '</td>' +
+          '<td>' + escapeHtml(formatAttendanceTime(record.checkOutAt)) + '</td>' +
+          '<td>' + escapeHtml(record.attendanceNotes || '—') + '</td>' +
+          '</tr>').join('');
+      }
+
+      async function saveAttendance(event) {
+        event.preventDefault();
+        const button = byId('saveAttendanceBtn');
+        const teamMemberId = byId('attendanceTeamMember').value;
+        const attendanceDate = byId('attendanceDate').value;
+        if (!teamMemberId || !attendanceDate) {
+          attendanceMessage('Select an active team member and attendance date.', true);
+          return;
+        }
+        const checkInValue = byId('attendanceCheckIn').value;
+        const checkOutValue = byId('attendanceCheckOut').value;
+        const record = {
+          attendanceDate,
+          attendanceStatus: byId('attendanceStatus').value,
+          checkInAt: checkInValue ? new Date(checkInValue).toISOString() : null,
+          checkOutAt: checkOutValue ? new Date(checkOutValue).toISOString() : null,
+          attendanceNotes: byId('attendanceNotes').value.trim()
+        };
+        if (checkInValue && checkOutValue && new Date(checkOutValue) < new Date(checkInValue)) {
+          attendanceMessage('Check-out time cannot be earlier than check-in time.', true);
+          return;
+        }
+        if (button) button.disabled = true;
+        attendanceMessage('Saving attendance…', false);
+        try {
+          const response = await fetch('/api/hrms?resource=attendance', {
+            method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ teamMemberId, record })
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true) {
+            if (response.status === 409) throw new Error('Attendance already exists for this team member and date. A duplicate daily entry is not allowed.');
+            throw new Error(result.error || 'Attendance could not be saved.');
+          }
+          byId('hrmsAttendanceForm').reset();
+          attendanceMessage('Attendance saved successfully.', false);
+          await loadAttendance();
+        } catch (error) {
+          attendanceMessage(error.message || 'Attendance could not be saved.', true);
+        } finally {
+          if (button) button.disabled = false;
+        }
+      }
+
       function exportCsv() {
         const headers = ['Employee Code','Full Name','Email','Phone','Department','Job Title','Team Role','Status'];
         const rows = teamMembers.map(member => [
@@ -579,6 +743,8 @@
         if (exportButton) exportButton.addEventListener('click', exportCsv);
         const credentialForm = byId('hrmsCredentialForm');
         if (credentialForm) credentialForm.addEventListener('submit', saveCredential);
+        const attendanceForm = byId('hrmsAttendanceForm');
+        if (attendanceForm) attendanceForm.addEventListener('submit', saveAttendance);
       }
 
       document.addEventListener('DOMContentLoaded', function () {
