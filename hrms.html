@@ -340,6 +340,65 @@
             </table>
           </div>
         </section>
+
+        <!-- Commission plans and effective-dated history -->
+        <section class="calc-widget p-4 mt-6" aria-labelledby="hrmsCommissionHeading">
+          <div class="d-flex justify-between items-center flex-wrap gap-3 mb-4">
+            <div>
+              <h2 id="hrmsCommissionHeading" class="text-md fw-bold mb-1">Commission Plans</h2>
+              <p class="text-xs text-muted mb-0">Create effective-dated commission arrangements. Previous records remain in history.</p>
+            </div>
+            <span class="badge badge-blue">Commission history</span>
+          </div>
+          <form id="hrmsCommissionForm" class="d-grid gap-3 mb-5">
+            <div class="d-grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));">
+              <label class="text-xs fw-bold">Active team member
+                <select id="commissionTeamMember" class="form-control mt-1" required><option value="">Select team member</option></select>
+              </label>
+              <label class="text-xs fw-bold">Transaction type
+                <select id="commissionTransactionType" class="form-control mt-1" required>
+                  <option value="all">All transaction types</option>
+                  <option value="residential_sale">Residential sale</option>
+                  <option value="commercial_sale">Commercial sale</option>
+                  <option value="residential_rental">Residential rental</option>
+                  <option value="commercial_lease">Commercial lease</option>
+                  <option value="new_project">New project</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+              <label class="text-xs fw-bold">Commission percentage
+                <input id="commissionPercent" type="number" class="form-control mt-1" min="0" max="100" step="0.01" placeholder="e.g. 25.00" required>
+              </label>
+              <label class="text-xs fw-bold">Effective from
+                <input id="commissionEffectiveFrom" type="date" class="form-control mt-1" required>
+              </label>
+              <label class="text-xs fw-bold">Effective to (optional)
+                <input id="commissionEffectiveTo" type="date" class="form-control mt-1">
+              </label>
+              <label class="text-xs fw-bold">Plan status
+                <select id="commissionPlanStatus" class="form-control mt-1" required>
+                  <option value="draft">Draft</option>
+                  <option value="active">Active</option>
+                  <option value="superseded">Superseded</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </label>
+            </div>
+            <label class="text-xs fw-bold">Notes
+              <textarea id="commissionNotes" class="form-control mt-1" rows="2" maxlength="4000" placeholder="Commission arrangement details and approval reference"></textarea>
+            </label>
+            <div class="d-flex items-center flex-wrap gap-3">
+              <button type="submit" id="saveCommissionBtn" class="btn btn-primary btn-sm">Save commission plan</button>
+              <span id="commissionFormMessage" class="text-xs text-muted" role="status" aria-live="polite">Commission plans are saved as historical records.</span>
+            </div>
+          </form>
+          <div class="table-responsive">
+            <table class="data-table w-100 text-xs">
+              <thead><tr><th>Team member</th><th>Transaction type</th><th>Commission</th><th>Effective period</th><th>Status</th><th>Approval</th></tr></thead>
+              <tbody id="hrmsCommissionBody"><tr><td colspan="6" class="text-center py-5 text-muted">Commission history will appear here after loading.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -433,8 +492,10 @@
           renderRoster();
           populateCredentialMembers();
           populateAttendanceMembers();
+          populateCommissionMembers();
           loadCredentials();
           loadAttendance();
+          loadCommissionPlans();
         } catch (error) {
           showError(error.message || 'Team directory could not be loaded. Please refresh and try again.');
         }
@@ -707,6 +768,110 @@
         }
       }
 
+      function commissionMessage(message, isError) {
+        const el = byId('commissionFormMessage');
+        if (el) {
+          el.textContent = message;
+          el.className = 'text-xs ' + (isError ? 'text-red' : 'text-muted');
+        }
+      }
+
+      function populateCommissionMembers() {
+        const select = byId('commissionTeamMember');
+        if (!select) return;
+        const selected = select.value;
+        const activeMembers = teamMembers.filter(member => member.status === 'active');
+        select.innerHTML = '<option value="">Select team member</option>' + activeMembers.map(member =>
+          '<option value="' + escapeHtml(member.id) + '">' + escapeHtml(member.employeeCode + ' — ' + member.fullName) + '</option>'
+        ).join('');
+        if (selected && activeMembers.some(member => String(member.id) === selected)) select.value = selected;
+      }
+
+      async function loadCommissionPlans() {
+        const body = byId('hrmsCommissionBody');
+        if (body) body.innerHTML = '<tr><td colspan="6" class="text-center py-5 text-muted">Loading commission history…</td></tr>';
+        try {
+          const response = await fetch('/api/hrms?resource=commissionPlans', {
+            method: 'GET', credentials: 'same-origin', cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true || !Array.isArray(result.records)) {
+            throw new Error(result.error || 'Unable to load commission plans.');
+          }
+          renderCommissionPlans(result.records);
+        } catch (error) {
+          if (body) body.innerHTML = '<tr><td colspan="6" class="text-center py-5 text-red">' + escapeHtml(error.message || 'Commission plans could not be loaded.') + '</td></tr>';
+        }
+      }
+
+      function renderCommissionPlans(records) {
+        const body = byId('hrmsCommissionBody');
+        if (!body) return;
+        if (!records.length) {
+          body.innerHTML = '<tr><td colspan="6" class="text-center py-5 text-muted">No commission plans have been recorded yet.</td></tr>';
+          return;
+        }
+        const names = new Map(teamMembers.map(member => [String(member.id), member.fullName]));
+        const transactionLabels = {
+          all: 'All transaction types', residential_sale: 'Residential sale',
+          commercial_sale: 'Commercial sale', residential_rental: 'Residential rental',
+          commercial_lease: 'Commercial lease', new_project: 'New project', other: 'Other'
+        };
+        const statusLabels = { draft: 'Draft', active: 'Active', superseded: 'Superseded', cancelled: 'Cancelled' };
+        body.innerHTML = records.map(record => '<tr>' +
+          '<td>' + escapeHtml(names.get(String(record.teamMemberId)) || 'Team member #' + record.teamMemberId) + '</td>' +
+          '<td>' + escapeHtml(transactionLabels[record.transactionType] || record.transactionType || '—') + '</td>' +
+          '<td><strong>' + escapeHtml(Number(record.commissionPercent).toFixed(2)) + '%</strong></td>' +
+          '<td>' + escapeHtml(record.effectiveFrom || '—') + (record.effectiveTo ? ' to ' + escapeHtml(record.effectiveTo) : ' onwards') + '</td>' +
+          '<td><span class="badge ' + (record.planStatus === 'active' ? 'badge-green' : 'badge-gray') + '">' + escapeHtml(statusLabels[record.planStatus] || record.planStatus || '—') + '</span></td>' +
+          '<td>' + escapeHtml(record.approvedBy || 'Not approved') + (record.approvedAt ? '<span class="d-block text-xxs text-muted">' + escapeHtml(formatAttendanceTime(record.approvedAt)) + '</span>' : '') + '</td>' +
+          '</tr>').join('');
+      }
+
+      async function saveCommissionPlan(event) {
+        event.preventDefault();
+        const button = byId('saveCommissionBtn');
+        const teamMemberId = byId('commissionTeamMember').value;
+        const effectiveFrom = byId('commissionEffectiveFrom').value;
+        const effectiveTo = byId('commissionEffectiveTo').value;
+        const commissionPercent = Number(byId('commissionPercent').value);
+        if (!teamMemberId || !effectiveFrom || !Number.isFinite(commissionPercent) || commissionPercent < 0 || commissionPercent > 100) {
+          commissionMessage('Select a team member, effective date and valid percentage from 0 to 100.', true);
+          return;
+        }
+        if (effectiveTo && effectiveTo < effectiveFrom) {
+          commissionMessage('Effective-to date cannot be earlier than effective-from date.', true);
+          return;
+        }
+        const record = {
+          transactionType: byId('commissionTransactionType').value,
+          commissionPercent,
+          effectiveFrom,
+          effectiveTo: effectiveTo || null,
+          planStatus: byId('commissionPlanStatus').value,
+          notes: byId('commissionNotes').value.trim()
+        };
+        if (button) button.disabled = true;
+        commissionMessage('Saving commission plan…', false);
+        try {
+          const response = await fetch('/api/hrms?resource=commissionPlans', {
+            method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ teamMemberId, record })
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true) throw new Error(result.error || 'Commission plan could not be saved.');
+          byId('hrmsCommissionForm').reset();
+          commissionMessage('Commission plan saved. The previous history has been retained.', false);
+          await loadCommissionPlans();
+        } catch (error) {
+          commissionMessage(error.message || 'Commission plan could not be saved.', true);
+        } finally {
+          if (button) button.disabled = false;
+        }
+      }
+
       function exportCsv() {
         const headers = ['Employee Code','Full Name','Email','Phone','Department','Job Title','Team Role','Status'];
         const rows = teamMembers.map(member => [
@@ -745,6 +910,8 @@
         if (credentialForm) credentialForm.addEventListener('submit', saveCredential);
         const attendanceForm = byId('hrmsAttendanceForm');
         if (attendanceForm) attendanceForm.addEventListener('submit', saveAttendance);
+        const commissionForm = byId('hrmsCommissionForm');
+        if (commissionForm) commissionForm.addEventListener('submit', saveCommissionPlan);
       }
 
       document.addEventListener('DOMContentLoaded', function () {
