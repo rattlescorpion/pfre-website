@@ -1104,11 +1104,9 @@
     }
     .fab-whatsapp { background: #25D366; }
     .fab-call { background: var(--pf-blue); }
-    .fab-ai { background: #7C3AED; }
 
     /* Hidden Modals / Bars by Default */
     #cookieBanner,
-    #chatWidget,
     #compareBar,
     #lightbox,
     #pwaInstallBanner {
@@ -1129,49 +1127,6 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-    }
-
-    #chatWidget.open {
-      position: fixed;
-      right: 84px;
-      bottom: 24px;
-      width: 340px;
-      max-width: calc(100vw - 40px);
-      background: var(--pf-card);
-      border: 1px solid var(--pf-border);
-      border-radius: var(--pf-radius-md);
-      box-shadow: var(--pf-shadow-lg);
-      z-index: 1200;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .chat-header {
-      background: var(--pf-navy);
-      color: #FFFFFF;
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .chat-body {
-      padding: 16px;
-      height: 240px;
-      overflow-y: auto;
-      font-size: 0.9rem;
-      background: var(--pf-bg-alt);
-    }
-    .chat-input-row {
-      display: flex;
-      border-top: 1px solid var(--pf-border);
-      padding: 10px;
-      gap: 8px;
-    }
-    .chat-input-row input {
-      flex: 1;
-      padding: 8px 10px;
-      border: 1px solid var(--pf-border);
-      border-radius: 6px;
     }
 
     /* Responsive Breakpoints */
