@@ -23,7 +23,7 @@
   const BRAND = {
     name: configuredBrand.name || 'Property Finder Real Estate',
     phone: configuredBrand.phone || '+919326990050',
-    displayPhone: configuredBrand.displayPhone || configuredBrand.phone || '+919326990050',
+    displayPhone: configuredBrand.displayPhone || '+91 93269 90050',
     email: configuredBrand.email || 'propertyfinderre@gmail.com',
     address: addressParts.length
       ? addressParts.join(', ')
@@ -236,7 +236,7 @@
     assistant.innerHTML = `
       <button type="button" class="pfre-assistant-toggle" id="pfreAssistantToggle"
         aria-label="Open PFRE property assistant" aria-expanded="false" aria-controls="pfreAssistantPanel">
-        <span aria-hidden="true">✦</span><span class="pfre-assistant-toggle-label">Property help</span>
+        <span aria-hidden="true">✦</span><span class="pfre-assistant-toggle-label">PFRE Assistant</span>
       </button>
       <section class="pfre-assistant-panel" id="pfreAssistantPanel" role="dialog"
         aria-modal="false" aria-labelledby="pfreAssistantTitle" hidden>
