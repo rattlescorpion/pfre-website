@@ -307,8 +307,8 @@ async function handleFinanceRequest(req, res, client, auth, resourceKey) {
          VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
         [invoiceId, paymentDate, amount, paymentMethod, referenceNumber || null, notes || null, auth.user.email]
       );
-      return respond(res, 201, { success: true, resource: resourceKey, record: camelize(result.rows[0]) });
       await client.query('COMMIT');
+      return respond(res, 201, { success: true, resource: resourceKey, record: camelize(result.rows[0]) });
     } catch (paymentError) {
       try { await client.query('ROLLBACK'); } catch {}
       throw paymentError;
@@ -356,7 +356,7 @@ export default async function handler(req, res) {
   let transactionStarted = false;
   try {
     client = await pool.connect();
-    if (financeResource) return await handleFinanceRequest(req, res, client, auth.user, resourceKey);
+    if (financeResource) return await handleFinanceRequest(req, res, client, auth, resourceKey);
     if (req.method === 'GET') {
       const params = [];
       let where = '';
