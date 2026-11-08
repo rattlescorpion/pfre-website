@@ -226,6 +226,157 @@
     }
   }
 
+
+  function renderAssistantWidget() {
+    if (document.getElementById('pfreAssistant')) return;
+
+    const assistant = document.createElement('section');
+    assistant.id = 'pfreAssistant';
+    assistant.className = 'pfre-assistant';
+    assistant.innerHTML = `
+      <button type="button" class="pfre-assistant-toggle" id="pfreAssistantToggle"
+        aria-label="Open PFRE property assistant" aria-expanded="false" aria-controls="pfreAssistantPanel">
+        <span aria-hidden="true">✦</span><span class="pfre-assistant-toggle-label">Property help</span>
+      </button>
+      <section class="pfre-assistant-panel" id="pfreAssistantPanel" role="dialog"
+        aria-modal="false" aria-labelledby="pfreAssistantTitle" hidden>
+        <header class="pfre-assistant-header">
+          <div><strong id="pfreAssistantTitle">PFRE Property Assistant</strong>
+            <small>Guided help • Mumbai properties</small></div>
+          <button type="button" id="pfreAssistantClose" aria-label="Close assistant">×</button>
+        </header>
+        <div class="pfre-assistant-messages" id="pfreAssistantMessages" aria-live="polite">
+          <p class="pfre-assistant-bubble">Hello! I can guide you to the right PFRE service. What would you like help with?</p>
+        </div>
+        <div class="pfre-assistant-options" id="pfreAssistantOptions">
+          <button type="button" data-pfre-intent="buy">Buy a property</button>
+          <button type="button" data-pfre-intent="rent">Rent a property</button>
+          <button type="button" data-pfre-intent="sell">Sell or rent out</button>
+          <button type="button" data-pfre-intent="commercial">Commercial property</button>
+          <button type="button" data-pfre-intent="documents">Agreement & documentation</button>
+          <button type="button" data-pfre-intent="contact">Contact PFRE</button>
+        </div>
+        <form class="pfre-assistant-form" id="pfreAssistantForm">
+          <input id="pfreAssistantInput" type="text" maxlength="300"
+            placeholder="Type a property-related question…" aria-label="Type a property-related question">
+          <button type="submit">Send</button>
+        </form>
+        <p class="pfre-assistant-note">Guided information only — not a live AI or property-availability service.</p>
+      </section>`;
+    document.body.appendChild(assistant);
+
+    const toggle = assistant.querySelector('#pfreAssistantToggle');
+    const panel = assistant.querySelector('#pfreAssistantPanel');
+    const messages = assistant.querySelector('#pfreAssistantMessages');
+    const options = assistant.querySelector('#pfreAssistantOptions');
+    const form = assistant.querySelector('#pfreAssistantForm');
+    const input = assistant.querySelector('#pfreAssistantInput');
+
+    const replies = {
+      buy: 'For buying, start with your preferred area, budget and BHK requirement. Browse the property listings, then contact PFRE to confirm current availability and details.',
+      rent: 'For renting, shortlist your preferred area, monthly budget, BHK and move-in date. Browse rental listings and contact PFRE to confirm current availability, deposit and terms.',
+      sell: 'For selling or renting out, prepare the property location, configuration, carpet area, expected price or rent, and ownership details. PFRE can discuss marketing and the next steps with you.',
+      commercial: 'For commercial property, tell us the location, required carpet area, intended use, budget and whether you want to buy, lease or rent. Our team can guide you on the next steps.',
+      documents: 'For Leave and License registration and property documentation, visit our Agreement Registration page. Requirements, stamp duty and registration charges should be verified for your specific transaction.',
+      contact: 'You can call PFRE at ' + BRAND.displayPhone + ', email ' + BRAND.email + ', or message our team on WhatsApp.'
+    };
+
+    function addMessage(message, kind) {
+      const bubble = document.createElement('p');
+      bubble.className = 'pfre-assistant-bubble' + (kind === 'user' ? ' is-user' : '');
+      bubble.textContent = message;
+      messages.appendChild(bubble);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function showIntent(intent) {
+      const reply = replies[intent];
+      if (!reply) return;
+      const labels = { buy: 'Buy a property', rent: 'Rent a property', sell: 'Sell or rent out', commercial: 'Commercial property', documents: 'Agreement & documentation', contact: 'Contact PFRE' };
+      addMessage(labels[intent], 'user');
+      addMessage(reply, 'assistant');
+      if (intent === 'buy' || intent === 'rent') {
+        const link = document.createElement('a');
+        link.className = 'pfre-assistant-link';
+        link.href = '/properties.html?type=' + (intent === 'buy' ? 'buy' : 'rent');
+        link.textContent = 'Browse ' + (intent === 'buy' ? 'properties for sale' : 'rental properties');
+        messages.appendChild(link);
+      } else if (intent === 'documents') {
+        const link = document.createElement('a');
+        link.className = 'pfre-assistant-link';
+        link.href = '/agreement-registration.html';
+        link.textContent = 'Open agreement registration';
+        messages.appendChild(link);
+      } else {
+        const link = document.createElement('a');
+        link.className = 'pfre-assistant-link';
+        link.href = 'https://wa.me/' + BRAND.phone.replace('+', '') + '?text=' + encodeURIComponent('Hello PFRE, I need assistance with ' + labels[intent] + '.');
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'Continue on WhatsApp';
+        messages.appendChild(link);
+      }
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function classifyMessage(value) {
+      const q = value.toLowerCase();
+      if (/\b(buy|purchase|buying|sale|flat for sale)\b/.test(q)) return 'buy';
+      if (/\b(rent|rental|tenant|lease|leave and license)\b/.test(q)) return 'rent';
+      if (/\b(sell|seller|owner|landlord|list my|rent out)\b/.test(q)) return 'sell';
+      if (/\b(commercial|office|shop|warehouse)\b/.test(q)) return 'commercial';
+      if (/\b(agreement|registration|stamp duty|documentation|document)\b/.test(q)) return 'documents';
+      if (/\b(contact|phone|call|whatsapp|email|address|location|office)\b/.test(q)) return 'contact';
+      return null;
+    }
+
+    function openPanel() {
+      panel.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      toggle.setAttribute('aria-label', 'Close PFRE property assistant');
+      input.focus();
+    }
+    function closePanel() {
+      panel.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Open PFRE property assistant');
+      toggle.focus();
+    }
+
+    toggle.addEventListener('click', () => panel.hidden ? openPanel() : closePanel());
+    assistant.querySelector('#pfreAssistantClose').addEventListener('click', closePanel);
+    options.addEventListener('click', event => {
+      const button = event.target.closest('[data-pfre-intent]');
+      if (button) showIntent(button.dataset.pfreIntent);
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const value = input.value.trim();
+      if (!value) return;
+      addMessage(value, 'user');
+      input.value = '';
+      const intent = classifyMessage(value);
+      if (intent) {
+        addMessage(replies[intent], 'assistant');
+        const link = document.createElement('a');
+        link.className = 'pfre-assistant-link';
+        link.href = intent === 'buy' || intent === 'rent'
+          ? '/properties.html?type=' + intent
+          : intent === 'documents' ? '/agreement-registration.html'
+          : 'https://wa.me/' + BRAND.phone.replace('+', '') + '?text=' + encodeURIComponent('Hello PFRE, I need help with: ' + value);
+        if (link.href.startsWith('https://wa.me/')) { link.target = '_blank'; link.rel = 'noopener'; }
+        link.textContent = intent === 'buy' || intent === 'rent' ? 'Browse listings' : intent === 'documents' ? 'Agreement registration' : 'Continue on WhatsApp';
+        messages.appendChild(link);
+      } else {
+        addMessage('I can currently guide you through buying, renting, selling, commercial property, documentation and contacting PFRE. Please choose one of the options below or message our team for a specific answer.', 'assistant');
+      }
+      messages.scrollTop = messages.scrollHeight;
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !panel.hidden) closePanel();
+    });
+  }
+
   function bindBackToTop() {
     const button = document.getElementById('backToTop');
     if (!button || button.dataset.pfreBackToTopBound === 'true') return;
@@ -437,6 +588,7 @@
     renderNavbar();
     renderFooter();
     renderFloatingWidgets();
+    renderAssistantWidget();
     bindBackToTop();
     renderCookiePreferences();
     bindMobileNavigation();
