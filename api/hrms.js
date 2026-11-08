@@ -168,6 +168,9 @@ function normalize(resource, input, partial = false) {
   if (resource.table === 'pfre_hrms_attendance' && values.check_in_at && values.check_out_at && Date.parse(values.check_out_at) < Date.parse(values.check_in_at)) {
     throw Object.assign(new Error('Check-out cannot be earlier than check-in.'), { status: 400 });
   }
+  if (resource.table === 'pfre_hrms_performance_targets' && values.target_type && values.target_type !== 'brokerage_revenue' && values.target_value !== undefined && !Number.isInteger(values.target_value)) {
+    throw Object.assign(new Error('Count-based performance targets must be whole numbers.'), { status: 400 });
+  }
   if (resource.table === 'pfre_hrms_performance_targets' && values.period_start && values.period_end && values.period_end < values.period_start) {
     throw Object.assign(new Error('Target period end cannot be earlier than its start.'), { status: 400 });
   }
