@@ -322,8 +322,10 @@
         const today = new Date().toISOString().slice(0, 10);
         const active = list.filter(item => item.status !== 'cancelled');
         byId('statTodayCount').textContent = active.filter(item => item.date === today).length;
-        byId('statWeekCount').textContent = active.filter(item => item.date >= today).length;
-        byId('statCompletedCount').textContent = list.filter(item => item.status === 'completed').length;
+        const weekEnd = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
+        const monthPrefix = today.slice(0, 7);
+        byId('statWeekCount').textContent = active.filter(item => item.date >= today && item.date <= weekEnd).length;
+        byId('statCompletedCount').textContent = list.filter(item => item.status === 'completed' && String(item.date).slice(0, 7) === monthPrefix).length;
         byId('agendaCounterBadge').textContent = active.length + ' visits scheduled';
       }
 
@@ -446,7 +448,7 @@
 
       async function loadReferenceData() {
         const results = await Promise.all([
-          request('/api/team-directory'),
+          request('/api/site-visits?reference=teamMembers'),
           request('/api/leads').catch(() => ({ leads: [] }))
         ]);
         teamMembers = Array.isArray(results[0].teamMembers) ? results[0].teamMembers : [];
