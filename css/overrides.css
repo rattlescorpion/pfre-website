@@ -286,7 +286,7 @@ textarea:focus,
 /* ── 6. Back to Top Button - Floating Bottom-Right ── */
 #backToTop {
   position: fixed !important;
-  bottom: 24px !important;
+  bottom: 222px !important;
   right: 20px !important;
   left: auto !important;
   z-index: 995 !important;
