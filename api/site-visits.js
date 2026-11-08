@@ -175,6 +175,15 @@ export default async function handler(req, res) {
   try {
     client = await pool.connect();
     if (req.method === 'GET') {
+      if (String(req.query?.reference || '') === 'teamMembers') {
+        const members = await client.query(
+          "SELECT id, full_name FROM public.pfre_team_members WHERE status='active' ORDER BY full_name ASC"
+        );
+        return respond(res, 200, {
+          success: true,
+          teamMembers: members.rows.map(row => ({ id: String(row.id), fullName: row.full_name }))
+        });
+      }
       const params = [];
       const where = [];
       const from = req.query?.from;
