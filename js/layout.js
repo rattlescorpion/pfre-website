@@ -211,7 +211,7 @@
       const btt = document.createElement('button');
       btt.id = 'backToTop';
       btt.setAttribute('aria-label', 'Back to top of page');
-      btt.innerHTML = '&#8593;';
+      btt.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
       document.body.appendChild(btt);
     }
 
