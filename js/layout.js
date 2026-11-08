@@ -226,6 +226,32 @@
     }
   }
 
+  function bindBackToTop() {
+    const button = document.getElementById('backToTop');
+    if (!button || button.dataset.pfreBackToTopBound === 'true') return;
+
+    button.dataset.pfreBackToTopBound = 'true';
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Back to top of page');
+    button.setAttribute('title', 'Back to top');
+
+    function updateVisibility() {
+      const visible = window.scrollY > 300;
+      button.classList.toggle('show', visible);
+      button.classList.toggle('visible', visible);
+      button.setAttribute('aria-hidden', String(!visible));
+      button.tabIndex = visible ? 0 : -1;
+    }
+
+    button.addEventListener('click', function (event) {
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    window.addEventListener('scroll', updateVisibility, { passive: true });
+    updateVisibility();
+  }
+
   function bindMobileNavigation() {
     const hamburger = document.querySelector('.navbar .hamburger');
     const menu = document.querySelector('.navbar .mobile-menu');
@@ -266,6 +292,7 @@
     renderNavbar();
     renderFooter();
     renderFloatingWidgets();
+    bindBackToTop();
     bindMobileNavigation();
     loadGlobalCommandPalette();
   });
