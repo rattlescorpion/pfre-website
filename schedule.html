@@ -82,6 +82,9 @@
       </header>
 
       <main id="scheduleMain" class="admin-content p-6">
+        <section class="calc-widget p-3 mb-4" aria-live="polite">
+          <p id="scheduleDataStatus" class="text-xs text-muted mb-0">Connecting to shared site visit database...</p>
+        </section>
         <!-- Calendar Metrics KPI Summary -->
         <section class="stats-row grid-cols-4 d-grid gap-4 mb-6">
           <div class="calc-widget">
@@ -222,14 +225,18 @@
           </div>
         </div>
 
+        <div class="form-group mb-3">
+          <label class="form-label" for="scLeadId">link to CRM lead (optional)</label>
+          <select id="scLeadId" class="form-control">
+            <option value="">No linked CRM lead</option>
+          </select>
+        </div>
+
         <div class="d-grid grid-cols-2 gap-4 mb-3">
           <div class="form-group">
             <label class="form-label" for="scAdvisor">assigned advisor</label>
-            <select id="scAdvisor" class="form-control">
-              <option value="Saurav Chowdhury">Saurav Chowdhury</option>
-              <option value="Prakash Kumbhar">Prakash Kumbhar</option>
-              <option value="Sagar Khot">Sagar Khot</option>
-              <option value="Siddhesh Bagkar">Siddhesh Bagkar</option>
+            <select id="scAdvisor" class="form-control" required>
+              <option value="">Loading active team members...</option>
             </select>
           </div>
           <div class="form-group">
@@ -269,371 +276,283 @@
   <script src="/js/app.js"></script>
   <script src="/js/app-shell.js"></script>
 
-  <!-- Schedule Calendar Engine Controller -->
+  <!-- Shared Site Visit Controller -->
   <script>
     (function () {
       'use strict';
 
-      const STORAGE_KEY_SCHEDULE = 'pfre_inspection_schedule';
-
-      const initialSchedule = [
-        {
-          id: 'SCH-101',
-          clientName: 'Rajesh Sharma',
-          clientPhone: '+919820012345',
-          propertyTitle: 'Marina Enclave 2 BHK Flat 1402',
-          locality: 'Malad West',
-          date: new Date().toISOString().split('T')[0],
-          time: '11:30',
-          intent: 'buy',
-          advisor: 'Saurav Chowdhury',
-          status: 'confirmed',
-          notes: 'Keys with society office. Client pre-approved loan from HDFC Bank.'
-        },
-        {
-          id: 'SCH-102',
-          clientName: 'Pooja Mandal',
-          clientPhone: '+919819923456',
-          propertyTitle: 'Palm Court Complex 2 BHK Flat 704',
-          locality: 'Malad West',
-          date: new Date().toISOString().split('T')[0],
-          time: '16:00',
-          intent: 'rent',
-          advisor: 'Siddhesh Bagkar',
-          status: 'confirmed',
-          notes: 'Semi-furnished unit. Owner will be present on site for discussion.'
-        },
-        {
-          id: 'SCH-103',
-          clientName: 'Vikramaditya Kulkarni',
-          clientPhone: '+919820543210',
-          propertyTitle: 'Oberoi Woods 2.5 BHK Flat 1801',
-          locality: 'Goregaon East',
-          date: new Date(Date.now() + 86400000).toISOString().split('T')[0],
-          time: '11:00',
-          intent: 'buy',
-          advisor: 'Prakash Kumbhar',
-          status: 'confirmed',
-          notes: 'Family visit. Require basement parking inspection.'
-        },
-        {
-          id: 'SCH-104',
-          clientName: 'Komal Joshi',
-          clientPhone: '+919833034567',
-          propertyTitle: 'Morya Classic Suite 302',
-          locality: 'Andheri West',
-          date: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0],
-          time: '15:30',
-          intent: 'commercial',
-          advisor: 'Sagar Khot',
-          status: 'pending',
-          notes: 'Commercial corporate office visit. Client requires fitout inspection.'
-        },
-        {
-          id: 'SCH-105',
-          clientName: 'Dr. Anita Merchant',
-          clientPhone: '+919821876543',
-          propertyTitle: 'Romell Empress 1 BHK Flat 904',
-          locality: 'Borivali West',
-          date: new Date(Date.now() - 86400000).toISOString().split('T')[0],
-          time: '17:00',
-          intent: 'buy',
-          advisor: 'Siddhesh Bagkar',
-          status: 'completed',
-          notes: 'Walkthrough completed. Negotiation stage initiated.'
-        }
-      ];
-
+      let visits = [];
+      let teamMembers = [];
+      let leads = [];
       let currentStatus = 'all';
       let currentLocality = 'all';
       let currentQuery = '';
+      let apiReady = false;
 
-      function getSchedule() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY_SCHEDULE);
-          if (!raw) {
-            localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(initialSchedule));
-            return initialSchedule;
-          }
-          return JSON.parse(raw);
-        } catch (e) {
-          return initialSchedule;
+      const byId = id => document.getElementById(id);
+      const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+
+      async function request(url, method = 'GET', body) {
+        const response = await fetch(url, {
+          method,
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+          body: body === undefined ? undefined : JSON.stringify(body)
+        });
+        let data = {};
+        try { data = await response.json(); } catch (_) {}
+        if (!response.ok || data.success !== true) {
+          throw new Error(data.error || 'The shared server could not complete this request.');
         }
+        return data;
       }
 
-      function saveSchedule(list) {
-        localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(list));
+      function setStatus(message, isError = false) {
+        const el = byId('scheduleDataStatus');
+        if (!el) return;
+        el.textContent = message;
+        el.classList.toggle('text-red', Boolean(isError));
+        el.classList.toggle('text-muted', !isError);
       }
 
       function updateKpis(list) {
-        const todayStr = new Date().toISOString().split('T')[0];
-        const todayItems = list.filter(s => s.date === todayStr && s.status !== 'cancelled');
-        const completedItems = list.filter(s => s.status === 'completed');
-
-        document.getElementById('statTodayCount').textContent = todayItems.length;
-        document.getElementById('statWeekCount').textContent = list.filter(s => s.date >= todayStr && s.status !== 'cancelled').length;
-        document.getElementById('statCompletedCount').textContent = completedItems.length;
-        document.getElementById('agendaCounterBadge').textContent = `${list.filter(s => s.status !== 'cancelled').length} visits scheduled`;
+        const today = new Date().toISOString().slice(0, 10);
+        const active = list.filter(item => item.status !== 'cancelled');
+        byId('statTodayCount').textContent = active.filter(item => item.date === today).length;
+        byId('statWeekCount').textContent = active.filter(item => item.date >= today).length;
+        byId('statCompletedCount').textContent = list.filter(item => item.status === 'completed').length;
+        byId('agendaCounterBadge').textContent = active.length + ' visits scheduled';
       }
 
-      function getStatusBadge(status) {
-        switch (status) {
-          case 'confirmed': return '<span class="badge badge-green">confirmed</span>';
-          case 'pending': return '<span class="badge badge-purple">pending</span>';
-          case 'completed': return '<span class="badge badge-blue">completed</span>';
-          case 'rescheduled': return '<span class="badge badge-gold">rescheduled</span>';
-          case 'cancelled': return '<span class="badge badge-gray">cancelled</span>';
-          default: return '<span class="badge badge-gray">' + status + '</span>';
-        }
+      function statusBadge(status) {
+        const labels = {
+          confirmed: ['badge-green', 'confirmed'],
+          pending: ['badge-purple', 'pending'],
+          completed: ['badge-blue', 'completed'],
+          rescheduled: ['badge-gold', 'rescheduled'],
+          cancelled: ['badge-gray', 'cancelled']
+        };
+        const item = labels[status] || ['badge-gray', status || 'unknown'];
+        return '<span class="badge ' + item[0] + '">' + escapeHtml(item[1]) + '</span>';
       }
 
       function renderAgenda() {
-        const schedule = getSchedule();
-        updateKpis(schedule);
-
-        const filtered = schedule.filter(item => {
+        updateKpis(visits);
+        const filtered = visits.filter(item => {
           if (currentStatus !== 'all' && item.status !== currentStatus) return false;
           if (currentLocality !== 'all' && item.locality !== currentLocality) return false;
-
           if (currentQuery) {
             const q = currentQuery.toLowerCase();
-            const clientMatch = (item.clientName || '').toLowerCase().includes(q);
-            const propMatch = (item.propertyTitle || '').toLowerCase().includes(q);
-            const advMatch = (item.advisor || '').toLowerCase().includes(q);
-            const phoneMatch = (item.clientPhone || '').includes(q);
-            if (!clientMatch && !propMatch && !advMatch && !phoneMatch) return false;
+            const haystack = [item.clientName, item.clientPhone, item.propertyTitle, item.advisor, item.locality]
+              .join(' ').toLowerCase();
+            if (!haystack.includes(q)) return false;
           }
           return true;
         });
-
-        // Sort by date and time
-        filtered.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-
-        const tbody = document.getElementById('scheduleAgendaBody');
+        const tbody = byId('scheduleAgendaBody');
         if (!tbody) return;
-
-        if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-muted">no inspection visits scheduled matching criteria.</td></tr>';
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-muted">No shared site visits match the selected filters.</td></tr>';
           return;
         }
-
         tbody.innerHTML = filtered.map(item => {
-          const cleanPhone = (item.clientPhone || '').replace(/[\s\-\+]/g, '');
-          const waMessage = `Hello ${encodeURIComponent(item.clientName)}, confirming your property walkthrough for ${encodeURIComponent(item.propertyTitle)} scheduled on ${item.date} at ${item.time}. Your assigned advisor is ${encodeURIComponent(item.advisor)}. Property Finder Real Estate Mumbai.`;
-          const waUrl = `https://wa.me/${cleanPhone}?text=${waMessage}`;
-
-          return `
-            <tr>
-              <td>
-                <strong class="d-block text-blue">${item.date}</strong>
-                <span class="text-xxs text-muted">&#128337; ${item.time} IST</span>
-              </td>
-              <td>
-                <strong class="d-block text-text">${window.pfreSecurity ? window.pfreSecurity.escapeHTML(item.clientName) : item.clientName}</strong>
-                <a href="tel:${item.clientPhone}" class="text-blue text-xxs">${item.clientPhone}</a>
-              </td>
-              <td>
-                <strong class="d-block">${window.pfreSecurity ? window.pfreSecurity.escapeHTML(item.propertyTitle) : item.propertyTitle}</strong>
-                <span class="text-xxs text-muted">&#128205; ${item.locality}</span>
-              </td>
-              <td>
-                <span class="d-block fw-bold">${item.advisor}</span>
-                <span class="text-xxs text-muted">Field Consultant</span>
-              </td>
-              <td>${getStatusBadge(item.status)}</td>
-              <td><span class="text-uppercase fw-bold text-xxs">${item.intent}</span></td>
-              <td>
-                <span class="text-xxs text-muted d-block text-truncate" style="max-width:200px;" title="${item.notes || ''}">
-                  ${item.notes || 'No specific notes'}
-                </span>
-              </td>
-              <td class="text-right">
-                <div class="d-flex justify-end gap-1">
-                  <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-green-inline btn-sm py-1 px-2" title="Send WhatsApp Reminder">&#128172;</a>
-                  <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-blue" data-edit-sch="${item.id}" title="Edit Appointment">&#9998;</button>
-                  <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-sch="${item.id}" title="Cancel Visit">&times;</button>
-                </div>
-              </td>
-            </tr>
-          `;
+          const phone = String(item.clientPhone || '').replace(/[^0-9]/g, '');
+          const message = 'Hello ' + item.clientName + ', confirming your property walkthrough for ' +
+            item.propertyTitle + ' on ' + item.date + ' at ' + item.time + '. Your assigned advisor is ' +
+            item.advisor + '. Property Finder Real Estate Mumbai.';
+          const waUrl = phone ? 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message) : '';
+          return '<tr>' +
+            '<td><strong class="d-block text-blue">' + escapeHtml(item.date) + '</strong><span class="text-xxs text-muted">&#128337; ' + escapeHtml(item.time) + ' IST</span></td>' +
+            '<td><strong class="d-block text-text">' + escapeHtml(item.clientName) + '</strong><a href="tel:' + escapeHtml(item.clientPhone) + '" class="text-blue text-xxs">' + escapeHtml(item.clientPhone) + '</a></td>' +
+            '<td><strong class="d-block">' + escapeHtml(item.propertyTitle) + '</strong><span class="text-xxs text-muted">&#128205; ' + escapeHtml(item.locality) + '</span></td>' +
+            '<td><span class="d-block fw-bold">' + escapeHtml(item.advisor) + '</span><span class="text-xxs text-muted">Assigned team member</span></td>' +
+            '<td>' + statusBadge(item.status) + '</td>' +
+            '<td><span class="text-uppercase fw-bold text-xxs">' + escapeHtml(item.intent) + '</span></td>' +
+            '<td><span class="text-xxs text-muted d-block text-truncate" style="max-width:200px" title="' + escapeHtml(item.notes) + '">' + escapeHtml(item.notes || 'No specific notes') + '</span></td>' +
+            '<td class="text-right"><div class="d-flex justify-end gap-1">' +
+            (waUrl ? '<a href="' + waUrl + '" target="_blank" rel="noopener" class="btn btn-green-inline btn-sm py-1 px-2" title="Send WhatsApp Reminder">&#128172;</a>' : '') +
+            '<button type="button" class="btn btn-outline btn-sm py-1 px-2 text-blue" data-edit-sch="' + escapeHtml(item.id) + '" title="Edit Appointment">&#9998;</button>' +
+            '<button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-sch="' + escapeHtml(item.id) + '" title="Cancel Visit">&times;</button>' +
+            '</div></td></tr>';
         }).join('');
 
-        tbody.querySelectorAll('[data-edit-sch]').forEach(btn => {
-          btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-edit-sch');
-            openEditModal(id);
-          });
+        tbody.querySelectorAll('[data-edit-sch]').forEach(button => {
+          button.addEventListener('click', () => openEditModal(button.getAttribute('data-edit-sch')));
         });
+        tbody.querySelectorAll('[data-delete-sch]').forEach(button => {
+          button.addEventListener('click', () => cancelVisit(button.getAttribute('data-delete-sch')));
+        });
+      }
 
-        tbody.querySelectorAll('[data-delete-sch]').forEach(btn => {
-          btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-delete-sch');
-            deleteSchedule(id);
-          });
-        });
+      function populateTeamMembers(selectedId) {
+        const select = byId('scAdvisor');
+        if (!select) return;
+        const active = teamMembers.filter(member => member.status === 'active');
+        select.innerHTML = '<option value="">Select an active advisor</option>' + active.map(member =>
+          '<option value="' + escapeHtml(member.id) + '">' + escapeHtml(member.fullName) + '</option>'
+        ).join('');
+        if (selectedId) select.value = String(selectedId);
+      }
+
+      function populateLeads(selectedId) {
+        const select = byId('scLeadId');
+        if (!select) return;
+        select.innerHTML = '<option value="">No linked CRM lead</option>' + leads.map(lead =>
+          '<option value="' + escapeHtml(lead.id) + '">' + escapeHtml(lead.name) + ' · ' + escapeHtml(lead.phone) + '</option>'
+        ).join('');
+        if (selectedId) select.value = String(selectedId);
       }
 
       function openEditModal(id) {
-        const schedule = getSchedule();
-        const item = schedule.find(s => s.id === id);
+        const item = visits.find(visit => String(visit.id) === String(id));
         if (!item) return;
-
-        document.getElementById('editScheduleId').value = item.id;
-        document.getElementById('scheduleModalTitle').textContent = 'edit inspection slot';
-
-        document.getElementById('scClientName').value = item.clientName || '';
-        document.getElementById('scClientPhone').value = item.clientPhone || '';
-        document.getElementById('scPropertyTitle').value = item.propertyTitle || '';
-        document.getElementById('scLocality').value = item.locality || 'Malad West';
-        document.getElementById('scDate').value = item.date || '';
-        document.getElementById('scTime').value = item.time || '11:00';
-        document.getElementById('scIntent').value = item.intent || 'buy';
-        document.getElementById('scAdvisor').value = item.advisor || 'Saurav Chowdhury';
-        document.getElementById('scStatus').value = item.status || 'confirmed';
-        document.getElementById('scNotes').value = item.notes || '';
-
-        const modal = document.getElementById('scheduleModal');
-        if (modal) modal.style.display = 'flex';
+        byId('editScheduleId').value = item.id;
+        byId('scheduleModalTitle').textContent = 'edit inspection slot';
+        byId('scClientName').value = item.clientName || '';
+        byId('scClientPhone').value = item.clientPhone || '';
+        byId('scPropertyTitle').value = item.propertyTitle || '';
+        byId('scLocality').value = item.locality || 'Malad West';
+        byId('scDate').value = item.date || '';
+        byId('scTime').value = item.time || '11:00';
+        byId('scIntent').value = item.intent || 'buy';
+        byId('scStatus').value = item.status || 'confirmed';
+        byId('scNotes').value = item.notes || '';
+        populateTeamMembers(item.teamMemberId);
+        populateLeads(item.leadId);
+        byId('scheduleModal').style.display = 'flex';
       }
 
-      function deleteSchedule(id) {
-        if (!confirm('Are you sure you want to cancel this inspection appointment?')) return;
-        const schedule = getSchedule();
-        const item = schedule.find(s => s.id === id);
-        if (item) {
-          item.status = 'cancelled';
-          saveSchedule(schedule);
-          renderAgenda();
+      async function cancelVisit(id) {
+        if (!confirm('Cancel this inspection appointment?')) return;
+        try {
+          await request('/api/site-visits', 'DELETE', { id });
+          await loadVisits();
+          if (typeof window.showToast === 'function') window.showToast('Site visit cancelled.', 'success');
+        } catch (error) {
+          alert(error.message);
         }
+      }
+
+      async function loadVisits() {
+        const data = await request('/api/site-visits');
+        visits = Array.isArray(data.visits) ? data.visits : [];
+        apiReady = true;
+        renderAgenda();
+        setStatus('Connected to the shared PostgreSQL site visit database. Changes are visible to authorized PFRE team members.');
+      }
+
+      async function loadReferenceData() {
+        const results = await Promise.all([
+          request('/api/team-directory'),
+          request('/api/leads').catch(() => ({ leads: [] }))
+        ]);
+        teamMembers = Array.isArray(results[0].teamMembers) ? results[0].teamMembers : [];
+        leads = Array.isArray(results[1].leads) ? results[1].leads : [];
+        populateTeamMembers();
+        populateLeads();
       }
 
       function exportCsv() {
-        const schedule = getSchedule();
-        if (schedule.length === 0) {
-          alert('No schedule records available to export.');
+        if (!visits.length) {
+          alert('No shared site visit records are available to export.');
           return;
         }
-
-        const headers = ['ScheduleID', 'Date', 'Time', 'ClientName', 'Phone', 'Property', 'Locality', 'Advisor', 'Status', 'Intent', 'Notes'];
-        const rows = schedule.map(s => [
-          `"${s.id}"`,
-          `"${s.date}"`,
-          `"${s.time}"`,
-          `"${s.clientName}"`,
-          `"${s.clientPhone}"`,
-          `"${s.propertyTitle}"`,
-          `"${s.locality}"`,
-          `"${s.advisor}"`,
-          `"${s.status}"`,
-          `"${s.intent}"`,
-          `"${(s.notes || '').replace(/"/g, '""')}"`
-        ].join(','));
-
-        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
-        const encodedUri = encodeURI(csvContent);
+        const headers = ['VisitID','LeadID','Date','Time','ClientName','Phone','Property','Locality','Advisor','Status','Intent','Notes'];
+        const quote = value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+        const rows = visits.map(item => [
+          item.id,item.leadId,item.date,item.time,item.clientName,item.clientPhone,item.propertyTitle,
+          item.locality,item.advisor,item.status,item.intent,item.notes
+        ].map(quote).join(','));
+        const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.setAttribute('href', encodedUri);
-        link.setAttribute('download', `pfre_inspection_agenda_${Date.now()}.csv`);
+        link.href = url;
+        link.download = 'pfre_site_visits_' + Date.now() + '.csv';
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
+        link.remove();
+        URL.revokeObjectURL(url);
       }
 
       function bindEvents() {
-        const searchInput = document.getElementById('scheduleSearchInput');
-        if (searchInput) {
-          searchInput.addEventListener('input', function (e) {
-            currentQuery = e.target.value.trim();
-            renderAgenda();
-          });
-        }
+        const search = byId('scheduleSearchInput');
+        if (search) search.addEventListener('input', event => { currentQuery = event.target.value.trim(); renderAgenda(); });
+        const locality = byId('scheduleLocalitySelect');
+        if (locality) locality.addEventListener('change', event => { currentLocality = event.target.value; renderAgenda(); });
+        document.querySelectorAll('[data-schedule-status]').forEach(button => button.addEventListener('click', function () {
+          document.querySelectorAll('[data-schedule-status]').forEach(item => item.classList.remove('active'));
+          this.classList.add('active');
+          currentStatus = this.getAttribute('data-schedule-status');
+          renderAgenda();
+        }));
 
-        const localitySelect = document.getElementById('scheduleLocalitySelect');
-        if (localitySelect) {
-          localitySelect.addEventListener('change', function (e) {
-            currentLocality = e.target.value;
-            renderAgenda();
-          });
-        }
+        const modal = byId('scheduleModal');
+        const form = byId('scheduleEntryForm');
+        const open = byId('openNewScheduleBtn');
+        if (open && form && modal) open.addEventListener('click', function () {
+          if (!apiReady) { alert('The shared site visit database is not ready. Please try again after the Preview migration is applied.'); return; }
+          form.reset();
+          byId('editScheduleId').value = '';
+          byId('scDate').value = new Date().toISOString().slice(0, 10);
+          byId('scheduleModalTitle').textContent = 'book property inspection walkthrough';
+          populateTeamMembers();
+          populateLeads();
+          modal.style.display = 'flex';
+        });
+        if (byId('closeScheduleModalBtn') && modal) byId('closeScheduleModalBtn').addEventListener('click', () => modal.style.display = 'none');
+        if (byId('cancelScheduleModalBtn') && modal) byId('cancelScheduleModalBtn').addEventListener('click', () => modal.style.display = 'none');
 
-        const statusBtns = document.querySelectorAll('[data-schedule-status]');
-        statusBtns.forEach(btn => {
-          btn.addEventListener('click', function () {
-            statusBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            currentStatus = this.getAttribute('data-schedule-status');
-            renderAgenda();
-          });
+        if (form) form.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          const editId = byId('editScheduleId').value;
+          const visit = {
+            leadId: byId('scLeadId').value || null,
+            teamMemberId: byId('scAdvisor').value,
+            clientName: byId('scClientName').value.trim(),
+            clientPhone: byId('scClientPhone').value.trim(),
+            propertyTitle: byId('scPropertyTitle').value.trim(),
+            locality: byId('scLocality').value,
+            visitDate: byId('scDate').value,
+            visitTime: byId('scTime').value,
+            intent: byId('scIntent').value,
+            status: byId('scStatus').value,
+            notes: byId('scNotes').value.trim()
+          };
+          if (!visit.teamMemberId) { alert('Select an active team member as the assigned advisor.'); return; }
+          if (!visit.visitDate || !visit.visitTime) { alert('Select the inspection date and time.'); return; }
+          const submit = form.querySelector('button[type="submit"]');
+          if (submit) { submit.disabled = true; submit.textContent = 'Saving...'; }
+          try {
+            await request('/api/site-visits', editId ? 'PUT' : 'POST', editId ? { id: editId, visit } : { visit });
+            await loadVisits();
+            form.reset();
+            modal.style.display = 'none';
+            if (typeof window.showToast === 'function') window.showToast('Site visit saved to the shared database.', 'success');
+          } catch (error) {
+            alert(error.message);
+          } finally {
+            if (submit) { submit.disabled = false; submit.textContent = 'confirm schedule slot'; }
+          }
         });
 
-        const openBtn = document.getElementById('openNewScheduleBtn');
-        const modal = document.getElementById('scheduleModal');
-        const closeBtn = document.getElementById('closeScheduleModalBtn');
-        const cancelBtn = document.getElementById('cancelScheduleModalBtn');
-        const form = document.getElementById('scheduleEntryForm');
-
-        if (openBtn && modal && form) {
-          openBtn.addEventListener('click', function () {
-            form.reset();
-            document.getElementById('editScheduleId').value = '';
-            document.getElementById('scDate').value = new Date().toISOString().split('T')[0];
-            document.getElementById('scheduleModalTitle').textContent = 'book property inspection walkthrough';
-            modal.style.display = 'flex';
-          });
-        }
-
-        if (closeBtn && modal) closeBtn.addEventListener('click', () => modal.style.display = 'none');
-        if (cancelBtn && modal) cancelBtn.addEventListener('click', () => modal.style.display = 'none');
-
-        if (form) {
-          form.addEventListener('submit', function (e) {
-            e.preventDefault();
-            const schedule = getSchedule();
-            const editId = document.getElementById('editScheduleId').value;
-
-            const recordData = {
-              clientName: document.getElementById('scClientName').value.trim(),
-              clientPhone: document.getElementById('scClientPhone').value.trim(),
-              propertyTitle: document.getElementById('scPropertyTitle').value.trim(),
-              locality: document.getElementById('scLocality').value,
-              date: document.getElementById('scDate').value,
-              time: document.getElementById('scTime').value,
-              intent: document.getElementById('scIntent').value,
-              advisor: document.getElementById('scAdvisor').value,
-              status: document.getElementById('scStatus').value,
-              notes: document.getElementById('scNotes').value.trim()
-            };
-
-            if (editId) {
-              const idx = schedule.findIndex(s => s.id === editId);
-              if (idx !== -1) {
-                schedule[idx] = { ...schedule[idx], ...recordData };
-              }
-            } else {
-              recordData.id = 'SCH-' + Math.floor(100 + Math.random() * 900);
-              schedule.push(recordData);
-            }
-
-            saveSchedule(schedule);
-            renderAgenda();
-            form.reset();
-            if (modal) modal.style.display = 'none';
-
-            if (typeof window.showToast === 'function') {
-              window.showToast('Inspection slot scheduled successfully.', 'success');
-            }
-          });
-        }
-
-        const exportBtn = document.getElementById('exportScheduleCsvBtn');
-        if (exportBtn) {
-          exportBtn.addEventListener('click', exportCsv);
-        }
+        const exportBtn = byId('exportScheduleCsvBtn');
+        if (exportBtn) exportBtn.addEventListener('click', exportCsv);
       }
 
-      document.addEventListener('DOMContentLoaded', function () {
-        renderAgenda();
+      document.addEventListener('DOMContentLoaded', async function () {
         bindEvents();
+        try {
+          await loadReferenceData();
+          await loadVisits();
+        } catch (error) {
+          visits = [];
+          apiReady = false;
+          renderAgenda();
+          setStatus(error.message + ' The previous browser sample appointments are no longer used as operational records.', true);
+        }
       });
     })();
   </script>
