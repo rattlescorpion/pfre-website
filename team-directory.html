@@ -5,11 +5,33 @@
 <title>PFRE Team Directory</title><meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/mobile.css"><link rel="stylesheet" href="/css/overrides.css">
 <style>
-body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg,#f4f7fb);color:var(--text,#172033)}main{max-width:1100px;margin:auto;padding:24px}.card{background:var(--card,#fff);border:1px solid var(--border,#dfe5ef);border-radius:14px;padding:20px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field label{display:block;font-weight:600;margin-bottom:5px}.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid var(--border,#ccd4e0);border-radius:8px;background:var(--input-bg,#fff);color:inherit}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.btn{padding:11px 16px;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:white;font-weight:600;cursor:pointer}.btn.secondary{background:transparent;color:inherit;border-color:var(--border,#ccd4e0)}.notice{padding:10px;border-radius:8px;margin:10px 0}.error{background:#fee2e2;color:#991b1b}.success{background:#dcfce7;color:#166534}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--border,#dfe5ef)}small{opacity:.8}@media(max-width:650px){main{padding:12px}.grid{grid-template-columns:1fr}.card{padding:14px}}
+body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg,#f4f7fb);color:var(--text,#172033)}main{max-width:1100px;margin:auto;padding:24px}.card{background:var(--card,#fff);border:1px solid var(--border,#dfe5ef);border-radius:14px;padding:20px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field label{display:block;font-weight:600;margin-bottom:5px}.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid var(--border,#ccd4e0);border-radius:8px;background:var(--input-bg,#fff);color:inherit}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.btn{padding:11px 16px;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:white;font-weight:600;cursor:pointer}.btn.secondary{background:transparent;color:inherit;border-color:var(--border,#ccd4e0)}.notice{padding:10px;border-radius:8px;margin:10px 0}.error{background:#fee2e2;color:#991b1b}.success{background:#dcfce7;color:#166534}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--border,#dfe5ef)}small{opacity:.8}
+.page-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.page-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.page-nav a{display:inline-flex;align-items:center;min-height:38px;padding:7px 10px;border-radius:8px;color:var(--text,#172033);text-decoration:none}
+.page-nav a:hover,.page-nav a:focus-visible{background:var(--surface,#eef3fb);outline-offset:2px}
+.nav-toggle{display:none;min-height:40px;min-width:44px;padding:8px 12px;border:1px solid var(--border,#ccd4e0);border-radius:8px;background:var(--card,#fff);color:inherit;font-size:18px;cursor:pointer}
+.actions .btn{min-height:42px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+@media(max-width:650px){
+main{padding:12px}.grid{grid-template-columns:1fr}.card{padding:14px}
+.page-header{align-items:center}.page-header h1{font-size:1.45rem;margin:8px 0}
+.nav-toggle{display:inline-flex;align-items:center;justify-content:center}
+.page-nav{display:none;flex-direction:column;align-items:stretch;gap:3px;padding:8px;margin:0 0 12px;border:1px solid var(--border,#dfe5ef);border-radius:10px;background:var(--card,#fff)}
+.page-nav.is-open{display:flex}.page-nav a{width:100%;padding:10px}
+.actions .btn{flex:1 1 100%}
+.table-wrap{margin:0 -2px;padding-bottom:4px}
+}
+
 </style></head>
 <body class="admin-body">
 <main>
-<header><p><a href="/admin.html">← Admin Dashboard</a> · <a href="/contacts.html">Contacts</a> · <a href="/hrms.html">HRMS</a> · <a href="/glossary.html">Real Estate Glossary</a></p><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h1>Central Team Directory</h1><button class="btn secondary theme-toggle-btn" type="button" data-pfre-theme-toggle data-pfre-theme-icon aria-label="Switch light or dark mode" title="Switch light or dark mode">◐</button></div><p>Managed centrally in PostgreSQL. Only active employees appear in contact assignment by default.</p></header>
+<header>
+<nav class="page-nav" id="teamNavLinks" aria-label="Main navigation">
+<a href="/admin.html">← Admin Dashboard</a><a href="/contacts.html">Contacts</a><a href="/hrms.html">HRMS</a><a href="/glossary.html">Real Estate Glossary</a>
+</nav>
+<div class="page-header"><div style="display:flex;align-items:center;gap:10px"><button class="nav-toggle" id="teamNavToggle" type="button" aria-controls="teamNavLinks" aria-expanded="false" aria-label="Open navigation menu">☰</button><h1>Central Team Directory</h1></div><button class="btn secondary theme-toggle-btn" type="button" data-pfre-theme-toggle data-pfre-theme-icon aria-label="Switch light or dark mode" title="Switch light or dark mode">◐</button></div>
+<p>Managed centrally in PostgreSQL. Only active employees appear in contact assignment by default.</p></header>
 <div id="notice" aria-live="polite"></div>
 <section class="card"><h2 id="formTitle">Add team member</h2>
 <form id="memberForm"><input type="hidden" id="memberId">
@@ -30,6 +52,12 @@ body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg,#f4f7fb);co
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const navToggle=$('teamNavToggle'),navLinks=$('teamNavLinks');
+function closeNav(){navLinks.classList.remove('is-open');navToggle.setAttribute('aria-expanded','false');navToggle.setAttribute('aria-label','Open navigation menu');}
+navToggle.addEventListener('click',()=>{const open=navToggle.getAttribute('aria-expanded')!=='true';navLinks.classList.toggle('is-open',open);navToggle.setAttribute('aria-expanded',String(open));navToggle.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');});
+navLinks.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeNav));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav();});
+window.addEventListener('resize',()=>{if(window.innerWidth>650)closeNav();});
 let members=[];
 function notice(message,type='success'){const n=$('notice');n.className='notice '+(type==='error'?'error':'success');n.textContent=message;}
 async function api(method,body){const r=await fetch('/api/team-directory'+($('includeInactive').checked?'?includeInactive=true':''),{method,credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','Accept':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||'Request failed.');return d;}
