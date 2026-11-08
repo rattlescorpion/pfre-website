@@ -356,6 +356,20 @@
       cursor: pointer;
       font-size: 1.05rem;
     }
+    .theme-toggle svg {
+      width: 19px;
+      height: 19px;
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .theme-toggle:hover {
+      border-color: var(--pf-blue);
+      color: var(--pf-blue);
+    }
     .hamburger {
       display: none;
     }
@@ -1257,13 +1271,13 @@
       <a class="nav-phone" href="tel:+919326990050">📞 +91 93269 90050</a>
       <a class="btn btn-outline" href="post-property.html">+ Post Property</a>
       <a class="btn btn-primary" href="contact.html">Get In Touch</a>
-      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle Light/Dark Theme">🌓</button>
-      <button class="hamburger" id="hamburgerBtn" type="button" aria-label="Open Mobile Navigation" aria-expanded="false">☰</button>
+      <button class="theme-toggle" id="themeToggle" type="button" data-pfre-theme-icon aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"></button>
+      <button class="hamburger" id="hamburgerBtn" type="button" aria-label="Open mobile navigation" aria-controls="mobileMenu" aria-expanded="false">☰</button>
     </div>
   </nav>
 
   <!-- Mobile Navigation Drawer -->
-  <div class="mobile-menu" id="mobileMenu" aria-label="Mobile Navigation">
+  <nav class="mobile-menu" id="mobileMenu" aria-label="Mobile navigation" aria-hidden="true">
     <div class="mobile-menu-title">Navigation</div>
     <a href="/">🏠 Home</a>
     <a href="properties.html">🏘️ Properties</a>
@@ -1277,7 +1291,7 @@
     <a href="blog.html">📝 Blog</a>
     <a href="contact.html">📞 Contact</a>
     <a class="mob-call-cta" href="tel:+919326990050">📞 Call +91 93269 90050</a>
-  </div>
+  </nav>
 
   <!-- Main Content -->
   <main id="main-content">
@@ -1890,10 +1904,39 @@
       const hamburgerBtn = document.getElementById('hamburgerBtn');
       const mobileMenu = document.getElementById('mobileMenu');
       if (hamburgerBtn && mobileMenu) {
-        hamburgerBtn.addEventListener('click', function () {
-          const isOpen = mobileMenu.classList.toggle('open');
+        const setMobileMenuOpen = function (isOpen) {
+          mobileMenu.classList.toggle('open', isOpen);
+          mobileMenu.setAttribute('aria-hidden', String(!isOpen));
           hamburgerBtn.setAttribute('aria-expanded', String(isOpen));
+          hamburgerBtn.setAttribute('aria-label', isOpen ? 'Close mobile navigation' : 'Open mobile navigation');
           hamburgerBtn.textContent = isOpen ? '✕' : '☰';
+        };
+
+        hamburgerBtn.addEventListener('click', function () {
+          setMobileMenuOpen(hamburgerBtn.getAttribute('aria-expanded') !== 'true');
+        });
+
+        mobileMenu.addEventListener('click', function (event) {
+          if (event.target.closest('a')) setMobileMenuOpen(false);
+        });
+
+        document.addEventListener('click', function (event) {
+          if (mobileMenu.classList.contains('open') &&
+              !mobileMenu.contains(event.target) &&
+              !hamburgerBtn.contains(event.target)) {
+            setMobileMenuOpen(false);
+          }
+        });
+
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && mobileMenu.classList.contains('open')) {
+            setMobileMenuOpen(false);
+            hamburgerBtn.focus();
+          }
+        });
+
+        window.addEventListener('resize', function () {
+          if (window.innerWidth > 768) setMobileMenuOpen(false);
         });
       }
 
