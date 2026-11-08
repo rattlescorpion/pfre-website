@@ -1090,3 +1090,20 @@ body.pfre-cookie-open { overflow: hidden; }
     width: calc(100vw - 24px) !important;
   }
 }
+
+
+/* About page: keep professional credential cards readable on mobile */
+.about-credentials-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: stretch;
+  gap: 16px !important;
+}
+.about-credentials-grid > .calc-widget {
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .about-credentials-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
