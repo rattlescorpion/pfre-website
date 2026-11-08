@@ -876,3 +876,111 @@ body.pfre-cookie-open { overflow: hidden; }
   .pfre-cookie-primary { grid-column: 1 / -1; grid-row: 1; }
   .pfre-cookie-button { width: 100%; }
 }
+
+
+/* PFRE guided property assistant — shared public-site widget */
+.pfre-assistant-toggle {
+  position: fixed !important;
+  right: 20px !important;
+  bottom: 96px !important;
+  z-index: 1000 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  min-height: 52px !important;
+  padding: 0 17px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #1155CC !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 22px rgba(17,85,204,.28) !important;
+  font: 700 13px/1 Montserrat,system-ui,sans-serif !important;
+  cursor: pointer !important;
+}
+.pfre-assistant-toggle span:first-child { font-size: 20px; line-height: 1; }
+.pfre-assistant-toggle:focus-visible,
+.pfre-assistant-panel button:focus-visible,
+.pfre-assistant-form input:focus-visible {
+  outline: 3px solid rgba(17,85,204,.35) !important;
+  outline-offset: 3px !important;
+}
+.pfre-assistant-panel[hidden] { display: none !important; }
+.pfre-assistant-panel {
+  position: fixed !important;
+  right: 20px !important;
+  bottom: 160px !important;
+  z-index: 1001 !important;
+  display: flex;
+  flex-direction: column;
+  width: min(370px,calc(100vw - 28px));
+  max-height: min(68vh,620px);
+  overflow: hidden;
+  border: 1px solid var(--border,#DCE3EF);
+  border-radius: 18px;
+  background: var(--card,#FFFFFF);
+  color: var(--text,#172033);
+  box-shadow: 0 18px 55px rgba(15,23,42,.24);
+  font-family: Montserrat,system-ui,sans-serif;
+}
+.pfre-assistant-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 15px 16px; background: #1155CC; color: #FFFFFF;
+}
+.pfre-assistant-header strong { display: block; font-size: 14px; }
+.pfre-assistant-header small { display: block; margin-top: 4px; color: #DBEAFE; font-size: 10px; }
+.pfre-assistant-header button {
+  width: 34px; height: 34px; flex: 0 0 34px; border: 0; border-radius: 50%;
+  background: rgba(255,255,255,.15); color: #FFFFFF; font-size: 23px; cursor: pointer;
+}
+.pfre-assistant-messages {
+  display: flex; flex-direction: column; gap: 9px; padding: 14px;
+  overflow-y: auto; min-height: 90px; max-height: 260px;
+  background: var(--bg-secondary,#F8FAFC);
+}
+.pfre-assistant-bubble {
+  align-self: flex-start; max-width: 92%; margin: 0; padding: 10px 12px;
+  border: 1px solid var(--border,#E2E8F0); border-radius: 12px 12px 12px 3px;
+  background: var(--card,#FFFFFF); color: var(--text,#172033);
+  font-size: 12px; line-height: 1.6; overflow-wrap: anywhere;
+}
+.pfre-assistant-bubble.is-user {
+  align-self: flex-end; border-color: #1155CC; border-radius: 12px 12px 3px 12px;
+  background: #1155CC; color: #FFFFFF;
+}
+.pfre-assistant-link {
+  align-self: flex-start; color: var(--blue,#1155CC); font-size: 12px; font-weight: 800;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.pfre-assistant-options {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px;
+  padding: 12px 14px 8px; background: var(--card,#FFFFFF);
+}
+.pfre-assistant-options button {
+  min-height: 40px; padding: 8px 9px; border: 1px solid var(--border,#DCE3EF);
+  border-radius: 9px; background: var(--card,#FFFFFF); color: var(--text,#172033);
+  font: 600 10px/1.4 Montserrat,system-ui,sans-serif; cursor: pointer;
+}
+.pfre-assistant-options button:hover { border-color: #1155CC; color: #1155CC; }
+.pfre-assistant-form {
+  display: flex; gap: 8px; padding: 10px 12px;
+  border-top: 1px solid var(--border,#E2E8F0); background: var(--card,#FFFFFF);
+}
+.pfre-assistant-form input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 10px;
+  border: 1px solid var(--border,#CBD5E1); border-radius: 9px;
+  background: var(--input-bg,#FFFFFF); color: var(--text,#172033); font-size: 11px;
+}
+.pfre-assistant-form button {
+  min-width: 58px; border: 0; border-radius: 9px; padding: 0 12px;
+  background: #1155CC; color: #FFFFFF; font: 700 11px Montserrat,system-ui,sans-serif; cursor: pointer;
+}
+.pfre-assistant-note {
+  margin: 0; padding: 0 12px 10px; background: var(--card,#FFFFFF);
+  color: var(--text-muted,#64748B); font-size: 9px; line-height: 1.4;
+}
+@media (max-width: 600px) {
+  .pfre-assistant-toggle { right: 14px !important; bottom: calc(92px + env(safe-area-inset-bottom,0px)) !important; min-height: 48px !important; padding: 0 14px !important; }
+  .pfre-assistant-panel { right: 12px !important; bottom: calc(150px + env(safe-area-inset-bottom,0px)) !important; width: calc(100vw - 24px); max-height: min(66vh,570px); }
+  .pfre-assistant-messages { max-height: 220px; }
+}
