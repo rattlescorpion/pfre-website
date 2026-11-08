@@ -11,6 +11,15 @@
   const SESSION_KEY = 'pfre_visitor_session';
   const MAX_STORED_EVENTS = 200;
 
+  function hasAnalyticsConsent() {
+    try {
+      const preferences = JSON.parse(localStorage.getItem('pfre_cookie_prefs') || 'null');
+      return !!(preferences && preferences.version === 1 && preferences.analytics === true);
+    } catch (_) {
+      return false;
+    }
+  }
+
   function generateId(prefix = 'ev') {
     return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).substr(2, 5)}`;
   }
@@ -59,6 +68,7 @@
   }
 
   function trackEvent(category, action, label = '', metadata = {}) {
+    if (!hasAnalyticsConsent()) return null;
     const session = getSessionInfo();
     const eventPayload = {
       id: generateId('evt'),
@@ -161,8 +171,18 @@
     clearEvents: clearEvents
   };
 
-  document.addEventListener('DOMContentLoaded', function () {
+  let trackingListenersReady = false;
+  function enableTrackingIfConsented() {
+    if (!hasAnalyticsConsent() || trackingListenersReady) return;
+    trackingListenersReady = true;
     trackPageView();
     setupAutomatedTracking();
+  }
+
+  document.addEventListener('DOMContentLoaded', enableTrackingIfConsented);
+  window.addEventListener('pfre:cookie-consent-changed', function (event) {
+    if (event.detail && event.detail.analytics === true) {
+      enableTrackingIfConsented();
+    }
   });
 })(window, document);
