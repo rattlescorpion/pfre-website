@@ -19,13 +19,65 @@
   <link rel="stylesheet" href="/css/mobile.css">
   <link rel="stylesheet" href="/css/overrides.css">
   <link rel="stylesheet" href="/css/utils.css">
+<style>
+/* Schedule responsive admin shell */
+.admin-body{min-height:100vh;background:var(--bg-secondary,#F8FAFC);font-family:'Montserrat',system-ui,-apple-system,sans-serif}
+.admin-shell{display:grid;grid-template-columns:258px minmax(0,1fr);min-height:100vh;width:100%;max-width:100%;overflow-x:clip}
+.admin-sidebar{position:sticky;top:0;align-self:start;height:100vh;min-width:0;display:flex;flex-direction:column;gap:0;padding:0;background:var(--card,#fff);border-right:1px solid var(--border);overflow-y:auto;overscroll-behavior:contain;z-index:1200}
+.admin-sidebar .sb-header{padding:22px 20px;border-bottom:1px solid var(--border)}
+.admin-sidebar .sb-brand{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--text,#172033)}
+.admin-sidebar .sb-brand-title{font-size:17px;font-weight:800;letter-spacing:.02em}
+.admin-sidebar .sb-brand-sub{font-size:11px;color:var(--blue,#1155CC);font-weight:700;letter-spacing:.07em}
+.admin-sidebar .sb-nav{display:flex;flex-direction:column;gap:4px;padding:14px 10px;flex:1}
+.admin-sidebar .sb-group-title{padding:14px 12px 6px;color:var(--text-muted,#64748b);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.admin-sidebar .sb-item{display:flex;align-items:center;gap:10px;min-height:42px;padding:10px 12px;border-radius:9px;color:var(--text,#172033);font-size:13px;font-weight:600;text-decoration:none;line-height:1.35}
+.admin-sidebar .sb-item:hover,.admin-sidebar .sb-item.active{background:var(--blue-light,rgba(17,85,204,.08));color:var(--blue,#1155CC)}
+.admin-sidebar .sb-item.active{font-weight:800}
+.admin-sidebar .sb-user{display:flex;align-items:center;gap:10px;padding:14px;border-top:1px solid var(--border);margin-top:auto}
+.admin-sidebar .sb-user-meta{display:flex;flex-direction:column;min-width:0;flex:1;font-size:12px}
+.admin-sidebar .sb-user-meta strong,.admin-sidebar .sb-user-meta span{overflow-wrap:anywhere}
+.admin-main{min-width:0;width:100%;max-width:100%;display:flex;flex-direction:column}
+.admin-topbar{position:sticky;top:0;z-index:1000;min-height:68px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-topbar>div{min-width:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-topbar h1{line-height:1.25;overflow-wrap:anywhere}
+.admin-content{min-width:0;width:100%;max-width:1600px;margin:0 auto}
+.schedule-menu-toggle{display:none;width:42px;height:42px;min-width:42px;flex:0 0 42px;place-items:center;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);cursor:pointer}
+.schedule-menu-toggle svg{width:21px;height:21px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;pointer-events:none}
+.schedule-nav-scrim{display:none}
+.admin-content .table-responsive{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.admin-content .data-table{min-width:900px}
+@media(max-width:900px){
+ .admin-shell{display:block}
+ .admin-sidebar{position:fixed;inset:0 auto 0 0;width:min(290px,86vw);height:100dvh;transform:translateX(-105%);transition:transform .22s ease;box-shadow:12px 0 35px rgba(15,23,42,.18)}
+ .admin-sidebar.is-open{transform:translateX(0)}
+ .admin-main{margin-left:0;width:100%}
+ .schedule-menu-toggle{display:inline-grid}
+ .schedule-nav-scrim.is-visible{display:block;position:fixed;inset:0;background:rgba(15,23,42,.48);border:0;padding:0;z-index:1100}
+ .admin-topbar{padding:12px 14px}
+ .admin-topbar>div:first-child{flex:1 1 auto}
+}
+@media(max-width:700px){
+ .admin-topbar{align-items:flex-start;flex-direction:column;padding:12px;gap:10px}
+ .admin-topbar>div{width:100%;justify-content:flex-start}
+ .admin-topbar>div:first-child{display:flex;align-items:center;flex-wrap:nowrap;gap:9px}
+ .admin-topbar h1{font-size:clamp(15px,4vw,19px);min-width:0;flex:1}
+ .admin-topbar>div:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}
+ .admin-topbar>div:last-child button{min-width:0;min-height:42px}
+ #scheduleMain{padding:14px 12px 80px!important}
+ #scheduleMain .stats-row.grid-cols-4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #scheduleMain .stats-row .calc-widget{min-width:0;padding:14px 10px}
+ #scheduleMain .table-responsive{border-radius:10px}
+}
+@media(max-width:380px){#scheduleMain .stats-row.grid-cols-4{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body class="admin-body">
   <a href="#scheduleMain" class="skip-link">skip to main content</a>
 
   <div class="admin-shell">
+    <button type="button" class="schedule-nav-scrim" id="scheduleNavScrim" aria-label="Close navigation"></button>
     <!-- Admin Sidebar Navigation -->
-    <aside class="admin-sidebar">
+    <aside class="admin-sidebar" id="scheduleSidebar">
       <div class="sb-header">
         <a href="/admin.html" class="sb-brand">
           <span class="sb-brand-title">PFRE MUMBAI</span>
@@ -52,7 +104,6 @@
         <a href="/email-templates.html" class="sb-item">&#9993;&#65039; templates</a>
         <a href="/cms.html" class="sb-item">&#9881;&#65039; site cms</a>
         <a href="/glossary.html" class="sb-item">&#128218; real estate glossary</a>
-        <a href="/glossary.html" class="sb-item">&#128218; real estate glossary</a>
         <a href="/index.html" class="sb-item" target="_blank">&#127760; live website</a>
       </nav>
 
@@ -70,6 +121,7 @@
     <div class="admin-main">
       <header class="admin-topbar">
         <div class="d-flex items-center gap-3">
+          <button type="button" class="schedule-menu-toggle" id="scheduleMenuToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="scheduleSidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
           <h1 class="text-md fw-bold mb-0">Site Inspection Calendar &amp; Field Appointments</h1>
           <span class="badge badge-blue" id="agendaCounterBadge">0 visits scheduled</span>
         </div>
@@ -558,5 +610,41 @@
       });
     })();
   </script>
+<script>
+/* Schedule responsive navigation */
+(function () {
+  'use strict';
+  const sidebar = document.getElementById('scheduleSidebar');
+  const toggle = document.getElementById('scheduleMenuToggle');
+  const scrim = document.getElementById('scheduleNavScrim');
+  if (!sidebar || !toggle || !scrim) return;
+  function closeMenu(returnFocus) {
+    sidebar.classList.remove('is-open');
+    scrim.classList.remove('is-visible');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Open navigation');
+    if (returnFocus) toggle.focus();
+  }
+  toggle.addEventListener('click', function () {
+    const open = !sidebar.classList.contains('is-open');
+    sidebar.classList.toggle('is-open', open);
+    scrim.classList.toggle('is-visible', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  });
+  scrim.addEventListener('click', function () { closeMenu(false); });
+  sidebar.querySelectorAll('a').forEach(function (link) {
+    link.addEventListener('click', function () {
+      if (window.innerWidth <= 900) closeMenu(false);
+    });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeMenu(true);
+  });
+  window.addEventListener('resize', function () {
+    if (window.innerWidth > 900) closeMenu(false);
+  });
+})();
+</script>
 </body>
 </html>
