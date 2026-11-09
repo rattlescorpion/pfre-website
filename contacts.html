@@ -599,6 +599,11 @@
           <p class="text-xs text-muted mb-3">Enter one asset per line using: Category | Description | Ownership % | Estimated value | Registration / serial number.</p>
           <div class="form-group"><label class="form-label">Asset ownership records</label><div id="cAssetRows" class="d-grid gap-2"></div><button type="button" class="btn btn-outline btn-sm mt-2" data-add-contact-row="assets">+ Add asset</button><textarea id="cAssets" hidden></textarea></div>
           <div class="form-group mt-2"><label class="form-label">Identity and ownership documents</label><div id="cDocumentRows" class="d-grid gap-2"></div><button type="button" class="btn btn-outline btn-sm mt-2" data-add-contact-row="documents">+ Add document</button><textarea id="cDocuments" hidden></textarea></div>
+          <div class="form-group mt-3"><label class="form-label" for="cContactScreenshots">Contact screenshots and photos</label>
+            <input id="cContactScreenshots" type="file" class="form-control" accept="image/*" multiple>
+            <p class="text-xs text-muted mt-1">Attach up to 4 screenshots or photos. Images are resized before saving. Avoid uploading passwords, OTPs or unnecessary sensitive information.</p>
+            <div id="cContactScreenshotPreview" class="d-grid gap-2 mt-2" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr));"></div>
+          </div>
         </div>
 
         <!-- Team assignment and notifications -->
@@ -771,6 +776,7 @@
               repeatPhones: item.repeatPhones, repeatEmails: item.repeatEmails,
               repeatAddresses: item.repeatAddresses, repeatDates: item.repeatDates,
               assetsRegister: item.assetsRegister, documentRegister: item.documentRegister, relatedContacts: item.relatedContacts,
+              contactScreenshots: item.contactScreenshots,
               nickname: item.nickname, jobTitle: item.jobTitle, website: item.website,
               birthday: item.birthday, anniversary: item.anniversary,
               otherDates: item.otherDates, extraPhones: item.extraPhones,
@@ -1068,6 +1074,7 @@
         setContactRows('assets', profile.assetsRegister);
         setContactRows('documents', profile.documentRegister);
         setContactRows('relations', profile.relatedContacts);
+        contactScreenshots=Array.isArray(profile.contactScreenshots)?profile.contactScreenshots.filter(x=>x&&typeof x.dataUrl==='string').slice(0,4):[];renderContactScreenshots();
         $('cExtraPhones').value = profile.extraPhones || '';
         $('cExtraEmails').value = profile.extraEmails || '';
         $('cExtraAddresses').value = profile.extraAddresses || '';
@@ -1177,6 +1184,33 @@
 
         const modal = $('contactModal');
         const form = $('contactEntryForm');
+        let contactScreenshots = [];
+        function renderContactScreenshots() {
+          const host=$('cContactScreenshotPreview'); if(!host)return;
+          host.innerHTML='';
+          contactScreenshots.forEach((shot,index)=>{
+            const card=document.createElement('div');card.className='calc-widget p-2';
+            const img=document.createElement('img');img.src=shot.dataUrl;img.alt=shot.fileName||'Contact screenshot';img.loading='lazy';img.style.cssText='width:100%;height:100px;object-fit:cover;border-radius:8px;background:#fff;';
+            const caption=document.createElement('div');caption.className='text-xxs text-muted mt-1';caption.textContent=shot.fileName||'Image';
+            const remove=document.createElement('button');remove.type='button';remove.className='btn btn-outline btn-sm mt-1';remove.textContent='Remove';remove.addEventListener('click',()=>{contactScreenshots.splice(index,1);renderContactScreenshots();});
+            card.append(img,caption,remove);host.appendChild(card);
+          });
+        }
+        async function compressContactImage(file) {
+          if(!file.type.startsWith('image/'))throw new Error('Choose an image file.');
+          const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Could not read image.'));reader.readAsDataURL(file);});
+          const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Image could not be opened.'));image.src=source;});
+          const scale=Math.min(1,1280/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+          let dataUrl=canvas.toDataURL('image/jpeg',0.72);if(dataUrl.length>450000)dataUrl=canvas.toDataURL('image/jpeg',0.55);
+          if(dataUrl.length>500000)throw new Error('This image is too large after compression. Choose a smaller screenshot.');
+          return {fileName:String(file.name||'contact-image').slice(0,120),dataUrl,createdAt:new Date().toISOString()};
+        }
+        $('cContactScreenshots')?.addEventListener('change',async event=>{
+          const files=Array.from(event.target.files||[]);event.target.value='';
+          if(contactScreenshots.length+files.length>4){showMessage('A contact can have up to 4 screenshots or photos.','error');return;}
+          try{for(const file of files){const shot=await compressContactImage(file);if(contactScreenshots.reduce((sum,x)=>sum+x.dataUrl.length,0)+shot.dataUrl.length>1500000)throw new Error('The total image attachment limit is 1.5 MB per contact.');contactScreenshots.push(shot);}renderContactScreenshots();}
+          catch(error){showMessage(error.message||'Could not add this image.','error');}
+        });
         $('openAddContactBtn')?.addEventListener('click', () => {
           if (isSaving) return;
           form.reset();
@@ -1185,7 +1219,7 @@
           setContactRows('emails', []);
           setContactRows('addresses', []);
           setContactRows('dates', []);
-          setContactRows('assets', []);setContactRows('documents', []);setContactRows('relations', []);
+          setContactRows('assets', []);setContactRows('documents', []);setContactRows('relations', []);contactScreenshots=[];renderContactScreenshots();
           $('contactModalTitle').textContent = 'create new contact record';
           modal.style.display = 'flex';
         });
@@ -1226,7 +1260,7 @@
             otherDates: $('cOtherDates').value, extraPhones: $('cExtraPhones').value,
             repeatPhones: readContactRows('phones'), repeatEmails: readContactRows('emails'),
             repeatAddresses: readContactRows('addresses'), repeatDates: readContactRows('dates'),
-            assetsRegister: readContactRows('assets'), documentRegister: readContactRows('documents'), relatedContacts: readContactRows('relations'),
+            assetsRegister: readContactRows('assets'), documentRegister: readContactRows('documents'), relatedContacts: readContactRows('relations'), contactScreenshots: contactScreenshots,
             extraEmails: $('cExtraEmails').value, extraAddresses: $('cExtraAddresses').value,
             instantMessaging: $('cIM').value, groups: $('cGroups').value,
             relationships: $('cRelationships').value, followSystem: $('cFollowSystem').value,
