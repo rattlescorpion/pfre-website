@@ -737,7 +737,8 @@
             pfreAssignedEmail: item.assignedEmail.trim(),
             pfreAssignedPhone: item.assignedPhone.trim(),
             pfreProfile: {
-              prefix: item.prefix, middleName: item.middleName, suffix: item.suffix, photoUrl: item.photoUrl,\n              phoneticFirst: item.phoneticFirst, phoneticMiddle: item.phoneticMiddle, phoneticLast: item.phoneticLast,
+              prefix: item.prefix, middleName: item.middleName, suffix: item.suffix, photoUrl: item.photoUrl,
+              phoneticFirst: item.phoneticFirst, phoneticMiddle: item.phoneticMiddle, phoneticLast: item.phoneticLast,
               nickname: item.nickname, jobTitle: item.jobTitle, website: item.website,
               birthday: item.birthday, anniversary: item.anniversary,
               otherDates: item.otherDates, extraPhones: item.extraPhones,
@@ -921,7 +922,11 @@
         $('cUnitDetails').value = contact.unitDetails;
         $('cNotes').value = contact.notes;
         const profile = contact.profile || {};
-        $('cPrefix').value = profile.prefix || '';\n        $('cPhotoUrl').value = profile.photoUrl || '';\n        $('cPhoneticFirst').value = profile.phoneticFirst || '';\n        $('cPhoneticMiddle').value = profile.phoneticMiddle || '';\n        $('cPhoneticLast').value = profile.phoneticLast || '';
+        $('cPrefix').value = profile.prefix || '';
+        $('cPhotoUrl').value = profile.photoUrl || '';
+        $('cPhoneticFirst').value = profile.phoneticFirst || '';
+        $('cPhoneticMiddle').value = profile.phoneticMiddle || '';
+        $('cPhoneticLast').value = profile.phoneticLast || '';
         $('cMiddleName').value = profile.middleName || '';
         $('cSuffix').value = profile.suffix || '';
         $('cNickname').value = profile.nickname || '';
@@ -979,7 +984,8 @@
           c.id, c.firstName, c.lastName, c.phonePrimary, c.phoneAlt, c.email,
           c.category, c.locality, c.building, c.unitDetails, c.notes
         ].map(csvCell).join(','));
-        const blob = new Blob(['\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob(['\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r
+')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
@@ -1071,7 +1077,9 @@
             notifySms: $('notifySms').checked,
             notifyWhatsApp: $('notifyWhatsApp').checked,
             notifyEmail: $('notifyEmail').checked,
-            prefix: $('cPrefix').value.trim(), middleName: $('cMiddleName').value.trim(),\n            photoUrl: $('cPhotoUrl').value.trim(), phoneticFirst: $('cPhoneticFirst').value.trim(),\n            phoneticMiddle: $('cPhoneticMiddle').value.trim(), phoneticLast: $('cPhoneticLast').value.trim(),
+            prefix: $('cPrefix').value.trim(), middleName: $('cMiddleName').value.trim(),
+            photoUrl: $('cPhotoUrl').value.trim(), phoneticFirst: $('cPhoneticFirst').value.trim(),
+            phoneticMiddle: $('cPhoneticMiddle').value.trim(), phoneticLast: $('cPhoneticLast').value.trim(),
             suffix: $('cSuffix').value.trim(), nickname: $('cNickname').value.trim(),
             jobTitle: $('cJobTitle').value.trim(), website: $('cWebsite').value.trim(),
             birthday: $('cBirthday').value, anniversary: $('cAnniversary').value,
