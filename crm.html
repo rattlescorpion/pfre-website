@@ -196,6 +196,7 @@
         <a href="/admin.html" class="sb-item">&#128202; dashboard</a>
         <a href="/crm.html" class="sb-item active">&#128101; CRM Leads</a>
         <a href="/contacts.html" class="sb-item">&#128214; phonebook</a>
+        <a href="#googleBusinessProfile" class="sb-item">&#127760; Google Business Profile</a>
         <a href="/inventory.html" class="sb-item">&#127968; inventory</a>
         <a href="/schedule.html" class="sb-item">&#128197; inspection calendar</a>
 
@@ -240,6 +241,52 @@
       </header>
 
       <main id="crmMain" class="admin-content p-6">
+        <!-- Google Business Profile management workspace -->
+        <section class="calc-widget p-4 mb-6" id="googleBusinessProfile" aria-labelledby="gbpWorkspaceTitle">
+          <div class="d-flex justify-between items-center flex-wrap gap-3 mb-3">
+            <div>
+              <span class="badge badge-amber">Setup required</span>
+              <h2 class="text-md fw-bold mt-2 mb-1" id="gbpWorkspaceTitle">Google Business Profile</h2>
+              <p class="text-xs text-muted mb-0">Connect PFRE's verified Google listing to manage its presence from the CRM.</p>
+            </div>
+            <a class="btn btn-outline btn-sm" href="https://business.google.com/" target="_blank" rel="noopener">Open Google Business Profile</a>
+          </div>
+          <div class="stats-row grid-cols-4 d-grid gap-3 mb-4">
+            <div class="calc-widget p-3"><span class="text-xs text-muted">Connection</span><strong class="d-block mt-1">Not connected</strong></div>
+            <div class="calc-widget p-3"><span class="text-xs text-muted">Reviews</span><strong class="d-block mt-1">Awaiting API access</strong></div>
+            <div class="calc-widget p-3"><span class="text-xs text-muted">Google Posts</span><strong class="d-block mt-1">Awaiting API access</strong></div>
+            <div class="calc-widget p-3"><span class="text-xs text-muted">Insights</span><strong class="d-block mt-1">Awaiting API access</strong></div>
+          </div>
+          <div class="calc-widget p-3 mb-3">
+            <h3 class="text-sm fw-bold mb-2">What the connected workspace will support</h3>
+            <div class="d-grid grid-cols-2 gap-2">
+              <div class="text-xs">• View business accounts and locations</div>
+              <div class="text-xs">• Read customer reviews and ratings</div>
+              <div class="text-xs">• Draft and publish Google updates</div>
+              <div class="text-xs">• Reply to customer reviews</div>
+              <div class="text-xs">• View available profile performance insights</div>
+              <div class="text-xs">• Refresh and disconnect Google authorization</div>
+            </div>
+            <p class="text-xxs text-muted mt-2 mb-0">Available actions depend on Google's API approval, account permissions and the specific API endpoint. No Google account is connected yet.</p>
+          </div>
+          <div class="calc-widget p-3">
+            <h3 class="text-sm fw-bold mb-2">Google setup checklist</h3>
+            <ol class="text-xs" style="padding-left:20px;display:grid;gap:8px;margin:0 0 14px;">
+              <li>Confirm the PFRE Google Business Profile is verified and has been active for at least 60 days.</li>
+              <li>Create or select a Google Cloud project for PFRE.</li>
+              <li>Request Google Business Profile API access and wait for approval.</li>
+              <li>Enable the required Business Profile APIs and create a Web OAuth client.</li>
+              <li>Configure the approved OAuth redirect URI and add the client credentials to Vercel Preview environment variables.</li>
+            </ol>
+            <div class="d-flex flex-wrap gap-2">
+              <a class="btn btn-primary btn-sm" href="https://support.google.com/business/workflow/16726127" target="_blank" rel="noopener">Request API access</a>
+              <a class="btn btn-outline btn-sm" href="https://console.cloud.google.com/" target="_blank" rel="noopener">Open Google Cloud Console</a>
+              <a class="btn btn-outline btn-sm" href="https://developers.google.com/my-business/content/implement-oauth" target="_blank" rel="noopener">OAuth setup guide</a>
+            </div>
+            <p class="text-xxs text-muted mt-3 mb-0">Security note: OAuth client secrets and refresh tokens must be stored server-side in protected configuration or encrypted persistent storage. Do not paste secrets into this page, GitHub source files or chat.</p>
+          </div>
+        </section>
+
         <!-- Pipeline KPI Summary -->
         <section class="stats-row grid-cols-4 d-grid gap-4 mb-6">
           <div class="calc-widget">
