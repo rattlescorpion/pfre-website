@@ -27,6 +27,9 @@ const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 const REPO_OWNER = process.env.REPO_OWNER;
 const REPO_NAME = process.env.REPO_NAME;
 
+// Keep Preview contact writes isolated from Production data.
+const CONTACTS_GITHUB_BRANCH = process.env.GITHUB_BRANCH || (process.env.VERCEL_ENV === 'preview' ? 'pfre-crm-preview' : 'main');
+
 const githubConfigured = Boolean(
   GITHUB_TOKEN && REPO_OWNER && REPO_NAME
 );
@@ -261,7 +264,7 @@ async function fetchGitHubContacts() {
 
   const url =
     `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}` +
-    `/contents/${FILE_PATH}`;
+    `/contents/${FILE_PATH}?ref=${encodeURIComponent(CONTACTS_GITHUB_BRANCH)}`;
 
   const response = await fetch(url, {
     headers: {
@@ -331,6 +334,7 @@ async function commitGitHubContacts(contentArray, sha, message) {
     },
     body: JSON.stringify({
       message,
+      branch: CONTACTS_GITHUB_BRANCH,
       content: contentBase64,
       ...(sha ? { sha } : {})
     })
