@@ -157,6 +157,14 @@
       border: 1px solid var(--border, #dbe3ee); border-radius: 16px; background: var(--card, #fff);
       color: var(--text, #172033); box-shadow: 0 24px 80px rgba(0,0,0,.25);
     }
+    #contact360Content .c360-section{margin:14px 0;padding:14px;border:1px solid var(--border,#dbe3ee);border-radius:12px;background:var(--card,#fff)}
+    #contact360Content .c360-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    #contact360Content .c360-item{min-width:0;padding:9px;border-radius:8px;background:var(--bg-secondary,#f5f7fb);overflow-wrap:anywhere}
+    #contact360Content .c360-label{display:block;color:var(--muted,#64748b);font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+    #contact360Content .c360-value{display:block;margin-top:3px;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+    #contact360Content .c360-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #contact360Content .c360-photo{width:100%;max-height:220px;object-fit:contain;border-radius:8px;background:var(--bg-secondary,#f5f7fb)}
+    @media(max-width:600px){#contact360Content .c360-grid,#contact360Content .c360-list{grid-template-columns:minmax(0,1fr)}#contact360Content .c360-section{padding:11px}}
     #contactEntryForm { margin: 0; }
     #contactEntryForm .form-group { min-width: 0; margin-bottom: 14px; }
     #contactEntryForm .form-label { display: block; margin-bottom: 6px; color: var(--text, #334155); font-size: 12px; font-weight: 700; }
@@ -489,6 +497,13 @@
     </div>
   </div>
 
+  <!-- Contact 360 detail view -->
+  <div class="modal-backdrop" id="contact360Modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="contact360Title">
+    <div class="modal-card" style="width:min(100%,900px);">
+      <div class="d-flex justify-between items-center mb-3"><div><h2 class="text-md fw-bold mb-0" id="contact360Title">Contact profile</h2><p class="text-xs text-muted mb-0">Read-only consolidated contact view</p></div><button type="button" class="btn btn-outline" id="closeContact360Btn" aria-label="Close contact profile">&times; Close</button></div>
+      <div id="contact360Content"></div>
+    </div>
+  </div>
   <!-- Add or Edit Contact Modal -->
   <div class="modal-backdrop" id="contactModal" style="display: none;">
     <div class="modal-card max-w-xl">
@@ -946,6 +961,40 @@
         set('assetTotalValue',new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(totals.value));
       }
 
+      function showContact360(id) {
+        const contact=contacts.find(item=>item.id===id);if(!contact)return;
+        const p=contact.profile||{},host=$('contact360Content');
+        const fullName=[contact.firstName,contact.lastName].filter(Boolean).join(' ')||'Unnamed contact';
+        const money=value=>{const n=Number(value);return Number.isFinite(n)?new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n):'Not recorded';};
+        const field=(label,value)=>'<div class="c360-item"><span class="c360-label">'+escapeHTML(label)+'</span><span class="c360-value">'+escapeHTML(value||'—')+'</span></div>';
+        const section=(title,body)=>'<section class="c360-section"><h3 class="text-sm fw-bold mb-3">'+escapeHTML(title)+'</h3>'+(body||'<p class="text-xs text-muted mb-0">No information recorded.</p>')+'</section>';
+        const list=items=>items.length?'<div class="c360-list">'+items.join('')+'</div>':'';
+        const phones=[{type:'Primary',value:contact.phonePrimary},{type:'Alternate',value:contact.phoneAlt},...(Array.isArray(p.repeatPhones)?p.repeatPhones:[])].filter(x=>x.value);
+        const emails=[{type:'Primary',value:contact.email},...(Array.isArray(p.repeatEmails)?p.repeatEmails:[])].filter(x=>x.value);
+        const addresses=Array.isArray(p.repeatAddresses)?p.repeatAddresses:[];
+        const assets=Array.isArray(p.assetsRegister)?p.assetsRegister:[];
+        const docs=Array.isArray(p.documentRegister)?p.documentRegister:[];
+        const relations=Array.isArray(p.relatedContacts)?p.relatedContacts:[];
+        const photos=Array.isArray(p.contactScreenshots)?p.contactScreenshots.filter(x=>x&&typeof x.dataUrl==='string'):[];
+        const assetHtml=assets.map(a=>'<div class="c360-item">'+field('Category',a.type)+field('Description',a.description)+field('Ownership',String(a.ownership??0)+'%')+field('Estimated value',money(a.estimatedValue))+field('Reference',a.reference)+field('Shared asset ID',a.sharedAssetId)+field('Co-owner contact ID',a.coOwnerContactId)+'</div>');
+        const docHtml=docs.map(d=>'<div class="c360-item">'+field('Document type',d.type)+field('Masked reference',d.reference)+field('Notes / expiry / verification',d.notes)+'</div>');
+        const relationHtml=relations.map(link=>{const other=contacts.find(x=>x.id===link.contactId);return '<div class="c360-item">'+field('Relationship',link.type)+field('Related contact',other?[other.firstName,other.lastName].filter(Boolean).join(' '):'Contact not found')+field('Notes',link.notes)+'</div>';});
+        const photoHtml=photos.map((photo,index)=>'<div class="c360-item"><img class="c360-photo" src="'+photo.dataUrl+'" alt="Contact attachment '+(index+1)+'"><span class="c360-label">Attachment '+(index+1)+'</span></div>');
+        $('contact360Title').textContent=fullName+' — Contact 360°';
+        host.innerHTML=section('Overview','<div class="c360-grid">'+field('Contact type',contact.category)+field('Location',contact.locality)+field('Building',contact.building)+field('Unit / flat',contact.unitDetails)+field('Middle name',p.middleName)+field('Nickname',p.nickname)+field('Job title',p.jobTitle)+field('Department',p.department)+field('Assigned to',contact.assignedName)+field('Website',p.website)+field('Birthday',p.birthday)+field('Anniversary',p.anniversary)+'</div>')+
+          section('Phone numbers',list(phones.map(x=>field(x.type,x.value))))+section('Email addresses',list(emails.map(x=>field(x.type,x.value))))+
+          section('Addresses',list(addresses.map(x=>field(x.type,(x.value||x.street||'')+(x.city?', '+x.city:''))))+
+          section('Assets & ownership',list(assetHtml))+section('Documents (masked references recommended)',list(docHtml))+
+          section('Family & relationships',list(relationHtml))+section('Photos & attachments',list(photoHtml))+
+          section('Notes & labels','<div class="c360-grid">'+field('Notes',contact.notes)+field('Labels',p.labels||p.groups)+field('Custom fields',p.customFields)+field('Other significant dates',p.otherDates)+'</div>')+
+          '<div class="d-flex justify-end gap-2 mt-3"><button type="button" class="btn btn-primary" id="contact360EditBtn">Edit contact</button></div>';
+        $('contact360Modal').style.display='flex';
+        $('contact360EditBtn').addEventListener('click',()=>{$('contact360Modal').style.display='none';openEditModal(id);});
+      }
+      $('closeContact360Btn')?.addEventListener('click',()=>$('contact360Modal').style.display='none');
+      $('contact360Modal')?.addEventListener('click',event=>{if(event.target===$('contact360Modal'))$('contact360Modal').style.display='none';});
+      document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('contact360Modal')?.style.display==='flex')$('contact360Modal').style.display='none';});
+
       function renderContacts() {
         const badge = $('contactCountBadge');
         const grid = $('contactsCardGrid');
@@ -1008,6 +1057,7 @@
                   ${item.phonePrimary ? '<a href="tel:' + escapeHTML(item.phonePrimary) + '" class="btn btn-outline btn-sm py-1 px-2" title="Dial Phone">&#128222;</a>' : ''}
                 </div>
                 <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-outline btn-sm py-1 px-2" data-view-contact="${escapeHTML(item.id)}" title="View Contact 360">View</button>
                   <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-blue" data-edit-contact="${escapeHTML(item.id)}" title="Edit Record">&#9998;</button>
                   <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-contact="${escapeHTML(item.id)}" title="Delete Record">&times;</button>
                 </div>
@@ -1015,6 +1065,7 @@
             </div>`;
         }).join('');
 
+        grid.querySelectorAll('[data-view-contact]').forEach(btn => btn.addEventListener('click', () => showContact360(btn.getAttribute('data-view-contact'))));
         grid.querySelectorAll('[data-edit-contact]').forEach(btn => btn.addEventListener('click', () => openEditModal(btn.getAttribute('data-edit-contact'))));
         grid.querySelectorAll('[data-delete-contact]').forEach(btn => btn.addEventListener('click', () => deleteContact(btn.getAttribute('data-delete-contact'))));
       }
