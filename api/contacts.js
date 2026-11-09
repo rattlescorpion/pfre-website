@@ -28,7 +28,7 @@ const REPO_OWNER = process.env.REPO_OWNER;
 const REPO_NAME = process.env.REPO_NAME;
 
 // Keep Preview contact writes isolated from Production data.
-const CONTACTS_GITHUB_BRANCH = process.env.GITHUB_BRANCH || (process.env.VERCEL_ENV === 'preview' ? 'pfre-crm-preview' : 'main');
+const CONTACTS_GITHUB_BRANCH = process.env.VERCEL_ENV === 'preview' ? 'pfre-crm-preview' : (process.env.GITHUB_BRANCH || 'main');
 
 const githubConfigured = Boolean(
   GITHUB_TOKEN && REPO_OWNER && REPO_NAME
