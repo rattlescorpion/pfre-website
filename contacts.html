@@ -474,6 +474,20 @@
           </div>
         </div>
 
+        <div class="form-group mb-3">
+          <label class="form-label" for="cCountryCode">Phone country code</label>
+          <select id="cCountryCode" class="form-control">
+            <option value="+91" selected>🇮🇳 India (+91)</option>
+            <option value="+1">🇺🇸 United States / Canada (+1)</option>
+            <option value="+44">🇬🇧 United Kingdom (+44)</option>
+            <option value="+971">🇦🇪 UAE (+971)</option>
+            <option value="+61">🇦🇺 Australia (+61)</option>
+            <option value="+65">🇸🇬 Singapore (+65)</option>
+            <option value="+ other">Other / international number (enter full number below)</option>
+          </select>
+          <p class="text-xs text-muted mt-1">Choose the default country code. You can still enter a complete international number in the phone fields.</p>
+        </div>
+
         <!-- Phone and Email -->
         <div class="d-grid grid-cols-2 gap-4 mb-3">
           <div class="form-group">
@@ -562,6 +576,14 @@
           <div class="form-group mt-2"><label class="form-label" for="cIM">Instant messaging / social profiles (one per line: Platform | Username or URL)</label><textarea id="cIM" rows="2" class="form-control" placeholder="WhatsApp | +91...&#10;LinkedIn | profile URL"></textarea></div>
           <div class="form-group mt-2"><label class="form-label" for="cGroups">Groups and labels (comma separated)</label><input id="cGroups" class="form-control" placeholder="Family, VIP, Property Owners"></div>
           <div class="form-group mt-2"><label class="form-label" for="cRelationships">Related persons (one per line: Person name | Relationship | Contact ID if known)</label><textarea id="cRelationships" rows="3" class="form-control" placeholder="Amit Sharma | Spouse&#10;Neha Sharma | Daughter"></textarea></div>
+          <div class="d-grid grid-cols-2 gap-3 mt-2">
+            <div class="form-group"><label class="form-label" for="cDepartment">Department</label><input id="cDepartment" class="form-control" placeholder="Sales, Accounts, Legal..."></div>
+            <div class="form-group"><label class="form-label" for="cFileAs">File as / display name</label><input id="cFileAs" class="form-control" placeholder="Surname, First name"></div>
+          </div>
+          <div class="form-group mt-2"><label class="form-label" for="cLabels">Contact labels (select or type, comma separated)</label><input id="cLabels" class="form-control" list="pfreContactLabelOptions" placeholder="Family, Friends, Buyer, Owner, Advocate..."><datalist id="pfreContactLabelOptions">
+            <option value="Family"><option value="Friends"><option value="Coworkers"><option value="Customer"><option value="Buyer"><option value="Seller"><option value="Tenant"><option value="Owner"><option value="Builder"><option value="Broker"><option value="Advocate"><option value="Bank"><option value="Vendor"><option value="VIP"><option value="Society Committee">
+          </datalist></div>
+          <div class="form-group mt-2"><label class="form-label" for="cCustomFields">Custom fields (one per line: Field name | Value)</label><textarea id="cCustomFields" rows="3" class="form-control" placeholder="PAN | ABCDE1234F&#10;Profession | Architect&#10;MahaRERA registration | (if applicable)"></textarea></div>
           <div class="form-group mt-2"><label class="form-label" for="cFollowSystem">Follow-up / reminder preference</label><input id="cFollowSystem" class="form-control" placeholder="e.g. Call before 6 PM; birthday reminder"></div>
         </div>
 
@@ -739,6 +761,7 @@
             pfreProfile: {
               prefix: item.prefix, middleName: item.middleName, suffix: item.suffix, photoUrl: item.photoUrl,
               phoneticFirst: item.phoneticFirst, phoneticMiddle: item.phoneticMiddle, phoneticLast: item.phoneticLast,
+              countryCode: item.countryCode, department: item.department, fileAs: item.fileAs, labels: item.labels, customFields: item.customFields,
               nickname: item.nickname, jobTitle: item.jobTitle, website: item.website,
               birthday: item.birthday, anniversary: item.anniversary,
               otherDates: item.otherDates, extraPhones: item.extraPhones,
@@ -929,6 +952,11 @@
         $('cPhoneticLast').value = profile.phoneticLast || '';
         $('cMiddleName').value = profile.middleName || '';
         $('cSuffix').value = profile.suffix || '';
+        $('cCountryCode').value = profile.countryCode || '+91';
+        $('cDepartment').value = profile.department || '';
+        $('cFileAs').value = profile.fileAs || '';
+        $('cLabels').value = profile.labels || profile.groups || '';
+        $('cCustomFields').value = profile.customFields || '';
         $('cNickname').value = profile.nickname || '';
         $('cJobTitle').value = profile.jobTitle || '';
         $('cWebsite').value = profile.website || '';
@@ -1080,7 +1108,9 @@
             prefix: $('cPrefix').value.trim(), middleName: $('cMiddleName').value.trim(),
             photoUrl: $('cPhotoUrl').value.trim(), phoneticFirst: $('cPhoneticFirst').value.trim(),
             phoneticMiddle: $('cPhoneticMiddle').value.trim(), phoneticLast: $('cPhoneticLast').value.trim(),
-            suffix: $('cSuffix').value.trim(), nickname: $('cNickname').value.trim(),
+            suffix: $('cSuffix').value.trim(), countryCode: $('cCountryCode').value, department: $('cDepartment').value.trim(),
+            fileAs: $('cFileAs').value.trim(), labels: $('cLabels').value.trim(), customFields: $('cCustomFields').value,
+            nickname: $('cNickname').value.trim(),
             jobTitle: $('cJobTitle').value.trim(), website: $('cWebsite').value.trim(),
             birthday: $('cBirthday').value, anniversary: $('cAnniversary').value,
             otherDates: $('cOtherDates').value, extraPhones: $('cExtraPhones').value,
