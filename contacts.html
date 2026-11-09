@@ -541,6 +541,10 @@
           <h3 class="text-sm fw-bold mb-3">Personal profile &amp; Google Contacts details</h3>
           <div class="d-grid grid-cols-2 gap-3">
             <div class="form-group"><label class="form-label" for="cPrefix">Prefix</label><input id="cPrefix" class="form-control" placeholder="Mr., Mrs., Dr."></div>
+            <div class="form-group"><label class="form-label" for="cPhotoUrl">Profile photo URL</label><input id="cPhotoUrl" type="url" class="form-control" placeholder="https://..."></div>
+            <div class="form-group"><label class="form-label" for="cPhoneticFirst">Phonetic first name</label><input id="cPhoneticFirst" class="form-control"></div>
+            <div class="form-group"><label class="form-label" for="cPhoneticMiddle">Phonetic middle name</label><input id="cPhoneticMiddle" class="form-control"></div>
+            <div class="form-group"><label class="form-label" for="cPhoneticLast">Phonetic last name</label><input id="cPhoneticLast" class="form-control"></div>
             <div class="form-group"><label class="form-label" for="cNickname">Nickname</label><input id="cNickname" class="form-control"></div>
             <div class="form-group"><label class="form-label" for="cMiddleName">Middle name</label><input id="cMiddleName" class="form-control"></div>
             <div class="form-group"><label class="form-label" for="cSuffix">Suffix</label><input id="cSuffix" class="form-control" placeholder="Jr., Sr."></div>
@@ -733,7 +737,7 @@
             pfreAssignedEmail: item.assignedEmail.trim(),
             pfreAssignedPhone: item.assignedPhone.trim(),
             pfreProfile: {
-              prefix: item.prefix, middleName: item.middleName, suffix: item.suffix,
+              prefix: item.prefix, middleName: item.middleName, suffix: item.suffix, photoUrl: item.photoUrl,\n              phoneticFirst: item.phoneticFirst, phoneticMiddle: item.phoneticMiddle, phoneticLast: item.phoneticLast,
               nickname: item.nickname, jobTitle: item.jobTitle, website: item.website,
               birthday: item.birthday, anniversary: item.anniversary,
               otherDates: item.otherDates, extraPhones: item.extraPhones,
@@ -917,7 +921,7 @@
         $('cUnitDetails').value = contact.unitDetails;
         $('cNotes').value = contact.notes;
         const profile = contact.profile || {};
-        $('cPrefix').value = profile.prefix || '';
+        $('cPrefix').value = profile.prefix || '';\n        $('cPhotoUrl').value = profile.photoUrl || '';\n        $('cPhoneticFirst').value = profile.phoneticFirst || '';\n        $('cPhoneticMiddle').value = profile.phoneticMiddle || '';\n        $('cPhoneticLast').value = profile.phoneticLast || '';
         $('cMiddleName').value = profile.middleName || '';
         $('cSuffix').value = profile.suffix || '';
         $('cNickname').value = profile.nickname || '';
@@ -1067,7 +1071,7 @@
             notifySms: $('notifySms').checked,
             notifyWhatsApp: $('notifyWhatsApp').checked,
             notifyEmail: $('notifyEmail').checked,
-            prefix: $('cPrefix').value.trim(), middleName: $('cMiddleName').value.trim(),
+            prefix: $('cPrefix').value.trim(), middleName: $('cMiddleName').value.trim(),\n            photoUrl: $('cPhotoUrl').value.trim(), phoneticFirst: $('cPhoneticFirst').value.trim(),\n            phoneticMiddle: $('cPhoneticMiddle').value.trim(), phoneticLast: $('cPhoneticLast').value.trim(),
             suffix: $('cSuffix').value.trim(), nickname: $('cNickname').value.trim(),
             jobTitle: $('cJobTitle').value.trim(), website: $('cWebsite').value.trim(),
             birthday: $('cBirthday').value, anniversary: $('cAnniversary').value,
