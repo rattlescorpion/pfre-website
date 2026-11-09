@@ -402,6 +402,39 @@
               </div>
             </div>
           </div>
+          <div class="calc-widget p-3 mb-3" id="gbpAccountLocationWorkspace" aria-labelledby="gbpAccountLocationTitle">
+            <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
+              <div>
+                <h3 class="text-sm fw-bold mb-1" id="gbpAccountLocationTitle">Google Account &amp; Business Location</h3>
+                <p class="text-xs text-muted mb-0">Choose which authorised Google Business Profile PFRECRM will manage.</p>
+              </div>
+              <span class="badge badge-gray">Not authorised</span>
+            </div>
+            <div class="calc-widget p-3 mb-3">
+              <div class="d-flex justify-between items-center gap-2 flex-wrap">
+                <div>
+                  <strong class="d-block text-xs">Google account connection</strong>
+                  <span class="text-xxs text-muted">No Google account is linked to this CRM yet.</span>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="gbpConnectGoogleBtn" disabled aria-disabled="true">Connect Google account</button>
+              </div>
+            </div>
+            <div class="d-grid gap-2">
+              <label class="text-xs fw-bold" for="gbpAccountSelect">Business Profile account</label>
+              <select id="gbpAccountSelect" class="form-control" disabled>
+                <option value="">Accounts will load after Google authorisation</option>
+              </select>
+              <label class="text-xs fw-bold" for="gbpLocationSelect">Business location</label>
+              <select id="gbpLocationSelect" class="form-control" disabled>
+                <option value="">Locations will load after an account is selected</option>
+              </select>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline btn-sm" id="gbpRefreshLocationsBtn" disabled>Refresh accounts &amp; locations</button>
+                <button type="button" class="btn btn-outline btn-sm" id="gbpDisconnectGoogleBtn" disabled>Disconnect Google</button>
+              </div>
+            </div>
+            <p class="text-xxs text-muted mt-3 mb-0">Only accounts and locations returned to the signed-in Google user will be selectable. PFRECRM will not assume a location ID or claim access before Google confirms it.</p>
+          </div>
           <div class="calc-widget p-3 mb-3" aria-labelledby="gbpAccessStatusTitle">
             <div class="d-flex justify-between items-center flex-wrap gap-2">
               <h3 class="text-sm fw-bold mb-0" id="gbpAccessStatusTitle">Google API access request</h3>
