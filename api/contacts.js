@@ -238,6 +238,48 @@ function validateContact(contact, requireId = false) {
     return 'Too many phone numbers or email addresses.';
   }
 
+  const profile = contact.rems?.pfreProfile;
+  if (profile !== undefined && (!profile || typeof profile !== 'object' || Array.isArray(profile))) {
+    return 'Contact profile must be a valid object.';
+  }
+  if (profile) {
+    const collections = [
+      ['assetsRegister', 100],
+      ['documentRegister', 100],
+      ['relatedContacts', 100],
+      ['repeatPhones', 20],
+      ['repeatEmails', 20],
+      ['repeatAddresses', 20],
+      ['repeatDates', 50]
+    ];
+    for (const [key, limit] of collections) {
+      if (profile[key] !== undefined && (!Array.isArray(profile[key]) || profile[key].length > limit)) {
+        return 'Invalid or excessive records in ' + key + '.';
+      }
+    }
+    for (const asset of profile.assetsRegister || []) {
+      if (!asset || typeof asset !== 'object' ||
+          typeof asset.description !== 'string' || asset.description.length > 500 ||
+          !Number.isFinite(Number(asset.ownership)) || Number(asset.ownership) < 0 || Number(asset.ownership) > 100 ||
+          (asset.estimatedValue !== null && asset.estimatedValue !== undefined &&
+            (!Number.isFinite(Number(asset.estimatedValue)) || Number(asset.estimatedValue) < 0))) {
+        return 'Each asset needs a description, valid ownership percentage and non-negative estimated value.';
+      }
+    }
+    for (const doc of profile.documentRegister || []) {
+      if (!doc || typeof doc !== 'object' || typeof doc.reference !== 'string' || doc.reference.length > 255 ||
+          typeof (doc.notes || '') !== 'string' || (doc.notes || '').length > 2000) {
+        return 'Invalid document register entry.';
+      }
+    }
+    for (const relation of profile.relatedContacts || []) {
+      if (!relation || typeof relation !== 'object' ||
+          typeof relation.contactId !== 'string' || !relation.contactId.trim() || relation.contactId.length > 64) {
+        return 'Each relationship must reference an existing PFRE contact.';
+      }
+    }
+  }
+
   if (
     contact.notes !== undefined &&
     typeof contact.notes !== 'string'
@@ -660,7 +702,7 @@ export default async function handler(req, res) {
 
       const assignedId = String(normalized.rems?.pfreAssignedTeamMemberId || '').trim();
       if (assignedId) {
-        if (!/^\\d+$/.test(assignedId)) {
+        if (!/^\d+$/.test(assignedId)) {
           return res.status(400).json({ success: false, error: 'Choose an employee from the central team directory.' });
         }
         if (!client) {
