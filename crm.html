@@ -269,6 +269,33 @@
             </div>
             <p class="text-xxs text-muted mt-2 mb-0">Available actions depend on Google's API approval, account permissions and the specific API endpoint. No Google account is connected yet.</p>
           </div>
+          <div class="calc-widget p-3 mb-3" id="gbpReviewsWorkspace" aria-labelledby="gbpReviewsTitle">
+            <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
+              <div>
+                <h3 class="text-sm fw-bold mb-1" id="gbpReviewsTitle">Customer Reviews</h3>
+                <p class="text-xs text-muted mb-0">Review inbox and reply workspace — connection required.</p>
+              </div>
+              <span class="badge badge-gray">Not connected</span>
+            </div>
+            <div class="stats-row grid-cols-3 d-grid gap-3 mb-3">
+              <div class="calc-widget p-3"><span class="text-xxs text-muted">Total reviews</span><strong class="d-block mt-1">—</strong></div>
+              <div class="calc-widget p-3"><span class="text-xxs text-muted">Average rating</span><strong class="d-block mt-1">— / 5</strong></div>
+              <div class="calc-widget p-3"><span class="text-xxs text-muted">Awaiting reply</span><strong class="d-block mt-1">—</strong></div>
+            </div>
+            <div class="calc-widget p-4 text-center mb-3">
+              <div aria-hidden="true" style="font-size:28px;margin-bottom:8px;">&#9734;</div>
+              <strong class="d-block text-sm mb-1">No Google reviews loaded</strong>
+              <p class="text-xs text-muted mb-0">Reviews will appear here after Google approves API access, you connect the authorised account and PFRECRM retrieves a business location's reviews. No sample or fabricated reviews are displayed.</p>
+            </div>
+            <div class="d-grid gap-2" aria-label="Review reply controls awaiting Google connection">
+              <label class="text-xs fw-bold" for="gbpReviewReplyDraft">Reply to a selected review</label>
+              <textarea id="gbpReviewReplyDraft" class="form-control" rows="3" maxlength="4000" placeholder="Connect Google and select a review to prepare a reply." disabled></textarea>
+              <div class="d-flex justify-between items-center flex-wrap gap-2">
+                <span class="text-xxs text-muted">Reply controls activate after a review is loaded.</span>
+                <button type="button" class="btn btn-primary btn-sm" disabled aria-disabled="true">Send reply</button>
+              </div>
+            </div>
+          </div>
           <div class="calc-widget p-3 mb-3" aria-labelledby="gbpAccessStatusTitle">
             <div class="d-flex justify-between items-center flex-wrap gap-2">
               <h3 class="text-sm fw-bold mb-0" id="gbpAccessStatusTitle">Google API access request</h3>
