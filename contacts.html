@@ -464,6 +464,16 @@
           <p class="text-xxs text-muted mt-2 mb-0">Counts represent registered contact-asset records, not independently verified title or ownership. Co-owned assets may appear under more than one contact.</p>
         </section>
 
+        <section id="contactFamilyOverview" class="calc-widget p-3 mb-4">
+          <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
+            <div><h2 class="text-sm fw-bold mb-0">Family &amp; relationship directory</h2><p class="text-xxs text-muted mb-0">Connected contacts and relationship types</p></div>
+            <span id="familyLinkCount" class="badge badge-secondary">0 links</span>
+          </div>
+          <div id="familyRelationshipList" class="d-grid gap-2">
+            <p class="text-xs text-muted mb-0">No linked relationships recorded yet.</p>
+          </div>
+        </section>
+
         <!-- Contacts Grid View -->
         <div class="d-grid grid-cols-3 gap-4" id="contactsCardGrid">
           <!-- Populated by JavaScript -->
@@ -880,6 +890,25 @@
         });
       }
 
+      function renderFamilyOverview() {
+        const host=$('familyRelationshipList'); if(!host)return;
+        const rows=[];
+        contacts.forEach(contact=>{
+          const links=Array.isArray(contact.profile?.relatedContacts)?contact.profile.relatedContacts:[];
+          links.forEach(link=>{
+            const other=contacts.find(x=>x.id===link.contactId);
+            if(!other)return;
+            const pair=[contact.id,other.id].sort().join('::');
+            if(rows.some(x=>x.pair===pair&&x.type===link.type))return;
+            rows.push({pair,type:link.type||'Related',contact,other});
+          });
+        });
+        const count=$('familyLinkCount');if(count)count.textContent=rows.length+' links';
+        if(!rows.length){host.innerHTML='<p class="text-xs text-muted mb-0">No linked relationships recorded yet. Add relationships inside a contact profile.</p>';return;}
+        host.innerHTML=rows.map(row=>'<div class="d-flex justify-between items-center flex-wrap gap-2 p-2 bg-secondary rounded"><div class="text-xs"><strong>'+escapeHTML([row.contact.firstName,row.contact.lastName].filter(Boolean).join(' '))+'</strong><span class="text-muted"> — '+escapeHTML(row.type)+' — </span><strong>'+escapeHTML([row.other.firstName,row.other.lastName].filter(Boolean).join(' '))+'</strong></div><button type="button" class="btn btn-outline btn-sm" data-family-contact="'+escapeHTML(row.contact.id)+'">Open contact</button></div>').join('');
+        host.querySelectorAll('[data-family-contact]').forEach(button=>button.addEventListener('click',()=>openEditModal(button.dataset.familyContact)));
+      }
+
       function renderAssetOverview() {
         const totals={properties:0,vehicles:0,electronics:0,jewellery:0,investments:0,bankAccounts:0,other:0,people:0,value:0};
         contacts.forEach(contact=>{
@@ -916,6 +945,7 @@
         const grid = $('contactsCardGrid');
         const emptyNotice = $('noContactsNotice');
         renderAssetOverview();
+        renderFamilyOverview();
         if (badge) badge.textContent = isLoading ? 'loading…' : contacts.length + ' contacts';
         if (!grid) return;
         if (isLoading) {
@@ -1032,11 +1062,12 @@
           const share=document.createElement('input');share.className='form-control';share.type='number';share.min='0';share.max='100';share.step='0.01';share.placeholder='Ownership %';share.value=value.ownership??100;
           const amount=document.createElement('input');amount.className='form-control';amount.type='number';amount.min='0';amount.placeholder='Estimated value (INR)';amount.value=value.estimatedValue??'';
           const ref=document.createElement('input');ref.className='form-control';ref.placeholder='Registration / serial / unit';ref.value=value.reference||'';
+          const shared=document.createElement('input');shared.className='form-control';shared.placeholder='Shared asset ID (same for co-owners)';shared.value=value.sharedAssetId||'';
           const co=document.createElement('select');co.className='form-control';co.innerHTML='<option value="">Co-owner (optional)</option>';
           contacts.filter(x=>x.id!==$('editContactId').value).forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=[x.firstName,x.lastName].filter(Boolean).join(' ');co.appendChild(o);});co.value=value.coOwnerContactId||'';
           const del=document.createElement('button');del.type='button';del.className='btn btn-outline btn-sm';del.textContent='−';del.setAttribute('aria-label','Remove asset');del.addEventListener('click',()=>row.remove());
           row.style.gridTemplateColumns='repeat(4,minmax(0,1fr))';
-          row.append(select,desc,share,amount,ref,co,del);
+          row.append(select,desc,share,amount,ref,co,shared,del);
           host.appendChild(row);return;
         }
         if (kind === 'documents' || kind === 'relations') {
@@ -1066,7 +1097,7 @@
       function readContactRows(kind) {
         const host = $(contactRowConfig[kind].container);
         return Array.from(host.querySelectorAll('.contact-repeat-row')).map(row => {
-          if(kind==='assets'){const a=row.querySelectorAll('input'),s=row.querySelectorAll('select');return {type:s[0].value,description:a[0].value.trim(),ownership:Number(a[1].value||0),estimatedValue:a[2].value===''?null:Number(a[2].value),reference:a[3].value.trim(),coOwnerContactId:s[1].value};}
+          if(kind==='assets'){const a=row.querySelectorAll('input'),s=row.querySelectorAll('select');return {type:s[0].value,description:a[0].value.trim(),ownership:Number(a[1].value||0),estimatedValue:a[2].value===''?null:Number(a[2].value),reference:a[3].value.trim(),coOwnerContactId:s[1].value,sharedAssetId:a[4].value.trim()};}
           if(kind==='documents'){const a=row.querySelectorAll('input');return {type:row.querySelector('select').value,reference:a[0].value.trim(),notes:a[1].value.trim()};}
           if(kind==='relations'){const s=row.querySelectorAll('select');return {type:s[0].value,contactId:s[1].value,notes:row.querySelector('input')?.value.trim()||''};}
           return {type:row.querySelector('select').value,value:row.querySelector('input').value.trim()};
