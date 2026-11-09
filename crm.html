@@ -269,13 +269,25 @@
             </div>
             <p class="text-xxs text-muted mt-2 mb-0">Available actions depend on Google's API approval, account permissions and the specific API endpoint. No Google account is connected yet.</p>
           </div>
+          <div class="calc-widget p-3 mb-3" aria-labelledby="gbpAccessStatusTitle">
+            <div class="d-flex justify-between items-center flex-wrap gap-2">
+              <h3 class="text-sm fw-bold mb-0" id="gbpAccessStatusTitle">Google API access request</h3>
+              <span class="badge badge-amber">Under Google review</span>
+            </div>
+            <div class="d-grid grid-cols-2 gap-3 mt-3">
+              <div><span class="text-xxs text-muted d-block">Google Cloud project number</span><strong class="text-sm">805048988486</strong></div>
+              <div><span class="text-xxs text-muted d-block">Support case ID</span><strong class="text-sm">4-7146000041732</strong></div>
+            </div>
+            <p class="text-xs mt-3 mb-1">Google confirmed receipt of the application. Its confirmation page estimates a review time of 7–10 business days.</p>
+            <p class="text-xxs text-muted mb-0">One request has been submitted. Do not submit another request for this project. The CRM connection remains inactive until Google approves API access and OAuth authorisation is completed.</p>
+          </div>
           <div class="calc-widget p-3">
             <h3 class="text-sm fw-bold mb-2">Google setup checklist</h3>
             <ol class="text-xs" style="padding-left:20px;display:grid;gap:8px;margin:0 0 14px;">
-              <li>Confirm the PFRE Google Business Profile is verified and has been active for at least 60 days.</li>
-              <li>Create or select a Google Cloud project for PFRE.</li>
-              <li>Request Google Business Profile API access and wait for approval.</li>
-              <li>Enable the required Business Profile APIs and create a Web OAuth client.</li>
+              <li>PFRE profile verification and 60+ days of activity confirmed.</li>
+              <li>Google Cloud project created: <strong>805048988486</strong>.</li>
+              <li>API access request submitted: <strong>case 4-7146000041732</strong>. Await Google's decision.</li>
+              <li>After approval, enable the required Business Profile APIs and create a Web OAuth client.</li>
               <li>Configure the approved OAuth redirect URI and add the client credentials to Vercel Preview environment variables.</li>
             </ol>
             <div class="d-flex flex-wrap gap-2">
