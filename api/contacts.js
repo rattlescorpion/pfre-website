@@ -263,7 +263,10 @@ function validateContact(contact, requireId = false) {
           typeof asset.description !== 'string' || asset.description.length > 500 ||
           !Number.isFinite(Number(asset.ownership)) || Number(asset.ownership) < 0 || Number(asset.ownership) > 100 ||
           (asset.estimatedValue !== null && asset.estimatedValue !== undefined &&
-            (!Number.isFinite(Number(asset.estimatedValue)) || Number(asset.estimatedValue) < 0))) {
+            (!Number.isFinite(Number(asset.estimatedValue)) || Number(asset.estimatedValue) < 0)) ||
+          (asset.sharedAssetId !== undefined && (typeof asset.sharedAssetId !== 'string' || asset.sharedAssetId.length > 100)) ||
+          (asset.coOwnerContactId !== undefined && asset.coOwnerContactId !== '' &&
+            (typeof asset.coOwnerContactId !== 'string' || asset.coOwnerContactId.length > 64))) {
         return 'Each asset needs a description, valid ownership percentage and non-negative estimated value.';
       }
     }
