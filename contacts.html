@@ -823,7 +823,7 @@
               repeatPhones: item.repeatPhones, repeatEmails: item.repeatEmails,
               repeatAddresses: item.repeatAddresses, repeatDates: item.repeatDates,
               assetsRegister: item.assetsRegister, documentRegister: item.documentRegister, relatedContacts: item.relatedContacts,
-              contactScreenshots: item.contactScreenshots,
+              contactScreenshots: item.contactScreenshots, activityLog: Array.isArray(item.activityLog) ? item.activityLog.slice(0,100) : [],
               nickname: item.nickname, jobTitle: item.jobTitle, website: item.website,
               birthday: item.birthday, anniversary: item.anniversary,
               otherDates: item.otherDates, extraPhones: item.extraPhones,
@@ -994,7 +994,14 @@
           shared.push('<div class="c360-item">'+field('Asset',asset.description)+field('Category',asset.type)+field('Shared asset ID',sharedId)+field('Recorded value',money(asset.estimatedValue))+field('Recorded ownership',String(asset.ownership??0)+'%')+field('Co-owner reference',coOwner?[coOwner.firstName,coOwner.lastName].filter(Boolean).join(' '):(asset.coOwnerContactId||'Not linked'))+
             '<div class="mt-2"><span class="c360-label">Records sharing this ID</span>'+owners.map(entry=>'<div class="text-xs mt-1">'+escapeHTML([entry.owner.firstName,entry.owner.lastName].filter(Boolean).join(' ')||'Contact')+' — '+escapeHTML(String(entry.asset.ownership??0))+'% — '+escapeHTML(entry.asset.description||entry.asset.type||'Asset')+'</div>').join('')+'</div></div>');
         });
+        const activity=Array.isArray(p.activityLog)?p.activityLog:[];
+        const activityHtml=activity.map(entry=>{
+          const date=entry.at?new Date(entry.at):null;
+          const when=date&&!Number.isNaN(date.getTime())?date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'Date not available';
+          return '<div class="c360-item">'+field('Activity',entry.summary||entry.type||'Profile event')+field('Date & time',when)+field('Recorded by',entry.actor||'PFRE team')+'</div>';
+        });
         const photoRows=Array.isArray(p.contactScreenshots)?p.contactScreenshots.filter(x=>x&&typeof x.dataUrl==='string'):[];
+
         const photoHtml=photoRows.map((photo,index)=>'<div class="c360-item"><img class="c360-photo" src="'+photo.dataUrl+'" alt="Contact attachment '+(index+1)+'"><span class="c360-label">Attachment '+(index+1)+'</span></div>');
         const docHtml=docs.map(d=>'<div class="c360-item">'+field('Document type',d.type)+field('Masked reference',d.reference)+field('Notes / expiry / verification',d.notes)+'</div>');
         $('contact360Title').textContent=fullName+' — Contact 360°';
@@ -1002,7 +1009,7 @@
           section('Phone numbers',list(phones.map(x=>field(x.type,x.value))))+section('Email addresses',list(emails.map(x=>field(x.type,x.value))))+
           section('Addresses',list(addresses.map(x=>field(x.type,(x.value||x.street||'')+(x.city?', '+x.city:'')))))+
           section('Assets & shared ownership',list(shared))+section('Documents (masked references recommended)',list(docHtml))+
-          section('Family & relationships — incoming and outgoing',list(relationHtml))+section('Photos & attachments',list(photoHtml))+
+          section('Family & relationships — incoming and outgoing',list(relationHtml))+section('Activity timeline',list(activityHtml))+section('Photos & attachments',list(photoHtml))+
           section('Notes & labels','<div class="c360-grid">'+field('Notes',contact.notes)+field('Labels',p.labels||p.groups)+field('Custom fields',p.customFields)+field('Other significant dates',p.otherDates)+'</div>')+
           '<div class="d-flex justify-end gap-2 mt-3"><button type="button" class="btn btn-primary" id="contact360EditBtn">Edit contact</button></div>';
         $('contact360Modal').style.display='flex';
@@ -1434,6 +1441,9 @@
             showMessage('Select a team member from the central directory before requesting notifications.', 'error');
             return;
           }
+          const priorActivity=existing&&Array.isArray(existing.profile?.activityLog)?existing.profile.activityLog:[];
+          const activityEntry={id:'act_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),type:editId?'updated':'created',at:new Date().toISOString(),actor:item.assignedName||'PFRE team',summary:editId?'Contact profile updated':'Contact record created'};
+          item.activityLog=[activityEntry,...priorActivity].slice(0,100);
           setBusy(true);
           try {
             const contact = toApi(item, existing);
