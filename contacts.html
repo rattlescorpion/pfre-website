@@ -336,7 +336,14 @@
       color: #111827;
       border-color: #E2E8F0;
     }
-  </style>
+  
+    @media (max-width: 640px) {
+      #cAssetRows .contact-repeat-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }
+      #cAssetRows .calc-widget > .d-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }
+      #cDocumentRows .contact-repeat-row, #cRelationRows .contact-repeat-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }
+      #cPhoneRows .contact-repeat-row, #cEmailRows .contact-repeat-row, #cAddressRows .contact-repeat-row, #cDateRows .contact-repeat-row { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr) auto !important; }
+    }
+</style>
 
 </head>
 <body class="admin-body">
@@ -942,8 +949,8 @@
         emails: { container: 'cEmailRows', labels: ['Home','Work','Other','Custom'], placeholder: 'Email address', type: 'email' },
         addresses: { container: 'cAddressRows', labels: ['Home','Work','Other','Custom'], placeholder: 'Full address', type: 'text' },
         dates: { container: 'cDateRows', labels: ['Birthday','Anniversary','Other','Custom'], placeholder: 'Date', type: 'date' },
-        assets: { container: 'cAssetRows', labels: ['Property','Vehicle','Electronics','Other'] },
-        documents: { container: 'cDocumentRows', labels: ['PAN','Aadhaar','Passport','Driving Licence','Voter ID','Property document','Vehicle document','Other'] },
+        assets: { container: 'cAssetRows', labels: ['Property','Vehicle','Electronics','Jewellery','Investment','Bank account','Other','Custom'] },
+        documents: { container: 'cDocumentRows', labels: ['PAN','Aadhaar','Passport','Driving Licence','Voter ID','Property document','Vehicle document','Bank document','Insurance','Other','Custom'] },
         relations: { container: 'cRelationRows', labels: ['Spouse','Father','Mother','Child','Brother','Sister','Family','Friend','Manager','Assistant','Client','Business partner','Other'] }
       };
       function addContactRow(kind, value = {}) {
