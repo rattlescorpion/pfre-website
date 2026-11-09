@@ -339,7 +339,6 @@
   
     @media (max-width: 640px) {
       #cAssetRows .contact-repeat-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }
-      #cAssetRows .calc-widget > .d-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }
       #cDocumentRows .contact-repeat-row, #cRelationRows .contact-repeat-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }
       #cPhoneRows .contact-repeat-row, #cEmailRows .contact-repeat-row, #cAddressRows .contact-repeat-row, #cDateRows .contact-repeat-row { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr) auto !important; }
     }
@@ -975,11 +974,10 @@
           const ref=document.createElement('input');ref.className='form-control';ref.placeholder='Registration / serial / unit';ref.value=value.reference||'';
           const co=document.createElement('select');co.className='form-control';co.innerHTML='<option value="">Co-owner (optional)</option>';
           contacts.filter(x=>x.id!==$('editContactId').value).forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=[x.firstName,x.lastName].filter(Boolean).join(' ');co.appendChild(o);});co.value=value.coOwnerContactId||'';
-          const del=document.createElement('button');del.type='button';del.className='btn btn-outline btn-sm';del.textContent='−';del.addEventListener('click',()=>wrapper.remove());
-          row.style.gridTemplateColumns='minmax(100px,.8fr) minmax(150px,1.4fr) minmax(90px,.6fr) minmax(120px,1fr)';
-          row.append(select,desc,share,amount);
-          const second=document.createElement('div');second.className='d-grid gap-2 mt-2';second.style.gridTemplateColumns='minmax(130px,1fr) minmax(130px,1fr) auto';second.append(ref,co,del);
-          const wrapper=document.createElement('div');wrapper.className='calc-widget p-2';wrapper.append(row,second);host.appendChild(wrapper);return;
+          const del=document.createElement('button');del.type='button';del.className='btn btn-outline btn-sm';del.textContent='−';del.setAttribute('aria-label','Remove asset');del.addEventListener('click',()=>row.remove());
+          row.style.gridTemplateColumns='repeat(4,minmax(0,1fr))';
+          row.append(select,desc,share,amount,ref,co,del);
+          host.appendChild(row);return;
         }
         if (kind === 'documents' || kind === 'relations') {
           const ref=document.createElement('input');ref.className='form-control';ref.placeholder=kind==='documents'?'Reference / last 4 digits':'Choose related contact';ref.value=value.reference||'';
