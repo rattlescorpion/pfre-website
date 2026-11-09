@@ -911,18 +911,24 @@
 
       function renderAssetOverview() {
         const totals={properties:0,vehicles:0,electronics:0,jewellery:0,investments:0,bankAccounts:0,other:0,people:0,value:0};
+        const seenAssets=new Set();
         contacts.forEach(contact=>{
           const assets=Array.isArray(contact.profile?.assetsRegister)?contact.profile.assetsRegister:[];
           if(assets.length)totals.people++;
-          assets.forEach(asset=>{
+          assets.forEach((asset,index)=>{
+            const sharedKey=String(asset.sharedAssetId||'').trim();
+            const uniqueKey=sharedKey?'shared:'+sharedKey:contact.id+':'+index;
             const type=String(asset.type||'');
-            if(type==='Property')totals.properties++;
-            else if(type==='Vehicle')totals.vehicles++;
-            else if(type==='Electronics')totals.electronics++;
-            else if(type==='Jewellery')totals.jewellery++;
-            else if(type==='Investment')totals.investments++;
-            else if(type==='Bank account')totals.bankAccounts++;
-            else totals.other++;
+            if(!seenAssets.has(uniqueKey)){
+              seenAssets.add(uniqueKey);
+              if(type==='Property')totals.properties++;
+              else if(type==='Vehicle')totals.vehicles++;
+              else if(type==='Electronics')totals.electronics++;
+              else if(type==='Jewellery')totals.jewellery++;
+              else if(type==='Investment')totals.investments++;
+              else if(type==='Bank account')totals.bankAccounts++;
+              else totals.other++;
+            }
             const value=Number(asset.estimatedValue);
             const share=Number(asset.ownership);
             if(Number.isFinite(value)&&value>=0&&Number.isFinite(share)&&share>=0&&share<=100)totals.value+=value*share/100;
