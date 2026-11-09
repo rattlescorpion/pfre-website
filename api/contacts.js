@@ -247,6 +247,7 @@ function validateContact(contact, requireId = false) {
       ['assetsRegister', 100],
       ['documentRegister', 100],
       ['relatedContacts', 100],
+      ['contactScreenshots', 4],
       ['repeatPhones', 20],
       ['repeatEmails', 20],
       ['repeatAddresses', 20],
@@ -277,6 +278,20 @@ function validateContact(contact, requireId = false) {
           typeof relation.contactId !== 'string' || !relation.contactId.trim() || relation.contactId.length > 64) {
         return 'Each relationship must reference an existing PFRE contact.';
       }
+    }
+    let screenshotBytes = 0;
+    for (const shot of profile.contactScreenshots || []) {
+      if (!shot || typeof shot !== 'object' ||
+          typeof shot.fileName !== 'string' || shot.fileName.length > 120 ||
+          typeof shot.dataUrl !== 'string' ||
+          !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(shot.dataUrl) ||
+          shot.dataUrl.length > 500000) {
+        return 'Contact screenshots must be compressed JPEG images under 500 KB each.';
+      }
+      screenshotBytes += shot.dataUrl.length;
+    }
+    if (screenshotBytes > 1500000) {
+      return 'Contact screenshot attachments exceed the 1.5 MB limit.';
     }
   }
 
