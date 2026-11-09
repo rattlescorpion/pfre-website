@@ -974,21 +974,39 @@
         const addresses=Array.isArray(p.repeatAddresses)?p.repeatAddresses:[];
         const assets=Array.isArray(p.assetsRegister)?p.assetsRegister:[];
         const docs=Array.isArray(p.documentRegister)?p.documentRegister:[];
-        const relations=Array.isArray(p.relatedContacts)?p.relatedContacts:[];
-        const photos=Array.isArray(p.contactScreenshots)?p.contactScreenshots.filter(x=>x&&typeof x.dataUrl==='string'):[];
-        const assetHtml=assets.map(a=>'<div class="c360-item">'+field('Category',a.type)+field('Description',a.description)+field('Ownership',String(a.ownership??0)+'%')+field('Estimated value',money(a.estimatedValue))+field('Reference',a.reference)+field('Shared asset ID',a.sharedAssetId)+field('Co-owner contact ID',a.coOwnerContactId)+'</div>');
+        const outgoing=Array.isArray(p.relatedContacts)?p.relatedContacts:[];
+        const incoming=[];
+        contacts.forEach(other=>{
+          (Array.isArray(other.profile?.relatedContacts)?other.profile.relatedContacts:[]).forEach(link=>{
+            if(link.contactId===contact.id)incoming.push({contact:other,link});
+          });
+        });
+        const relationshipRows=[];
+        outgoing.forEach(link=>{const other=contacts.find(x=>x.id===link.contactId);if(other)relationshipRows.push({other,type:link.type||'Related',notes:link.notes,direction:'Recorded on this contact'});});
+        incoming.forEach(({contact:other,link})=>{if(!relationshipRows.some(row=>row.other.id===other.id&&row.type===(link.type||'Related')))relationshipRows.push({other,type:link.type||'Related',notes:link.notes,direction:'Linked from this contact'});});
+        const relationHtml=relationshipRows.map(row=>'<div class="c360-item">'+field('Relationship',row.type)+field('Contact', [row.other.firstName,row.other.lastName].filter(Boolean).join(' '))+field('Link direction',row.direction)+field('Notes',row.notes)+'<button type="button" class="btn btn-outline mt-2" data-c360-open-contact="'+escapeHTML(row.other.id)+'">Open related contact</button></div>');
+        const shared=[];
+        assets.forEach(asset=>{
+          const sharedId=String(asset.sharedAssetId||'').trim();
+          const coOwner=contacts.find(x=>x.id===asset.coOwnerContactId);
+          const matches=sharedId?contacts.flatMap(owner=>(Array.isArray(owner.profile?.assetsRegister)?owner.profile.assetsRegister:[]).filter(a=>String(a.sharedAssetId||'').trim()===sharedId).map(a=>({owner,asset:a}))):[];
+          const owners=matches.length?matches:[{owner:contact,asset}];
+          shared.push('<div class="c360-item">'+field('Asset',asset.description)+field('Category',asset.type)+field('Shared asset ID',sharedId)+field('Recorded value',money(asset.estimatedValue))+field('Recorded ownership',String(asset.ownership??0)+'%')+field('Co-owner reference',coOwner?[coOwner.firstName,coOwner.lastName].filter(Boolean).join(' '):(asset.coOwnerContactId||'Not linked'))+
+            '<div class="mt-2"><span class="c360-label">Records sharing this ID</span>'+owners.map(entry=>'<div class="text-xs mt-1">'+escapeHTML([entry.owner.firstName,entry.owner.lastName].filter(Boolean).join(' ')||'Contact')+' — '+escapeHTML(String(entry.asset.ownership??0))+'% — '+escapeHTML(entry.asset.description||entry.asset.type||'Asset')+'</div>').join('')+'</div></div>');
+        });
+        const photoRows=Array.isArray(p.contactScreenshots)?p.contactScreenshots.filter(x=>x&&typeof x.dataUrl==='string'):[];
+        const photoHtml=photoRows.map((photo,index)=>'<div class="c360-item"><img class="c360-photo" src="'+photo.dataUrl+'" alt="Contact attachment '+(index+1)+'"><span class="c360-label">Attachment '+(index+1)+'</span></div>');
         const docHtml=docs.map(d=>'<div class="c360-item">'+field('Document type',d.type)+field('Masked reference',d.reference)+field('Notes / expiry / verification',d.notes)+'</div>');
-        const relationHtml=relations.map(link=>{const other=contacts.find(x=>x.id===link.contactId);return '<div class="c360-item">'+field('Relationship',link.type)+field('Related contact',other?[other.firstName,other.lastName].filter(Boolean).join(' '):'Contact not found')+field('Notes',link.notes)+'</div>';});
-        const photoHtml=photos.map((photo,index)=>'<div class="c360-item"><img class="c360-photo" src="'+photo.dataUrl+'" alt="Contact attachment '+(index+1)+'"><span class="c360-label">Attachment '+(index+1)+'</span></div>');
         $('contact360Title').textContent=fullName+' — Contact 360°';
         host.innerHTML=section('Overview','<div class="c360-grid">'+field('Contact type',contact.category)+field('Location',contact.locality)+field('Building',contact.building)+field('Unit / flat',contact.unitDetails)+field('Middle name',p.middleName)+field('Nickname',p.nickname)+field('Job title',p.jobTitle)+field('Department',p.department)+field('Assigned to',contact.assignedName)+field('Website',p.website)+field('Birthday',p.birthday)+field('Anniversary',p.anniversary)+'</div>')+
           section('Phone numbers',list(phones.map(x=>field(x.type,x.value))))+section('Email addresses',list(emails.map(x=>field(x.type,x.value))))+
-          section('Addresses',list(addresses.map(x=>field(x.type,(x.value||x.street||'')+(x.city?', '+x.city:''))))+
-          section('Assets & ownership',list(assetHtml))+section('Documents (masked references recommended)',list(docHtml))+
-          section('Family & relationships',list(relationHtml))+section('Photos & attachments',list(photoHtml))+
+          section('Addresses',list(addresses.map(x=>field(x.type,(x.value||x.street||'')+(x.city?', '+x.city:'')))))+
+          section('Assets & shared ownership',list(shared))+section('Documents (masked references recommended)',list(docHtml))+
+          section('Family & relationships — incoming and outgoing',list(relationHtml))+section('Photos & attachments',list(photoHtml))+
           section('Notes & labels','<div class="c360-grid">'+field('Notes',contact.notes)+field('Labels',p.labels||p.groups)+field('Custom fields',p.customFields)+field('Other significant dates',p.otherDates)+'</div>')+
           '<div class="d-flex justify-end gap-2 mt-3"><button type="button" class="btn btn-primary" id="contact360EditBtn">Edit contact</button></div>';
         $('contact360Modal').style.display='flex';
+        host.querySelectorAll('[data-c360-open-contact]').forEach(button=>button.addEventListener('click',()=>showContact360(button.getAttribute('data-c360-open-contact'))));
         $('contact360EditBtn').addEventListener('click',()=>{$('contact360Modal').style.display='none';openEditModal(id);});
       }
       $('closeContact360Btn')?.addEventListener('click',()=>$('contact360Modal').style.display='none');
