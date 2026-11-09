@@ -1099,7 +1099,7 @@
         $('followupOpenCount').textContent=open.length+' open';
         $('followupOverdueCount').textContent=overdue.length+' overdue';
         $('followupCompletedCount').textContent=done.length+' completed';
-        const filtered=rows.filter(x=>currentFollowupFilter==='all'||(currentFollowupFilter==='completed'?x.completed:currentFollowupFilter==='overdue'?x.overdue:!x.completed&&!x.overdue));
+        const filtered=rows.filter(x=>currentFollowupFilter==='all'||(currentFollowupFilter==='completed'?x.completed:currentFollowupFilter==='overdue'?x.overdue:!x.completed&&!x.overdue&&x.valid));
         if(!filtered.length){host.innerHTML='<p class="text-xs text-muted mb-0">No '+(currentFollowupFilter==='all'?'follow-ups':currentFollowupFilter+' follow-ups')+' found.</p>';return;}
         host.innerHTML=filtered.map(({contact,entry,due,valid,completed,overdue})=>{
           const name=[contact.firstName,contact.lastName].filter(Boolean).join(' ')||'Unnamed contact';
