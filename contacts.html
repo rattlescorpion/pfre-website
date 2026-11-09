@@ -575,7 +575,7 @@
           <div class="form-group mt-2"><label class="form-label">Additional addresses</label><div id="cAddressRows" class="d-grid gap-2"></div><button type="button" class="btn btn-outline btn-sm mt-2" data-add-contact-row="addresses">+ Add address</button><textarea id="cExtraAddresses" hidden></textarea></div>
           <div class="form-group mt-2"><label class="form-label" for="cIM">Instant messaging / social profiles (one per line: Platform | Username or URL)</label><textarea id="cIM" rows="2" class="form-control" placeholder="WhatsApp | +91...&#10;LinkedIn | profile URL"></textarea></div>
           <div class="form-group mt-2"><label class="form-label" for="cGroups">Groups and labels (comma separated)</label><input id="cGroups" class="form-control" placeholder="Family, VIP, Property Owners"></div>
-          <div class="form-group mt-2"><label class="form-label" for="cRelationships">Related persons (one per line: Person name | Relationship | Contact ID if known)</label><textarea id="cRelationships" rows="3" class="form-control" placeholder="Amit Sharma | Spouse&#10;Neha Sharma | Daughter"></textarea></div>
+          <div class="form-group mt-2"><label class="form-label">Related people and family links</label><div id="cRelationRows" class="d-grid gap-2"></div><button type="button" class="btn btn-outline btn-sm mt-2" data-add-contact-row="relations">+ Add related person</button><textarea id="cRelationships" hidden></textarea><p class="text-xs text-muted mt-1">Choose an existing PFRE contact. Create new people as contacts first.</p></div>
           <div class="d-grid grid-cols-2 gap-3 mt-2">
             <div class="form-group"><label class="form-label" for="cDepartment">Department</label><input id="cDepartment" class="form-control" placeholder="Sales, Accounts, Legal..."></div>
             <div class="form-group"><label class="form-label" for="cFileAs">File as / display name</label><input id="cFileAs" class="form-control" placeholder="Surname, First name"></div>
@@ -591,8 +591,8 @@
         <div class="calc-widget p-3 mb-3">
           <h3 class="text-sm fw-bold mb-2">Assets owned by this person</h3>
           <p class="text-xs text-muted mb-3">Enter one asset per line using: Category | Description | Ownership % | Estimated value | Registration / serial number.</p>
-          <div class="form-group"><label class="form-label" for="cAssets">Properties, vehicles, electronics and other assets</label><textarea id="cAssets" rows="5" class="form-control" placeholder="Property | 2 BHK, Malad West | 100 | 12500000 | Flat 1202&#10;Vehicle | Hyundai Creta | 50 | 900000 | MH02AB1234&#10;Electronics | Apple MacBook Air | 100 | 85000 | Serial number"></textarea></div>
-          <div class="form-group mt-2"><label class="form-label" for="cDocuments">Identity / ownership documents (one per line: Document type | Reference / last 4 digits | Notes)</label><textarea id="cDocuments" rows="3" class="form-control" placeholder="PAN | ABCDE1234F | Verified in person&#10;Passport | 1234 | Expires 2030"></textarea></div>
+          <div class="form-group"><label class="form-label">Asset ownership records</label><div id="cAssetRows" class="d-grid gap-2"></div><button type="button" class="btn btn-outline btn-sm mt-2" data-add-contact-row="assets">+ Add asset</button><textarea id="cAssets" hidden></textarea></div>
+          <div class="form-group mt-2"><label class="form-label">Identity and ownership documents</label><div id="cDocumentRows" class="d-grid gap-2"></div><button type="button" class="btn btn-outline btn-sm mt-2" data-add-contact-row="documents">+ Add document</button><textarea id="cDocuments" hidden></textarea></div>
         </div>
 
         <!-- Team assignment and notifications -->
@@ -764,6 +764,7 @@
               countryCode: item.countryCode, department: item.department, fileAs: item.fileAs, labels: item.labels, customFields: item.customFields,
               repeatPhones: item.repeatPhones, repeatEmails: item.repeatEmails,
               repeatAddresses: item.repeatAddresses, repeatDates: item.repeatDates,
+              assetsRegister: item.assetsRegister, documentRegister: item.documentRegister, relatedContacts: item.relatedContacts,
               nickname: item.nickname, jobTitle: item.jobTitle, website: item.website,
               birthday: item.birthday, anniversary: item.anniversary,
               otherDates: item.otherDates, extraPhones: item.extraPhones,
@@ -839,7 +840,8 @@
           const q = currentQuery.toLowerCase();
           return [
             item.firstName, item.lastName, item.phonePrimary, item.phoneAlt,
-            item.email, item.building, item.locality, item.unitDetails, item.notes
+            item.email, item.building, item.locality, item.unitDetails, item.notes, item.profile?.labels, item.profile?.groups,
+            ...(Array.isArray(item.profile?.assetsRegister)?item.profile.assetsRegister.map(a=>[a.type,a.description,a.reference].join(' ')):[])
           ].some(value => String(value || '').toLowerCase().includes(q));
         });
       }
@@ -873,6 +875,9 @@
             ? 'https://wa.me/' + encodeURIComponent(phoneDigits) + '?text=' + encodeURIComponent('Hello ' + item.firstName + ', connecting from Property Finder Real Estate Mumbai.')
             : '';
           const initials = ((item.firstName[0] || '') + (item.lastName[0] || '')).toUpperCase() || 'P';
+          const p = item.profile || {}; const aa = Array.isArray(p.assetsRegister)?p.assetsRegister:[];
+          const ac = aa.reduce((o,x)=>{const k=x.type==='Property'?'properties':x.type==='Vehicle'?'vehicles':x.type==='Electronics'?'electronics':'other';o[k]=(o[k]||0)+1;return o;},{});
+          const rc = Array.isArray(p.relatedContacts)?p.relatedContacts.length:0;
           return `
             <div class="calc-widget d-flex flex-column justify-between">
               <div>
@@ -892,6 +897,7 @@
                   ${item.email ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">email</span><a href="mailto:' + escapeHTML(item.email) + '" class="text-text text-truncate" style="max-width:160px;">' + escapeHTML(item.email) + '</a></div>' : ''}
                   ${item.unitDetails ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">unit / flat</span><span class="fw-bold text-text">' + escapeHTML(item.unitDetails) + '</span></div>' : ''}
                 </div>
+                <div class="d-flex flex-wrap gap-2 text-xxs mb-2"><span class="badge badge-secondary">Properties: ${ac.properties||0}</span><span class="badge badge-secondary">Vehicles: ${ac.vehicles||0}</span><span class="badge badge-secondary">Electronics: ${ac.electronics||0}</span><span class="badge badge-secondary">Other: ${ac.other||0}</span><span class="badge badge-secondary">Related: ${rc}</span></div>
                 ${item.notes ? '<p class="text-xxs text-muted mb-3" style="font-style:italic;">&#8220;' + escapeHTML(item.notes) + '&#8221;</p>' : ''}
               </div>
               <div class="d-flex justify-between items-center border-top pt-3 mt-2">
@@ -935,7 +941,10 @@
         phones: { container: 'cPhoneRows', labels: ['Mobile','Work','Home','Main','Work fax','Home fax','Pager','Other','Custom'], placeholder: 'Phone number', type: 'tel' },
         emails: { container: 'cEmailRows', labels: ['Home','Work','Other','Custom'], placeholder: 'Email address', type: 'email' },
         addresses: { container: 'cAddressRows', labels: ['Home','Work','Other','Custom'], placeholder: 'Full address', type: 'text' },
-        dates: { container: 'cDateRows', labels: ['Birthday','Anniversary','Other','Custom'], placeholder: 'Date', type: 'date' }
+        dates: { container: 'cDateRows', labels: ['Birthday','Anniversary','Other','Custom'], placeholder: 'Date', type: 'date' },
+        assets: { container: 'cAssetRows', labels: ['Property','Vehicle','Electronics','Other'] },
+        documents: { container: 'cDocumentRows', labels: ['PAN','Aadhaar','Passport','Driving Licence','Voter ID','Property document','Vehicle document','Other'] },
+        relations: { container: 'cRelationRows', labels: ['Spouse','Father','Mother','Child','Brother','Sister','Family','Friend','Manager','Assistant','Client','Business partner','Other'] }
       };
       function addContactRow(kind, value = {}) {
         const config = contactRowConfig[kind];
@@ -952,6 +961,30 @@
           option.value = label; option.textContent = label; select.appendChild(option);
         });
         select.value = config.labels.includes(value.type) ? value.type : (value.type ? 'Custom' : config.labels[0]);
+        if (kind === 'assets') {
+          const desc=document.createElement('input');desc.className='form-control';desc.placeholder='Description / make / model';desc.value=value.description||'';
+          const share=document.createElement('input');share.className='form-control';share.type='number';share.min='0';share.max='100';share.step='0.01';share.placeholder='Ownership %';share.value=value.ownership??100;
+          const amount=document.createElement('input');amount.className='form-control';amount.type='number';amount.min='0';amount.placeholder='Estimated value (INR)';amount.value=value.estimatedValue??'';
+          const ref=document.createElement('input');ref.className='form-control';ref.placeholder='Registration / serial / unit';ref.value=value.reference||'';
+          const co=document.createElement('select');co.className='form-control';co.innerHTML='<option value="">Co-owner (optional)</option>';
+          contacts.filter(x=>x.id!==$('editContactId').value).forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=[x.firstName,x.lastName].filter(Boolean).join(' ');co.appendChild(o);});co.value=value.coOwnerContactId||'';
+          const del=document.createElement('button');del.type='button';del.className='btn btn-outline btn-sm';del.textContent='−';del.addEventListener('click',()=>wrapper.remove());
+          row.style.gridTemplateColumns='minmax(100px,.8fr) minmax(150px,1.4fr) minmax(90px,.6fr) minmax(120px,1fr)';
+          row.append(select,desc,share,amount);
+          const second=document.createElement('div');second.className='d-grid gap-2 mt-2';second.style.gridTemplateColumns='minmax(130px,1fr) minmax(130px,1fr) auto';second.append(ref,co,del);
+          const wrapper=document.createElement('div');wrapper.className='calc-widget p-2';wrapper.append(row,second);host.appendChild(wrapper);return;
+        }
+        if (kind === 'documents' || kind === 'relations') {
+          const ref=document.createElement('input');ref.className='form-control';ref.placeholder=kind==='documents'?'Reference / last 4 digits':'Choose related contact';ref.value=value.reference||'';
+          const note=document.createElement('input');note.className='form-control';note.placeholder=kind==='documents'?'Expiry / verification notes':'Notes (optional)';note.value=value.notes||'';
+          const del=document.createElement('button');del.type='button';del.className='btn btn-outline btn-sm';del.textContent='−';del.addEventListener('click',()=>row.remove());
+          if(kind==='relations'){
+            const person=document.createElement('select');person.className='form-control';person.innerHTML='<option value="">Choose contact</option>';
+            contacts.filter(x=>x.id!==$('editContactId').value).forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=[x.firstName,x.lastName].filter(Boolean).join(' ');person.appendChild(o);});
+            person.value=value.contactId||'';row.append(select,person,note,del);
+          } else row.append(select,ref,note,del);
+          host.appendChild(row);return;
+        }
         const input = document.createElement('input');
         input.className = 'form-control';
         input.type = config.type;
@@ -967,10 +1000,12 @@
       }
       function readContactRows(kind) {
         const host = $(contactRowConfig[kind].container);
-        return Array.from(host.querySelectorAll('.contact-repeat-row')).map(row => ({
-          type: row.querySelector('select').value,
-          value: row.querySelector('input').value.trim()
-        })).filter(row => row.value);
+        return Array.from(host.querySelectorAll('.contact-repeat-row')).map(row => {
+          if(kind==='assets'){const a=row.querySelectorAll('input'),s=row.querySelectorAll('select');return {type:s[0].value,description:a[0].value.trim(),ownership:Number(a[1].value||0),estimatedValue:a[2].value===''?null:Number(a[2].value),reference:a[3].value.trim(),coOwnerContactId:s[1].value};}
+          if(kind==='documents'){const a=row.querySelectorAll('input');return {type:row.querySelector('select').value,reference:a[0].value.trim(),notes:a[1].value.trim()};}
+          if(kind==='relations'){const s=row.querySelectorAll('select');return {type:s[0].value,contactId:s[1].value,notes:row.querySelector('input')?.value.trim()||''};}
+          return {type:row.querySelector('select').value,value:row.querySelector('input').value.trim()};
+        }).filter(x=>kind==='assets'?x.description:kind==='documents'?x.reference:kind==='relations'?x.contactId:x.value);
       }
       function setContactRows(kind, rows, legacyText) {
         const host = $(contactRowConfig[kind].container);
@@ -1025,6 +1060,9 @@
         setContactRows('emails', profile.repeatEmails, profile.extraEmails);
         setContactRows('addresses', profile.repeatAddresses, profile.extraAddresses);
         setContactRows('dates', profile.repeatDates, profile.otherDates);
+        setContactRows('assets', profile.assetsRegister);
+        setContactRows('documents', profile.documentRegister);
+        setContactRows('relations', profile.relatedContacts);
         $('cExtraPhones').value = profile.extraPhones || '';
         $('cExtraEmails').value = profile.extraEmails || '';
         $('cExtraAddresses').value = profile.extraAddresses || '';
@@ -1142,6 +1180,7 @@
           setContactRows('emails', []);
           setContactRows('addresses', []);
           setContactRows('dates', []);
+          setContactRows('assets', []);setContactRows('documents', []);setContactRows('relations', []);
           $('contactModalTitle').textContent = 'create new contact record';
           modal.style.display = 'flex';
         });
@@ -1182,6 +1221,7 @@
             otherDates: $('cOtherDates').value, extraPhones: $('cExtraPhones').value,
             repeatPhones: readContactRows('phones'), repeatEmails: readContactRows('emails'),
             repeatAddresses: readContactRows('addresses'), repeatDates: readContactRows('dates'),
+            assetsRegister: readContactRows('assets'), documentRegister: readContactRows('documents'), relatedContacts: readContactRows('relations'),
             extraEmails: $('cExtraEmails').value, extraAddresses: $('cExtraAddresses').value,
             instantMessaging: $('cIM').value, groups: $('cGroups').value,
             relationships: $('cRelationships').value, followSystem: $('cFollowSystem').value,
