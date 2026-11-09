@@ -165,6 +165,12 @@
     #contact360Content .c360-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     #contact360Content .c360-photo{width:100%;max-height:220px;object-fit:contain;border-radius:8px;background:var(--bg-secondary,#f5f7fb)}
     @media(max-width:600px){#contact360Content .c360-grid,#contact360Content .c360-list{grid-template-columns:minmax(0,1fr)}#contact360Content .c360-section{padding:11px}}
+    #followupList .followup-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;background:var(--card,#fff)}
+    #followupList .followup-main{flex:1 1 220px;min-width:0}
+    #followupList .followup-actions{display:flex;flex-wrap:wrap;gap:7px}
+    #followupList .followup-row.overdue{border-left:4px solid #dc2626}
+    #followupList .followup-row.upcoming{border-left:4px solid #2563eb}
+    #followupList .followup-row.completed{border-left:4px solid #16a34a;opacity:.85}
     #contactEntryForm { margin: 0; }
     #contactEntryForm .form-group { min-width: 0; margin-bottom: 14px; }
     #contactEntryForm .form-label { display: block; margin-bottom: 6px; color: var(--text, #334155); font-size: 12px; font-weight: 700; }
@@ -480,6 +486,25 @@
           <div id="familyRelationshipList" class="d-grid gap-2">
             <p class="text-xs text-muted mb-0">No linked relationships recorded yet.</p>
           </div>
+        </section>
+
+        <!-- Follow-up Manager -->
+        <section class="calc-widget p-4 mb-6" id="followupManager">
+          <div class="d-flex justify-between items-center flex-wrap gap-3 mb-3">
+            <div><h2 class="text-sm fw-bold mb-1">Follow-up manager</h2><p class="text-xs text-muted mb-0">Track due, overdue and completed follow-ups recorded in contact activity.</p></div>
+            <div class="d-flex flex-wrap gap-2" id="followupFilters">
+              <button type="button" class="tab-pill active" data-followup-filter="all">All</button>
+              <button type="button" class="tab-pill" data-followup-filter="overdue">Overdue</button>
+              <button type="button" class="tab-pill" data-followup-filter="upcoming">Upcoming</button>
+              <button type="button" class="tab-pill" data-followup-filter="completed">Completed</button>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-3 mb-3" aria-live="polite">
+            <span class="badge badge-blue" id="followupOpenCount">0 open</span>
+            <span class="badge badge-gold" id="followupOverdueCount">0 overdue</span>
+            <span class="badge badge-green" id="followupCompletedCount">0 completed</span>
+          </div>
+          <div id="followupList" class="d-grid gap-2"><p class="text-xs text-muted mb-0">Follow-ups will appear here when contacts have a due date.</p></div>
         </section>
 
         <!-- Contacts Grid View -->
@@ -1048,12 +1073,70 @@
       $('contact360Modal')?.addEventListener('click',event=>{if(event.target===$('contact360Modal'))$('contact360Modal').style.display='none';});
       document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('contact360Modal')?.style.display==='flex')$('contact360Modal').style.display='none';});
 
+      let currentFollowupFilter = 'all';
+      function getFollowupRows() {
+        const rows=[];
+        contacts.forEach(contact=>{
+          const history=Array.isArray(contact.profile?.activityLog)?contact.profile.activityLog:[];
+          history.forEach(entry=>{
+            if(entry.type!=='followup'||!entry.dueAt)return;
+            const raw=String(entry.dueAt);
+            const due=new Date(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)?raw+'T23:59:59':raw.replace(' ','T'));
+            const completed=entry.status==='completed';
+            rows.push({contact,entry,due,valid:Number.isFinite(due.getTime()),completed,overdue:!completed&&Number.isFinite(due.getTime())&&due.getTime()<Date.now()});
+          });
+        });
+        return rows.sort((a,b)=>{
+          if(a.completed!==b.completed)return a.completed?1:-1;
+          if(!a.valid)return 1;if(!b.valid)return -1;
+          return a.due-b.due;
+        });
+      }
+      function renderFollowupManager() {
+        const host=$('followupList');if(!host)return;
+        const rows=getFollowupRows();
+        const open=rows.filter(x=>!x.completed),overdue=open.filter(x=>x.overdue),done=rows.filter(x=>x.completed);
+        $('followupOpenCount').textContent=open.length+' open';
+        $('followupOverdueCount').textContent=overdue.length+' overdue';
+        $('followupCompletedCount').textContent=done.length+' completed';
+        const filtered=rows.filter(x=>currentFollowupFilter==='all'||(currentFollowupFilter==='completed'?x.completed:currentFollowupFilter==='overdue'?x.overdue:!x.completed&&!x.overdue));
+        if(!filtered.length){host.innerHTML='<p class="text-xs text-muted mb-0">No '+(currentFollowupFilter==='all'?'follow-ups':currentFollowupFilter+' follow-ups')+' found.</p>';return;}
+        host.innerHTML=filtered.map(({contact,entry,due,valid,completed,overdue})=>{
+          const name=[contact.firstName,contact.lastName].filter(Boolean).join(' ')||'Unnamed contact';
+          const dateLabel=valid?due.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:/\\d{2}:\\d{2}$/.test(String(entry.dueAt))?'short':undefined}):'Invalid due date';
+          const state=completed?'Completed':overdue?'Overdue':'Upcoming';
+          return '<div class="followup-row '+(completed?'completed':overdue?'overdue':'upcoming')+'"><div class="followup-main"><div class="d-flex flex-wrap items-center gap-2 mb-1"><strong class="text-xs">'+escapeHTML(name)+'</strong><span class="badge '+(completed?'badge-green':overdue?'badge-gold':'badge-blue')+'">'+state+'</span></div><p class="text-xs mb-1">'+escapeHTML(entry.summary||'Follow-up')+'</p><span class="text-xxs text-muted">Due: '+escapeHTML(dateLabel)+'</span></div><div class="followup-actions"><button type="button" class="btn btn-outline btn-sm" data-followup-contact="'+escapeHTML(contact.id)+'">Open contact</button>'+(completed?'':'<button type="button" class="btn btn-green-inline btn-sm" data-followup-complete="'+escapeHTML(contact.id)+'" data-followup-id="'+escapeHTML(entry.id||'')+'">Mark completed</button>')+'</div></div>';
+        }).join('');
+        host.querySelectorAll('[data-followup-contact]').forEach(btn=>btn.addEventListener('click',()=>showContact360(btn.dataset.followupContact)));
+        host.querySelectorAll('[data-followup-complete]').forEach(btn=>btn.addEventListener('click',()=>completeContactFollowup(btn.dataset.followupComplete,btn.dataset.followupId,btn)));
+      }
+      async function completeContactFollowup(contactId,entryId,button) {
+        const contact=contacts.find(x=>x.id===contactId);if(!contact)return;
+        const profile={...(contact.profile||{})},history=Array.isArray(profile.activityLog)?profile.activityLog:[];
+        const index=history.findIndex(x=>x.id===entryId&&x.type==='followup');
+        if(index<0){showMessage('This follow-up could not be found. Refresh the page and try again.','error');return;}
+        if(history[index].status==='completed')return;
+        if(!confirm('Mark this follow-up as completed?'))return;
+        const updated={...history[index],status:'completed',completedAt:new Date().toISOString(),completedBy:'PFRE team'};
+        history[index]=updated;profile.activityLog=history.slice(0,100);
+        const record={...(contact.apiRecord||{}),rems:{...((contact.apiRecord||{}).rems||{}),pfreProfile:profile}};
+        if(button)button.disabled=true;
+        try{
+          const result=await apiRequest('PUT',{contact:record});
+          const saved=fromApi(result.contact||record);
+          contacts=contacts.map(x=>x.id===contactId?saved:x);
+          renderContacts();renderFollowupManager();
+          showMessage('Follow-up marked as completed and saved.','success');
+        }catch(error){if(button)button.disabled=false;showMessage('Follow-up was not updated: '+error.message,'error');}
+      }
+
       function renderContacts() {
         const badge = $('contactCountBadge');
         const grid = $('contactsCardGrid');
         const emptyNotice = $('noContactsNotice');
         renderAssetOverview();
         renderFamilyOverview();
+        renderFollowupManager();
         if (badge) badge.textContent = isLoading ? 'loading…' : contacts.length + ' contacts';
         if (!grid) return;
         if (isLoading) {
@@ -1366,6 +1449,10 @@
           currentQuery = event.target.value.trim();
           renderContacts();
         });
+        document.querySelectorAll('[data-followup-filter]').forEach(btn=>btn.addEventListener('click',()=>{
+          document.querySelectorAll('[data-followup-filter]').forEach(x=>x.classList.remove('active'));
+          btn.classList.add('active');currentFollowupFilter=btn.dataset.followupFilter;renderFollowupManager();
+        }));
         $('localityDirectorySelect')?.addEventListener('change', event => {
           currentLocality = event.target.value;
           renderContacts();
