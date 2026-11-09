@@ -269,6 +269,45 @@
             </div>
             <p class="text-xxs text-muted mt-2 mb-0">Available actions depend on Google's API approval, account permissions and the specific API endpoint. No Google account is connected yet.</p>
           </div>
+          <div class="calc-widget p-3 mb-3" id="gbpPostsWorkspace" aria-labelledby="gbpPostsTitle">
+            <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
+              <div>
+                <h3 class="text-sm fw-bold mb-1" id="gbpPostsTitle">Google Posts</h3>
+                <p class="text-xs text-muted mb-0">Prepare business updates and offers for your Google listing.</p>
+              </div>
+              <span class="badge badge-gray">Publishing unavailable</span>
+            </div>
+            <div class="stats-row grid-cols-3 d-grid gap-3 mb-3">
+              <div class="calc-widget p-3"><span class="text-xxs text-muted">Published</span><strong class="d-block mt-1">—</strong></div>
+              <div class="calc-widget p-3"><span class="text-xxs text-muted">Scheduled</span><strong class="d-block mt-1">—</strong></div>
+              <div class="calc-widget p-3"><span class="text-xxs text-muted">Drafts</span><strong class="d-block mt-1">—</strong></div>
+            </div>
+            <div class="calc-widget p-3 mb-3">
+              <strong class="d-block text-xs mb-2">Create a Google Post</strong>
+              <div class="d-grid gap-2">
+                <label class="text-xs" for="gbpPostType">Post type</label>
+                <select id="gbpPostType" class="form-control" disabled>
+                  <option>What's new</option><option>Offer</option><option>Event</option>
+                </select>
+                <label class="text-xs" for="gbpPostTitle">Post title (where supported)</label>
+                <input id="gbpPostTitle" class="form-control" type="text" maxlength="100" placeholder="Enter a short post title" disabled>
+                <label class="text-xs" for="gbpPostDescription">Post description</label>
+                <textarea id="gbpPostDescription" class="form-control" rows="4" maxlength="1500" placeholder="Write a business update for your Google listing" disabled></textarea>
+                <label class="text-xs" for="gbpPostLink">Call-to-action link</label>
+                <input id="gbpPostLink" class="form-control" type="url" placeholder="https://www.propertyfinderrealestate.com/" disabled>
+                <label class="text-xs" for="gbpPostImage">Post image</label>
+                <input id="gbpPostImage" class="form-control" type="file" accept="image/*" disabled>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-outline btn-sm" disabled>Save draft</button>
+                  <button type="button" class="btn btn-primary btn-sm" disabled>Publish post</button>
+                </div>
+              </div>
+            </div>
+            <div class="calc-widget p-3">
+              <strong class="d-block text-xs mb-1">Post history</strong>
+              <p class="text-xs text-muted mb-0">No Google Posts have been retrieved. History and publishing controls will activate after API approval, OAuth authorisation and location selection. Scheduling availability will be confirmed against the supported Google API capabilities before enabling it.</p>
+            </div>
+          </div>
           <div class="calc-widget p-3 mb-3" id="gbpReviewsWorkspace" aria-labelledby="gbpReviewsTitle">
             <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
               <div>
