@@ -976,7 +976,7 @@
         const host = $(contactRowConfig[kind].container);
         host.innerHTML = '';
         let values = Array.isArray(rows) ? rows : [];
-        if (!values.length && legacyText) values = String(legacyText).split('\\n').map(line => {
+        if (!values.length && legacyText) values = String(legacyText).split('\n').map(line => {
           const parts = line.split('|');
           return { type: (parts.shift() || '').trim(), value: parts.join('|').trim() };
         }).filter(row => row.value);
