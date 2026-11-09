@@ -269,6 +269,40 @@
             </div>
             <p class="text-xxs text-muted mt-2 mb-0">Available actions depend on Google's API approval, account permissions and the specific API endpoint. No Google account is connected yet.</p>
           </div>
+          <div class="calc-widget p-3 mb-3" id="gbpAccountWorkspace" aria-labelledby="gbpAccountTitle">
+            <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
+              <div>
+                <h3 class="text-sm fw-bold mb-1" id="gbpAccountTitle">Google Account &amp; Location</h3>
+                <p class="text-xs text-muted mb-0">Choose the Google account and verified PFRE business location after authorisation.</p>
+              </div>
+              <span class="badge badge-gray">Not connected</span>
+            </div>
+            <div class="calc-widget p-3 mb-3">
+              <div class="d-flex justify-between items-center flex-wrap gap-2">
+                <div><strong class="d-block text-xs">Google authorisation</strong><span class="text-xxs text-muted">No Google account is linked to this CRM.</span></div>
+                <button type="button" class="btn btn-primary btn-sm" disabled aria-disabled="true">Connect Google account</button>
+              </div>
+              <p class="text-xxs text-muted mt-2 mb-0">Connection will be enabled after Google API approval and secure server-side OAuth callback and token storage are implemented.</p>
+            </div>
+            <div class="d-grid gap-2">
+              <label class="text-xs fw-bold" for="gbpAccountSelect">Business Profile account</label>
+              <select id="gbpAccountSelect" class="form-control" disabled>
+                <option selected>No accounts loaded</option>
+              </select>
+              <label class="text-xs fw-bold" for="gbpLocationSelect">Business location</label>
+              <select id="gbpLocationSelect" class="form-control" disabled>
+                <option selected>No locations loaded</option>
+              </select>
+              <div class="d-flex justify-between items-center flex-wrap gap-2 mt-1">
+                <span class="text-xxs text-muted">Account and location data will be retrieved from Google after authorisation.</span>
+                <button type="button" class="btn btn-outline btn-sm" disabled>Refresh locations</button>
+              </div>
+            </div>
+            <div class="calc-widget p-3 mt-3">
+              <strong class="d-block text-xs mb-1">Connection permissions</strong>
+              <p class="text-xs text-muted mb-0">PFRECRM will request the minimum Google Business Profile scope needed for the approved features. Google account identity, granted access and selected location will be shown here after a successful connection.</p>
+            </div>
+          </div>
           <div class="calc-widget p-3 mb-3" id="gbpInsightsWorkspace" aria-labelledby="gbpInsightsTitle">
             <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
               <div>
