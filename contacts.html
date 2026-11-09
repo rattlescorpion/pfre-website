@@ -536,6 +536,39 @@
           <input type="text" id="cUnitDetails" class="form-control" placeholder="e.g. Flat 1402, Wing B or Shop 3">
         </div>
 
+        <!-- Google Contacts-style extended profile -->
+        <div class="calc-widget p-3 mb-3">
+          <h3 class="text-sm fw-bold mb-3">Personal profile &amp; Google Contacts details</h3>
+          <div class="d-grid grid-cols-2 gap-3">
+            <div class="form-group"><label class="form-label" for="cPrefix">Prefix</label><input id="cPrefix" class="form-control" placeholder="Mr., Mrs., Dr."></div>
+            <div class="form-group"><label class="form-label" for="cNickname">Nickname</label><input id="cNickname" class="form-control"></div>
+            <div class="form-group"><label class="form-label" for="cMiddleName">Middle name</label><input id="cMiddleName" class="form-control"></div>
+            <div class="form-group"><label class="form-label" for="cSuffix">Suffix</label><input id="cSuffix" class="form-control" placeholder="Jr., Sr."></div>
+            <div class="form-group"><label class="form-label" for="cJobTitle">Job title / occupation</label><input id="cJobTitle" class="form-control"></div>
+            <div class="form-group"><label class="form-label" for="cWebsite">Website</label><input id="cWebsite" type="url" class="form-control" placeholder="https://"></div>
+          </div>
+          <div class="d-grid grid-cols-2 gap-3 mt-2">
+            <div class="form-group"><label class="form-label" for="cBirthday">Birthday</label><input id="cBirthday" type="date" class="form-control"></div>
+            <div class="form-group"><label class="form-label" for="cAnniversary">Anniversary</label><input id="cAnniversary" type="date" class="form-control"></div>
+          </div>
+          <div class="form-group mt-2"><label class="form-label" for="cOtherDates">Other dates (one per line: Label | YYYY-MM-DD)</label><textarea id="cOtherDates" rows="2" class="form-control" placeholder="Wedding anniversary | 2020-02-14"></textarea></div>
+          <div class="form-group mt-2"><label class="form-label" for="cExtraPhones">Additional phone numbers (one per line: Type | Number)</label><textarea id="cExtraPhones" rows="2" class="form-control" placeholder="Work | +91...&#10;Home | +91..."></textarea></div>
+          <div class="form-group mt-2"><label class="form-label" for="cExtraEmails">Additional email addresses (one per line: Type | Email)</label><textarea id="cExtraEmails" rows="2" class="form-control" placeholder="Work | name@company.com"></textarea></div>
+          <div class="form-group mt-2"><label class="form-label" for="cExtraAddresses">Additional addresses (one per line: Type | Full address)</label><textarea id="cExtraAddresses" rows="2" class="form-control" placeholder="Work | Office address..."></textarea></div>
+          <div class="form-group mt-2"><label class="form-label" for="cIM">Instant messaging / social profiles (one per line: Platform | Username or URL)</label><textarea id="cIM" rows="2" class="form-control" placeholder="WhatsApp | +91...&#10;LinkedIn | profile URL"></textarea></div>
+          <div class="form-group mt-2"><label class="form-label" for="cGroups">Groups and labels (comma separated)</label><input id="cGroups" class="form-control" placeholder="Family, VIP, Property Owners"></div>
+          <div class="form-group mt-2"><label class="form-label" for="cRelationships">Related persons (one per line: Person name | Relationship | Contact ID if known)</label><textarea id="cRelationships" rows="3" class="form-control" placeholder="Amit Sharma | Spouse&#10;Neha Sharma | Daughter"></textarea></div>
+          <div class="form-group mt-2"><label class="form-label" for="cFollowSystem">Follow-up / reminder preference</label><input id="cFollowSystem" class="form-control" placeholder="e.g. Call before 6 PM; birthday reminder"></div>
+        </div>
+
+        <!-- Person-linked asset register -->
+        <div class="calc-widget p-3 mb-3">
+          <h3 class="text-sm fw-bold mb-2">Assets owned by this person</h3>
+          <p class="text-xs text-muted mb-3">Enter one asset per line using: Category | Description | Ownership % | Estimated value | Registration / serial number.</p>
+          <div class="form-group"><label class="form-label" for="cAssets">Properties, vehicles, electronics and other assets</label><textarea id="cAssets" rows="5" class="form-control" placeholder="Property | 2 BHK, Malad West | 100 | 12500000 | Flat 1202&#10;Vehicle | Hyundai Creta | 50 | 900000 | MH02AB1234&#10;Electronics | Apple MacBook Air | 100 | 85000 | Serial number"></textarea></div>
+          <div class="form-group mt-2"><label class="form-label" for="cDocuments">Identity / ownership documents (one per line: Document type | Reference / last 4 digits | Notes)</label><textarea id="cDocuments" rows="3" class="form-control" placeholder="PAN | ABCDE1234F | Verified in person&#10;Passport | 1234 | Expires 2030"></textarea></div>
+        </div>
+
         <!-- Team assignment and notifications -->
         <div class="form-group mb-3">
           <label class="form-label" for="cAssignedTeam">assign to HRMS team member</label>
@@ -655,6 +688,7 @@
           assignedEmail: String(rems.pfreAssignedEmail || ''),
           assignedPhone: String(rems.pfreAssignedPhone || ''),
           updatedAt: contact?.updatedAt || '',
+          profile: rems.pfreProfile && typeof rems.pfreProfile === 'object' ? rems.pfreProfile : {},
           apiRecord: contact
         };
       }
@@ -697,7 +731,17 @@
             pfreAssignedTeamMemberId: item.assignedTeamMemberId,
             pfreAssignedName: item.assignedName.trim(),
             pfreAssignedEmail: item.assignedEmail.trim(),
-            pfreAssignedPhone: item.assignedPhone.trim()
+            pfreAssignedPhone: item.assignedPhone.trim(),
+            pfreProfile: {
+              prefix: item.prefix, middleName: item.middleName, suffix: item.suffix,
+              nickname: item.nickname, jobTitle: item.jobTitle, website: item.website,
+              birthday: item.birthday, anniversary: item.anniversary,
+              otherDates: item.otherDates, extraPhones: item.extraPhones,
+              extraEmails: item.extraEmails, extraAddresses: item.extraAddresses,
+              instantMessaging: item.instantMessaging, groups: item.groups,
+              relationships: item.relationships, followSystem: item.followSystem,
+              assets: item.assets, documents: item.documents
+            }
           },
           notes: item.notes.trim()
         };
@@ -872,6 +916,25 @@
         $('cBuilding').value = contact.building;
         $('cUnitDetails').value = contact.unitDetails;
         $('cNotes').value = contact.notes;
+        const profile = contact.profile || {};
+        $('cPrefix').value = profile.prefix || '';
+        $('cMiddleName').value = profile.middleName || '';
+        $('cSuffix').value = profile.suffix || '';
+        $('cNickname').value = profile.nickname || '';
+        $('cJobTitle').value = profile.jobTitle || '';
+        $('cWebsite').value = profile.website || '';
+        $('cBirthday').value = profile.birthday || '';
+        $('cAnniversary').value = profile.anniversary || '';
+        $('cOtherDates').value = profile.otherDates || '';
+        $('cExtraPhones').value = profile.extraPhones || '';
+        $('cExtraEmails').value = profile.extraEmails || '';
+        $('cExtraAddresses').value = profile.extraAddresses || '';
+        $('cIM').value = profile.instantMessaging || '';
+        $('cGroups').value = profile.groups || '';
+        $('cRelationships').value = profile.relationships || '';
+        $('cFollowSystem').value = profile.followSystem || '';
+        $('cAssets').value = profile.assets || '';
+        $('cDocuments').value = profile.documents || '';
         $('cAssignedName').value = contact.assignedName;
         $('cAssignedEmail').value = contact.assignedEmail;
         $('cAssignedPhone').value = contact.assignedPhone;
@@ -1003,7 +1066,16 @@
             assignedPhone: $('cAssignedPhone').value.trim(),
             notifySms: $('notifySms').checked,
             notifyWhatsApp: $('notifyWhatsApp').checked,
-            notifyEmail: $('notifyEmail').checked
+            notifyEmail: $('notifyEmail').checked,
+            prefix: $('cPrefix').value.trim(), middleName: $('cMiddleName').value.trim(),
+            suffix: $('cSuffix').value.trim(), nickname: $('cNickname').value.trim(),
+            jobTitle: $('cJobTitle').value.trim(), website: $('cWebsite').value.trim(),
+            birthday: $('cBirthday').value, anniversary: $('cAnniversary').value,
+            otherDates: $('cOtherDates').value, extraPhones: $('cExtraPhones').value,
+            extraEmails: $('cExtraEmails').value, extraAddresses: $('cExtraAddresses').value,
+            instantMessaging: $('cIM').value, groups: $('cGroups').value,
+            relationships: $('cRelationships').value, followSystem: $('cFollowSystem').value,
+            assets: $('cAssets').value, documents: $('cDocuments').value
           };
           if (!item.firstName || !item.phonePrimary) {
             showMessage('First name and primary mobile phone are required.', 'error');
