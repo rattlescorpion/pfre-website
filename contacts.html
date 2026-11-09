@@ -452,6 +452,9 @@
             <div class="p-3 bg-secondary rounded"><div class="text-xxs text-muted">Properties</div><div id="assetTotalProperties" class="text-lg fw-bold">0</div></div>
             <div class="p-3 bg-secondary rounded"><div class="text-xxs text-muted">Vehicles</div><div id="assetTotalVehicles" class="text-lg fw-bold">0</div></div>
             <div class="p-3 bg-secondary rounded"><div class="text-xxs text-muted">Electronics</div><div id="assetTotalElectronics" class="text-lg fw-bold">0</div></div>
+            <div class="p-3 bg-secondary rounded"><div class="text-xxs text-muted">Jewellery</div><div id="assetTotalJewellery" class="text-lg fw-bold">0</div></div>
+            <div class="p-3 bg-secondary rounded"><div class="text-xxs text-muted">Investments</div><div id="assetTotalInvestments" class="text-lg fw-bold">0</div></div>
+            <div class="p-3 bg-secondary rounded"><div class="text-xxs text-muted">Bank accounts</div><div id="assetTotalBankAccounts" class="text-lg fw-bold">0</div></div>
             <div class="p-3 bg-secondary rounded"><div class="text-xxs text-muted">Other assets</div><div id="assetTotalOther" class="text-lg fw-bold">0</div></div>
           </div>
           <div class="d-flex justify-between items-center flex-wrap gap-2 mt-3 pt-3 border-top">
@@ -878,7 +881,7 @@
       }
 
       function renderAssetOverview() {
-        const totals={properties:0,vehicles:0,electronics:0,other:0,people:0,value:0};
+        const totals={properties:0,vehicles:0,electronics:0,jewellery:0,investments:0,bankAccounts:0,other:0,people:0,value:0};
         contacts.forEach(contact=>{
           const assets=Array.isArray(contact.profile?.assetsRegister)?contact.profile.assetsRegister:[];
           if(assets.length)totals.people++;
@@ -887,6 +890,9 @@
             if(type==='Property')totals.properties++;
             else if(type==='Vehicle')totals.vehicles++;
             else if(type==='Electronics')totals.electronics++;
+            else if(type==='Jewellery')totals.jewellery++;
+            else if(type==='Investment')totals.investments++;
+            else if(type==='Bank account')totals.bankAccounts++;
             else totals.other++;
             const value=Number(asset.estimatedValue);
             const share=Number(asset.ownership);
@@ -898,6 +904,9 @@
         set('assetTotalProperties',totals.properties);
         set('assetTotalVehicles',totals.vehicles);
         set('assetTotalElectronics',totals.electronics);
+        set('assetTotalJewellery',totals.jewellery);
+        set('assetTotalInvestments',totals.investments);
+        set('assetTotalBankAccounts',totals.bankAccounts);
         set('assetTotalOther',totals.other);
         set('assetTotalValue',new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(totals.value));
       }
@@ -933,7 +942,7 @@
             : '';
           const initials = ((item.firstName[0] || '') + (item.lastName[0] || '')).toUpperCase() || 'P';
           const p = item.profile || {}; const aa = Array.isArray(p.assetsRegister)?p.assetsRegister:[];
-          const ac = aa.reduce((o,x)=>{const k=x.type==='Property'?'properties':x.type==='Vehicle'?'vehicles':x.type==='Electronics'?'electronics':'other';o[k]=(o[k]||0)+1;return o;},{});
+          const ac = aa.reduce((o,x)=>{const keys={Property:'properties',Vehicle:'vehicles',Electronics:'electronics',Jewellery:'jewellery',Investment:'investments','Bank account':'bankAccounts'};const k=keys[x.type]||'other';o[k]=(o[k]||0)+1;return o;},{});
           const rc = Array.isArray(p.relatedContacts)?p.relatedContacts.length:0; const sc = Array.isArray(p.contactScreenshots)?p.contactScreenshots.length:0;
           return `
             <div class="calc-widget d-flex flex-column justify-between">
@@ -954,7 +963,7 @@
                   ${item.email ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">email</span><a href="mailto:' + escapeHTML(item.email) + '" class="text-text text-truncate" style="max-width:160px;">' + escapeHTML(item.email) + '</a></div>' : ''}
                   ${item.unitDetails ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">unit / flat</span><span class="fw-bold text-text">' + escapeHTML(item.unitDetails) + '</span></div>' : ''}
                 </div>
-                <div class="d-flex flex-wrap gap-2 text-xxs mb-2"><span class="badge badge-secondary">Properties: ${ac.properties||0}</span><span class="badge badge-secondary">Vehicles: ${ac.vehicles||0}</span><span class="badge badge-secondary">Electronics: ${ac.electronics||0}</span><span class="badge badge-secondary">Other: ${ac.other||0}</span><span class="badge badge-secondary">Related: ${rc}</span><span class="badge badge-secondary">Screenshots: ${sc}</span></div>
+                <div class="d-flex flex-wrap gap-2 text-xxs mb-2"><span class="badge badge-secondary">Properties: ${ac.properties||0}</span><span class="badge badge-secondary">Vehicles: ${ac.vehicles||0}</span><span class="badge badge-secondary">Electronics: ${ac.electronics||0}</span><span class="badge badge-secondary">Jewellery: ${ac.jewellery||0}</span><span class="badge badge-secondary">Investments: ${ac.investments||0}</span><span class="badge badge-secondary">Bank accounts: ${ac.bankAccounts||0}</span><span class="badge badge-secondary">Other: ${ac.other||0}</span><span class="badge badge-secondary">Related: ${rc}</span><span class="badge badge-secondary">Screenshots: ${sc}</span></div>
                 ${item.notes ? '<p class="text-xxs text-muted mb-3" style="font-style:italic;">&#8220;' + escapeHTML(item.notes) + '&#8221;</p>' : ''}
               </div>
               <div class="d-flex justify-between items-center border-top pt-3 mt-2">
