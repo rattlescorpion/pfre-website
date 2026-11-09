@@ -889,7 +889,7 @@
           const initials = ((item.firstName[0] || '') + (item.lastName[0] || '')).toUpperCase() || 'P';
           const p = item.profile || {}; const aa = Array.isArray(p.assetsRegister)?p.assetsRegister:[];
           const ac = aa.reduce((o,x)=>{const k=x.type==='Property'?'properties':x.type==='Vehicle'?'vehicles':x.type==='Electronics'?'electronics':'other';o[k]=(o[k]||0)+1;return o;},{});
-          const rc = Array.isArray(p.relatedContacts)?p.relatedContacts.length:0;
+          const rc = Array.isArray(p.relatedContacts)?p.relatedContacts.length:0; const sc = Array.isArray(p.contactScreenshots)?p.contactScreenshots.length:0;
           return `
             <div class="calc-widget d-flex flex-column justify-between">
               <div>
@@ -909,7 +909,7 @@
                   ${item.email ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">email</span><a href="mailto:' + escapeHTML(item.email) + '" class="text-text text-truncate" style="max-width:160px;">' + escapeHTML(item.email) + '</a></div>' : ''}
                   ${item.unitDetails ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">unit / flat</span><span class="fw-bold text-text">' + escapeHTML(item.unitDetails) + '</span></div>' : ''}
                 </div>
-                <div class="d-flex flex-wrap gap-2 text-xxs mb-2"><span class="badge badge-secondary">Properties: ${ac.properties||0}</span><span class="badge badge-secondary">Vehicles: ${ac.vehicles||0}</span><span class="badge badge-secondary">Electronics: ${ac.electronics||0}</span><span class="badge badge-secondary">Other: ${ac.other||0}</span><span class="badge badge-secondary">Related: ${rc}</span></div>
+                <div class="d-flex flex-wrap gap-2 text-xxs mb-2"><span class="badge badge-secondary">Properties: ${ac.properties||0}</span><span class="badge badge-secondary">Vehicles: ${ac.vehicles||0}</span><span class="badge badge-secondary">Electronics: ${ac.electronics||0}</span><span class="badge badge-secondary">Other: ${ac.other||0}</span><span class="badge badge-secondary">Related: ${rc}</span><span class="badge badge-secondary">Screenshots: ${sc}</span></div>
                 ${item.notes ? '<p class="text-xxs text-muted mb-3" style="font-style:italic;">&#8220;' + escapeHTML(item.notes) + '&#8221;</p>' : ''}
               </div>
               <div class="d-flex justify-between items-center border-top pt-3 mt-2">
