@@ -961,6 +961,32 @@
         set('assetTotalValue',new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(totals.value));
       }
 
+      async function addContactActivity(id,type) {
+        const contact=contacts.find(item=>item.id===id);if(!contact)return;
+        const labels={call:'Call',whatsapp:'WhatsApp',email:'Email',meeting:'Meeting',followup:'Follow-up'};
+        const summary=prompt((labels[type]||'Activity')+' — enter a short note:');
+        if(summary===null)return;
+        if(!summary.trim()){showMessage('Please enter a short activity note.','error');return;}
+        let dueAt='';
+        if(type==='followup'){
+          dueAt=prompt('Follow-up due date and time (YYYY-MM-DD HH:MM), or leave blank:','');
+          if(dueAt===null)return;
+          if(dueAt.trim()&&!/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(dueAt.trim())){showMessage('Use YYYY-MM-DD or YYYY-MM-DD HH:MM for the follow-up date.','error');return;}
+        }
+        const profile={...(contact.profile||{})};
+        const history=Array.isArray(profile.activityLog)?profile.activityLog:[];
+        const entry={id:'act_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),type,at:new Date().toISOString(),actor:'PFRE team',summary:summary.trim(),...(dueAt.trim()?{dueAt:dueAt.trim(),status:'open'}:{})};
+        profile.activityLog=[entry,...history].slice(0,100);
+        const record={...(contact.apiRecord||{}),rems:{...((contact.apiRecord||{}).rems||{}),pfreProfile:profile}};
+        try{
+          const result=await apiRequest('PUT',{contact:record});
+          const saved=fromApi(result.contact||record);
+          contacts=contacts.map(item=>item.id===id?saved:item);
+          renderContacts();showContact360(id);
+          showMessage((labels[type]||'Activity')+' saved to contact history.','success');
+        }catch(error){showMessage('Activity was not saved: '+error.message,'error');}
+      }
+
       function showContact360(id) {
         const contact=contacts.find(item=>item.id===id);if(!contact)return;
         const p=contact.profile||{},host=$('contact360Content');
@@ -998,7 +1024,8 @@
         const activityHtml=activity.map(entry=>{
           const date=entry.at?new Date(entry.at):null;
           const when=date&&!Number.isNaN(date.getTime())?date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'Date not available';
-          return '<div class="c360-item">'+field('Activity',entry.summary||entry.type||'Profile event')+field('Date & time',when)+field('Recorded by',entry.actor||'PFRE team')+'</div>';
+          const due=entry.dueAt?field('Follow-up due',entry.dueAt):'';const status=entry.status?field('Status',entry.status):'';
+          return '<div class="c360-item">'+field('Activity',entry.summary||entry.type||'Profile event')+field('Type',entry.type)+field('Date & time',when)+due+status+field('Recorded by',entry.actor||'PFRE team')+'</div>';
         });
         const photoRows=Array.isArray(p.contactScreenshots)?p.contactScreenshots.filter(x=>x&&typeof x.dataUrl==='string'):[];
 
@@ -1011,8 +1038,9 @@
           section('Assets & shared ownership',list(shared))+section('Documents (masked references recommended)',list(docHtml))+
           section('Family & relationships — incoming and outgoing',list(relationHtml))+section('Activity timeline',list(activityHtml))+section('Photos & attachments',list(photoHtml))+
           section('Notes & labels','<div class="c360-grid">'+field('Notes',contact.notes)+field('Labels',p.labels||p.groups)+field('Custom fields',p.customFields)+field('Other significant dates',p.otherDates)+'</div>')+
-          '<div class="d-flex justify-end gap-2 mt-3"><button type="button" class="btn btn-primary" id="contact360EditBtn">Edit contact</button></div>';
+          '<section class="c360-section"><h3 class="text-sm fw-bold mb-3">Log an interaction</h3><div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline" data-log-activity="call">Log call</button><button type="button" class="btn btn-outline" data-log-activity="whatsapp">Log WhatsApp</button><button type="button" class="btn btn-outline" data-log-activity="email">Log email</button><button type="button" class="btn btn-outline" data-log-activity="meeting">Log meeting</button><button type="button" class="btn btn-outline" data-log-activity="followup">Add follow-up</button></div></section><div class="d-flex justify-end gap-2 mt-3"><button type="button" class="btn btn-primary" id="contact360EditBtn">Edit contact</button></div>';
         $('contact360Modal').style.display='flex';
+        host.querySelectorAll('[data-log-activity]').forEach(button=>button.addEventListener('click',()=>addContactActivity(id,button.getAttribute('data-log-activity'))));
         host.querySelectorAll('[data-c360-open-contact]').forEach(button=>button.addEventListener('click',()=>showContact360(button.getAttribute('data-c360-open-contact'))));
         $('contact360EditBtn').addEventListener('click',()=>{$('contact360Modal').style.display='none';openEditModal(id);});
       }
