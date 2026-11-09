@@ -1442,7 +1442,7 @@
             return;
           }
           const priorActivity=existing&&Array.isArray(existing.profile?.activityLog)?existing.profile.activityLog:[];
-          const activityEntry={id:'act_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),type:editId?'updated':'created',at:new Date().toISOString(),actor:item.assignedName||'PFRE team',summary:editId?'Contact profile updated':'Contact record created'};
+          const activityEntry={id:'act_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),type:editId?'updated':'created',at:new Date().toISOString(),actor:'PFRE team',summary:editId?'Contact profile updated':'Contact record created'};
           item.activityLog=[activityEntry,...priorActivity].slice(0,100);
           setBusy(true);
           try {
