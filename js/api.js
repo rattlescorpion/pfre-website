@@ -163,22 +163,29 @@
      * Contacts Directory
      */
     async getContacts() {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
       try {
         const response = await fetch(API_CONFIG.endpoints.contacts, {
           headers: getAuthHeader(),
-          cache: 'no-cache'
+          cache: 'no-store',
+          credentials: 'same-origin',
+          signal: controller.signal
         });
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success && Array.isArray(result.contacts)) {
-            localStorage.setItem(API_CONFIG.storageKeys.contacts, JSON.stringify(result.contacts));
-            return result.contacts;
-          }
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.success !== true || !Array.isArray(result.contacts)) {
+          throw new Error(result.error || `Contacts request failed (HTTP ${response.status})`);
         }
+        localStorage.setItem(API_CONFIG.storageKeys.contacts, JSON.stringify(result.contacts));
+        return result.contacts;
       } catch (err) {
-        console.warn('Contacts endpoint offline, serving local cache:', err.message);
+        console.warn('Contacts endpoint unavailable; using last-read cache:', err.message);
+        const cached = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.contacts) || '[]');
+        Object.defineProperty(cached, 'offlineFallback', { value: true, enumerable: false });
+        return cached;
+      } finally {
+        clearTimeout(timeout);
       }
-      return JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.contacts) || '[]');
     },
 
     async saveContact(contactData) {
@@ -204,16 +211,8 @@
         }
         throw new Error(result.error || 'Server failed to save contact');
       } catch (err) {
-        console.warn('Contacts API offline, updating local cache:', err.message);
-        const list = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.contacts) || '[]');
-        const idx = list.findIndex(c => c.id === contactData.id);
-        if (idx !== -1) {
-          list[idx] = { ...list[idx], ...contactData };
-        } else {
-          list.unshift(contactData);
-        }
-        localStorage.setItem(API_CONFIG.storageKeys.contacts, JSON.stringify(list));
-        return { success: true, data: contactData, offline: true };
+        console.warn('Contacts API unavailable; refusing an unconfirmed local-only save:', err.message);
+        return { success: false, offline: true, data: null, error: 'Contact was not saved. The server is unavailable; reconnect and retry.' };
       }
     },
 
@@ -237,11 +236,8 @@
         }
         throw new Error(result.error || 'Delete rejected by server');
       } catch (err) {
-        console.warn('Delete contact API offline, updating local cache:', err.message);
-        let list = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.contacts) || '[]');
-        list = list.filter(c => c.id !== id);
-        localStorage.setItem(API_CONFIG.storageKeys.contacts, JSON.stringify(list));
-        return { success: true, offline: true };
+        console.warn('Contacts API unavailable; refusing an unconfirmed local-only delete:', err.message);
+        return { success: false, offline: true, error: 'Contact was not deleted. The server is unavailable; reconnect and retry.' };
       }
     },
 
