@@ -493,7 +493,8 @@
         </section>
 
         <section class="calc-widget p-3 mb-4" aria-live="polite">
-          <p class="text-xs text-muted mb-2" id="crmDataStatus">Connecting to shared CRM database…</p>
+          <p class="text-xs text-muted mb-2" id="crmDataStatus" role="status" aria-live="polite">Connecting to shared CRM database…</p>
+          <button type="button" class="btn btn-outline btn-sm mb-2" id="crmRetryConnectionBtn" hidden>Retry database connection</button>
           <div id="crmLocalImportArea" hidden class="d-flex justify-between items-center flex-wrap gap-2">
             <span class="text-xs text-muted" id="crmLocalImportMessage"></span>
             <button type="button" class="btn btn-outline btn-sm" id="crmImportLocalLeadsBtn">Import browser backup</button>
@@ -865,6 +866,8 @@
           renderLeads();
           const banner = document.getElementById('crmDataStatus');
           if (banner) banner.textContent = 'Connected to the shared CRM database. Changes are saved for authorized team users.';
+          const retryButton = document.getElementById('crmRetryConnectionBtn');
+          if (retryButton) { retryButton.hidden = true; retryButton.disabled = false; retryButton.textContent = 'Retry database connection'; }
           updateLocalImportPrompt();
         } catch (error) {
           serverReady = false;
@@ -872,6 +875,8 @@
           renderLeads();
           const banner = document.getElementById('crmDataStatus');
           if (banner) banner.textContent = 'Shared CRM database is unavailable: ' + serverLoadError + ' Browser backup is shown; changes will not be represented as shared records.';
+          const retryButton = document.getElementById('crmRetryConnectionBtn');
+          if (retryButton) { retryButton.hidden = false; retryButton.disabled = false; retryButton.textContent = 'Retry database connection'; }
         }
       }
 
@@ -1314,6 +1319,13 @@
             }
           });
         }
+
+        const retryButton = document.getElementById('crmRetryConnectionBtn');
+        if (retryButton) retryButton.addEventListener('click', async function () {
+          retryButton.disabled = true;
+          retryButton.textContent = 'Checking connection…';
+          await loadServerLeads();
+        });
 
         const importButton = document.getElementById('crmImportLocalLeadsBtn');
         if (importButton) importButton.addEventListener('click', importLocalLeads);
