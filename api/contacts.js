@@ -653,7 +653,7 @@ export default async function handler(req, res) {
 
       const assignedId = String(normalized.rems?.pfreAssignedTeamMemberId || '').trim();
       if (assignedId) {
-        if (!/^\\d+$/.test(assignedId)) {
+        if (!/^\d+$/.test(assignedId)) {
           return res.status(400).json({ success: false, error: 'Choose an employee from the central team directory.' });
         }
         if (!client) {
