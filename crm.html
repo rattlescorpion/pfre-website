@@ -839,14 +839,29 @@
         return serverReady ? serverLeads : getStoredLeads();
       }
 
-      async function requestLeadApi(method, payload) {
-        const response = await fetch('/api/leads', {
-          method,
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: payload === undefined ? undefined : JSON.stringify(payload),
-          cache: 'no-store'
-        });
+      async function requestLeadApi(method, payload, timeoutMs) {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeout = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 0;
+        let timeoutId = null;
+        if (controller && timeout) timeoutId = setTimeout(() => controller.abort(), timeout);
+        let response;
+        try {
+          response = await fetch('/api/leads', {
+            method,
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: payload === undefined ? undefined : JSON.stringify(payload),
+            cache: 'no-store',
+            signal: controller ? controller.signal : undefined
+          });
+        } catch (error) {
+          if (error && error.name === 'AbortError') {
+            throw new Error('The shared CRM server took too long to respond. Your browser backup is still available; please retry.');
+          }
+          throw error;
+        } finally {
+          if (timeoutId !== null) clearTimeout(timeoutId);
+        }
         let data = {};
         try { data = await response.json(); } catch (_) {}
         if (!response.ok || data.success !== true) {
@@ -861,7 +876,7 @@
 
       async function loadServerLeads() {
         try {
-          const data = await requestLeadApi('GET');
+          const data = await requestLeadApi('GET', undefined, 8000);
           serverLeads = Array.isArray(data.leads) ? data.leads : [];
           if (window.pfreActivity && Array.isArray(data.activity)) window.pfreActivity.setRemote(data.activity);
           serverReady = true;
