@@ -27,6 +27,9 @@ const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 const REPO_OWNER = process.env.REPO_OWNER;
 const REPO_NAME = process.env.REPO_NAME;
 
+// Use the current Vercel deployment branch for GitHub backup operations.
+const GITHUB_BRANCH = process.env.GITHUB_BRANCH || process.env.VERCEL_GIT_COMMIT_REF || '';
+
 const githubConfigured = Boolean(
   GITHUB_TOKEN && REPO_OWNER && REPO_NAME
 );
@@ -267,7 +270,8 @@ async function fetchGitHubContacts() {
 
   const url =
     `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}` +
-    `/contents/${FILE_PATH}`;
+    `/contents/${FILE_PATH}` +
+    (GITHUB_BRANCH ? `?ref=${encodeURIComponent(GITHUB_BRANCH)}` : '');
 
   const response = await fetch(url, {
     headers: {
@@ -338,7 +342,8 @@ async function commitGitHubContacts(contentArray, sha, message) {
     body: JSON.stringify({
       message,
       content: contentBase64,
-      ...(sha ? { sha } : {})
+      ...(sha ? { sha } : {}),
+      ...(GITHUB_BRANCH ? { branch: GITHUB_BRANCH } : {})
     })
   });
 
