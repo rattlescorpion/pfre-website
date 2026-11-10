@@ -338,6 +338,7 @@
       </header>
 
       <main id="contactsMain" class="admin-content p-6">
+        <section id="contactsConnectionNotice" class="calc-widget p-4 mb-4" role="status" aria-live="polite" hidden></section>
         <!-- Search and Categorization Toolbar -->
         <div class="calc-widget p-4 mb-6">
           <div class="d-flex justify-between items-center flex-wrap gap-4">
@@ -541,6 +542,9 @@
       let currentQuery = '';
       let isLoading = false;
       let isSaving = false;
+      let isReadOnly = false;
+      const CONTACTS_CACHE_KEY = 'pfre_phonebook_contacts';
+      const CONTACTS_TIMEOUT_MS = 8000;
 
       const $ = id => document.getElementById(id);
 
@@ -641,22 +645,52 @@
       }
 
       async function apiRequest(method, body) {
-        const response = await fetch(API_URL, {
-          method,
-          credentials: 'same-origin',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          ...(body === undefined ? {} : { body: JSON.stringify(body) })
-        });
-        let data = {};
-        try { data = await response.json(); } catch (_) {}
-        if (!response.ok || data.success === false) {
-          if (response.status === 401) {
-            throw new Error('Your session has expired. Please sign in again.');
+        const controller = new AbortController();
+        const timeout = method === 'GET' ? setTimeout(() => controller.abort(), CONTACTS_TIMEOUT_MS) : null;
+        try {
+          const response = await fetch(API_URL, {
+            method, credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            ...(body === undefined ? {} : { body: JSON.stringify(body) })
+          });
+          let data = {};
+          try { data = await response.json(); } catch (_) {}
+          if (!response.ok || data.success === false) {
+            if (response.status === 401) throw new Error('Your session has expired. Please sign in again.');
+            throw new Error(data.error || 'The server could not complete this contact operation.');
           }
-          throw new Error(data.error || 'The server could not complete this contact operation.');
+          return data;
+        } catch (error) {
+          if (error.name === 'AbortError') throw new Error('The contacts server did not respond within 8 seconds.');
+          throw error;
+        } finally {
+          if (timeout) clearTimeout(timeout);
         }
-        return data;
+      }
+
+      function setContactsReadOnly(readOnly, message) {
+        isReadOnly = Boolean(readOnly);
+        const add = $('openAddContactBtn');
+        if (add) { add.disabled = isReadOnly; add.title = isReadOnly ? 'Read-only while showing cached contacts' : ''; }
+        document.querySelectorAll('[data-edit-contact], [data-delete-contact]').forEach(button => {
+          button.disabled = isReadOnly;
+          button.title = isReadOnly ? 'Reconnect to the server before changing contacts' : '';
+        });
+        const notice = $('contactsConnectionNotice');
+        if (notice) {
+          notice.hidden = !message;
+          notice.innerHTML = message
+            ? '<strong>' + escapeHTML(message.title) + '</strong><p class="mb-2">' + escapeHTML(message.detail) + '</p><button type="button" id="retryContactsBtn" class="btn btn-outline btn-sm">Retry connection</button>'
+            : '';
+          $('retryContactsBtn')?.addEventListener('click', loadContacts);
+        }
+      }
+
+      function readCachedContacts() {
+        try {
+          const value = JSON.parse(localStorage.getItem(CONTACTS_CACHE_KEY) || '[]');
+          return Array.isArray(value) ? value : [];
+        } catch (_) { return []; }
       }
 
       function showMessage(message, type) {
@@ -777,24 +811,31 @@
       async function loadContacts() {
         isLoading = true;
         renderContacts();
+        setContactsReadOnly(false, null);
         try {
           const data = await apiRequest('GET');
           if (!Array.isArray(data.contacts)) throw new Error('The server returned an invalid contacts response.');
           contacts = data.contacts.map(fromApi).filter(item => item.id && (item.firstName || item.lastName));
-          renderContacts();
+          localStorage.setItem(CONTACTS_CACHE_KEY, JSON.stringify(data.contacts));
+          setContactsReadOnly(false, null);
         } catch (error) {
-          contacts = [];
-          renderContacts();
-          const grid = $('contactsCardGrid');
-          if (grid) grid.innerHTML = '<div class="calc-widget p-4 text-sm" role="alert">' + escapeHTML(error.message) + ' Please sign in and reload this page. No browser-only copy was loaded.</div>';
-          showMessage(error.message, 'error');
+          const cached = readCachedContacts();
+          contacts = cached.map(fromApi).filter(item => item.id && (item.firstName || item.lastName));
+          setContactsReadOnly(true, {
+            title: 'Contacts are in read-only mode',
+            detail: contacts.length
+              ? 'The server could not be reached. Showing ' + contacts.length + ' previously loaded contact(s) from this browser. Changes are disabled until the server connection is restored. ' + error.message
+              : 'The server could not be reached and no previously loaded contacts are available on this device. Retry when the connection is restored. ' + error.message
+          });
         } finally {
           isLoading = false;
           renderContacts();
+          if (isReadOnly) document.querySelectorAll('[data-edit-contact], [data-delete-contact]').forEach(button => { button.disabled = true; });
         }
       }
 
       function openEditModal(id) {
+        if (isReadOnly) return;
         const contact = contacts.find(item => item.id === id);
         if (!contact) return;
         $('editContactId').value = contact.id;
@@ -821,6 +862,7 @@
       }
 
       async function deleteContact(id) {
+        if (isReadOnly) return;
         const contact = contacts.find(item => item.id === id);
         if (!contact || !confirm('Delete the contact "' + [contact.firstName, contact.lastName].filter(Boolean).join(' ') + '" from server storage? This cannot be undone.')) return;
         try {
@@ -909,7 +951,7 @@
         const modal = $('contactModal');
         const form = $('contactEntryForm');
         $('openAddContactBtn')?.addEventListener('click', () => {
-          if (isSaving) return;
+          if (isSaving || isReadOnly) return;
           form.reset();
           $('editContactId').value = '';
           $('contactModalTitle').textContent = 'create new contact record';
@@ -920,7 +962,7 @@
 
         form?.addEventListener('submit', async event => {
           event.preventDefault();
-          if (isSaving) return;
+          if (isSaving || isReadOnly) { showMessage('Reconnect to the server before changing contacts.', 'warning'); return; }
           const editId = $('editContactId').value;
           const existing = editId ? contacts.find(item => item.id === editId) : null;
           const item = {
