@@ -493,6 +493,10 @@
         </section>
 
         <section class="calc-widget p-3 mb-4" aria-live="polite">
+          <div class="d-flex items-center gap-2 flex-wrap mb-2">
+            <span id="crmDataSourceBadge" class="badge badge-gray">Checking data source…</span>
+            <span class="text-xxs text-muted">Shared database status</span>
+          </div>
           <p class="text-xs text-muted mb-2" id="crmDataStatus" role="status" aria-live="polite">Connecting to shared CRM database…</p>
           <button type="button" class="btn btn-outline btn-sm mb-2" id="crmRetryConnectionBtn" hidden>Retry database connection</button>
           <div id="crmLocalImportArea" hidden class="d-flex justify-between items-center flex-wrap gap-2">
@@ -865,7 +869,9 @@
           cacheServerLeads();
           renderLeads();
           const banner = document.getElementById('crmDataStatus');
-          if (banner) banner.textContent = 'Connected to the shared CRM database. Changes are saved for authorized team users.';
+          const sourceBadge = document.getElementById('crmDataSourceBadge');
+          if (sourceBadge) { sourceBadge.textContent = 'Shared database'; sourceBadge.className = 'badge badge-green'; }
+          if (banner) banner.textContent = 'Connected to the shared CRM database. Records shown here are shared with authorized team users.';
           const retryButton = document.getElementById('crmRetryConnectionBtn');
           if (retryButton) { retryButton.hidden = true; retryButton.disabled = false; retryButton.textContent = 'Retry database connection'; }
           updateLocalImportPrompt();
@@ -874,7 +880,9 @@
           serverLoadError = error.message || 'Unable to load shared CRM leads.';
           renderLeads();
           const banner = document.getElementById('crmDataStatus');
-          if (banner) banner.textContent = 'Shared CRM database is unavailable: ' + serverLoadError + ' Browser backup is shown; changes will not be represented as shared records.';
+          const sourceBadge = document.getElementById('crmDataSourceBadge');
+          if (sourceBadge) { sourceBadge.textContent = 'Browser backup — not shared'; sourceBadge.className = 'badge badge-amber'; }
+          if (banner) banner.textContent = 'Shared CRM database is unavailable: ' + serverLoadError + ' The records shown are from this browser only. Changes are not saved to the shared CRM.';
           const retryButton = document.getElementById('crmRetryConnectionBtn');
           if (retryButton) { retryButton.hidden = false; retryButton.disabled = false; retryButton.textContent = 'Retry database connection'; }
         }
