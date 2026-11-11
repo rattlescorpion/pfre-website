@@ -9,10 +9,9 @@
  * Required environment variable:
  *   SESSION_SECRET - at least 32 characters
  *
- * Optional storage configuration:
+ * Required storage configuration:
  *   POSTGRES_URL or DATABASE_URL
- *   GITHUB_TOKEN, REPO_OWNER, REPO_NAME
- *   ALLOWED_ORIGINS - comma-separated trusted origins
+ * *   ALLOWED_ORIGINS - comma-separated trusted origins
  */
 
 import { Pool } from 'pg';
@@ -23,16 +22,7 @@ const FILE_PATH = 'data/contacts.json';
 
 const SESSION_SECRET = process.env.SESSION_SECRET || '';
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-const REPO_OWNER = process.env.REPO_OWNER;
-const REPO_NAME = process.env.REPO_NAME;
-
-// Use the current Vercel deployment branch for GitHub backup operations.
-const GITHUB_BRANCH = process.env.GITHUB_BRANCH || process.env.VERCEL_GIT_COMMIT_REF || '';
-
-const githubConfigured = Boolean(
-  GITHUB_TOKEN && REPO_OWNER && REPO_NAME
-);
+// Contacts are stored in the Preview PostgreSQL database only.
 
 const databaseUrl =
   process.env.POSTGRES_URL || process.env.DATABASE_URL;
@@ -263,103 +253,6 @@ function makeContactId() {
     Math.random().toString(36).slice(2, 10);
 }
 
-async function fetchGitHubContacts() {
-  if (!githubConfigured) {
-    throw new Error('CONTACT_STORAGE_NOT_CONFIGURED');
-  }
-
-  const url =
-    `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}` +
-    `/contents/${FILE_PATH}` +
-    (GITHUB_BRANCH ? `?ref=${encodeURIComponent(GITHUB_BRANCH)}` : '');
-
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${GITHUB_TOKEN}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'PFRE-Contact-Directory'
-    }
-  });
-
-  if (response.status === 404) {
-    throw new Error('GITHUB_CONTACTS_FILE_NOT_FOUND');
-  }
-
-  if (!response.ok) {
-    // Preserve the upstream HTTP status for safe diagnostics without logging credentials or response bodies.
-    throw new Error(`GITHUB_READ_FAILED_${response.status}`);
-  }
-
-  const fileData = await response.json();
-
-  if (typeof fileData.content !== 'string') {
-    throw new Error('GITHUB_INVALID_CONTENT');
-  }
-
-  let content;
-
-  try {
-    content = JSON.parse(
-      Buffer.from(fileData.content, 'base64').toString('utf8')
-    );
-  } catch {
-    throw new Error('CONTACT_DATA_INVALID');
-  }
-
-  if (!Array.isArray(content)) {
-    throw new Error('CONTACT_DATA_INVALID');
-  }
-
-  return {
-    data: content,
-    sha: fileData.sha
-  };
-}
-
-async function commitGitHubContacts(contentArray, sha, message) {
-  if (!githubConfigured) {
-    throw new Error('CONTACT_STORAGE_NOT_CONFIGURED');
-  }
-
-  const url =
-    `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}` +
-    `/contents/${FILE_PATH}`;
-
-  const contentBase64 = Buffer.from(
-    JSON.stringify(contentArray, null, 2),
-    'utf8'
-  ).toString('base64');
-
-  const response = await fetch(url, {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${GITHUB_TOKEN}`,
-      Accept: 'application/vnd.github+json',
-      'Content-Type': 'application/json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'PFRE-Contact-Directory'
-    },
-    body: JSON.stringify({
-      message,
-      content: contentBase64,
-      ...(sha ? { sha } : {}),
-      ...(GITHUB_BRANCH ? { branch: GITHUB_BRANCH } : {})
-    })
-  });
-
-  if (!response.ok) {
-    // Do not report success when GitHub has rejected the write.
-    throw new Error(
-      response.status === 409 || response.status === 422
-        ? 'GITHUB_CONFLICT'
-        : 'GITHUB_WRITE_FAILED'
-    );
-  }
-
-  return true;
-}
-
 async function ensureDatabase(client) {
   await client.query(`
     CREATE TABLE IF NOT EXISTS contacts (
@@ -548,29 +441,10 @@ function publicError(res, error) {
     });
   }
 
-  if (code === 'CONTACT_STORAGE_NOT_CONFIGURED') {
+  if (code === 'CONTACT_DATABASE_UNAVAILABLE') {
     return res.status(503).json({
       success: false,
-      error: 'Contact storage is not configured.'
-    });
-  }
-
-  if (code === 'GITHUB_CONTACTS_FILE_NOT_FOUND') {
-    return res.status(503).json({ success: false, error: 'The contacts backup file is missing from the configured GitHub branch.' });
-  }
-
-  if (code === 'GITHUB_READ_FAILED_401' || code === 'GITHUB_READ_FAILED_403') {
-    return res.status(503).json({ success: false, error: 'GitHub rejected the Preview backup request. Check the Preview GITHUB_TOKEN repository access and Contents: Read permission.' });
-  }
-
-  if (code === 'GITHUB_READ_FAILED_429') {
-    return res.status(503).json({ success: false, error: 'GitHub rate-limited the Preview backup request. Please retry shortly.' });
-  }
-
-  if (code === 'GITHUB_CONFLICT') {
-    return res.status(409).json({
-      success: false,
-      error: 'Contact data changed concurrently. Please reload and retry.'
+      error: 'Preview contact database is unavailable. Please try again after the database is restored.'
     });
   }
 
@@ -629,29 +503,18 @@ export default async function handler(req, res) {
       }
     }
 
-    if (!client && !githubConfigured) {
-      throw new Error('CONTACT_STORAGE_NOT_CONFIGURED');
+    if (!client) {
+      throw new Error('CONTACT_DATABASE_UNAVAILABLE');
     }
 
     if (req.method === 'GET') {
-      if (client) {
-        const result = await client.query(
-          'SELECT * FROM contacts ORDER BY display_name ASC'
-        );
-
-        if (result.rows.length > 0) {
-          return res.status(200).json({
-            success: true,
-            contacts: result.rows.map(formatDatabaseContact)
-          });
-        }
-      }
-
-      const { data } = await fetchGitHubContacts();
+      const result = await client.query(
+        'SELECT * FROM contacts ORDER BY display_name ASC'
+      );
 
       return res.status(200).json({
         success: true,
-        contacts: data
+        contacts: result.rows.map(formatDatabaseContact)
       });
     }
 
@@ -695,31 +558,7 @@ export default async function handler(req, res) {
         }
       }
 
-      if (client) {
-        await saveDatabaseContact(client, contact, normalized);
-      }
-
-      // Use GitHub as the writable store when PostgreSQL is unavailable.
-      // If both are configured, retain the existing dual-write behaviour.
-      if (githubConfigured) {
-        const { data: currentList, sha } = await fetchGitHubContacts();
-
-        const filtered = currentList.filter(
-          item => item.id !== normalized.id
-        );
-
-        filtered.unshift(normalized);
-
-        const action = req.method === 'POST' ? 'add' : 'update';
-
-        await commitGitHubContacts(
-          filtered,
-          sha,
-          `contacts: ${action} ${normalized.id}`
-        );
-      } else if (!client) {
-        throw new Error('CONTACT_STORAGE_NOT_CONFIGURED');
-      }
+      await saveDatabaseContact(client, contact, normalized);
 
       return res.status(req.method === 'POST' ? 201 : 200).json({
         success: true,
@@ -741,25 +580,10 @@ export default async function handler(req, res) {
         });
       }
 
-      if (client) {
-        await client.query(
-          'DELETE FROM contacts WHERE id = $1',
-          [id]
-        );
-      }
-
-      if (githubConfigured) {
-        const { data: currentList, sha } = await fetchGitHubContacts();
-        const filtered = currentList.filter(item => item.id !== id);
-
-        await commitGitHubContacts(
-          filtered,
-          sha,
-          `contacts: delete ${id}`
-        );
-      } else if (!client) {
-        throw new Error('CONTACT_STORAGE_NOT_CONFIGURED');
-      }
+      await client.query(
+        'DELETE FROM contacts WHERE id = $1',
+        [id]
+      );
 
       return res.status(200).json({
         success: true,
