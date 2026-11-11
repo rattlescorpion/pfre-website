@@ -123,31 +123,44 @@
   }
 
   async function verifyServerSession() {
-    const response = await fetch(SESSION_ENDPOINT, {
-      method: 'GET',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json'
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+
+    try {
+      const response = await fetch(SESSION_ENDPOINT, {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: {
+          Accept: 'application/json'
+        },
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        throw new Error('Session verification failed.');
       }
-    });
 
-    if (!response.ok) {
-      throw new Error('Session verification failed.');
+      const result = await response.json();
+
+      if (
+        result.success !== true ||
+        !result.user ||
+        !['super_admin', 'admin', 'agent'].includes(result.user.role) ||
+        !result.user.email
+      ) {
+        throw new Error('Invalid session response.');
+      }
+
+      return result.user;
+    } catch (error) {
+      if (error && error.name === 'AbortError') {
+        throw new Error('Session verification timed out. Please sign in again.');
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timeout);
     }
-
-    const result = await response.json();
-
-    if (
-      result.success !== true ||
-      !result.user ||
-      !['super_admin', 'admin', 'agent'].includes(result.user.role) ||
-      !result.user.email
-    ) {
-      throw new Error('Invalid session response.');
-    }
-
-    return result.user;
   }
 
   async function enforceRouteGuard() {
