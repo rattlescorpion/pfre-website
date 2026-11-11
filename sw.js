@@ -5,7 +5,7 @@
    ERP/Admin Bypass · Offline Fallbacks · Push Notifications
    ===================================================== */
 
-const BUILD_ID   = '2026-10-28-01';
+const BUILD_ID   = '2026-11-11-02';
 const CACHE_NAME = `pfre-cache-${BUILD_ID}`;
 
 /* Core UI shell & fallback templates (Guaranteed precache) */
@@ -184,6 +184,30 @@ self.addEventListener('fetch', (event) => {
             status: 503,
             statusText: 'Service Unavailable',
             headers: { 'Content-Type': 'text/plain' }
+          });
+        })
+    );
+    return;
+  }
+
+  // STRATEGY B0: Authentication and application scripts are Network-First.
+  // Never let an older cached auth guard keep a protected page in a stale state.
+  if (url.pathname === '/js/auth-guard.js' || url.pathname === '/js/app-shell.js' || url.pathname === '/js/api.js') {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' })
+        .then((networkRes) => {
+          if (networkRes && networkRes.ok && networkRes.type === 'basic') {
+            const clone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return networkRes;
+        })
+        .catch(async () => {
+          const cached = await caches.match(event.request, { ignoreSearch: true });
+          if (cached) return cached;
+          return new Response('Application script unavailable. Please reconnect and reload.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
           });
         })
     );
