@@ -1230,21 +1230,49 @@
 
       async function loadContacts() {
         isLoading = true;
-        renderContacts();
         try {
-          const data = await apiRequest('GET');
-          if (!Array.isArray(data.contacts)) throw new Error('The server returned an invalid contacts response.');
-          contacts = data.contacts.map(fromApi).filter(item => item.id && (item.firstName || item.lastName));
+          // Keep the initial render inside the guarded block. A rendering
+          // exception here must not prevent the API request/error handler.
           renderContacts();
+
+          const data = await apiRequest('GET');
+          if (!Array.isArray(data.contacts)) {
+            throw new Error('The server returned an invalid contacts response.');
+          }
+
+          contacts = data.contacts
+            .map(fromApi)
+            .filter(item => item.id && (item.firstName || item.lastName));
         } catch (error) {
           contacts = [];
-          renderContacts();
+          console.error('[PFRE Contacts] Load failed:', error);
+
           const grid = $('contactsCardGrid');
-          if (grid) grid.innerHTML = '<div class="calc-widget p-4 text-sm" role="alert">' + escapeHTML(error.message) + ' Please sign in and reload this page. No browser-only copy was loaded.</div>';
-          showMessage(error.message, 'error');
+          if (grid) {
+            grid.innerHTML =
+              '<div class="calc-widget p-4 text-sm" role="alert">' +
+              escapeHTML(error && error.message ? error.message : 'Unknown Contacts loading error.') +
+              ' Please reload this page. No browser-only copy was loaded.</div>';
+          }
+
+          if (typeof window.showToast === 'function') {
+            showMessage(error && error.message ? error.message : 'Contacts could not be loaded.', 'error');
+          }
         } finally {
           isLoading = false;
-          renderContacts();
+          try {
+            renderContacts();
+          } catch (renderError) {
+            console.error('[PFRE Contacts] Final render failed:', renderError);
+            const grid = $('contactsCardGrid');
+            if (grid) {
+              grid.innerHTML =
+                '<div class="calc-widget p-4 text-sm" role="alert">' +
+                'Contacts data was received, but the page could not display it. ' +
+                escapeHTML(renderError && renderError.message ? renderError.message : 'Rendering error.') +
+                '</div>';
+            }
+          }
         }
       }
 
