@@ -154,7 +154,6 @@
         throw new Error('Session endpoint returned HTTP ' + response.status + '.');
       }
 
-      const detail = statusScreen.querySelector('#pfre-auth-detail');
       if (detail) detail.textContent = 'Session endpoint responded. Validating the response…';
       const result = await response.json();
 
