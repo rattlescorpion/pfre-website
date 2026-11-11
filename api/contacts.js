@@ -287,7 +287,8 @@ async function fetchGitHubContacts() {
   }
 
   if (!response.ok) {
-    throw new Error('GITHUB_READ_FAILED');
+    // Preserve the upstream HTTP status for safe diagnostics without logging credentials or response bodies.
+    throw new Error(`GITHUB_READ_FAILED_${response.status}`);
   }
 
   const fileData = await response.json();
@@ -556,6 +557,14 @@ function publicError(res, error) {
 
   if (code === 'GITHUB_CONTACTS_FILE_NOT_FOUND') {
     return res.status(503).json({ success: false, error: 'The contacts backup file is missing from the configured GitHub branch.' });
+  }
+
+  if (code === 'GITHUB_READ_FAILED_401' || code === 'GITHUB_READ_FAILED_403') {
+    return res.status(503).json({ success: false, error: 'GitHub rejected the Preview backup request. Check the Preview GITHUB_TOKEN repository access and Contents: Read permission.' });
+  }
+
+  if (code === 'GITHUB_READ_FAILED_429') {
+    return res.status(503).json({ success: false, error: 'GitHub rate-limited the Preview backup request. Please retry shortly.' });
   }
 
   if (code === 'GITHUB_CONFLICT') {
