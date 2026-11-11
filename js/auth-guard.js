@@ -170,8 +170,31 @@
     // Pages not listed here are not restricted by this client-side guard.
     if (!requiredRoles) return;
 
-    // Avoid briefly displaying a protected page while checking the session.
-    document.documentElement.style.visibility = 'hidden';
+    // Keep protected content hidden, but show a visible status screen.
+    // This avoids an apparently blank page while the server verifies the session.
+    document.documentElement.style.visibility = 'visible';
+    document.body.style.visibility = 'hidden';
+
+    const statusScreen = document.createElement('div');
+    statusScreen.id = 'pfre-auth-check-screen';
+    statusScreen.setAttribute('role', 'status');
+    statusScreen.setAttribute('aria-live', 'polite');
+    statusScreen.style.cssText = [
+      'position:fixed',
+      'inset:0',
+      'z-index:2147483647',
+      'display:flex',
+      'align-items:center',
+      'justify-content:center',
+      'padding:24px',
+      'background:#070c14',
+      'color:#e2e8f0',
+      'font:500 15px/1.6 Inter,system-ui,sans-serif',
+      'text-align:center',
+      'visibility:visible'
+    ].join(';');
+    statusScreen.innerHTML = '<div style="max-width:320px"><div style="font-size:30px;margin-bottom:14px">🔐</div><strong style="display:block;font-size:18px;margin-bottom:8px">Checking secure session</strong><span style="color:#94a3b8">Please wait while PFRE verifies your access. If verification fails, you will be redirected to sign in.</span></div>';
+    document.body.appendChild(statusScreen);
 
     try {
       const user = await verifyServerSession();
@@ -191,7 +214,9 @@
 
       function showProtectedPage() {
         applyUiDecorations(session);
+        document.body.style.visibility = '';
         document.documentElement.style.visibility = '';
+        statusScreen.remove();
       }
 
       if (document.readyState === 'loading') {
