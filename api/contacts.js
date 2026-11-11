@@ -70,10 +70,28 @@ function setSecurityHeaders(res) {
 
 function checkOrigin(req, res) {
   const origin = req.headers.origin;
+  const requestHost = req.headers.host;
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || 'https')
+    .split(',')[0].trim();
+  let isSameOrigin = false;
+
+  // Accept the exact host serving this request (including the stable
+  // Preview branch alias), or an explicitly configured trusted origin.
+  // Never trust arbitrary *.vercel.app origins.
+  if (origin && requestHost) {
+    try {
+      const parsedOrigin = new URL(origin);
+      isSameOrigin =
+        parsedOrigin.host.toLowerCase() === String(requestHost).toLowerCase() &&
+        parsedOrigin.protocol === forwardedProto + ':';
+    } catch {
+      isSameOrigin = false;
+    }
+  }
 
   // Requests without an Origin still require a valid session.
-  // Browser requests with an Origin must use a trusted website.
-  if (origin && !allowedOrigins.has(origin)) {
+  // Browser requests with an Origin must be same-origin or explicitly trusted.
+  if (origin && !isSameOrigin && !allowedOrigins.has(origin)) {
     res.status(403).json({
       success: false,
       error: 'Origin not permitted.'
