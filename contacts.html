@@ -1653,10 +1653,32 @@
         $('exportContactsBtn')?.addEventListener('click', exportContacts);
       }
 
-      document.addEventListener('DOMContentLoaded', () => {
-        bindEvents();
-        loadContacts();
-      });
+      function initializeContactsPage() {
+        if (window.__pfreContactsPageInitialized) return;
+        window.__pfreContactsPageInitialized = true;
+        try {
+          bindEvents();
+          loadContacts();
+        } catch (error) {
+          console.error('[PFRE Contacts] Page initialization failed:', error);
+          const grid = $('contactsCardGrid');
+          if (grid) {
+            grid.innerHTML =
+              '<div class="calc-widget p-4 text-sm" role="alert">' +
+              'Contacts page initialization failed: ' +
+              escapeHTML(error && error.message ? error.message : 'Unknown initialization error.') +
+              '</div>';
+          }
+        }
+      }
+
+      // The page may be initialized after DOMContentLoaded (for example,
+      // when scripts are restored from browser navigation or cached state).
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeContactsPage, { once: true });
+      } else {
+        initializeContactsPage();
+      }
     })();
   </script>
 
