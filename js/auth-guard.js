@@ -43,9 +43,11 @@
   }
 
   function clearLocalSession() {
-    localStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem('pfre_auth_token');
-    sessionStorage.removeItem('pfre_admin_authenticated');
+    // Storage is optional display state. Storage failures must never block
+    // server-side authentication handling or navigation.
+    try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+    try { sessionStorage.removeItem('pfre_auth_token'); } catch (_) {}
+    try { sessionStorage.removeItem('pfre_admin_authenticated'); } catch (_) {}
   }
 
   function redirectToLogin(reason) {
@@ -70,7 +72,11 @@
     };
 
     // Display information only. This is not proof of authorization.
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    // Private browsing, storage restrictions, or quota errors must not
+    // prevent an already server-verified user from opening the page.
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    } catch (_) {}
 
     return session;
   }
