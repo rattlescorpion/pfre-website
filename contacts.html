@@ -863,24 +863,32 @@
 
       async function apiRequest(method, body) {
         const controller = typeof AbortController === 'function' ? new AbortController() : null;
-        const timeout = controller ? window.setTimeout(() => controller.abort(), 15000) : null;
+        let timeoutId;
+        const request = fetch(API_URL, {
+          method,
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          ...(controller ? { signal: controller.signal } : {}),
+          ...(body === undefined ? {} : { body: JSON.stringify(body) })
+        });
+        const timeout = new Promise((_, reject) => {
+          timeoutId = window.setTimeout(() => {
+            if (controller) controller.abort();
+            reject(new Error('Contacts request timed out after 15 seconds. The page could not finish loading from the server.'));
+          }, 15000);
+        });
         let response;
         try {
-          response = await fetch(API_URL, {
-            method,
-            credentials: 'same-origin',
-            cache: 'no-store',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            ...(controller ? { signal: controller.signal } : {}),
-            ...(body === undefined ? {} : { body: JSON.stringify(body) })
-          });
+          response = await Promise.race([request, timeout]);
         } catch (error) {
+          if (error && /timed out after 15 seconds/.test(error.message || '')) throw error;
           if (error && error.name === 'AbortError') {
-            throw new Error('The Contacts server request timed out after 15 seconds. Please reload and try again.');
+            throw new Error('Contacts request was interrupted. Please reload and try again.');
           }
-          throw new Error('The browser could not reach the Contacts server. Check your connection and reload.');
+          throw new Error('The browser could not complete the Contacts request. Check the connection and reload.');
         } finally {
-          if (timeout !== null) window.clearTimeout(timeout);
+          window.clearTimeout(timeoutId);
         }
         let data = {};
         try { data = await response.json(); } catch (_) {
