@@ -283,7 +283,7 @@ async function fetchGitHubContacts() {
   });
 
   if (response.status === 404) {
-    return { data: [], sha: null };
+    throw new Error('GITHUB_CONTACTS_FILE_NOT_FOUND');
   }
 
   if (!response.ok) {
@@ -389,7 +389,7 @@ async function ensureDatabase(client) {
 
     ALTER TABLE contacts ADD COLUMN IF NOT EXISTS assigned_team_member_id BIGINT;
 
-    DO $
+    DO $$
     BEGIN
       IF to_regclass('public.pfre_team_members') IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM pg_constraint
@@ -399,7 +399,7 @@ async function ensureDatabase(client) {
         ALTER TABLE public.contacts ADD CONSTRAINT contacts_assigned_team_member_fk
           FOREIGN KEY (assigned_team_member_id) REFERENCES public.pfre_team_members(id) ON DELETE SET NULL;
       END IF;
-    END $;
+    END $$;
 
     CREATE INDEX IF NOT EXISTS idx_contacts_primary_phone
       ON contacts(primary_phone);
@@ -552,6 +552,10 @@ function publicError(res, error) {
       success: false,
       error: 'Contact storage is not configured.'
     });
+  }
+
+  if (code === 'GITHUB_CONTACTS_FILE_NOT_FOUND') {
+    return res.status(503).json({ success: false, error: 'The contacts backup file is missing from the configured GitHub branch.' });
   }
 
   if (code === 'GITHUB_CONFLICT') {
