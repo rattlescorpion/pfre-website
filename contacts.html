@@ -862,20 +862,35 @@
       }
 
       async function apiRequest(method, body) {
-        const response = await fetch(API_URL, {
-          method,
-          credentials: 'same-origin',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          ...(body === undefined ? {} : { body: JSON.stringify(body) })
-        });
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timeout = controller ? window.setTimeout(() => controller.abort(), 15000) : null;
+        let response;
+        try {
+          response = await fetch(API_URL, {
+            method,
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            ...(controller ? { signal: controller.signal } : {}),
+            ...(body === undefined ? {} : { body: JSON.stringify(body) })
+          });
+        } catch (error) {
+          if (error && error.name === 'AbortError') {
+            throw new Error('The Contacts server request timed out after 15 seconds. Please reload and try again.');
+          }
+          throw new Error('The browser could not reach the Contacts server. Check your connection and reload.');
+        } finally {
+          if (timeout !== null) window.clearTimeout(timeout);
+        }
         let data = {};
-        try { data = await response.json(); } catch (_) {}
+        try { data = await response.json(); } catch (_) {
+          throw new Error('The Contacts server returned an unreadable response (HTTP ' + response.status + ').');
+        }
         if (!response.ok || data.success === false) {
           if (response.status === 401) {
             throw new Error('Your session has expired. Please sign in again.');
           }
-          throw new Error(data.error || 'The server could not complete this contact operation.');
+          throw new Error(data.error || 'The server could not complete this contact operation (HTTP ' + response.status + ').');
         }
         return data;
       }
