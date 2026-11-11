@@ -219,15 +219,10 @@
         statusScreen.remove();
       }
 
-      if (document.readyState === 'loading') {
-        document.addEventListener(
-          'DOMContentLoaded',
-          showProtectedPage,
-          { once: true }
-        );
-      } else {
-        showProtectedPage();
-      }
+      // The guard is loaded at the end of the page after protected markup exists.
+      // Reveal immediately after server verification; waiting for DOMContentLoaded
+      // can leave the full-screen lock overlay stuck on mobile browsers.
+      showProtectedPage();
     } catch (error) {
       clearLocalSession();
       redirectToLogin('unauthenticated');
