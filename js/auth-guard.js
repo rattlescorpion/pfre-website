@@ -128,11 +128,18 @@
     }
   }
 
-  async function verifyServerSession() {
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 8000);
+  async function verifyServerSession(statusScreen) {
+    let controller = null;
+    let timeout = null;
 
     try {
+      if (typeof AbortController === 'function') {
+        controller = new AbortController();
+        timeout = window.setTimeout(() => controller.abort(), 8000);
+      }
+      const detail = statusScreen.querySelector('#pfre-auth-detail');
+      if (detail) detail.textContent = 'Contacting the secure session endpoint…';
+
       const response = await fetch(SESSION_ENDPOINT, {
         method: 'GET',
         credentials: 'same-origin',
@@ -140,13 +147,15 @@
         headers: {
           Accept: 'application/json'
         },
-        signal: controller.signal
+        ...(controller ? { signal: controller.signal } : {})
       });
 
       if (!response.ok) {
-        throw new Error('Session verification failed.');
+        throw new Error('Session endpoint returned HTTP ' + response.status + '.');
       }
 
+      const detail = statusScreen.querySelector('#pfre-auth-detail');
+      if (detail) detail.textContent = 'Session endpoint responded. Validating the response…';
       const result = await response.json();
 
       if (
@@ -165,7 +174,7 @@
       }
       throw error;
     } finally {
-      window.clearTimeout(timeout);
+      if (timeout !== null) window.clearTimeout(timeout);
     }
   }
 
@@ -199,11 +208,11 @@
       'text-align:center',
       'visibility:visible'
     ].join(';');
-    statusScreen.innerHTML = '<div style="max-width:320px"><div style="font-size:30px;margin-bottom:14px">🔐</div><strong style="display:block;font-size:18px;margin-bottom:8px">Checking secure session</strong><span style="color:#94a3b8">Please wait while PFRE verifies your access. If verification fails, you will be redirected to sign in.</span></div>';
+    statusScreen.innerHTML = '<div style="max-width:340px"><div style="font-size:30px;margin-bottom:14px">🔐</div><strong id="pfre-auth-title" style="display:block;font-size:18px;margin-bottom:8px">Checking secure session</strong><span id="pfre-auth-detail" style="display:block;color:#94a3b8">Starting browser authentication check…</span><a href="/login.html" style="display:inline-block;margin-top:18px;color:#93c5fd;text-decoration:underline">Return to sign in</a></div>';
     document.body.appendChild(statusScreen);
 
     try {
-      const user = await verifyServerSession();
+      const user = await verifyServerSession(statusScreen);
       const session = saveDisplayMetadata(user);
 
       if (!requiredRoles.includes(session.role)) {
@@ -231,7 +240,13 @@
       showProtectedPage();
     } catch (error) {
       clearLocalSession();
-      redirectToLogin('unauthenticated');
+      const title = statusScreen.querySelector('#pfre-auth-title');
+      const detail = statusScreen.querySelector('#pfre-auth-detail');
+      if (title) title.textContent = 'Session check could not complete';
+      if (detail) detail.textContent = (error && error.message)
+        ? error.message
+        : 'An unexpected browser error stopped authentication. Use the sign-in link below and try again.';
+      console.error('[PFRE auth guard] Session verification error:', error);
     }
   }
 
