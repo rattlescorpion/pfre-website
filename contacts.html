@@ -737,6 +737,14 @@
     (function () {
       'use strict';
 
+      // Immediate execution marker: the controller script is placed after
+      // the complete Contacts markup, so no DOMContentLoaded dependency is needed.
+      window.__pfreContactsControllerStarted = true;
+      const controllerGrid = document.getElementById('contactsCardGrid');
+      if (controllerGrid) {
+        controllerGrid.innerHTML = '<div class="calc-widget p-4 text-sm" role="status">Contacts controller started. Preparing secure data request…</div>';
+      }
+
       const API_URL = '/api/contacts';
       const VALID_CATEGORIES = new Set(['user', 'lead', 'owner', 'buyer', 'tenant', 'broker', 'real_estate_agent', 'doctor', 'lawyer', 'advocate', 'society', 'vendor', 'other']);
       let contacts = [];
@@ -1691,13 +1699,9 @@
         }
       }
 
-      // The page may be initialized after DOMContentLoaded (for example,
-      // when scripts are restored from browser navigation or cached state).
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeContactsPage, { once: true });
-      } else {
-        initializeContactsPage();
-      }
+      // This controller is located after all Contacts markup. Initialize
+      // synchronously; avoid an event race with DOMContentLoaded or BFCache.
+      initializeContactsPage();
     })();
   </script>
 
