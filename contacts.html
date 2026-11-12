@@ -1257,12 +1257,18 @@
 
       async function loadContacts() {
         isLoading = true;
+        window.__pfreContactsLoadStage = 'loadContacts entered';
+        setContactsLoadStatus('Contacts diagnostic 1/4: load routine started…');
         try {
-          // Keep the initial render inside the guarded block. A rendering
-          // exception here must not prevent the API request/error handler.
+          // Checkpoint before and after the synchronous render path.
           renderContacts();
+          window.__pfreContactsLoadStage = 'initial render completed';
+          setContactsLoadStatus('Contacts diagnostic 2/4: initial render completed; starting API call…');
 
-          const data = await apiRequest('GET');
+          const requestPromise = apiRequest('GET');
+          window.__pfreContactsLoadStage = 'API request function invoked';
+          setContactsLoadStatus('Contacts diagnostic 3/4: API request function invoked; waiting for response…');
+          const data = await requestPromise;
           if (!Array.isArray(data.contacts)) {
             throw new Error('The server returned an invalid contacts response.');
           }
@@ -1271,6 +1277,7 @@
             .map(fromApi)
             .filter(item => item.id && (item.firstName || item.lastName));
         } catch (error) {
+          window.__pfreContactsLoadStage = 'load failed: ' + (error && error.message ? error.message : 'unknown');
           contacts = [];
           console.error('[PFRE Contacts] Load failed:', error);
 
