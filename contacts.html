@@ -1258,17 +1258,16 @@
       async function loadContacts() {
         isLoading = true;
         window.__pfreContactsLoadStage = 'loadContacts entered';
-        setContactsLoadStatus('Contacts diagnostic 1/4: load routine started…');
+        setContactsLoadStatus('Contacts: controller started; contacting secure server…');
         try {
-          // Checkpoint before and after the synchronous render path.
-          renderContacts();
-          window.__pfreContactsLoadStage = 'initial render completed';
-          setContactsLoadStatus('Contacts diagnostic 2/4: initial render completed; starting API call…');
-
+          // Start the server request before running any dashboard renderers.
+          // A rendering error must never prevent contact retrieval from starting.
           const requestPromise = apiRequest('GET');
-          window.__pfreContactsLoadStage = 'API request function invoked';
-          setContactsLoadStatus('Contacts diagnostic 3/4: API request function invoked; waiting for response…');
+          window.__pfreContactsLoadStage = 'API request started';
+          setContactsLoadStatus('Contacts: secure server request started; waiting for response…');
           const data = await requestPromise;
+          window.__pfreContactsLoadStage = 'API response received';
+          setContactsLoadStatus('Contacts: server response received; preparing contact records…');
           if (!Array.isArray(data.contacts)) {
             throw new Error('The server returned an invalid contacts response.');
           }
@@ -1276,6 +1275,7 @@
           contacts = data.contacts
             .map(fromApi)
             .filter(item => item.id && (item.firstName || item.lastName));
+          window.__pfreContactsLoadStage = 'contact records normalized: ' + contacts.length;
         } catch (error) {
           window.__pfreContactsLoadStage = 'load failed: ' + (error && error.message ? error.message : 'unknown');
           contacts = [];
