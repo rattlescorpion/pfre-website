@@ -131,22 +131,22 @@
   async function verifyServerSession(statusScreen) {
     let controller = null;
     let timeout = null;
+    const detail = statusScreen.querySelector('#pfre-auth-detail');
 
-    try {
-      if (typeof AbortController === 'function') {
-        controller = new AbortController();
-        timeout = window.setTimeout(() => controller.abort(), 8000);
-      }
-      const detail = statusScreen.querySelector('#pfre-auth-detail');
-      if (detail) detail.textContent = 'Contacting the secure session endpoint…';
+    if (detail) detail.textContent = 'Contacting the secure session endpoint…';
 
+    if (typeof AbortController === 'function') {
+      controller = new AbortController();
+    }
+
+    // Use a Promise.race deadline as well as AbortController. Some mobile
+    // browser/network combinations do not settle fetch promptly after abort().
+    const request = (async () => {
       const response = await fetch(SESSION_ENDPOINT, {
         method: 'GET',
         credentials: 'same-origin',
         cache: 'no-store',
-        headers: {
-          Accept: 'application/json'
-        },
+        headers: { Accept: 'application/json' },
         ...(controller ? { signal: controller.signal } : {})
       });
 
@@ -167,9 +167,20 @@
       }
 
       return result.user;
+    })();
+
+    const deadline = new Promise((_, reject) => {
+      timeout = window.setTimeout(() => {
+        if (controller) controller.abort();
+        reject(new Error('Session verification timed out after 8 seconds. Please sign in again.'));
+      }, 8000);
+    });
+
+    try {
+      return await Promise.race([request, deadline]);
     } catch (error) {
       if (error && error.name === 'AbortError') {
-        throw new Error('Session verification timed out. Please sign in again.');
+        throw new Error('Session verification timed out after 8 seconds. Please sign in again.');
       }
       throw error;
     } finally {
