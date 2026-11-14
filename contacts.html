@@ -920,7 +920,7 @@
         try {
           return await Promise.race([request, timeout]);
         } catch (error) {
-          if (error && /timed out after 15 seconds/.test(error.message || '')) throw error;
+          if (error && /timed out after 8 seconds/.test(error.message || '')) throw error;
           if (error && error.name === 'AbortError') throw new Error('Contacts request was interrupted. Please try again.');
           if (error instanceof Error && /server returned|session has expired|could not complete this contact operation/.test(error.message)) throw error;
           console.error('[PFRE Contacts] Request error:', error);
