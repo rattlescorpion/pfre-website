@@ -913,8 +913,8 @@
         const timeout = new Promise((_, reject) => {
           timeoutId = window.setTimeout(() => {
             if (controller) controller.abort();
-            reject(new Error('Contacts request timed out after 15 seconds. Last stage: ' + ( $('contactsCardGrid')?.textContent || 'unknown' ).trim()));
-          }, 15000);
+            reject(new Error('Contacts request timed out after 8 seconds. Last stage: ' + ( $('contactsCardGrid')?.textContent || 'unknown' ).trim()));
+          }, 8000);
         });
 
         try {
@@ -1751,14 +1751,17 @@
               const node = record.target;
               if (node.parentElement && !node.parentElement.closest('script, style, code, pre, textarea, input, select, option, [data-preserve-case], a[href^="mailto:"], a[href^="tel:"]')) {
                 const value = node.nodeValue;
-                node.nodeValue = value.replace(/(^|[.!?]\s+)(\s*)([a-z])/g, (match, boundary, spaces, letter) => boundary + spaces + letter.toUpperCase());
+                const updatedValue = value.replace(/(^|[.!?]\s+)(\s*)([a-z])/g, (match, boundary, spaces, letter) => boundary + spaces + letter.toUpperCase());
+                if (updatedValue !== value) node.nodeValue = updatedValue;
               }
             } else {
               record.addedNodes.forEach(node => {
                 if (node.nodeType === Node.TEXT_NODE) {
                   const parent = node.parentElement;
                   if (parent && !parent.closest('script, style, code, pre, textarea, input, select, option, [data-preserve-case], a[href^="mailto:"], a[href^="tel:"]')) {
-                    node.nodeValue = node.nodeValue.replace(/(^|[.!?]\s+)(\s*)([a-z])/g, (match, boundary, spaces, letter) => boundary + spaces + letter.toUpperCase());
+                    const value = node.nodeValue;
+                    const updatedValue = value.replace(/(^|[.!?]\s+)(\s*)([a-z])/g, (match, boundary, spaces, letter) => boundary + spaces + letter.toUpperCase());
+                    if (updatedValue !== value) node.nodeValue = updatedValue;
                   }
                 } else if (node.nodeType === Node.ELEMENT_NODE) {
                   capitalizeSentenceStarts(node);
