@@ -356,6 +356,43 @@
       #cDocumentRows .contact-repeat-row, #cRelationRows .contact-repeat-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }
       #cPhoneRows .contact-repeat-row, #cEmailRows .contact-repeat-row, #cAddressRows .contact-repeat-row, #cDateRows .contact-repeat-row { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr) auto !important; }
     }
+
+    /* PFRE mobile/tablet layout guard: keep the navigation from consuming the phone viewport. */
+    @media screen and (max-width: 1100px) {
+      html, body.admin-body { width: 100%; max-width: 100%; overflow-x: hidden; }
+      .admin-shell {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        overflow-x: hidden !important;
+      }
+      .admin-sidebar {
+        position: relative !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+        flex: 0 0 auto !important;
+        padding: 10px 12px !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid var(--border, #dfe5ef) !important;
+      }
+      .sb-nav {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+      }
+      .sb-user { display: flex !important; width: 100% !important; margin-top: 0 !important; }
+      .admin-main, .admin-content { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
+      .admin-content { padding: 14px !important; }
+      #contactsCardGrid { grid-template-columns: minmax(0, 1fr) !important; }
+    }
 </style>
 
 </head>
