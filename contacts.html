@@ -833,6 +833,7 @@
         const emails = Array.isArray(contact?.emails) ? contact.emails : [];
         const address = Array.isArray(contact?.addresses) ? (contact.addresses[0] || {}) : {};
         const rems = contact?.rems || {};
+        const localityValue = String(rems.pfreLocality || address.city || 'Other Area').split(',')[0].trim();
         const displayName = String(name.displayName || [name.firstName, name.lastName].filter(Boolean).join(' ') || '');
         const parts = displayName.trim().split(/\s+/);
         return {
@@ -843,7 +844,7 @@
           phoneAlt: String(phones.find(p => p && !p.isPrimary && p.type !== 'WhatsApp')?.number || ''),
           email: String(emails.find(e => e && (e.type === 'Primary' || e.isPrimary))?.address || emails[0]?.address || ''),
           category: normalizeCategory(contact),
-          locality: String(rems.pfreLocality || address.city || 'Other Area'),
+          locality: localityValue,
           building: String(rems.pfreBuilding || address.building || ''),
           unitDetails: String(rems.pfreUnitDetails || address.unit || ''),
           notes: String(contact?.notes || ''),
