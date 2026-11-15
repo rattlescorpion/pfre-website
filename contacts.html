@@ -1120,6 +1120,35 @@
         }catch(error){showMessage('Activity was not saved: '+error.message,'error');}
       }
 
+      async function loadIdentityProfile(id, button) {
+        const panel = $('contactIdentityProfile');
+        if (!panel) return;
+        button.disabled = true;
+        button.textContent = 'Loading identity profile…';
+        panel.innerHTML = '<p class="text-xs text-muted">Loading verified identity and family records…</p>';
+        try {
+          const response = await fetch('/api/contact-identity?contactId=' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || !result.success) throw new Error(result.error || 'Unable to load profile');
+          const data = result.identity || {};
+          const rows = (items, render) => (items || []).length ? items.map(render).join('') : '<p class="text-xs text-muted">No records added.</p>';
+          const card = (title, body) => '<div class="c360-section"><h4 class="text-sm fw-bold mb-2">' + escapeHTML(title) + '</h4>' + body + '</div>';
+          const item = (label, value) => '<div class="c360-item"><span class="c360-label">' + escapeHTML(label) + '</span><span class="c360-value">' + escapeHTML(value == null || value === '' ? 'Not provided' : String(value)) + '</span></div>';
+          panel.innerHTML =
+            card('Names & name history', rows(data.names, x => '<div class="c360-item">' + item('Name', x.full_name) + item('Name type', x.name_type) + item('Current', x.is_current ? 'Yes' : 'No') + item('Valid dates', [x.valid_from, x.valid_to].filter(Boolean).join(' to ')) + item('Reason', x.reason) + '</div>')) +
+            card('Identity documents (masked)', rows(data.documents, x => '<div class="c360-item">' + item('Document', x.document_label) + item('Name as printed', x.name_as_printed) + item('Masked number', x.masked_number) + item('Status', x.status) + item('Issuing authority', x.issuing_authority) + item('Issue / expiry', [x.issue_date, x.expiry_date].filter(Boolean).join(' / ')) + item('Verification notes', x.verification_notes) + '</div>')) +
+            card('Family relationships', rows(data.relationships, x => '<div class="c360-item">' + item('Related person', x.related_contact_name) + item('Relationship', x.relationship_type) + item('Details', x.relationship_detail) + item('Verification', x.is_verified ? 'Verified' : 'Not verified') + '</div>')) +
+            card('Marriage history', rows(data.marriages, x => '<div class="c360-item">' + item('Spouse', x.spouse_name) + item('Marriage date / place', [x.marriage_date, x.marriage_place].filter(Boolean).join(' / ')) + item('End date / reason', [x.end_date, x.end_reason].filter(Boolean).join(' / ')) + item('Record status', x.status) + '</div>')) +
+            card('Adoption records', rows(data.adoptions, x => '<div class="c360-item">' + item('Child', x.child_name) + item('Adoptive parent', x.adoptive_parent_name) + item('Adoption type', x.adoption_type) + item('Legal status', x.legal_status) + item('Adoption date', x.adoption_date) + item('Order reference', x.order_reference) + '</div>')) +
+            card('Additional phone numbers', rows(data.phones, x => '<div class="c360-item">' + item('Phone', x.phone_number) + item('Type', x.phone_type) + item('Primary / WhatsApp', (x.is_primary ? 'Primary' : 'Other') + (x.is_whatsapp ? ' / WhatsApp' : '')) + '</div>')) +
+            card('Additional email addresses', rows(data.emails, x => '<div class="c360-item">' + item('Email', x.email_address) + item('Type', x.email_type) + item('Primary', x.is_primary ? 'Yes' : 'No') + '</div>'));
+          button.textContent = 'Refresh identity profile';
+        } catch (error) {
+          panel.innerHTML = '<p class="text-xs text-red">' + escapeHTML(error.message || 'Unable to load identity profile') + '</p>';
+          button.textContent = 'Retry identity profile';
+        } finally { button.disabled = false; }
+      }
+
       function showContact360(id) {
         const contact=contacts.find(item=>item.id===id);if(!contact)return;
         const p=contact.profile||{},host=$('contact360Content');
@@ -1171,11 +1200,13 @@
           section('Assets & shared ownership',list(shared))+section('Documents (masked references recommended)',list(docHtml))+
           section('Family & relationships — incoming and outgoing',list(relationHtml))+section('Activity timeline',list(activityHtml))+section('Photos & attachments',list(photoHtml))+
           section('Notes & labels','<div class="c360-grid">'+field('Notes',contact.notes)+field('Labels',p.labels||p.groups)+field('Custom fields',p.customFields)+field('Other significant dates',p.otherDates)+'</div>')+
+          '<section class="c360-section"><h3 class="text-sm fw-bold mb-2">Person Identity Profile</h3><p class="text-xs text-muted">Names, masked identity documents, family links, marriage and adoption history stored in the secured Preview database.</p><button type="button" class="btn btn-outline" id="loadContactIdentityBtn">Load identity profile</button><div id="contactIdentityProfile" class="mt-2"></div></section>'+
           '<section class="c360-section"><h3 class="text-sm fw-bold mb-3">Log an interaction</h3><div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline" data-log-activity="call">Log call</button><button type="button" class="btn btn-outline" data-log-activity="whatsapp">Log WhatsApp</button><button type="button" class="btn btn-outline" data-log-activity="email">Log email</button><button type="button" class="btn btn-outline" data-log-activity="meeting">Log meeting</button><button type="button" class="btn btn-outline" data-log-activity="followup">Add follow-up</button></div></section><div class="d-flex justify-end gap-2 mt-3"><button type="button" class="btn btn-primary" id="contact360EditBtn">Edit contact</button></div>';
         $('contact360Modal').style.display='flex';
         host.querySelectorAll('[data-log-activity]').forEach(button=>button.addEventListener('click',()=>addContactActivity(id,button.getAttribute('data-log-activity'))));
         host.querySelectorAll('[data-c360-open-contact]').forEach(button=>button.addEventListener('click',()=>showContact360(button.getAttribute('data-c360-open-contact'))));
         $('contact360EditBtn').addEventListener('click',()=>{if(openEditModal(id))$('contact360Modal').style.display='none';});
+        $('loadContactIdentityBtn')?.addEventListener('click', event => loadIdentityProfile(id, event.currentTarget));
       }
       $('closeContact360Btn')?.addEventListener('click',()=>$('contact360Modal').style.display='none');
       $('contact360Modal')?.addEventListener('click',event=>{if(event.target===$('contact360Modal'))$('contact360Modal').style.display='none';});
