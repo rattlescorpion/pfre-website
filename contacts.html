@@ -404,11 +404,19 @@
       .admin-content { padding: 14px !important; }
       #contactsCardGrid { grid-template-columns: minmax(0, 1fr) !important; }
     }
+    /* Consistent title case for Phonebook interface labels. */
+    .admin-body .sb-item,.admin-body .sb-group-title,.admin-body .tab-pill,
+    .admin-body .btn,.admin-body .form-label,.admin-body .admin-topbar h1,
+    .admin-body .calc-widget h2,.admin-body .calc-widget h3,.admin-body .skip-link {
+      text-transform: capitalize !important;
+    }
+    .admin-body .sb-brand-title,.admin-body .sb-brand-sub,.admin-body .badge,
+    #contact360Content .c360-label { text-transform: uppercase !important; }
 </style>
 
 </head>
 <body class="admin-body">
-  <a href="#contactsMain" class="skip-link">skip to main content</a>
+  <a href="#contactsMain" class="skip-link">Skip to Main Content</a>
 
   <div class="admin-shell">
     <!-- Admin Sidebar Navigation -->
@@ -416,30 +424,30 @@
       <div class="sb-header">
         <a href="/admin.html" class="sb-brand">
           <span class="sb-brand-title">PFRE MUMBAI</span>
-          <span class="sb-brand-sub">operations hub</span>
+          <span class="sb-brand-sub">Operations Hub</span>
         </a>
       </div>
 
       <nav class="sb-nav" aria-label="Admin Navigation">
-        <div class="sb-group-title">core operations</div>
-        <a href="/admin.html" class="sb-item">&#128202; dashboard</a>
+        <div class="sb-group-title">Core Operations</div>
+        <a href="/admin.html" class="sb-item">&#128202; Dashboard</a>
         <a href="/crm.html" class="sb-item">&#128101; CRM Leads</a>
         <a href="/contacts.html" class="sb-item active">&#128214; Phonebook</a>
-        <a href="/inventory.html" class="sb-item">&#127968; inventory</a>
-        <a href="/schedule.html" class="sb-item">&#128197; inspection calendar</a>
+        <a href="/inventory.html" class="sb-item">&#127968; Inventory</a>
+        <a href="/schedule.html" class="sb-item">&#128197; Inspection Calendar</a>
 
-        <div class="sb-group-title">intelligence &amp; legal</div>
-        <a href="/analytics.html" class="sb-item">&#128200; analytics &amp; traffic</a>
-        <a href="/price-trends.html" class="sb-item">&#128201; price trends</a>
-        <a href="/agreement-registration.html" class="sb-item">&#128221; leave &amp; license</a>
-        <a href="/finance.html" class="sb-item" data-min-role="super_admin">&#128178; brokerage finance</a>
+        <div class="sb-group-title">Intelligence &amp; Legal</div>
+        <a href="/analytics.html" class="sb-item">&#128200; Analytics &amp; Traffic</a>
+        <a href="/price-trends.html" class="sb-item">&#128201; Price Trends</a>
+        <a href="/agreement-registration.html" class="sb-item">&#128221; Leave &amp; License</a>
+        <a href="/finance.html" class="sb-item" data-min-role="super_admin">&#128178; Brokerage Finance</a>
         <a href="/hrms.html" class="sb-item" data-min-role="admin">&#128188; Team HRMS</a>
-        <a href="/team-directory.html" class="sb-item" data-min-role="admin">&#128101; central team directory</a>
+        <a href="/team-directory.html" class="sb-item" data-min-role="admin">&#128101; Central Team Directory</a>
 
-        <div class="sb-group-title">configuration</div>
-        <a href="/email-templates.html" class="sb-item">&#9993;&#65039; templates</a>
-        <a href="/cms.html" class="sb-item">&#9881;&#65039; site cms</a>
-        <a href="/index.html" class="sb-item" target="_blank">&#127760; live website</a>
+        <div class="sb-group-title">Configuration</div>
+        <a href="/email-templates.html" class="sb-item">&#9993;&#65039; Templates</a>
+        <a href="/cms.html" class="sb-item">&#9881;&#65039; Site CMS</a>
+        <a href="/index.html" class="sb-item" target="_blank">&#127760; Live Website</a>
       </nav>
 
       <div class="sb-user">
@@ -448,7 +456,7 @@
           <strong data-user-name>Saurav Chowdhury</strong>
           <span data-user-role>Super Admin</span>
         </div>
-        <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-xs" onclick="window.pfreLogout()">exit</button>
+        <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-xs" onclick="window.pfreLogout()">Exit</button>
       </div>
     </aside>
 
@@ -457,12 +465,12 @@
       <header class="admin-topbar">
         <div class="d-flex items-center gap-3">
           <h1 class="text-md fw-bold mb-0">Contact Directory &amp; Stakeholder Phonebook</h1>
-          <span class="badge badge-blue" id="contactCountBadge">0 contacts</span>
+          <span class="badge badge-blue" id="contactCountBadge">0 Contacts</span>
         </div>
 
         <div class="d-flex items-center gap-3">
-          <button type="button" id="openAddContactBtn" class="btn btn-primary btn-sm">&#43; add contact</button>
-          <button type="button" id="exportContactsBtn" class="btn btn-outline btn-sm">&#128190; export vcf or csv</button>
+          <button type="button" id="openAddContactBtn" class="btn btn-primary btn-sm">&#43; Add Contact</button>
+          <button type="button" id="exportContactsBtn" class="btn btn-outline btn-sm">&#128190; Export VCF or CSV</button>
           <button type="button" id="contactsThemeToggle" class="btn btn-outline btn-sm theme-toggle-btn" data-pfre-theme-toggle data-pfre-theme-icon aria-label="Switch light or dark mode" title="Switch light or dark mode">&#9681;</button>
         </div>
       </header>
@@ -473,16 +481,16 @@
           <div class="d-flex justify-between items-center flex-wrap gap-4">
             <!-- Label Filters -->
             <div class="d-flex gap-2 flex-wrap" id="contactTagFilters">
-              <button type="button" class="tab-pill active" data-tag-filter="all">all entries</button>
-              <button type="button" class="tab-pill" data-tag-filter="lead">leads</button>
-              <button type="button" class="tab-pill" data-tag-filter="user">users</button>
+              <button type="button" class="tab-pill active" data-tag-filter="all">All Entries</button>
+              <button type="button" class="tab-pill" data-tag-filter="lead">Leads</button>
+              <button type="button" class="tab-pill" data-tag-filter="user">Users</button>
               <button type="button" class="tab-pill" data-tag-filter="real_estate_agent">real estate agents</button>
-              <button type="button" class="tab-pill" data-tag-filter="doctor">doctors</button>
-              <button type="button" class="tab-pill" data-tag-filter="lawyer">lawyers</button>
-              <button type="button" class="tab-pill" data-tag-filter="advocate">advocates</button>
-              <button type="button" class="tab-pill" data-tag-filter="owner">property owners</button>
-              <button type="button" class="tab-pill" data-tag-filter="buyer">buyers</button>
-              <button type="button" class="tab-pill" data-tag-filter="tenant">tenants</button>
+              <button type="button" class="tab-pill" data-tag-filter="doctor">Doctors</button>
+              <button type="button" class="tab-pill" data-tag-filter="lawyer">Lawyers</button>
+              <button type="button" class="tab-pill" data-tag-filter="advocate">Advocates</button>
+              <button type="button" class="tab-pill" data-tag-filter="owner">Property Owners</button>
+              <button type="button" class="tab-pill" data-tag-filter="buyer">Buyers</button>
+              <button type="button" class="tab-pill" data-tag-filter="tenant">Tenants</button>
               <button type="button" class="tab-pill" data-tag-filter="broker">channel partners</button>
               <button type="button" class="tab-pill" data-tag-filter="society">society secretaries</button>
               <button type="button" class="tab-pill" data-tag-filter="vendor">advocates &amp; valuers</button>
@@ -492,7 +500,7 @@
             <div class="d-flex gap-3 items-center flex-1" style="max-width: 440px;">
               <input type="text" id="contactSearchInput" class="form-control text-xs" placeholder="Search by name, mobile number, society or building...">
               <select id="localityDirectorySelect" class="form-control text-xs" style="max-width: 160px;">
-                <option value="all">all localities</option>
+                <option value="all">All Localities</option>
                 <option value="Malad West">Malad West</option>
                 <option value="Goregaon East">Goregaon East</option>
                 <option value="Andheri West">Andheri West</option>
@@ -507,7 +515,7 @@
         <section id="contactAssetOverview" class="calc-widget p-3 mb-4" aria-live="polite">
           <div class="d-flex justify-between items-center flex-wrap gap-2 mb-3">
             <div><h2 class="text-sm fw-bold mb-0">Contact asset portfolio</h2><p class="text-xxs text-muted mb-0">Combined ownership records across your saved contacts</p></div>
-            <span id="contactAssetPeopleCount" class="badge badge-secondary">0 contacts with assets</span>
+            <span id="contactAssetPeopleCount" class="badge badge-secondary">0 Contacts with assets</span>
           </div>
           <div class="d-grid grid-cols-2 gap-2" style="grid-template-columns:repeat(auto-fit,minmax(125px,1fr));">
             <div class="p-3 bg-secondary rounded"><div class="text-xxs text-muted">Properties</div><div id="assetTotalProperties" class="text-lg fw-bold">0</div></div>
@@ -1586,11 +1594,11 @@
       async function populateAssignedTeam(selectedId = '') {
         const select = $('cAssignedTeam');
         if (!select) return;
-        select.innerHTML = '<option value="">Loading central team directory…</option>';
+        select.innerHTML = '<option value="">Loading Central Team Directory…</option>';
         try {
           const response = await fetch('/api/team-directory', { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } });
           const data = await response.json().catch(() => ({}));
-          if (!response.ok || !data.success) throw new Error(data.error || 'Could not load central team directory.');
+          if (!response.ok || !data.success) throw new Error(data.error || 'Could not load Central Team Directory.');
           centralTeamMembers = Array.isArray(data.teamMembers) ? data.teamMembers : [];
           select.innerHTML = '<option value="">Choose a team member</option>' + centralTeamMembers.map(member =>
             '<option value="' + escapeHTML(member.id) + '">' + escapeHTML(member.fullName + ' (' + member.employeeCode + ')') + '</option>'
