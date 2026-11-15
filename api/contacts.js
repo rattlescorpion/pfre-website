@@ -525,6 +525,48 @@ export default async function handler(req, res) {
       throw new Error('CONTACT_DATABASE_UNAVAILABLE');
     }
 
+    if (req.method === 'POST' && req.query?.identity === '1') {
+      const contactId = String(req.body?.contactId || '').trim();
+      const action = String(req.body?.action || '');
+      if (!contactId || contactId.length > 64) return res.status(400).json({ success: false, error: 'A valid contact ID is required.' });
+      const exists = await client.query('SELECT id FROM public.contacts WHERE id=$1', [contactId]);
+      if (!exists.rowCount) return res.status(404).json({ success: false, error: 'Contact not found.' });
+      const body = req.body || {};
+
+      if (action === 'add_name') {
+        const fullName = String(body.fullName || '').trim();
+        const allowed = ['birth','preferred','maiden','married','former','alias','legal'];
+        if (!fullName || fullName.length > 255 || !allowed.includes(body.nameType)) return res.status(400).json({ success: false, error: 'Enter a name and choose a valid name type.' });
+        if (body.isCurrent === true) await client.query('UPDATE public.contact_names SET is_current=FALSE, valid_to=COALESCE(valid_to, CURRENT_DATE) WHERE contact_id=$1 AND is_current=TRUE', [contactId]);
+        await client.query('INSERT INTO public.contact_names (contact_id,name_type,full_name,valid_from,valid_to,is_current,reason,notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [contactId,body.nameType,fullName,body.validFrom || null,body.validTo || null,body.isCurrent === true,String(body.reason || '').slice(0,500) || null,String(body.notes || '').slice(0,2000) || null]);
+        return res.status(201).json({ success: true, message: 'Name history saved.' });
+      }
+
+      if (action === 'add_relationship') {
+        const relatedId = String(body.relatedContactId || '').trim();
+        const allowed = ['father','mother','son','daughter','brother','sister','spouse','adoptive_parent','adopted_child','adoptive_father','adoptive_mother','adopted_son','adopted_daughter','step_parent','step_child','guardian','grandfather','grandmother','other'];
+        if (!relatedId || relatedId === contactId || !allowed.includes(body.relationshipType)) return res.status(400).json({ success: false, error: 'Choose another contact and a valid relationship type.' });
+        const relatedExists = await client.query('SELECT id FROM public.contacts WHERE id=$1', [relatedId]);
+        if (!relatedExists.rowCount) return res.status(400).json({ success: false, error: 'The selected related contact was not found.' });
+        await client.query('INSERT INTO public.contact_relationships (person_contact_id,related_contact_id,relationship_type,relationship_detail,valid_from,valid_to,is_verified,notes) VALUES ($1,$2,$3,$4,$5,$6,FALSE,$7)', [contactId,relatedId,body.relationshipType,String(body.relationshipDetail || '').slice(0,255) || null,body.validFrom || null,body.validTo || null,String(body.notes || '').slice(0,2000) || null]);
+        return res.status(201).json({ success: true, message: 'Family relationship saved as not verified.' });
+      }
+
+      if (action === 'add_adoption') {
+        const childId = String(body.childContactId || '').trim();
+        const parentId = String(body.adoptiveParentContactId || '').trim();
+        const types = ['full','step_parent','relative','foster_to_adopt','other'];
+        const statuses = ['reported','proposed','pending','legally_completed','disputed','not_applicable'];
+        if (!childId || !parentId || childId === parentId || ![childId,parentId].includes(contactId) || !types.includes(body.adoptionType) || !statuses.includes(body.legalStatus)) return res.status(400).json({ success: false, error: 'Select the child and adoptive parent, and provide valid adoption details.' });
+        const people = await client.query('SELECT id FROM public.contacts WHERE id = ANY($1::varchar[])', [[childId,parentId]]);
+        if (people.rowCount !== 2) return res.status(400).json({ success: false, error: 'Both selected contacts must exist.' });
+        await client.query('INSERT INTO public.contact_adoptions (child_contact_id,adoptive_parent_contact_id,adoption_type,legal_status,adoption_date,order_date,order_reference,issuing_authority,notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [childId,parentId,body.adoptionType,body.legalStatus,body.adoptionDate || null,body.orderDate || null,String(body.orderReference || '').slice(0,255) || null,String(body.issuingAuthority || '').slice(0,255) || null,String(body.notes || '').slice(0,2000) || null]);
+        return res.status(201).json({ success: true, message: 'Adoption record saved. Legal status is recorded exactly as selected.' });
+      }
+
+      return res.status(400).json({ success: false, error: 'Unknown identity profile action.' });
+    }
+
     if (req.method === 'GET' && req.query?.identity === '1') {
       const contactId = String(req.query?.contactId || '').trim();
       if (!contactId || contactId.length > 64) {
