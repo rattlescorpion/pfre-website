@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>(function(){try{var t=localStorage.getItem("pfre_crm_theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
-  <title>contact directory and phonebook | Property Finder Real Estate</title>
+  <title>Contact Directory and Phonebook | Property Finder Real Estate</title>
   <meta name="description" content="Operational phonebook and contact directory for managing property owners, channel partners, tenants, and society secretaries across Mumbai Western Suburbs.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#FFFFFF">
@@ -577,7 +577,7 @@
     </div>
   </div>
   <!-- Add or Edit Contact Modal -->
-  <div class="modal-backdrop" id="contactModal" style="display: none;">
+  <div class="modal-backdrop" id="contactModal" style="display: none; z-index: 1002;">
     <div class="modal-card max-w-xl">
       <div class="d-flex justify-between items-center mb-4">
         <h2 class="text-md fw-bold mb-0" id="contactModalTitle">create new contact record</h2>
@@ -1165,7 +1165,7 @@
         $('contact360Modal').style.display='flex';
         host.querySelectorAll('[data-log-activity]').forEach(button=>button.addEventListener('click',()=>addContactActivity(id,button.getAttribute('data-log-activity'))));
         host.querySelectorAll('[data-c360-open-contact]').forEach(button=>button.addEventListener('click',()=>showContact360(button.getAttribute('data-c360-open-contact'))));
-        $('contact360EditBtn').addEventListener('click',()=>{$('contact360Modal').style.display='none';openEditModal(id);});
+        $('contact360EditBtn').addEventListener('click',()=>{if(openEditModal(id))$('contact360Modal').style.display='none';});
       }
       $('closeContact360Btn')?.addEventListener('click',()=>$('contact360Modal').style.display='none');
       $('contact360Modal')?.addEventListener('click',event=>{if(event.target===$('contact360Modal'))$('contact360Modal').style.display='none';});
@@ -1445,8 +1445,9 @@
       });
 
       function openEditModal(id) {
+        try {
         const contact = contacts.find(item => item.id === id);
-        if (!contact) return;
+        if (!contact) throw new Error('The selected contact could not be found.');
         $('editContactId').value = contact.id;
         $('contactModalTitle').textContent = 'edit contact record';
         $('cFirstName').value = contact.firstName;
@@ -1504,6 +1505,11 @@
         $('notifyWhatsApp').checked = false;
         $('notifyEmail').checked = false;
         $('contactModal').style.display = 'flex';
+        return true;
+        } catch (error) {
+          showMessage('Could not open the edit form: ' + (error && error.message ? error.message : 'Please try again.'), 'error');
+          return false;
+        }
       }
 
       async function deleteContact(id) {
