@@ -582,6 +582,17 @@ export default async function handler(req, res) {
         return res.status(201).json({ success: true, message: 'Family relationship saved as not verified.' });
       }
 
+      if (action === 'add_marriage') {
+        const spouseId = String(body.spouseContactId || '').trim();
+        const statuses = ['unverified','reported','document_verified','disputed'];
+        const endReasons = ['divorce','annulment','death','other'];
+        if (!spouseId || spouseId === contactId || !statuses.includes(body.status || 'unverified') || (body.endReason && !endReasons.includes(body.endReason))) return res.status(400).json({ success: false, error: 'Choose another contact and valid marriage record details.' });
+        const spouseExists = await client.query('SELECT id FROM public.contacts WHERE id=$1', [spouseId]);
+        if (!spouseExists.rowCount) return res.status(400).json({ success: false, error: 'The selected spouse contact was not found.' });
+        await client.query('INSERT INTO public.contact_marriages (person_contact_id,spouse_contact_id,marriage_date,marriage_place,end_date,end_reason,status,supporting_document_ref,notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [contactId,spouseId,body.marriageDate || null,String(body.marriagePlace || '').slice(0,255) || null,body.endDate || null,body.endReason || null,body.status || 'unverified',String(body.supportingDocumentRef || '').slice(0,255) || null,String(body.notes || '').slice(0,2000) || null]);
+        return res.status(201).json({ success: true, message: 'Marriage history saved with the selected verification status.' });
+      }
+
       if (action === 'add_adoption') {
         const childId = String(body.childContactId || '').trim();
         const parentId = String(body.adoptiveParentContactId || '').trim();
