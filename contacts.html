@@ -424,7 +424,7 @@
         <div class="sb-group-title">core operations</div>
         <a href="/admin.html" class="sb-item">&#128202; dashboard</a>
         <a href="/crm.html" class="sb-item">&#128101; CRM Leads</a>
-        <a href="/contacts.html" class="sb-item active">&#128214; phonebook</a>
+        <a href="/contacts.html" class="sb-item active">&#128214; Phonebook</a>
         <a href="/inventory.html" class="sb-item">&#127968; inventory</a>
         <a href="/schedule.html" class="sb-item">&#128197; inspection calendar</a>
 
@@ -801,6 +801,8 @@
       let currentQuery = '';
       let isLoading = false;
       let isSaving = false;
+      // Shared by the edit controller and the form event bindings.
+      let contactScreenshots = [];
 
       const $ = id => document.getElementById(id);
 
@@ -1604,7 +1606,6 @@
 
         const modal = $('contactModal');
         const form = $('contactEntryForm');
-        let contactScreenshots = [];
         function renderContactScreenshots() {
           const host=$('cContactScreenshotPreview'); if(!host)return;
           host.innerHTML='';
