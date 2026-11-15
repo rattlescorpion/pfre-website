@@ -1127,7 +1127,7 @@
         button.textContent = 'Loading identity profile…';
         panel.innerHTML = '<p class="text-xs text-muted">Loading verified identity and family records…</p>';
         try {
-          const response = await fetch('/api/contact-identity?contactId=' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' });
+          const response = await fetch('/api/contacts?identity=1&contactId=' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' });
           const result = await response.json().catch(() => ({}));
           if (!response.ok || !result.success) throw new Error(result.error || 'Unable to load profile');
           const data = result.identity || {};
