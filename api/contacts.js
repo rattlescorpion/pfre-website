@@ -15,7 +15,7 @@
  */
 
 import { Pool } from 'pg';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual, createCipheriv, randomBytes } from 'node:crypto';
 
 const SESSION_COOKIE = '__Host-pfre_session';
 const FILE_PATH = 'data/contacts.json';
@@ -133,6 +133,18 @@ function getCookie(req, cookieName) {
   }
 
   return null;
+}
+
+function encryptIdentityNumber(value) {
+  const encodedKey = String(process.env.PFRE_IDENTITY_ENCRYPTION_KEY || '').trim();
+  if (!encodedKey) throw new Error('IDENTITY_ENCRYPTION_NOT_CONFIGURED');
+  const key = Buffer.from(encodedKey, 'base64');
+  if (key.length !== 32) throw new Error('IDENTITY_ENCRYPTION_KEY_INVALID');
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const ciphertext = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return Buffer.concat([Buffer.from('PFRE1'), iv, tag, ciphertext]);
 }
 
 function verifyAdminSession(req) {
@@ -532,6 +544,24 @@ export default async function handler(req, res) {
       const exists = await client.query('SELECT id FROM public.contacts WHERE id=$1', [contactId]);
       if (!exists.rowCount) return res.status(404).json({ success: false, error: 'Contact not found.' });
       const body = req.body || {};
+
+      if (action === 'add_identity_document') {
+        const documentTypeCode = String(body.documentTypeCode || '').trim().toUpperCase();
+        const nameAsPrinted = String(body.nameAsPrinted || '').trim();
+        const documentNumber = String(body.documentNumber || '').replace(/\\s+/g, '').trim();
+        if (!documentTypeCode || !nameAsPrinted || !documentNumber || nameAsPrinted.length > 255 || documentNumber.length > 100) return res.status(400).json({ success: false, error: 'Document type, name as printed and document number are required.' });
+        const typeResult = await client.query('SELECT id, is_sensitive FROM public.identity_document_types WHERE code=$1 AND active=TRUE', [documentTypeCode]);
+        if (!typeResult.rowCount) return res.status(400).json({ success: false, error: 'Select a valid active identity document type.' });
+        let encrypted;
+        try { encrypted = encryptIdentityNumber(documentNumber); }
+        catch (error) {
+          if (error.message === 'IDENTITY_ENCRYPTION_NOT_CONFIGURED' || error.message === 'IDENTITY_ENCRYPTION_KEY_INVALID') return res.status(503).json({ success: false, error: 'Secure identity storage is not configured. No document number was saved.' });
+          throw error;
+        }
+        const masked = documentNumber.length <= 4 ? '••••' : '••••••••' + documentNumber.slice(-4);
+        await client.query('INSERT INTO public.contact_identity_documents (contact_id,document_type_id,name_as_printed,encrypted_document_number,masked_number,issuing_authority,issuing_country_code,issue_date,expiry_date,status,verification_notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,\'unverified\',$10)', [contactId,typeResult.rows[0].id,nameAsPrinted,encrypted,masked,String(body.issuingAuthority || '').slice(0,255) || null,String(body.issuingCountryCode || '').slice(0,2).toUpperCase() || null,body.issueDate || null,body.expiryDate || null,String(body.verificationNotes || '').slice(0,1000) || null]);
+        return res.status(201).json({ success: true, message: 'Identity document saved encrypted and marked unverified.' });
+      }
 
       if (action === 'add_name') {
         const fullName = String(body.fullName || '').trim();
