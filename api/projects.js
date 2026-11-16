@@ -313,6 +313,26 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.method === 'GET' && req.query?.resource === 'redevelopment-members') {
+      const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) return respond(res,400,{success:false,message:'A valid project ID is required.'});
+      const result=await pool.query(
+        `SELECT id,contact_id,member_name_as_recorded,existing_building_name,existing_wing,existing_flat_number,
+          existing_carpet_area,existing_area_unit,entitlement_type,proposed_building_name,proposed_wing,proposed_flat_number,
+          proposed_carpet_area,corpus_amount,monthly_transit_rent,shifting_allowance,paaa_status,possession_status,verification_status,notes
+         FROM project_redevelopment_members WHERE project_id=$1 ORDER BY member_name_as_recorded NULLS LAST,id LIMIT 1000`,
+        [projectId]
+      );
+      return respond(res,200,{success:true,count:result.rowCount,members:result.rows.map(r=>({
+        id:r.id,contactId:r.contact_id,memberName:r.member_name_as_recorded,existingBuildingName:r.existing_building_name,
+        existingWing:r.existing_wing,existingFlatNumber:r.existing_flat_number,existingCarpetArea:r.existing_carpet_area,
+        existingAreaUnit:r.existing_area_unit,entitlementType:r.entitlement_type,proposedBuildingName:r.proposed_building_name,
+        proposedWing:r.proposed_wing,proposedFlatNumber:r.proposed_flat_number,proposedCarpetArea:r.proposed_carpet_area,
+        corpusAmount:r.corpus_amount,monthlyTransitRent:r.monthly_transit_rent,shiftingAllowance:r.shifting_allowance,
+        paaaStatus:r.paaa_status,possessionStatus:r.possession_status,verificationStatus:r.verification_status,notes:r.notes
+      }))});
+    }
+
     if (req.method === 'GET' && req.query?.resource === 'redevelopment-profile') {
       const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
       if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) return respond(res, 400, { success:false, message:'A valid project ID is required.' });
@@ -565,6 +585,47 @@ export default async function handler(req, res) {
         success: false,
         message: 'Request body must be a JSON object.'
       });
+    }
+
+    if (req.method === 'POST' && req.query?.resource === 'redevelopment-members') {
+      const m=body.member;
+      if(!m||typeof m!=='object'||Array.isArray(m))return respond(res,400,{success:false,message:'A member object is required.'});
+      const projectId=typeof m.projectId==='string'?m.projectId:'';
+      if(!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId))return respond(res,400,{success:false,message:'A valid project ID is required.'});
+      const memberName=optionalText(m.memberName,'Member name',255);
+      if(!memberName)return respond(res,400,{success:false,message:'Member name as recorded is required.'});
+      const entitlement=m.entitlementType||'rehabilitation';
+      if(!['rehabilitation','commercial_rehabilitation','eligible_other','ineligible','disputed'].includes(entitlement))throw new Error('Entitlement type is invalid.');
+      const paaa=m.paaaStatus||'unknown';
+      if(!['unknown','not_started','draft','executed','registered','disputed','not_applicable'].includes(paaa))throw new Error('PAAA status is invalid.');
+      const possession=m.possessionStatus||'not_started';
+      if(!['not_started','transit','allotted','possession_offered','possessed','disputed'].includes(possession))throw new Error('Possession status is invalid.');
+      const verification=m.verificationStatus||'unverified';
+      if(!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verification))throw new Error('Verification status is invalid.');
+      const areaUnit=m.existingAreaUnit||'sq_ft';
+      if(!['sq_ft','sq_m','sq_yd','other'].includes(areaUnit))throw new Error('Existing area unit is invalid.');
+      const numeric=(value,label)=>{if(value===''||value===undefined||value===null)return null;const n=Number(value);if(!Number.isFinite(n)||n<0)throw new Error(label+' must be a non-negative number.');return n;};
+      const contactId=optionalText(m.contactId,'Contact ID',100);
+      if(contactId){
+        const contact=await pool.query('SELECT id FROM contacts WHERE id=$1',[contactId]);
+        if(!contact.rowCount)return respond(res,400,{success:false,message:'The linked CRM contact was not found. Leave Contact ID blank if no contact is linked.'});
+      }
+      const result=await pool.query(
+        `INSERT INTO project_redevelopment_members
+         (project_id,contact_id,member_name_as_recorded,existing_building_name,existing_wing,existing_flat_number,existing_carpet_area,existing_area_unit,
+          entitlement_type,proposed_building_name,proposed_wing,proposed_flat_number,proposed_carpet_area,corpus_amount,monthly_transit_rent,
+          shifting_allowance,paaa_status,possession_status,verification_status,notes)
+         SELECT p.id,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20
+         FROM projects p WHERE p.id=$1 RETURNING id`,
+        [projectId,contactId,memberName,optionalText(m.existingBuildingName,'Existing building',255),optionalText(m.existingWing,'Existing wing',100),
+         optionalText(m.existingFlatNumber,'Existing flat number',100),numeric(m.existingCarpetArea,'Existing carpet area'),areaUnit,entitlement,
+         optionalText(m.proposedBuildingName,'Proposed building',255),optionalText(m.proposedWing,'Proposed wing',100),
+         optionalText(m.proposedFlatNumber,'Proposed flat number',100),numeric(m.proposedCarpetArea,'Proposed carpet area'),
+         numeric(m.corpusAmount,'Corpus amount'),numeric(m.monthlyTransitRent,'Monthly transit rent'),numeric(m.shiftingAllowance,'Shifting allowance'),
+         paaa,possession,verification,optionalText(m.notes,'Notes',10000)]
+      );
+      if(!result.rowCount)return respond(res,404,{success:false,message:'Project not found.'});
+      return respond(res,201,{success:true,message:'Society member record saved.',id:result.rows[0].id});
     }
 
     if (req.method === 'POST' && req.query?.resource === 'redevelopment-profile') {
