@@ -1135,6 +1135,33 @@
         }catch(error){showMessage('Activity was not saved: '+error.message,'error');}
       }
 
+      async function editFamilyRecord(contactId, table, record, refreshButton) {
+        const specs = {
+          contact_relationships: [['relationship_type','Relationship type','father,mother,son,daughter,brother,sister,spouse,adoptive_parent,adopted_child,adoptive_father,adoptive_mother,adopted_son,adopted_daughter,step_parent,step_child,guardian,grandfather,grandmother,other'],['relationship_detail','Relationship details'],['valid_from','Valid from','date'],['valid_to','Valid until','date'],['notes','Notes']],
+          contact_marriages: [['marriage_date','Marriage date','date'],['marriage_place','Marriage place'],['end_date','End date','date'],['end_reason','End reason','divorce,annulment,death,other'],['status','Record status','unverified,reported,document_verified,disputed'],['supporting_document_ref','Supporting document reference'],['notes','Notes']],
+          contact_adoptions: [['adoption_type','Adoption type','full,step_parent,relative,foster_to_adopt,other'],['legal_status','Legal status','reported,proposed,pending,legally_completed,disputed,not_applicable'],['adoption_date','Adoption date','date'],['order_date','Order date','date'],['order_reference','Order reference'],['issuing_authority','Issuing authority'],['notes','Notes']]
+        };
+        const fields = specs[table];
+        if (!fields || !confirm('Edit this existing family record? Changes will be saved to the audit log.')) return;
+        const updates = {};
+        for (const [key,label,kind] of fields) {
+          const current = prompt(label + (kind && kind !== 'date' ? ' (allowed: ' + kind + ')' : ''), record[key] == null ? '' : String(record[key]));
+          if (current === null) return;
+          const value = current.trim();
+          if (kind && kind !== 'date' && value && !kind.split(',').includes(value)) { showMessage('Invalid ' + label.toLowerCase() + '. Allowed: ' + kind, 'error'); return; }
+          if (kind === 'date' && value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) { showMessage('Enter date as YYYY-MM-DD.', 'error'); return; }
+          updates[key] = value || null;
+        }
+        if (table === 'contact_relationships') updates.is_verified = confirm('Verified by suitable evidence? OK = Yes; Cancel = No.');
+        if (!confirm('Save these changes now?')) return;
+        const buttons = document.querySelectorAll('[data-family-edit]'); buttons.forEach(item => item.disabled = true);
+        try {
+          const response = await fetch('/api/contacts?identity=1', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'update_family_record', contactId, recordTable: table, recordId: Number(record.id), updates }) });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || !result.success) throw new Error(result.error || 'Unable to update family record.');
+          showMessage(result.message || 'Family record updated.', 'success'); await loadIdentityProfile(contactId, refreshButton);
+        } catch (error) { showMessage('Family record was not updated: ' + (error.message || 'Unknown error'), 'error'); buttons.forEach(item => item.disabled = false); }
+      }
       async function loadIdentityProfile(id, button) {
         const panel = $('contactIdentityProfile');
         if (!panel) return;
@@ -1158,9 +1185,9 @@
             card('Additional phone numbers', rows(data.phones, x => '<div class="c360-item">' + item('Phone', x.phone_number) + item('Type', x.phone_type) + item('Primary / WhatsApp', (x.is_primary ? 'Primary' : 'Other') + (x.is_whatsapp ? ' / WhatsApp' : '')) + '</div>')) +
             card('Additional email addresses', rows(data.emails, x => '<div class="c360-item">' + item('Email', x.email_address) + item('Type', x.email_type) + item('Primary', x.is_primary ? 'Yes' : 'No') + '</div>'));
           const familyGroups = [
-            { title: 'Family relationships', records: data.relationships || [], render: x => '<div class="c360-item"><strong>' + escapeHTML(x.related_contact_name || 'Unnamed contact') + '</strong><div class="text-xs text-muted">' + escapeHTML(String(x.relationship_type || 'relationship').replace(/_/g, ' ')) + (x.relationship_detail ? ' · ' + escapeHTML(x.relationship_detail) : '') + '</div><div class="text-xs">' + (x.is_verified ? 'Verified' : 'Not verified') + '</div></div>' },
-            { title: 'Spouses and former spouses', records: data.marriages || [], render: x => '<div class="c360-item"><strong>' + escapeHTML(x.spouse_name || 'Unnamed contact') + '</strong><div class="text-xs text-muted">Spouse · ' + escapeHTML(x.status || 'unverified') + '</div><div class="text-xs">' + escapeHTML([x.marriage_date, x.end_date, x.end_reason].filter(Boolean).join(' · ') || 'Dates not provided') + '</div></div>' },
-            { title: 'Adoptive family links', records: data.adoptions || [], render: x => '<div class="c360-item"><strong>' + escapeHTML(x.child_name || 'Unknown child') + ' → ' + escapeHTML(x.adoptive_parent_name || 'Unknown adoptive parent') + '</strong><div class="text-xs text-muted">' + escapeHTML(String(x.adoption_type || 'adoption').replace(/_/g, ' ')) + ' · ' + escapeHTML(String(x.legal_status || 'status not provided').replace(/_/g, ' ')) + '</div></div>' }
+            { title: 'Family relationships', records: data.relationships || [], render: x => '<div class="c360-item"><strong>' + escapeHTML(x.related_contact_name || 'Unnamed contact') + '</strong><div class="text-xs text-muted">' + escapeHTML(String(x.relationship_type || 'relationship').replace(/_/g, ' ')) + (x.relationship_detail ? ' · ' + escapeHTML(x.relationship_detail) : '') + '</div><div class="text-xs">' + (x.is_verified ? 'Verified' : 'Not verified') + '</div><button type="button" class="btn btn-outline btn-sm" data-family-edit="contact_relationships" data-record="' + encodeURIComponent(JSON.stringify(x)) + '">Edit</button></div>' },
+            { title: 'Spouses and former spouses', records: data.marriages || [], render: x => '<div class="c360-item"><strong>' + escapeHTML(x.spouse_name || 'Unnamed contact') + '</strong><div class="text-xs text-muted">Spouse · ' + escapeHTML(x.status || 'unverified') + '</div><div class="text-xs">' + escapeHTML([x.marriage_date, x.end_date, x.end_reason].filter(Boolean).join(' · ') || 'Dates not provided') + '</div><button type="button" class="btn btn-outline btn-sm" data-family-edit="contact_marriages" data-record="' + encodeURIComponent(JSON.stringify(x)) + '">Edit</button></div>' },
+            { title: 'Adoptive family links', records: data.adoptions || [], render: x => '<div class="c360-item"><strong>' + escapeHTML(x.child_name || 'Unknown child') + ' → ' + escapeHTML(x.adoptive_parent_name || 'Unknown adoptive parent') + '</strong><div class="text-xs text-muted">' + escapeHTML(String(x.adoption_type || 'adoption').replace(/_/g, ' ')) + ' · ' + escapeHTML(String(x.legal_status || 'status not provided').replace(/_/g, ' ')) + '</div><button type="button" class="btn btn-outline btn-sm" data-family-edit="contact_adoptions" data-record="' + encodeURIComponent(JSON.stringify(x)) + '">Edit</button></div>' }
           ];
           const familyHtml = familyGroups.map(group => '<div class="c360-section"><h4 class="text-sm fw-bold mb-2">' + escapeHTML(group.title) + '</h4>' + (group.records.length ? '<div class="c360-list">' + group.records.map(group.render).join('') + '</div>' : '<p class="text-xs text-muted">No records added.</p>') + '</div>').join('');
           const treeRows = data.familyTree || [];
@@ -1170,6 +1197,10 @@
             return '<div class="c360-section"><h4 class="text-sm fw-bold mb-2">' + treeLabels[depth] + '</h4>' + (level.length ? '<div class="c360-list">' + level.map(x => '<div class="c360-item"><strong>' + escapeHTML(x.contact_name || 'Unnamed contact') + '</strong>' + (depth ? '<div class="text-xs text-muted">↳ ' + escapeHTML(String(x.link_type || 'related').replace(/_/g, ' ')) + (x.connected_through ? ' · through ' + escapeHTML(x.connected_through) : '') + '</div>' : '') + (x.detail ? '<div class="text-xs text-muted">' + escapeHTML(x.detail) + '</div>' : '') + (depth ? '<div class="text-xs">' + (x.verified ? 'Verified relationship' : 'Not verified') + '</div>' : '') + '</div>').join('') + '</div>' : '<p class="text-xs text-muted">No records added.</p>') + '</div>';
           }).join('');
           panel.insertAdjacentHTML('afterbegin', '<div class="c360-section" id="contactFamilyTree"><h4 class="text-sm fw-bold mb-2">Family Tree · Up to 3 generations</h4><p class="text-xs text-muted">Connected records are followed up to three relationship steps. The system does not infer biological, legal or household relationships. Relationship direction and verification status are shown as recorded; review each link before relying on it.</p>' + treeHtml + familyHtml + '</div>');
+          panel.querySelectorAll('[data-family-edit]').forEach(editButton => editButton.addEventListener('click', () => {
+            try { const record = JSON.parse(decodeURIComponent(editButton.getAttribute('data-record') || '%7B%7D')); editFamilyRecord(id, editButton.getAttribute('data-family-edit'), record, button); }
+            catch (error) { showMessage('Unable to open this family record.', 'error'); }
+          }));
           const contactOptions = contacts.map(person => {
             const label = [person.firstName, person.lastName].filter(Boolean).join(' ') || person.displayName || person.id;
             return '<option value="' + escapeHTML(person.id) + '">' + escapeHTML(label) + '</option>';
