@@ -821,3 +821,4 @@ export default async function handler(req, res) {
   } finally {
     if (client) client.release();
   }
+}
