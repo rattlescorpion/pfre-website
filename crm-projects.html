@@ -278,6 +278,64 @@
             </div><p class="pm-status" id="pmApprovalFormStatus" role="status" aria-live="polite"></p><div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmApprovalSave">Save Approval Record</button></div></form>
           </details>
         </section>
+        <section class="pm-panel" id="pmRedevelopmentPanel" style="margin-top:18px">
+          <h3>Project 360 — Redevelopment Management</h3>
+          <p class="pm-muted">Capture the redevelopment framework, society/member counts, developer, transit benefits and key legal milestones. Enter only information supported by records or clearly identified as reported.</p>
+          <div class="pm-toolbar"><button type="button" class="btn btn-outline" id="pmLoadRedevelopment">Load Redevelopment Profile</button></div>
+          <div id="pmRedevelopmentSummary" class="pm-muted">Select a project to view its redevelopment profile.</div>
+          <details style="margin-top:14px">
+            <summary style="cursor:pointer;font-weight:700">+ Add / Update Redevelopment Profile</summary>
+            <form id="pmRedevelopmentForm" style="margin-top:14px">
+              <div class="pm-form">
+                <div class="pm-field"><label for="pmRedevType">Redevelopment Type</label><select id="pmRedevType" name="redevelopmentType"><option value="society_redevelopment">Society Redevelopment</option><option value="sra_redevelopment">SRA Redevelopment</option><option value="cluster_redevelopment">Cluster Redevelopment</option><option value="mhada_redevelopment">MHADA Redevelopment</option><option value="government_authority_redevelopment">Government Authority Redevelopment</option><option value="other_redevelopment">Other</option></select></div>
+                <div class="pm-field"><label for="pmRedevSociety">Society Name</label><input id="pmRedevSociety" name="societyName" maxlength="255"></div>
+                <div class="pm-field"><label for="pmRedevSocietyReg">Society Registration Number</label><input id="pmRedevSocietyReg" name="societyRegistrationNumber" maxlength="150"></div>
+                <div class="pm-field"><label for="pmRedevSocietyDate">Society Registration Date</label><input id="pmRedevSocietyDate" name="societyRegistrationDate" type="date"></div>
+                <div class="pm-field"><label for="pmRedevExistingDeveloper">Existing Developer</label><input id="pmRedevExistingDeveloper" name="existingDeveloperName" maxlength="255"></div>
+                <div class="pm-field"><label for="pmRedevProposedDeveloper">Proposed Developer</label><input id="pmRedevProposedDeveloper" name="proposedDeveloperName" maxlength="255"></div>
+                <div class="pm-field"><label for="pmRedevBuildings">Existing Buildings</label><input id="pmRedevBuildings" name="existingBuildingCount" type="number" min="0" max="10000"></div>
+                <div class="pm-field"><label for="pmRedevWings">Existing Wings</label><input id="pmRedevWings" name="existingWingCount" type="number" min="0" max="10000"></div>
+                <div class="pm-field"><label for="pmRedevMembers">Existing Members</label><input id="pmRedevMembers" name="existingMemberCount" type="number" min="0" max="100000"></div>
+                <div class="pm-field"><label for="pmRedevConsented">Consented Members</label><input id="pmRedevConsented" name="consentedMemberCount" type="number" min="0" max="100000"></div>
+                <div class="pm-field"><label for="pmRedevRehab">Rehabilitation Units</label><input id="pmRedevRehab" name="rehabilitationUnitsCount" type="number" min="0"></div>
+                <div class="pm-field"><label for="pmRedevFreeSale">Free-Sale Units</label><input id="pmRedevFreeSale" name="freeSaleUnitsCount" type="number" min="0"></div>
+                <div class="pm-field"><label for="pmRedevRent">Transit Rent Amount (₹)</label><input id="pmRedevRent" name="transitRentAmount" type="number" min="0" step="0.01"></div>
+                <div class="pm-field"><label for="pmRedevRentFreq">Transit Rent Frequency</label><select id="pmRedevRentFreq" name="transitRentFrequency"><option value="">Not specified</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="annual">Annual</option><option value="one_time">One Time</option><option value="other">Other</option></select></div>
+                <div class="pm-field"><label for="pmRedevCorpus">Corpus Amount (₹)</label><input id="pmRedevCorpus" name="corpusAmount" type="number" min="0" step="0.01"></div>
+                <div class="pm-field"><label for="pmRedevShifting">Shifting Charges (₹)</label><input id="pmRedevShifting" name="shiftingCharges" type="number" min="0" step="0.01"></div>
+                <div class="pm-field"><label for="pmRedevDaDate">Development Agreement Date</label><input id="pmRedevDaDate" name="developmentAgreementDate" type="date"></div>
+                <div class="pm-field"><label for="pmRedevDaRef">Development Agreement Reference</label><input id="pmRedevDaRef" name="developmentAgreementReference" maxlength="150"></div>
+                <div class="pm-field"><label for="pmRedevPaaa">PAAA Status</label><select id="pmRedevPaaa" name="paaaStatus"><option value="">Not specified</option><option value="not_started">Not Started</option><option value="draft">Draft</option><option value="executed">Executed</option><option value="registered">Registered</option><option value="disputed">Disputed</option><option value="not_applicable">Not Applicable</option></select></div>
+                <div class="pm-field"><label for="pmRedevApproval">Overall Approval Status</label><select id="pmRedevApproval" name="approvalStatus"><option value="unknown">Unknown</option><option value="proposed">Proposed</option><option value="in_progress">In Progress</option><option value="partially_approved">Partially Approved</option><option value="approved">Approved</option><option value="disputed">Disputed</option><option value="on_hold">On Hold</option></select></div>
+                <div class="pm-field"><label for="pmRedevRera">MahaRERA Number</label><input id="pmRedevRera" name="mahareraNumber" maxlength="100"></div>
+                <div class="pm-field full"><label for="pmRedevTransit">Transit Accommodation Details</label><textarea id="pmRedevTransit" name="transitAccommodationDetails" rows="2" maxlength="5000"></textarea></div>
+                <div class="pm-field full"><label for="pmRedevNotes">Notes / Source Clarification</label><textarea id="pmRedevNotes" name="notes" rows="3" maxlength="10000"></textarea></div>
+              </div>
+              <p class="pm-status" id="pmRedevelopmentFormStatus" role="status" aria-live="polite"></p>
+              <div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmRedevelopmentSave">Save Redevelopment Profile</button></div>
+            </form>
+          </details>
+          <div style="border-top:1px solid var(--border-color,#e5e7eb);margin-top:18px;padding-top:16px">
+            <h4>Redevelopment Milestones</h4>
+            <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Milestone</th><th>Workstream</th><th>Status</th><th>Planned Completion</th><th>Progress</th></tr></thead><tbody id="pmMilestoneRows"><tr><td colspan="5" class="pm-empty">Select a project to load milestones.</td></tr></tbody></table></div>
+            <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">+ Add Milestone</summary>
+              <form id="pmMilestoneForm" style="margin-top:14px">
+                <div class="pm-form">
+                  <div class="pm-field"><label for="pmMilestoneName">Milestone Name *</label><input id="pmMilestoneName" name="milestoneName" maxlength="255" required placeholder="e.g. Execute Development Agreement"></div>
+                  <div class="pm-field"><label for="pmMilestoneWorkstream">Workstream</label><select id="pmMilestoneWorkstream" name="workstream"><option value="society">Society</option><option value="legal">Legal</option><option value="land_title">Land Title</option><option value="approvals">Approvals</option><option value="finance">Finance</option><option value="vacating">Vacating</option><option value="demolition">Demolition</option><option value="construction">Construction</option><option value="rehabilitation">Rehabilitation</option><option value="free_sale">Free Sale</option><option value="handover">Handover</option><option value="maharera">MahaRERA</option><option value="general">General</option></select></div>
+                  <div class="pm-field"><label for="pmMilestoneStatus">Status</label><select id="pmMilestoneStatus" name="status"><option value="not_started">Not Started</option><option value="planned">Planned</option><option value="in_progress">In Progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option><option value="on_hold">On Hold</option></select></div>
+                  <div class="pm-field"><label for="pmMilestoneProgress">Progress (%)</label><input id="pmMilestoneProgress" name="progressPercentage" type="number" min="0" max="100" step="1" value="0"></div>
+                  <div class="pm-field"><label for="pmMilestoneStart">Planned Start</label><input id="pmMilestoneStart" name="plannedStartDate" type="date"></div>
+                  <div class="pm-field"><label for="pmMilestoneDue">Planned Completion</label><input id="pmMilestoneDue" name="plannedCompletionDate" type="date"></div>
+                  <div class="pm-field full"><label for="pmMilestoneBlocker">Blocker / Dependency Details</label><textarea id="pmMilestoneBlocker" name="blockerDetails" rows="2" maxlength="5000"></textarea></div>
+                  <div class="pm-field full"><label for="pmMilestoneNotes">Notes</label><textarea id="pmMilestoneNotes" name="notes" rows="2" maxlength="5000"></textarea></div>
+                </div>
+                <p class="pm-status" id="pmMilestoneFormStatus" role="status" aria-live="polite"></p>
+                <div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmMilestoneSave">Save Milestone</button></div>
+              </form>
+            </details>
+          </div>
+        </section>
         <section class="pm-panel" id="pmCompliancePanel" style="margin-top:18px">
           <h3>Project 360 — Compliance Dashboard</h3>
           <p class="pm-muted">A consolidated register view of pending approvals, expiry dates and documents not yet recorded. “Not recorded” means absent from this CRM register; it does not establish that a document is legally required or missing.</p>
@@ -392,6 +450,7 @@
         await loadMahaRera();
         await loadApprovals();
         await loadCompliance();
+        await loadRedevelopment();
       }catch(error){$('pmBuildingRows').innerHTML='<tr><td colspan="6" class="pm-empty">'+safe(error.message)+'</td></tr>';}
     }
     async function loadFloors(){
@@ -482,6 +541,54 @@
     $('pmLoadMahaRera').addEventListener('click',loadMahaRera);
     $('pmDocumentForm').addEventListener('submit',event=>submitRegisterForm(event,'documents','document','pmDocumentFormStatus','pmDocumentSave','Save Document Reference',loadDocuments));
     $('pmMahaReraForm').addEventListener('submit',event=>submitRegisterForm(event,'maharera','registration','pmMahaReraFormStatus','pmMahaReraSave','Save MahaRERA Record',loadMahaRera));
+    async function loadRedevelopment(){
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmRedevelopmentSummary').textContent='Select a project first.';return;}
+      $('pmRedevelopmentSummary').textContent='Loading redevelopment profile…';
+      try{
+        const [profileResponse,milestoneResponse]=await Promise.all([
+          fetch(endpoint+'?resource=redevelopment-profile&projectId='+encodeURIComponent(projectId),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}}),
+          fetch(endpoint+'?resource=redevelopment-milestones&projectId='+encodeURIComponent(projectId),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}})
+        ]);
+        const p=await profileResponse.json().catch(()=>({})),m=await milestoneResponse.json().catch(()=>({}));
+        if(!profileResponse.ok||p.success!==true)throw new Error(p.message||'Unable to load redevelopment profile.');
+        if(!milestoneResponse.ok||m.success!==true)throw new Error(m.message||'Unable to load milestones.');
+        const profile=p.profile;
+        $('pmRedevelopmentSummary').innerHTML=profile?'<strong>'+safe(profile.societyName||profile.projectTitle)+'</strong><div class="pm-muted">Type: '+safe(profile.redevelopmentType)+' · Existing members: '+safe(profile.existingMemberCount??'Not recorded')+' · Consented: '+safe(profile.consentedMemberCount??'Not recorded')+' · Rehab units: '+safe(profile.rehabilitationUnitsCount??'Not recorded')+' · Free-sale units: '+safe(profile.freeSaleUnitsCount??'Not recorded')+' · PAAA: '+safe(profile.paaaStatus||'Not recorded')+' · Approval: '+safe(profile.approvalStatus)+'</div>':'No redevelopment profile recorded for this project yet.';
+        if(profile){
+          const fields={pmRedevType:'redevelopmentType',pmRedevSociety:'societyName',pmRedevSocietyReg:'societyRegistrationNumber',pmRedevSocietyDate:'societyRegistrationDate',pmRedevExistingDeveloper:'existingDeveloperName',pmRedevProposedDeveloper:'proposedDeveloperName',pmRedevBuildings:'existingBuildingCount',pmRedevWings:'existingWingCount',pmRedevMembers:'existingMemberCount',pmRedevConsented:'consentedMemberCount',pmRedevRehab:'rehabilitationUnitsCount',pmRedevFreeSale:'freeSaleUnitsCount',pmRedevRent:'transitRentAmount',pmRedevRentFreq:'transitRentFrequency',pmRedevCorpus:'corpusAmount',pmRedevShifting:'shiftingCharges',pmRedevDaDate:'developmentAgreementDate',pmRedevDaRef:'developmentAgreementReference',pmRedevPaaa:'paaaStatus',pmRedevApproval:'approvalStatus',pmRedevRera:'mahareraNumber',pmRedevTransit:'transitAccommodationDetails',pmRedevNotes:'notes'};
+          Object.entries(fields).forEach(([id,key])=>$(id).value=profile[key]??'');
+        }
+        $('pmMilestoneRows').innerHTML=m.milestones.length?m.milestones.map(x=>'<tr><td><strong>'+safe(x.milestoneName)+'</strong>'+(x.blockerDetails?'<div class="pm-muted">'+safe(x.blockerDetails)+'</div>':'')+'</td><td>'+safe(x.workstream)+'</td><td>'+safe(x.status)+'</td><td>'+safe(x.plannedCompletionDate||'—')+'</td><td>'+safe(x.progressPercentage)+'%</td></tr>').join(''):'<tr><td colspan="5" class="pm-empty">No redevelopment milestones recorded.</td></tr>';
+      }catch(error){$('pmRedevelopmentSummary').textContent=error.message;}
+    }
+    $('pmLoadRedevelopment').addEventListener('click',loadRedevelopment);
+    $('pmRedevelopmentForm').addEventListener('submit',async event=>{
+      event.preventDefault();const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmRedevelopmentFormStatus').textContent='Select a project first.';return;}
+      const profile=Object.fromEntries(new FormData(event.currentTarget).entries());profile.projectId=projectId;
+      const button=$('pmRedevelopmentSave');button.disabled=true;button.textContent='Saving…';
+      $('pmRedevelopmentFormStatus').textContent='Saving redevelopment profile…';
+      try{
+        const response=await fetch(endpoint+'?resource=redevelopment-profile',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({profile})});
+        const result=await response.json().catch(()=>({}));if(!response.ok||result.success!==true)throw new Error(result.message||'Save failed.');
+        $('pmRedevelopmentFormStatus').textContent='Redevelopment profile saved.';await loadRedevelopment();
+      }catch(error){$('pmRedevelopmentFormStatus').textContent=error.message+' The server has not confirmed this save.';}
+      finally{button.disabled=false;button.textContent='Save Redevelopment Profile';}
+    });
+    $('pmMilestoneForm').addEventListener('submit',async event=>{
+      event.preventDefault();const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmMilestoneFormStatus').textContent='Select a project first.';return;}
+      const milestone=Object.fromEntries(new FormData(event.currentTarget).entries());milestone.projectId=projectId;
+      const button=$('pmMilestoneSave');button.disabled=true;button.textContent='Saving…';
+      $('pmMilestoneFormStatus').textContent='Saving milestone…';
+      try{
+        const response=await fetch(endpoint+'?resource=redevelopment-milestones',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({milestone})});
+        const result=await response.json().catch(()=>({}));if(!response.ok||result.success!==true)throw new Error(result.message||'Save failed.');
+        event.currentTarget.reset();$('pmMilestoneFormStatus').textContent='Milestone saved.';await loadRedevelopment();
+      }catch(error){$('pmMilestoneFormStatus').textContent=error.message+' The server has not confirmed this save.';}
+      finally{button.disabled=false;button.textContent='Save Milestone';}
+    });
     async function loadCompliance(){
       const projectId=$('pmBuildingProject').value;
       if(!projectId){$('pmComplianceRows').innerHTML='<tr><td colspan="4" class="pm-empty">Select a project first.</td></tr>';return;}
