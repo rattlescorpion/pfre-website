@@ -313,6 +313,23 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.method === 'GET' && req.query?.resource === 'redevelopment-inventory') {
+      const projectId=typeof req.query?.projectId==='string'?req.query.projectId:'';
+      if(!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId))return respond(res,400,{success:false,message:'A valid project ID is required.'});
+      const result=await pool.query(
+        `SELECT id,component_type,building_name,wing_name,unit_type,unit_count,carpet_area_min,carpet_area_max,
+          area_unit,inventory_status,rera_phase_number,verification_status,notes
+         FROM project_redevelopment_inventory_components WHERE project_id=$1
+         ORDER BY component_type,building_name NULLS LAST,wing_name NULLS LAST,unit_type NULLS LAST,id LIMIT 1000`,
+        [projectId]
+      );
+      return respond(res,200,{success:true,count:result.rowCount,components:result.rows.map(r=>({
+        id:r.id,componentType:r.component_type,buildingName:r.building_name,wingName:r.wing_name,unitType:r.unit_type,
+        unitCount:r.unit_count,carpetAreaMin:r.carpet_area_min,carpetAreaMax:r.carpet_area_max,areaUnit:r.area_unit,
+        inventoryStatus:r.inventory_status,reraPhaseNumber:r.rera_phase_number,verificationStatus:r.verification_status,notes:r.notes
+      }))});
+    }
+
     if (req.method === 'GET' && req.query?.resource === 'redevelopment-members') {
       const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
       if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) return respond(res,400,{success:false,message:'A valid project ID is required.'});
@@ -585,6 +602,37 @@ export default async function handler(req, res) {
         success: false,
         message: 'Request body must be a JSON object.'
       });
+    }
+
+    if (req.method === 'POST' && req.query?.resource === 'redevelopment-inventory') {
+      const c=body.component;
+      if(!c||typeof c!=='object'||Array.isArray(c))return respond(res,400,{success:false,message:'An inventory component object is required.'});
+      const projectId=typeof c.projectId==='string'?c.projectId:'';
+      if(!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId))return respond(res,400,{success:false,message:'A valid project ID is required.'});
+      const type=c.componentType||'rehabilitation';
+      if(!['rehabilitation','free_sale','commercial_rehabilitation','amenity','other'].includes(type))throw new Error('Inventory component type is invalid.');
+      const status=c.inventoryStatus||'planned';
+      if(!['planned','under_approval','approved','under_construction','completed','allotted','sold','handed_over','on_hold','cancelled'].includes(status))throw new Error('Inventory status is invalid.');
+      const verification=c.verificationStatus||'unverified';
+      if(!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verification))throw new Error('Verification status is invalid.');
+      const unit=c.areaUnit||'sq_ft';
+      if(!['sq_ft','sq_m','sq_yd','other'].includes(unit))throw new Error('Area unit is invalid.');
+      const num=(v,label)=>{if(v===''||v===undefined||v===null)return null;const n=Number(v);if(!Number.isFinite(n)||n<0)throw new Error(label+' must be a non-negative number.');return n;};
+      const count=(v)=>{const n=num(v,'Unit count');if(n!==null&&!Number.isInteger(n))throw new Error('Unit count must be a whole number.');return n;};
+      const min=num(c.carpetAreaMin,'Minimum carpet area'),max=num(c.carpetAreaMax,'Maximum carpet area');
+      if(min!==null&&max!==null&&max<min)throw new Error('Maximum carpet area cannot be less than minimum carpet area.');
+      const result=await pool.query(
+        `INSERT INTO project_redevelopment_inventory_components
+         (project_id,component_type,building_name,wing_name,unit_type,unit_count,carpet_area_min,carpet_area_max,area_unit,
+          inventory_status,rera_phase_number,source_document_refs,verification_status,notes)
+         SELECT p.id,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'[]'::jsonb,$12,$13
+         FROM projects p WHERE p.id=$1 RETURNING id`,
+        [projectId,type,optionalText(c.buildingName,'Building',255),optionalText(c.wingName,'Wing',100),
+         optionalText(c.unitType,'Unit type / configuration',150),count(c.unitCount),min,max,unit,status,
+         optionalText(c.reraPhaseNumber,'MahaRERA phase number',100),verification,optionalText(c.notes,'Notes / source reference',10000)]
+      );
+      if(!result.rowCount)return respond(res,404,{success:false,message:'Project not found.'});
+      return respond(res,201,{success:true,message:'Redevelopment inventory component saved.',id:result.rows[0].id});
     }
 
     if (req.method === 'POST' && req.query?.resource === 'redevelopment-members') {
