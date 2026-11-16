@@ -182,6 +182,36 @@
             </form>
           </details>
         </section>
+        <section class="pm-panel" id="pmAmenitiesPanel" style="margin-top:18px">
+          <h3>Project 360 — Amenities Register</h3>
+          <p class="pm-muted">Record every amenity as an individual item. Specify whether it belongs to the whole project or a particular building / wing, and retain the original source and verification status.</p>
+          <div class="pm-toolbar">
+            <select id="pmAmenityBuildingFilter" class="form-control" aria-label="Filter amenities by building"><option value="">All buildings / project amenities</option></select>
+            <button type="button" class="btn btn-outline" id="pmLoadAmenities">Load Amenities</button>
+          </div>
+          <div class="pm-table-wrap">
+            <table class="pm-table">
+              <thead><tr><th>Amenity</th><th>Category</th><th>Location</th><th>Building</th><th>Verification</th></tr></thead>
+              <tbody id="pmAmenityRows"><tr><td colspan="5" class="pm-empty">Select a project and load its buildings first.</td></tr></tbody>
+            </table>
+          </div>
+          <details style="margin-top:14px">
+            <summary style="cursor:pointer;font-weight:700">+ Add Amenity</summary>
+            <form id="pmAmenityForm" style="margin-top:14px">
+              <div class="pm-form">
+                <div class="pm-field"><label for="pmAmenityName">Amenity Name *</label><input id="pmAmenityName" name="amenityName" maxlength="255" required placeholder="e.g. Swimming Pool"></div>
+                <div class="pm-field"><label for="pmAmenityCategory">Category</label><select id="pmAmenityCategory" name="amenityCategory"><option value="">Select category</option><option value="sports_fitness">Sports &amp; Fitness</option><option value="recreation">Recreation</option><option value="children">Children</option><option value="senior_citizen">Senior Citizen</option><option value="landscape">Landscape &amp; Garden</option><option value="community">Community</option><option value="security">Security &amp; Safety</option><option value="convenience">Convenience</option><option value="parking">Parking</option><option value="utility">Utility</option><option value="other">Other</option></select></div>
+                <div class="pm-field"><label for="pmAmenityBuilding">Building / Wing (optional)</label><select id="pmAmenityBuilding" name="buildingId"><option value="">Project-wide / not specified</option></select></div>
+                <div class="pm-field"><label for="pmAmenityLocation">Location / Level</label><input id="pmAmenityLocation" name="locationDescription" maxlength="255" placeholder="e.g. 18th floor terrace, podium"></div>
+                <div class="pm-field"><label for="pmAmenityVerification">Verification Status</label><select id="pmAmenityVerification" name="verificationStatus"><option value="unverified">Unverified</option><option value="reported">Reported</option><option value="document_verified">Document Verified</option><option value="government_record_verified">Government Record Verified</option><option value="disputed">Disputed</option></select></div>
+                <div class="pm-field full"><label for="pmAmenitySource">Source / Original Information</label><textarea id="pmAmenitySource" name="sourceText" rows="2" maxlength="5000" placeholder="Paste brochure wording or source details."></textarea></div>
+                <div class="pm-field full"><label for="pmAmenityNotes">Internal Notes</label><textarea id="pmAmenityNotes" name="notes" rows="2" maxlength="5000"></textarea></div>
+              </div>
+              <p class="pm-status" id="pmAmenityFormStatus" role="status" aria-live="polite"></p>
+              <div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmAmenitySave">Save Amenity</button></div>
+            </form>
+          </details>
+        </section>
         <section class="pm-panel" id="pmFormPanel" hidden style="margin-top:18px">
           <h3 id="pmFormTitle">Add CRM Project</h3>
           <p class="pm-muted">Create the project record first. Redevelopment details will be linked in Project 360.</p>
@@ -270,6 +300,14 @@
         if(result.buildings.some(b=>String(b.id)===unitBuildingCurrent))unitBuilding.value=unitBuildingCurrent;
         if(result.buildings.some(b=>String(b.id)===unitBuildingSelectCurrent))unitBuildingSelect.value=unitBuildingSelectCurrent;
         await loadUnits();
+        const amenityFilter=$('pmAmenityBuildingFilter');const amenityFilterCurrent=amenityFilter.value;
+        const amenityBuilding=$('pmAmenityBuilding');const amenityBuildingCurrent=amenityBuilding.value;
+        const amenityOptions='<option value="">All buildings / project amenities</option>'+result.buildings.map(b=>'<option value="'+safe(b.id)+'">'+safe(b.buildingName)+'</option>').join('');
+        amenityFilter.innerHTML=amenityOptions;
+        amenityBuilding.innerHTML='<option value="">Project-wide / not specified</option>'+result.buildings.map(b=>'<option value="'+safe(b.id)+'">'+safe(b.buildingName)+'</option>').join('');
+        if(result.buildings.some(b=>String(b.id)===amenityFilterCurrent))amenityFilter.value=amenityFilterCurrent;
+        if(result.buildings.some(b=>String(b.id)===amenityBuildingCurrent))amenityBuilding.value=amenityBuildingCurrent;
+        await loadAmenities();
         const floorSelect=$('pmFloorBuilding');const selectedFloorBuilding=floorSelect.value;
         floorSelect.innerHTML='<option value="">Select a building / wing</option>'+result.buildings.map(b=>'<option value="'+safe(b.id)+'">'+safe(b.buildingName)+'</option>').join('');
         if(result.buildings.some(b=>String(b.id)===selectedFloorBuilding))floorSelect.value=selectedFloorBuilding;
@@ -310,6 +348,36 @@
         $('pmUnitFloor').innerHTML='<option value="">Not specified</option>'+result.floors.map(f=>'<option value="'+safe(f.id)+'">'+safe(f.floorLabel)+'</option>').join('');
       }catch(error){$('pmUnitFormStatus').textContent=error.message;}
     }
+    async function loadAmenities(){
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmAmenityRows').innerHTML='<tr><td colspan="5" class="pm-empty">Select a project first.</td></tr>';return;}
+      const buildingId=$('pmAmenityBuildingFilter').value;
+      $('pmAmenityRows').innerHTML='<tr><td colspan="5">Loading amenities…</td></tr>';
+      try{
+        const url=endpoint+'?resource=amenities&projectId='+encodeURIComponent(projectId)+(buildingId?'&buildingId='+encodeURIComponent(buildingId):'');
+        const response=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load amenities.');
+        $('pmAmenityRows').innerHTML=result.amenities.length?result.amenities.map(a=>'<tr><td><strong>'+safe(a.amenityName)+'</strong></td><td>'+safe(a.amenityCategory||'—')+'</td><td>'+safe(a.locationDescription||'—')+'</td><td>'+safe(a.buildingId||'Project-wide')+'</td><td>'+safe(a.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="5" class="pm-empty">No amenities recorded yet.</td></tr>';
+      }catch(error){$('pmAmenityRows').innerHTML='<tr><td colspan="5" class="pm-empty">'+safe(error.message)+'</td></tr>';}
+    }
+    $('pmLoadAmenities').addEventListener('click',loadAmenities);
+    $('pmAmenityBuildingFilter').addEventListener('change',loadAmenities);
+    $('pmAmenityForm').addEventListener('submit',async event=>{
+      event.preventDefault();
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmAmenityFormStatus').textContent='Select a project in the Buildings & Wings section first.';return;}
+      const amenity=Object.fromEntries(new FormData(event.currentTarget).entries());
+      amenity.projectId=projectId;
+      const button=$('pmAmenitySave');button.disabled=true;button.textContent='Saving…';$('pmAmenityFormStatus').textContent='Saving amenity…';
+      try{
+        const response=await fetch(endpoint+'?resource=amenities',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({amenity})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Amenity save failed.');
+        event.currentTarget.reset();$('pmAmenityFormStatus').textContent='Amenity saved.';await loadAmenities();
+      }catch(error){$('pmAmenityFormStatus').textContent=error.message+' The server has not confirmed this save.';}
+      finally{button.disabled=false;button.textContent='Save Amenity';}
+    });
     $('pmLoadUnits').addEventListener('click',loadUnits);
     $('pmUnitBuilding').addEventListener('change',loadUnits);
     $('pmUnitBuildingSelect').addEventListener('change',loadUnitFloors);
