@@ -567,21 +567,59 @@ export default async function handler(req, res) {
         const table = String(body.recordTable || '');
         const recordId = Number(body.recordId);
         const allowed = {
-          contact_relationships: { fields: ['relationship_type','relationship_detail','valid_from','valid_to','is_verified','notes'], scope: '(person_contact_id=$2 OR related_contact_id=$2)' },
-          contact_marriages: { fields: ['marriage_date','marriage_place','end_date','end_reason','status','supporting_document_ref','notes'], scope: '(person_contact_id=$2 OR spouse_contact_id=$2)' },
-          contact_adoptions: { fields: ['adoption_type','legal_status','adoption_date','order_date','order_reference','issuing_authority','notes'], scope: '(child_contact_id=$2 OR adoptive_parent_contact_id=$2)' }
+          contact_relationships: {
+            fields: ['relationship_type','relationship_detail','valid_from','valid_to','is_verified','notes'],
+            scope: '(person_contact_id=$2 OR related_contact_id=$2)',
+            enums: { relationship_type: ['father','mother','son','daughter','brother','sister','spouse','adoptive_parent','adopted_child','adoptive_father','adoptive_mother','adopted_son','adopted_daughter','step_parent','step_child','guardian','grandfather','grandmother','other'] },
+            dates: ['valid_from','valid_to'], booleans: ['is_verified'],
+            lengths: { relationship_detail: 255, notes: 2000 }
+          },
+          contact_marriages: {
+            fields: ['marriage_date','marriage_place','end_date','end_reason','status','supporting_document_ref','notes'],
+            scope: '(person_contact_id=$2 OR spouse_contact_id=$2)',
+            enums: { end_reason: ['divorce','annulment','death','other'], status: ['unverified','reported','document_verified','disputed'] },
+            dates: ['marriage_date','end_date'],
+            lengths: { marriage_place: 255, supporting_document_ref: 255, notes: 2000 }
+          },
+          contact_adoptions: {
+            fields: ['adoption_type','legal_status','adoption_date','order_date','order_reference','issuing_authority','notes'],
+            scope: '(child_contact_id=$2 OR adoptive_parent_contact_id=$2)',
+            enums: { adoption_type: ['full','step_parent','relative','foster_to_adopt','other'], legal_status: ['reported','proposed','pending','legally_completed','disputed','not_applicable'] },
+            dates: ['adoption_date','order_date'],
+            lengths: { order_reference: 255, issuing_authority: 255, notes: 2000 }
+          }
         };
         const config = allowed[table];
         if (!config || !Number.isSafeInteger(recordId) || recordId < 1) return res.status(400).json({ success: false, error: 'Invalid family record.' });
-        const updates = body.updates && typeof body.updates === 'object' ? body.updates : {};
-        const fields = Object.keys(updates).filter(key => config.fields.includes(key));
-        if (!fields.length || fields.length !== Object.keys(updates).length) return res.status(400).json({ success: false, error: 'No valid editable fields were supplied.' });
+        const updates = body.updates && typeof body.updates === 'object' && !Array.isArray(body.updates) ? body.updates : {};
+        const fields = Object.keys(updates);
+        if (!fields.length || fields.some(key => !config.fields.includes(key))) return res.status(400).json({ success: false, error: 'No valid editable fields were supplied.' });
+        for (const key of fields) {
+          const value = updates[key];
+          if (config.enums && config.enums[key] && value !== null && value !== '' && !config.enums[key].includes(value)) return res.status(400).json({ success: false, error: 'Invalid value for ' + key.replace(/_/g, ' ') + '.' });
+          if (config.dates && config.dates.includes(key) && value !== null && value !== '') {
+            if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value) || !Number.isFinite(Date.parse(value + 'T00:00:00Z')) || new Date(value + 'T00:00:00Z').toISOString().slice(0,10) !== value) return res.status(400).json({ success: false, error: 'Enter valid dates in YYYY-MM-DD format.' });
+          }
+          if (config.booleans && config.booleans.includes(key) && typeof value !== 'boolean') return res.status(400).json({ success: false, error: 'Verification must be true or false.' });
+          if (config.lengths && config.lengths[key] && value !== null && value !== '' && (typeof value !== 'string' || value.length > config.lengths[key])) return res.status(400).json({ success: false, error: key.replace(/_/g, ' ') + ' is too long.' });
+        }
         const current = await client.query('SELECT * FROM public.' + table + ' WHERE id=$1 AND ' + config.scope, [recordId, contactId]);
         if (!current.rowCount) return res.status(404).json({ success: false, error: 'Family record not found for this contact.' });
         const before = current.rows[0];
         const values = fields.map(key => updates[key] === '' ? null : updates[key]);
-        const setSql = fields.map((key,index) => key + '=
-        const fullName = String(body.fullName || '').trim();
+        const setSql = fields.map((key,index) => key + '=$' + (index + 3)).join(', ');
+        const after = await client.query('UPDATE public.' + table + ' SET ' + setSql + ' WHERE id=$1 AND ' + config.scope + ' RETURNING *', [recordId, contactId, ...values]);
+        const changedFields = {};
+        fields.forEach(key => {
+          if (String(before[key] == null ? '' : before[key]) !== String(after.rows[0][key] == null ? '' : after.rows[0][key])) changedFields[key] = { before: before[key], after: after.rows[0][key] };
+        });
+        if (Object.keys(changedFields).length) {
+          await client.query('INSERT INTO public.contact_family_audit_log (contact_id,record_table,record_id,action,changed_fields) VALUES ($1,$2,$3,$4,$5::jsonb)', [contactId, table, recordId, 'update', JSON.stringify(changedFields)]);
+        }
+        return res.status(200).json({ success: true, message: 'Family record updated and audited.' });
+      }
+
+      const fullName = String(body.fullName || '').trim();
         const allowed = ['birth','preferred','maiden','married','former','alias','legal'];
         if (!fullName || fullName.length > 255 || !allowed.includes(body.nameType)) return res.status(400).json({ success: false, error: 'Enter a name and choose a valid name type.' });
         if (body.isCurrent === true) await client.query('UPDATE public.contact_names SET is_current=FALSE, valid_to=COALESCE(valid_to, CURRENT_DATE) WHERE contact_id=$1 AND is_current=TRUE', [contactId]);
