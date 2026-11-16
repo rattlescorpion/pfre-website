@@ -514,13 +514,8 @@
             <!-- Search Field -->
             <div class="d-flex gap-3 items-center flex-1" style="max-width: 440px;">
               <input type="text" id="contactSearchInput" class="form-control text-xs" placeholder="Search by name, mobile number, society or building...">
-              <select id="localityDirectorySelect" class="form-control text-xs" style="max-width: 160px;">
+              <select id="localityDirectorySelect" class="form-control text-xs" style="max-width: 180px;">
                 <option value="all">All Localities</option>
-                <option value="Malad West">Malad West</option>
-                <option value="Goregaon East">Goregaon East</option>
-                <option value="Andheri West">Andheri West</option>
-                <option value="Borivali West">Borivali West</option>
-                <option value="Kandivali West">Kandivali West</option>
               </select>
             </div>
           </div>
@@ -678,13 +673,10 @@
           <div class="form-group">
             <label class="form-label" for="cLocality">mumbai micro-market</label>
             <select id="cLocality" class="form-control">
-              <option value="Malad West">Malad West</option>
-              <option value="Goregaon East">Goregaon East</option>
-              <option value="Andheri West">Andheri West</option>
-              <option value="Borivali West">Borivali West</option>
-              <option value="Kandivali West">Kandivali West</option>
-              <option value="Other Area">Other Suburb</option>
+              <option value="">Select locality</option>
             </select>
+            <button type="button" id="addPhonebookLocation" class="btn btn-outline btn-sm mt-2">+ Add Country / State / City / Locality</button>
+            <small class="text-muted d-block mt-1">Location options are shared from the PFRE database.</small>
           </div>
           <div class="form-group">
             <label class="form-label" for="cBuilding">building or society name</label>
@@ -1435,6 +1427,49 @@
         grid.querySelectorAll('[data-delete-contact]').forEach(btn => btn.addEventListener('click', () => deleteContact(btn.getAttribute('data-delete-contact'))));
       }
 
+      let pfreLocationRows = [];
+      async function loadPfreLocations(selectedLocality) {
+        const response = await fetch('/api/contacts?locations=1', { credentials: 'same-origin' });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success || !Array.isArray(result.locations)) throw new Error(result.error || 'Locations could not be loaded.');
+        pfreLocationRows = result.locations;
+        const localityOptions = pfreLocationRows.filter(x => x.level === 'locality' && x.is_active !== false);
+        const filter = $('localityDirectorySelect');
+        const formSelect = $('cLocality');
+        const currentFilter = filter?.value || 'all';
+        if (filter) filter.innerHTML = '<option value="all">All Localities</option>' + localityOptions.map(x => '<option value="' + escapeHTML(x.name) + '">' + escapeHTML(x.name) + '</option>').join('');
+        if (formSelect) formSelect.innerHTML = '<option value="">Select locality</option>' + localityOptions.map(x => '<option value="' + escapeHTML(x.name) + '">' + escapeHTML(x.name) + '</option>').join('');
+        if (filter && [...filter.options].some(x => x.value === currentFilter)) filter.value = currentFilter;
+        if (formSelect && selectedLocality && [...formSelect.options].some(x => x.value === selectedLocality)) formSelect.value = selectedLocality;
+      }
+
+      async function addPhonebookLocation() {
+        const levels = ['country','state','city','locality'];
+        const levelInput = prompt('Add which location level? Enter: country, state, city, or locality', 'locality');
+        if (levelInput === null) return;
+        const level = levelInput.trim().toLowerCase();
+        if (!levels.includes(level)) { showMessage('Choose country, state, city, or locality.', 'error'); return; }
+        let parentId = null;
+        if (level !== 'country') {
+          const parentLevel = { state:'country', city:'state', locality:'city' }[level];
+          const parents = pfreLocationRows.filter(x => x.level === parentLevel && x.is_active !== false);
+          if (!parents.length) { showMessage('Add a ' + parentLevel + ' first.', 'error'); return; }
+          const choices = parents.map((x,i) => (i+1) + '. ' + x.name).join('\n');
+          const choice = prompt('Select the parent ' + parentLevel + ' by number:\n' + choices, '1');
+          if (choice === null) return;
+          const index = Number(choice) - 1;
+          if (!Number.isInteger(index) || index < 0 || index >= parents.length) { showMessage('Invalid parent selection.', 'error'); return; }
+          parentId = parents[index].id;
+        }
+        const name = prompt('Enter the ' + level + ' name:');
+        if (name === null || !name.trim()) return;
+        const response = await fetch('/api/contacts?locations=1', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ level, name:name.trim(), parentId }) });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) { showMessage(result.error || 'Location could not be saved.', 'error'); return; }
+        await loadPfreLocations(level === 'locality' ? result.location.name : $('cLocality')?.value);
+        showMessage(level.charAt(0).toUpperCase() + level.slice(1) + ' added to the PFRE location directory.', 'success');
+      }
+
       async function loadContacts() {
         isLoading = true;
         window.__pfreContactsLoadStage = 'loadContacts entered';
@@ -1741,6 +1776,8 @@
 
       function bindEvents() {
         populateAssignedTeam();
+        loadPfreLocations().catch(error => showMessage(error.message || 'Locations could not be loaded.', 'error'));
+        $('addPhonebookLocation')?.addEventListener('click', addPhonebookLocation);
         $('cAssignedTeam')?.addEventListener('change', () => fillAssignedTeam($('cAssignedTeam').value));
         $('contactSearchInput')?.addEventListener('input', event => {
           currentQuery = event.target.value.trim();
