@@ -595,7 +595,7 @@ export default async function handler(req, res) {
       const sourceTypes = ['manual','owner_declaration','agreement','property_card','7_12_extract','government_record','other'];
       const verificationStatuses = ['unverified','reported','document_verified','government_record_verified','disputed'];
       const role = String(body.addressRole || 'current_residential');
-      const label = String(body.addressLabel || role);
+      const label = String(body.addressLabel || (role === 'property_owned' ? 'property' : role));
       const sourceType = String(body.sourceType || 'manual');
       const verificationStatus = String(body.verificationStatus || 'unverified');
       if (!addressRoles.includes(role) || !addressLabels.includes(label) || !sourceTypes.includes(sourceType) || !verificationStatuses.includes(verificationStatus)) {
