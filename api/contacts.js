@@ -567,16 +567,16 @@ export default async function handler(req, res) {
         const table = String(body.recordTable || '');
         const recordId = Number(body.recordId);
         const allowed = {
-          contact_relationships: { fields: ['relationship_type','relationship_detail','valid_from','valid_to','is_verified','notes'], scope: '(person_contact_id=$1 OR related_contact_id=$1)' },
-          contact_marriages: { fields: ['marriage_date','marriage_place','end_date','end_reason','status','supporting_document_ref','notes'], scope: '(person_contact_id=$1 OR spouse_contact_id=$1)' },
-          contact_adoptions: { fields: ['adoption_type','legal_status','adoption_date','order_date','order_reference','issuing_authority','notes'], scope: '(child_contact_id=$1 OR adoptive_parent_contact_id=$1)' }
+          contact_relationships: { fields: ['relationship_type','relationship_detail','valid_from','valid_to','is_verified','notes'], scope: '(person_contact_id=$2 OR related_contact_id=$2)' },
+          contact_marriages: { fields: ['marriage_date','marriage_place','end_date','end_reason','status','supporting_document_ref','notes'], scope: '(person_contact_id=$2 OR spouse_contact_id=$2)' },
+          contact_adoptions: { fields: ['adoption_type','legal_status','adoption_date','order_date','order_reference','issuing_authority','notes'], scope: '(child_contact_id=$2 OR adoptive_parent_contact_id=$2)' }
         };
         const config = allowed[table];
         if (!config || !Number.isSafeInteger(recordId) || recordId < 1) return res.status(400).json({ success: false, error: 'Invalid family record.' });
         const updates = body.updates && typeof body.updates === 'object' ? body.updates : {};
         const fields = Object.keys(updates).filter(key => config.fields.includes(key));
         if (!fields.length || fields.length !== Object.keys(updates).length) return res.status(400).json({ success: false, error: 'No valid editable fields were supplied.' });
-        const current = await client.query('SELECT * FROM public.' + table + ' WHERE id=$1 AND ' + config.scope, [contactId, recordId]);
+        const current = await client.query('SELECT * FROM public.' + table + ' WHERE id=$1 AND ' + config.scope, [recordId, contactId]);
         if (!current.rowCount) return res.status(404).json({ success: false, error: 'Family record not found for this contact.' });
         const before = current.rows[0];
         const values = fields.map(key => updates[key] === '' ? null : updates[key]);
