@@ -537,6 +537,27 @@ export default async function handler(req, res) {
       throw new Error('CONTACT_DATABASE_UNAVAILABLE');
     }
 
+    if (req.method === 'GET' && req.query?.locations === '1') {
+      const result = await client.query("SELECT id, parent_id, level, name, code, sort_order FROM public.location_master WHERE is_active=TRUE ORDER BY CASE level WHEN 'country' THEN 1 WHEN 'state' THEN 2 WHEN 'city' THEN 3 ELSE 4 END, sort_order, name");
+      return res.status(200).json({ success: true, locations: result.rows });
+    }
+
+    if (req.method === 'POST' && req.query?.locations === '1') {
+      const level = String(req.body?.level || '').trim();
+      const name = String(req.body?.name || '').trim();
+      const parentId = req.body?.parentId == null || req.body.parentId === '' ? null : Number(req.body.parentId);
+      const allowedParents = { country: null, state: 'country', city: 'state', locality: 'city' };
+      if (!Object.prototype.hasOwnProperty.call(allowedParents, level) || !name || name.length > 160) return res.status(400).json({ success: false, error: 'Choose a valid location level and enter a name (maximum 160 characters).' });
+      if (level === 'country' && parentId !== null) return res.status(400).json({ success: false, error: 'A country cannot have a parent location.' });
+      if (level !== 'country') {
+        if (!Number.isSafeInteger(parentId) || parentId < 1) return res.status(400).json({ success: false, error: 'Select the parent location first.' });
+        const parent = await client.query('SELECT level FROM public.location_master WHERE id=$1 AND is_active=TRUE', [parentId]);
+        if (!parent.rowCount || parent.rows[0].level !== allowedParents[level]) return res.status(400).json({ success: false, error: 'The selected parent location is not valid for this level.' });
+      }
+      const saved = await client.query('INSERT INTO public.location_master (parent_id,level,name) VALUES ($1,$2,$3) ON CONFLICT (parent_id,level,name) DO UPDATE SET is_active=TRUE, updated_at=CURRENT_TIMESTAMP RETURNING id,parent_id,level,name,code,sort_order', [parentId,level,name]);
+      return res.status(201).json({ success: true, location: saved.rows[0], message: 'Location saved.' });
+    }
+
     if (req.method === 'POST' && req.query?.identity === '1') {
       const contactId = String(req.body?.contactId || '').trim();
       const action = String(req.body?.action || '');
