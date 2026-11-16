@@ -1233,6 +1233,101 @@
               submit.disabled = false;
             }
           }));
+
+          const addressForm = document.createElement('div');
+          addressForm.className = 'c360-section';
+          addressForm.innerHTML = '<h4 class="text-sm fw-bold mb-2">Add structured address</h4><p class="text-xs text-muted">Enter a six-digit Indian PIN code to look up its postal records. Confirm the post office before saving; one PIN may cover several offices.</p>' +
+            '<form id="c360AddressForm" data-address-form>' +
+            '<label>Address role<select name="addressRole" required><option value="current_residential">Current residential</option><option value="permanent">Permanent</option><option value="correspondence">Correspondence</option><option value="office">Office</option><option value="registered">Registered</option><option value="previous">Previous</option><option value="property_owned">Property owned</option><option value="other">Other</option></select></label>' +
+            '<label>Address label<select name="addressLabel"><option value="current_residential">Current residential</option><option value="permanent">Permanent</option><option value="correspondence">Correspondence</option><option value="office">Office</option><option value="registered">Registered</option><option value="property">Property</option><option value="other">Other</option></select></label>' +
+            '<label>PIN Code / Postal Code / ZIP Code<input name="pin_code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="e.g. 400095" required></label><div id="c360PinStatus" class="text-xs text-muted" aria-live="polite"></div><label>Matching Post Office<select name="postOfficeChoice"><option value="">Enter PIN code to search</option></select></label>' +
+            '<label>Country<select name="countryId"><option value="">Select country</option></select></label><label>State<select name="stateId"><option value="">Select state</option></select></label>' +
+            '<label>Division<input name="division_name" maxlength="160"></label><label>District<input name="district_name" maxlength="160"></label><label>Sub-Division<input name="sub_division_name" maxlength="160"></label><label>Sub-District<input name="sub_district_name" maxlength="160"></label><label>Taluka / Tehsil<input name="taluka_tehsil" maxlength="160"></label><label>City / Town<input name="city_town_name" maxlength="160"></label><label>Municipal Authority<input name="municipal_authority" maxlength="200"></label><label>Ward / Zone<input name="ward_zone" maxlength="120"></label><label>Gram Panchayat<input name="gram_panchayat" maxlength="160"></label><label>Revenue Circle<input name="revenue_circle" maxlength="160"></label><label>Village<input name="village_name" maxlength="160"></label><label>Locality / Area<input name="locality_area" maxlength="200"></label><label>Road / Street<input name="road_street" maxlength="240"></label><label>Building / Society<input name="building_society" maxlength="240"></label><label>Wing<input name="wing" maxlength="80"></label><label>Floor<input name="floor" maxlength="80"></label><label>Flat / Unit Number<input name="unit_number" maxlength="100"></label><label>Landmark<textarea name="landmark_text" maxlength="4000"></textarea></label><label>Post Office<input name="post_office" maxlength="160"></label><label>Police Station<input name="police_station" maxlength="160"></label><label>Complete Address<textarea name="address_line" maxlength="4000"></textarea></label><label>Latitude<input name="latitude" type="number" step="any"></label><label>Longitude<input name="longitude" type="number" step="any"></label>' +
+            '<label>Source<select name="sourceType"><option value="manual">Manual</option><option value="owner_declaration">Owner declaration</option><option value="agreement">Agreement</option><option value="property_card">Property card</option><option value="7_12_extract">7/12 extract</option><option value="government_record">Government record</option><option value="other">Other</option></select></label><label>Verification<select name="verificationStatus"><option value="unverified">Unverified</option><option value="reported">Reported</option><option value="document_verified">Document verified</option><option value="government_record_verified">Government record verified</option><option value="disputed">Disputed</option></select></label><label>Source document reference<input name="source_document_ref" maxlength="4000"></label><label>Valid from<input name="validFrom" type="date"></label><label>Valid to<input name="validTo" type="date"></label><label><input name="isPrimary" type="checkbox" value="true"> Primary address</label><label>Notes<textarea name="notes" maxlength="4000"></textarea></label>' +
+            '<h5>Land parcels (optional)</h5><div data-parcel-list><div class="c360-item" data-parcel-row><input name="village_name" placeholder="Parcel village"><input name="survey_gat_group_number" placeholder="Survey / Gat / Group No."><input name="hissa_subdivision_number" placeholder="Hissa / Sub-division No."><input name="cts_city_survey_number" placeholder="CTS / City Survey No."><input name="plot_number" placeholder="Plot No."><button type="button" data-remove-row>Remove parcel</button></div></div><button type="button" class="btn btn-outline" data-add-parcel>Add land parcel</button>' +
+            '<h5>Nearby places (optional)</h5><div data-place-list><div class="c360-item" data-place-row><select name="placeTypeCode"><option value="">Select category</option></select><input name="placeName" placeholder="Place name"><input name="distanceValue" type="number" min="0" step="any" placeholder="Distance"><select name="distanceUnit"><option value="km">km</option><option value="m">m</option></select><select name="travelMode"><option value="">Travel mode</option><option value="walking">Walking</option><option value="cycling">Cycling</option><option value="two_wheeler">Two wheeler</option><option value="driving">Driving</option><option value="public_transport">Public transport</option></select><input name="travelTimeMinutes" type="number" min="0" placeholder="Travel time (minutes)"><button type="button" data-remove-row>Remove place</button></div></div><button type="button" class="btn btn-outline" data-add-place>Add nearby place</button>' +
+            '<button class="btn btn-primary" type="submit">Save address</button></form>';
+          panel.appendChild(addressForm);
+          const addressFormEl = addressForm.querySelector('form');
+          const pinInput = addressFormEl.elements.pin_code;
+          const pinStatus = addressForm.querySelector('#c360PinStatus');
+          const officeSelect = addressFormEl.elements.postOfficeChoice;
+          const countrySelect = addressFormEl.elements.countryId;
+          const stateSelect = addressFormEl.elements.stateId;
+          let postalMatches = [];
+          let locationRows = [];
+          try {
+            const locationResponse = await fetch('/api/contacts?locations=1', { credentials: 'same-origin', cache: 'no-store' });
+            const locationResult = await locationResponse.json();
+            if (locationResponse.ok && locationResult.success) locationRows = locationResult.locations || [];
+          } catch (e) { console.warn('Location directory unavailable.'); }
+          const countryRows = locationRows.filter(x => x.level === 'country');
+          countrySelect.innerHTML = '<option value="">Select country</option>' + countryRows.map(x => '<option value="' + escapeHTML(String(x.id)) + '">' + escapeHTML(x.name) + '</option>').join('');
+          const renderStates = selected => {
+            const parent = countrySelect.value;
+            const states = locationRows.filter(x => x.level === 'state' && String(x.parent_id) === String(parent));
+            stateSelect.innerHTML = '<option value="">Select state</option>' + states.map(x => '<option value="' + escapeHTML(String(x.id)) + '">' + escapeHTML(x.name) + '</option>').join('');
+            if (selected) stateSelect.value = String(selected);
+          };
+          countrySelect.addEventListener('change', () => renderStates());
+          const nearbyOptions = (addressData.nearbyPlaceTypes || []).map(x => '<option value="' + escapeHTML(x.code) + '">' + escapeHTML(x.label) + '</option>').join('');
+          addressForm.querySelectorAll('[name="placeTypeCode"]').forEach(s => s.innerHTML = '<option value="">Select category</option>' + nearbyOptions);
+          const addRow = (container, html) => { const holder = document.createElement('div'); holder.innerHTML = html; container.appendChild(holder.firstElementChild); };
+          addressForm.querySelector('[data-add-parcel]').addEventListener('click', () => addRow(addressForm.querySelector('[data-parcel-list]'), '<div class="c360-item" data-parcel-row><input name="village_name" placeholder="Parcel village"><input name="survey_gat_group_number" placeholder="Survey / Gat / Group No."><input name="hissa_subdivision_number" placeholder="Hissa / Sub-division No."><input name="cts_city_survey_number" placeholder="CTS / City Survey No."><input name="plot_number" placeholder="Plot No."><button type="button" data-remove-row>Remove parcel</button></div>'));
+          addressForm.querySelector('[data-add-place]').addEventListener('click', () => addRow(addressForm.querySelector('[data-place-list]'), '<div class="c360-item" data-place-row><select name="placeTypeCode"><option value="">Select category</option>' + nearbyOptions + '</select><input name="placeName" placeholder="Place name"><input name="distanceValue" type="number" min="0" step="any" placeholder="Distance"><select name="distanceUnit"><option value="km">km</option><option value="m">m</option></select><select name="travelMode"><option value="">Travel mode</option><option value="walking">Walking</option><option value="cycling">Cycling</option><option value="two_wheeler">Two wheeler</option><option value="driving">Driving</option><option value="public_transport">Public transport</option></select><input name="travelTimeMinutes" type="number" min="0" placeholder="Travel time (minutes)"><button type="button" data-remove-row>Remove place</button></div>'));
+          addressForm.addEventListener('click', event => { if (event.target.matches('[data-remove-row]')) event.target.closest('[data-parcel-row],[data-place-row]')?.remove(); });
+          let pinTimer;
+          pinInput.addEventListener('input', () => {
+            clearTimeout(pinTimer);
+            const pin = pinInput.value.replace(/\D/g, '').slice(0, 6);
+            pinInput.value = pin;
+            if (pin.length !== 6) { pinStatus.textContent = 'Enter all 6 digits to look up postal details.'; return; }
+            pinStatus.textContent = 'Looking up PIN code…';
+            pinTimer = setTimeout(async () => {
+              try {
+                const response = await fetch('https://api.postalpincode.in/pincode/' + encodeURIComponent(pin), { cache: 'no-store' });
+                const result = await response.json();
+                if (!Array.isArray(result) || result[0]?.Status !== 'Success' || !Array.isArray(result[0]?.PostOffice) || !result[0].PostOffice.length) throw new Error('No postal records found for this PIN code.');
+                postalMatches = result[0].PostOffice;
+                officeSelect.innerHTML = '<option value="">Choose matching post office (' + postalMatches.length + ' found)</option>' + postalMatches.map((x,i) => '<option value="' + i + '">' + escapeHTML(x.Name + ' · ' + x.BranchType + ' · ' + x.District + ', ' + x.State) + '</option>').join('');
+                if (postalMatches.length === 1) officeSelect.value = '0';
+                officeSelect.dispatchEvent(new Event('change'));
+                pinStatus.textContent = 'Postal records found. Choose the correct post office to populate the address.';
+              } catch (error) { pinStatus.textContent = error.message || 'PIN lookup failed. You can still enter the address manually.'; }
+            }, 350);
+          });
+          officeSelect.addEventListener('change', () => {
+            const office = postalMatches[Number(officeSelect.value)];
+            if (!office) return;
+            const setIfEmpty = (name, value) => { const field = addressFormEl.elements[name]; if (field && value && !field.value) field.value = value; };
+            setIfEmpty('countryId', countryRows.find(x => x.name.toLowerCase() === String(office.Country || 'India').toLowerCase())?.id || '');
+            renderStates(locationRows.find(x => x.level === 'state' && x.name.toLowerCase() === String(office.State || '').toLowerCase())?.id || '');
+            setIfEmpty('division_name', office.Division); setIfEmpty('district_name', office.District);
+            setIfEmpty('city_town_name', office.District); setIfEmpty('locality_area', office.Block || office.Name);
+            setIfEmpty('post_office', office.Name); setIfEmpty('pin_code', office.Pincode);
+            setIfEmpty('stateId', locationRows.find(x => x.level === 'state' && x.name.toLowerCase() === String(office.State || '').toLowerCase())?.id || '');
+            pinStatus.textContent = 'Address fields populated from postal directory. Review each field before saving; building, street, ward and landmark still need manual entry.';
+          });
+          addressFormEl.addEventListener('submit', async event => {
+            event.preventDefault();
+            const submit = addressFormEl.querySelector('[type="submit"]');
+            submit.disabled = true;
+            const fd = new FormData(addressFormEl);
+            const get = name => String(fd.get(name) || '').trim();
+            const parcelRows = [...addressForm.querySelectorAll('[data-parcel-row]')].map(row => Object.fromEntries(['village_name','survey_gat_group_number','hissa_subdivision_number','cts_city_survey_number','plot_number'].map(k => [k, row.querySelector('[name="' + k + '"]')?.value.trim() || null]))).filter(x => Object.values(x).some(Boolean)).map(x => ({ villageName:x.village_name, surveyGatGroupNumber:x.survey_gat_group_number, hissaSubdivisionNumber:x.hissa_subdivision_number, ctsCitySurveyNumber:x.cts_city_survey_number, plotNumber:x.plot_number }));
+            const nearbyRows = [...addressForm.querySelectorAll('[data-place-row]')].map(row => ({ placeTypeCode:row.querySelector('[name="placeTypeCode"]').value, placeName:row.querySelector('[name="placeName"]').value.trim(), distanceValue:row.querySelector('[name="distanceValue"]').value || null, distanceUnit:row.querySelector('[name="distanceUnit"]').value || 'km', travelMode:row.querySelector('[name="travelMode"]').value || null, travelTimeMinutes:row.querySelector('[name="travelTimeMinutes"]').value || null })).filter(x => x.placeName);
+            if (nearbyRows.some(x => !x.placeTypeCode)) { showMessage('Choose a category for every nearby place.', 'error'); submit.disabled = false; return; }
+            const payload = { contactId:id, addressRole:get('addressRole'), addressLabel:get('addressLabel'), countryId:get('countryId') || null, stateId:get('stateId') || null, sourceType:get('sourceType'), verificationStatus:get('verificationStatus'), validFrom:get('validFrom') || null, validTo:get('validTo') || null, isPrimary:fd.get('isPrimary') === 'true', latitude:get('latitude') || null, longitude:get('longitude') || null, landParcels:parcelRows, nearbyPlaces:nearbyRows };
+            ['division_name','district_name','sub_division_name','sub_district_name','taluka_tehsil','city_town_name','municipal_authority','ward_zone','gram_panchayat','revenue_circle','village_name','locality_area','road_street','landmark_text','building_society','wing','floor','unit_number','post_office','police_station','pin_code','address_line','source_document_ref','notes'].forEach(k => payload[k] = get(k));
+            try {
+              const saved = await fetch('/api/contacts?addresses=1', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+              const dataSaved = await saved.json().catch(() => ({}));
+              if (!saved.ok || !dataSaved.success) throw new Error(dataSaved.error || 'Unable to save address.');
+              showMessage(dataSaved.message || 'Address saved.', 'success');
+              await loadIdentityProfile(id, button);
+            } catch (error) { showMessage(error.message || 'Address not saved.', 'error'); submit.disabled = false; }
+          });
+
           button.textContent = 'Refresh identity profile';
         } catch (error) {
           panel.innerHTML = '<p class="text-xs text-red">' + escapeHTML(error.message || 'Unable to load identity profile') + '</p>';
