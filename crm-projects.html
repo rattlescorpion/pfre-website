@@ -336,6 +336,40 @@
             </details>
           </div>
         </section>
+        <section class="pm-panel" id="pmMembersPanel" style="margin-top:18px">
+          <h3>Project 360 — Society Member Register</h3>
+          <p class="pm-muted">Maintain one record per society member / eligible unit. Member names should match the source records. Link a CRM contact only when you have its exact Contact ID.</p>
+          <div class="pm-toolbar"><button type="button" class="btn btn-outline" id="pmLoadMembers">Refresh Society Members</button><span class="pm-muted" id="pmMemberCount"></span></div>
+          <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Member / Existing Flat</th><th>Entitlement / Proposed Flat</th><th>Corpus / Transit Rent</th><th>PAAA</th><th>Possession</th><th>Verification</th></tr></thead><tbody id="pmMemberRows"><tr><td colspan="6" class="pm-empty">Select a project to load its society members.</td></tr></tbody></table></div>
+          <details style="margin-top:14px">
+            <summary style="cursor:pointer;font-weight:700">+ Add Society Member / Unit Record</summary>
+            <form id="pmMemberForm" style="margin-top:14px">
+              <div class="pm-form">
+                <div class="pm-field"><label for="pmMemberName">Member Name as Recorded *</label><input id="pmMemberName" name="memberName" maxlength="255" required placeholder="As shown in society / eligibility records"></div>
+                <div class="pm-field"><label for="pmMemberContact">Linked CRM Contact ID (optional)</label><input id="pmMemberContact" name="contactId" maxlength="100" placeholder="Exact existing Contact ID"></div>
+                <div class="pm-field"><label for="pmMemberExistingBuilding">Existing Building</label><input id="pmMemberExistingBuilding" name="existingBuildingName" maxlength="255"></div>
+                <div class="pm-field"><label for="pmMemberExistingWing">Existing Wing</label><input id="pmMemberExistingWing" name="existingWing" maxlength="100"></div>
+                <div class="pm-field"><label for="pmMemberExistingFlat">Existing Flat / Shop No.</label><input id="pmMemberExistingFlat" name="existingFlatNumber" maxlength="100"></div>
+                <div class="pm-field"><label for="pmMemberExistingArea">Existing Carpet Area</label><input id="pmMemberExistingArea" name="existingCarpetArea" type="number" min="0" step="0.01"></div>
+                <div class="pm-field"><label for="pmMemberAreaUnit">Existing Area Unit</label><select id="pmMemberAreaUnit" name="existingAreaUnit"><option value="sq_ft">Sq. ft.</option><option value="sq_m">Sq. m.</option><option value="sq_yd">Sq. yd.</option><option value="other">Other</option></select></div>
+                <div class="pm-field"><label for="pmMemberEntitlement">Entitlement Type</label><select id="pmMemberEntitlement" name="entitlementType"><option value="rehabilitation">Rehabilitation</option><option value="commercial_rehabilitation">Commercial Rehabilitation</option><option value="eligible_other">Other Eligible</option><option value="ineligible">Ineligible</option><option value="disputed">Disputed</option></select></div>
+                <div class="pm-field"><label for="pmMemberProposedBuilding">Proposed Building</label><input id="pmMemberProposedBuilding" name="proposedBuildingName" maxlength="255"></div>
+                <div class="pm-field"><label for="pmMemberProposedWing">Proposed Wing</label><input id="pmMemberProposedWing" name="proposedWing" maxlength="100"></div>
+                <div class="pm-field"><label for="pmMemberProposedFlat">Proposed Flat No.</label><input id="pmMemberProposedFlat" name="proposedFlatNumber" maxlength="100"></div>
+                <div class="pm-field"><label for="pmMemberProposedArea">Proposed Carpet Area</label><input id="pmMemberProposedArea" name="proposedCarpetArea" type="number" min="0" step="0.01"></div>
+                <div class="pm-field"><label for="pmMemberCorpus">Corpus Amount (₹)</label><input id="pmMemberCorpus" name="corpusAmount" type="number" min="0" step="0.01"></div>
+                <div class="pm-field"><label for="pmMemberRent">Monthly Transit Rent (₹)</label><input id="pmMemberRent" name="monthlyTransitRent" type="number" min="0" step="0.01"></div>
+                <div class="pm-field"><label for="pmMemberShifting">Shifting Allowance (₹)</label><input id="pmMemberShifting" name="shiftingAllowance" type="number" min="0" step="0.01"></div>
+                <div class="pm-field"><label for="pmMemberPaaa">PAAA Status</label><select id="pmMemberPaaa" name="paaaStatus"><option value="unknown">Unknown</option><option value="not_started">Not Started</option><option value="draft">Draft</option><option value="executed">Executed</option><option value="registered">Registered</option><option value="disputed">Disputed</option><option value="not_applicable">Not Applicable</option></select></div>
+                <div class="pm-field"><label for="pmMemberPossession">Possession Status</label><select id="pmMemberPossession" name="possessionStatus"><option value="not_started">Not Started</option><option value="transit">In Transit</option><option value="allotted">Allotted</option><option value="possession_offered">Possession Offered</option><option value="possessed">Possessed</option><option value="disputed">Disputed</option></select></div>
+                <div class="pm-field"><label for="pmMemberVerification">Verification Status</label><select id="pmMemberVerification" name="verificationStatus"><option value="unverified">Unverified</option><option value="reported">Reported</option><option value="document_verified">Document Verified</option><option value="government_record_verified">Government Record Verified</option><option value="disputed">Disputed</option></select></div>
+                <div class="pm-field full"><label for="pmMemberNotes">Notes / Source Reference</label><textarea id="pmMemberNotes" name="notes" rows="3" maxlength="10000"></textarea></div>
+              </div>
+              <p class="pm-status" id="pmMemberFormStatus" role="status" aria-live="polite"></p>
+              <div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmMemberSave">Save Society Member</button></div>
+            </form>
+          </details>
+        </section>
         <section class="pm-panel" id="pmCompliancePanel" style="margin-top:18px">
           <h3>Project 360 — Compliance Dashboard</h3>
           <p class="pm-muted">A consolidated register view of pending approvals, expiry dates and documents not yet recorded. “Not recorded” means absent from this CRM register; it does not establish that a document is legally required or missing.</p>
@@ -451,6 +485,7 @@
         await loadApprovals();
         await loadCompliance();
         await loadRedevelopment();
+        await loadMembers();
       }catch(error){$('pmBuildingRows').innerHTML='<tr><td colspan="6" class="pm-empty">'+safe(error.message)+'</td></tr>';}
     }
     async function loadFloors(){
@@ -588,6 +623,30 @@
         event.currentTarget.reset();$('pmMilestoneFormStatus').textContent='Milestone saved.';await loadRedevelopment();
       }catch(error){$('pmMilestoneFormStatus').textContent=error.message+' The server has not confirmed this save.';}
       finally{button.disabled=false;button.textContent='Save Milestone';}
+    });
+    async function loadMembers(){
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmMemberRows').innerHTML='<tr><td colspan="6" class="pm-empty">Select a project first.</td></tr>';return;}
+      $('pmMemberRows').innerHTML='<tr><td colspan="6">Loading society members…</td></tr>';
+      try{
+        const response=await fetch(endpoint+'?resource=redevelopment-members&projectId='+encodeURIComponent(projectId),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+        const result=await response.json().catch(()=>({}));if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load member register.');
+        $('pmMemberCount').textContent=result.count+' member record(s)';
+        $('pmMemberRows').innerHTML=result.members.length?result.members.map(m=>'<tr><td><strong>'+safe(m.memberName||'Name not recorded')+'</strong><div class="pm-muted">'+safe([m.existingBuildingName,m.existingWing,m.existingFlatNumber].filter(Boolean).join(' / ')||'Existing unit not recorded')+' · '+safe(m.existingCarpetArea??'—')+' '+safe(m.existingAreaUnit||'')+'</div></td><td>'+safe(m.entitlementType)+'<div class="pm-muted">'+safe([m.proposedBuildingName,m.proposedWing,m.proposedFlatNumber].filter(Boolean).join(' / ')||'Proposed unit not recorded')+' · '+safe(m.proposedCarpetArea??'—')+' sq. ft.</div></td><td>Corpus: '+safe(m.corpusAmount??'—')+'<div class="pm-muted">Monthly rent: '+safe(m.monthlyTransitRent??'—')+' · Shifting: '+safe(m.shiftingAllowance??'—')+'</div></td><td>'+safe(m.paaaStatus)+'</td><td>'+safe(m.possessionStatus)+'</td><td>'+safe(m.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="6" class="pm-empty">No society member records have been entered for this project.</td></tr>';
+      }catch(error){$('pmMemberRows').innerHTML='<tr><td colspan="6" class="pm-empty">'+safe(error.message)+'</td></tr>';}
+    }
+    $('pmLoadMembers').addEventListener('click',loadMembers);
+    $('pmMemberForm').addEventListener('submit',async event=>{
+      event.preventDefault();const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmMemberFormStatus').textContent='Select a project first.';return;}
+      const member=Object.fromEntries(new FormData(event.currentTarget).entries());member.projectId=projectId;
+      const button=$('pmMemberSave');button.disabled=true;button.textContent='Saving…';$('pmMemberFormStatus').textContent='Saving society member record…';
+      try{
+        const response=await fetch(endpoint+'?resource=redevelopment-members',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({member})});
+        const result=await response.json().catch(()=>({}));if(!response.ok||result.success!==true)throw new Error(result.message||'Save failed.');
+        event.currentTarget.reset();$('pmMemberFormStatus').textContent='Society member record saved.';await loadMembers();
+      }catch(error){$('pmMemberFormStatus').textContent=error.message+' The server has not confirmed this save.';}
+      finally{button.disabled=false;button.textContent='Save Society Member';}
     });
     async function loadCompliance(){
       const projectId=$('pmBuildingProject').value;
