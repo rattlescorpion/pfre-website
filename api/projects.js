@@ -476,6 +476,130 @@ export default async function handler(req, res) {
       });
     }
 
+    if (req.method === 'POST' && req.query?.resource === 'documents') {
+      const d = body.document;
+      if (!d || typeof d !== 'object' || Array.isArray(d)) return respond(res, 400, { success: false, message: 'A document object is required.' });
+      const projectId = typeof d.projectId === 'string' ? d.projectId : '';
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) return respond(res, 400, { success: false, message: 'A valid project ID is required.' });
+      const category = d.category || 'other';
+      const categories = ['society_resolution','society_registration','member_consent','developer_appointment','title_document','property_card','seven_twelve_extract','survey_plan','architect_report','feasibility_report','development_agreement','paaa','power_of_attorney','approval_application','approval_order','maharera','transit_rent','handover','other'];
+      if (!categories.includes(category)) throw new Error('Document category is invalid.');
+      const verificationStatus = d.verificationStatus || 'unverified';
+      if (!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verificationStatus)) throw new Error('Verification status is invalid.');
+      const date = optionalText(d.documentDate, 'Document date', 10);
+      if (date && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))) throw new Error('Document date must be a valid YYYY-MM-DD date.');
+      const result = await pool.query(
+        `INSERT INTO project_redevelopment_documents
+         (project_id, document_category, document_title, document_reference, document_date,
+          issuing_authority, storage_reference, verification_status, notes)
+         SELECT p.id, $2, $3, $4, $5, $6, $7, $8, $9 FROM projects p WHERE p.id = $1 RETURNING *`,
+        [projectId, category, requiredText(d.title, 'Document title', 255),
+         optionalText(d.reference, 'Document reference', 255), date,
+         optionalText(d.issuingAuthority, 'Issuing authority', 255),
+         optionalText(d.storageReference, 'Storage reference', 2000), verificationStatus,
+         optionalText(d.notes, 'Notes', 5000)]
+      );
+      if (!result.rowCount) return respond(res, 404, { success: false, message: 'Project was not found.' });
+      const row = result.rows[0];
+      return respond(res, 201, { success: true, message: 'Project document reference saved.', document: {
+        id: row.id, projectId: row.project_id, category: row.document_category, title: row.document_title,
+        reference: row.document_reference, documentDate: row.document_date, issuingAuthority: row.issuing_authority,
+        storageReference: row.storage_reference, verificationStatus: row.verification_status, notes: row.notes
+      }});
+    }
+
+    if (req.method === 'POST' && req.query?.resource === 'maharera') {
+      const m = body.registration;
+      if (!m || typeof m !== 'object' || Array.isArray(m)) return respond(res, 400, { success: false, message: 'A MahaRERA registration object is required.' });
+      const projectId = typeof m.projectId === 'string' ? m.projectId : '';
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) return respond(res, 400, { success: false, message: 'A valid project ID is required.' });
+      const status = m.status || 'not_started';
+      if (!['not_started','preparation','submitted','under_review','query_raised','resubmission_required','approved','rejected','expired','not_applicable','disputed','on_hold'].includes(status)) throw new Error('MahaRERA status is invalid.');
+      const verificationStatus = m.verificationStatus || 'unverified';
+      if (!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verificationStatus)) throw new Error('Verification status is invalid.');
+      const dateValue = (value, field) => {
+        const date = optionalText(value, field, 10);
+        if (date && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))) throw new Error(field + ' must be a valid YYYY-MM-DD date.');
+        return date;
+      };
+      const result = await pool.query(
+        `INSERT INTO project_redevelopment_approvals
+         (project_id, approval_category, approval_name, issuing_authority, application_reference,
+          application_date, approval_reference, approval_date, expiry_date, status, conditions,
+          source_document_refs, verification_status, notes)
+         SELECT p.id, 'maharera', $2, $3, $4, $5, $6, $7, $8, $9, $10, '[]'::jsonb, $11, $12
+         FROM projects p WHERE p.id = $1 RETURNING *`,
+        [projectId, requiredText(m.name || 'MahaRERA Registration', 'Registration name', 255),
+         optionalText(m.authority || 'Maharashtra Real Estate Regulatory Authority', 'Issuing authority', 255),
+         optionalText(m.applicationReference, 'Application reference', 255),
+         dateValue(m.applicationDate, 'Application date'), optionalText(m.registrationNumber, 'Registration number', 100),
+         dateValue(m.registrationDate, 'Registration date'), dateValue(m.expiryDate, 'Expiry date'),
+         status, optionalText(m.conditions, 'Conditions', 5000), verificationStatus, optionalText(m.notes, 'Notes', 5000)]
+      );
+      if (!result.rowCount) return respond(res, 404, { success: false, message: 'Project was not found.' });
+      const row = result.rows[0];
+      return respond(res, 201, { success: true, message: 'MahaRERA register entry saved.', registration: {
+        id: row.id, projectId: row.project_id, name: row.approval_name, authority: row.issuing_authority,
+        applicationReference: row.application_reference, applicationDate: row.application_date,
+        registrationNumber: row.approval_reference, registrationDate: row.approval_date,
+        expiryDate: row.expiry_date, status: row.status, verificationStatus: row.verification_status, notes: row.notes
+      }});
+    }
+
+    if (req.method === 'GET' && req.query?.resource === 'approvals') {
+      const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) return respond(res, 400, { success: false, message: 'A valid project ID is required.' });
+      const result = await pool.query(
+        `SELECT * FROM project_redevelopment_approvals WHERE project_id = $1 AND approval_category <> 'maharera'
+         ORDER BY approval_date DESC NULLS LAST, created_at DESC LIMIT 500`, [projectId]
+      );
+      return respond(res, 200, { success: true, count: result.rows.length, approvals: result.rows.map(row => ({
+        id: row.id, category: row.approval_category, name: row.approval_name, authority: row.issuing_authority,
+        applicationReference: row.application_reference, applicationDate: row.application_date,
+        approvalReference: row.approval_reference, approvalDate: row.approval_date, expiryDate: row.expiry_date,
+        status: row.status, conditions: row.conditions, verificationStatus: row.verification_status, notes: row.notes
+      })) });
+    }
+
+    if (req.method === 'POST' && req.query?.resource === 'approvals') {
+      const a = body.approval;
+      if (!a || typeof a !== 'object' || Array.isArray(a)) return respond(res, 400, { success: false, message: 'An approval object is required.' });
+      const projectId = typeof a.projectId === 'string' ? a.projectId : '';
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) return respond(res, 400, { success: false, message: 'A valid project ID is required.' });
+      const categories = ['society_resolution','member_consent','society_registration','deemed_conveyance','land_title','property_card_7_12','dp_remark','cfo_noc','fire_noc','environmental_clearance','tree_authority','traffic_noc','airport_noc','heritage_noc','crz_clearance','slum_rehabilitation_authority','mhada_approval','municipal_approval','building_proposal','ioA','cc','plinth_cc','oc','development_agreement','paaa','other'];
+      if (!categories.includes(a.category)) throw new Error('Approval category is invalid.');
+      const status = a.status || 'not_started';
+      if (!['not_started','preparation','submitted','under_review','query_raised','resubmission_required','approved','rejected','expired','not_applicable','disputed','on_hold'].includes(status)) throw new Error('Approval status is invalid.');
+      const verificationStatus = a.verificationStatus || 'unverified';
+      if (!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verificationStatus)) throw new Error('Verification status is invalid.');
+      const dateValue = (value, field) => {
+        const date = optionalText(value, field, 10);
+        if (date && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))) throw new Error(field + ' must be a valid YYYY-MM-DD date.');
+        return date;
+      };
+      const result = await pool.query(
+        `INSERT INTO project_redevelopment_approvals
+         (project_id, approval_category, approval_name, issuing_authority, application_reference,
+          application_date, approval_reference, approval_date, expiry_date, status, conditions,
+          verification_status, notes)
+         SELECT p.id, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
+         FROM projects p WHERE p.id = $1 RETURNING *`,
+        [projectId, a.category, requiredText(a.name, 'Approval name', 255),
+         optionalText(a.authority, 'Issuing authority', 255), optionalText(a.applicationReference, 'Application reference', 255),
+         dateValue(a.applicationDate, 'Application date'), optionalText(a.approvalReference, 'Approval reference', 255),
+         dateValue(a.approvalDate, 'Approval date'), dateValue(a.expiryDate, 'Expiry date'), status,
+         optionalText(a.conditions, 'Conditions', 5000), verificationStatus, optionalText(a.notes, 'Notes', 5000)]
+      );
+      if (!result.rowCount) return respond(res, 404, { success: false, message: 'Project was not found.' });
+      const row = result.rows[0];
+      return respond(res, 201, { success: true, message: 'Approval record saved.', approval: {
+        id: row.id, projectId: row.project_id, category: row.approval_category, name: row.approval_name,
+        authority: row.issuing_authority, applicationReference: row.application_reference, applicationDate: row.application_date,
+        approvalReference: row.approval_reference, approvalDate: row.approval_date, expiryDate: row.expiry_date,
+        status: row.status, conditions: row.conditions, verificationStatus: row.verification_status, notes: row.notes
+      }});
+    }
+
     if (req.method === 'POST' && req.query?.resource === 'amenities') {
       const a = body.amenity;
       if (!a || typeof a !== 'object' || Array.isArray(a)) {
