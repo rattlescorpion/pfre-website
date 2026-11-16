@@ -313,6 +313,46 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.method === 'GET' && req.query?.resource === 'documents') {
+      const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) {
+        return respond(res, 400, { success: false, message: 'A valid project ID is required.' });
+      }
+      const result = await pool.query(
+        `SELECT * FROM project_redevelopment_documents
+         WHERE project_id = $1 ORDER BY document_date DESC NULLS LAST, created_at DESC LIMIT 500`,
+        [projectId]
+      );
+      return respond(res, 200, { success: true, count: result.rows.length, documents: result.rows.map(row => ({
+        id: row.id, projectId: row.project_id, category: row.document_category,
+        title: row.document_title, reference: row.document_reference, documentDate: row.document_date,
+        issuingAuthority: row.issuing_authority, storageReference: row.storage_reference,
+        verificationStatus: row.verification_status, verifiedAt: row.verified_at, notes: row.notes
+      })) });
+    }
+
+    if (req.method === 'GET' && req.query?.resource === 'maharera') {
+      const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) {
+        return respond(res, 400, { success: false, message: 'A valid project ID is required.' });
+      }
+      const result = await pool.query(
+        `SELECT * FROM project_redevelopment_approvals
+         WHERE project_id = $1 AND approval_category = 'maharera'
+         ORDER BY approval_date DESC NULLS LAST, created_at DESC LIMIT 200`,
+        [projectId]
+      );
+      return respond(res, 200, { success: true, count: result.rows.length, registrations: result.rows.map(row => ({
+        id: row.id, projectId: row.project_id, name: row.approval_name,
+        authority: row.issuing_authority, applicationReference: row.application_reference,
+        applicationDate: row.application_date, registrationNumber: row.approval_reference,
+        registrationDate: row.approval_date, expiryDate: row.expiry_date,
+        status: row.status, conditions: row.conditions,
+        verificationStatus: row.verification_status, sourceDocumentRefs: row.source_document_refs,
+        notes: row.notes
+      })) });
+    }
+
     if (req.method === 'GET' && req.query?.resource === 'amenities') {
       const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
       const buildingId = req.query?.buildingId ? Number(req.query.buildingId) : null;
