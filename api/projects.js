@@ -313,6 +313,29 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.method === 'GET' && req.query?.resource === 'unit-configurations') {
+      const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
+      const buildingId = req.query?.buildingId ? Number(req.query.buildingId) : null;
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId) ||
+          (buildingId !== null && (!Number.isSafeInteger(buildingId) || buildingId < 1))) {
+        return respond(res, 400, { success: false, message: 'A valid project ID and optional building ID are required.' });
+      }
+      const result = await pool.query(
+        `SELECT u.* FROM project_unit_configurations u
+         WHERE u.project_id = $1 AND ($2::bigint IS NULL OR u.building_id = $2)
+         ORDER BY u.configuration_name ASC, u.carpet_area_min ASC NULLS LAST LIMIT 500`,
+        [projectId, buildingId]
+      );
+      return respond(res, 200, { success: true, count: result.rows.length, configurations: result.rows.map(row => ({
+        id: row.id, projectId: row.project_id, buildingId: row.building_id, floorId: row.floor_id,
+        configurationName: row.configuration_name, bedroomCount: row.bedroom_count,
+        carpetAreaMin: row.carpet_area_min, carpetAreaMax: row.carpet_area_max,
+        areaUnit: row.area_unit, priceMin: row.price_min, priceMax: row.price_max,
+        priceCurrency: row.price_currency, availabilityStatus: row.availability_status,
+        sourceText: row.source_text, verificationStatus: row.verification_status, notes: row.notes
+      })) });
+    }
+
     if (req.method === 'GET' && req.query?.resource === 'buildings') {
       const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
       if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) {
@@ -390,6 +413,70 @@ export default async function handler(req, res) {
         success: false,
         message: 'Request body must be a JSON object.'
       });
+    }
+
+    if (req.method === 'POST' && req.query?.resource === 'unit-configurations') {
+      const u = body.configuration;
+      if (!u || typeof u !== 'object' || Array.isArray(u)) {
+        return respond(res, 400, { success: false, message: 'A unit configuration object is required.' });
+      }
+      const projectId = typeof u.projectId === 'string' ? u.projectId : '';
+      const buildingId = u.buildingId === '' || u.buildingId === undefined || u.buildingId === null ? null : Number(u.buildingId);
+      const floorId = u.floorId === '' || u.floorId === undefined || u.floorId === null ? null : Number(u.floorId);
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId) ||
+          (buildingId !== null && (!Number.isSafeInteger(buildingId) || buildingId < 1)) ||
+          (floorId !== null && (!Number.isSafeInteger(floorId) || floorId < 1))) {
+        return respond(res, 400, { success: false, message: 'Project, building or floor selection is invalid.' });
+      }
+      const configurationName = requiredText(u.configurationName, 'Configuration name', 100);
+      const bedroomCount = optionalNumber(u.bedroomCount, 'Bedroom count', 0, 20);
+      const areaMin = optionalNumber(u.carpetAreaMin, 'Carpet area', 0, 10000000);
+      const areaMax = optionalNumber(u.carpetAreaMax, 'Carpet area', 0, 10000000);
+      const priceMin = optionalNumber(u.priceMin, 'Price', 0, 1000000000000);
+      const priceMax = optionalNumber(u.priceMax, 'Price', 0, 1000000000000);
+      if (areaMin !== null && areaMax !== null && areaMax < areaMin) throw new Error('Maximum carpet area cannot be less than minimum carpet area.');
+      if (priceMin !== null && priceMax !== null && priceMax < priceMin) throw new Error('Maximum price cannot be less than minimum price.');
+      const areaUnit = optionalText(u.areaUnit || 'sq_ft', 'Area unit', 20);
+      const priceCurrency = optionalText(u.priceCurrency || 'INR', 'Price currency', 3);
+      if (!/^[A-Z]{3}$/.test(priceCurrency)) throw new Error('Price currency must be a 3-letter currency code.');
+      const availabilityStatus = u.availabilityStatus || 'unknown';
+      if (!['unknown','available','limited','sold_out','not_launched','on_hold'].includes(availabilityStatus)) throw new Error('Availability status is invalid.');
+      const verificationStatus = u.verificationStatus || 'unverified';
+      if (!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verificationStatus)) throw new Error('Verification status is invalid.');
+      if (buildingId !== null) {
+        const building = await pool.query('SELECT id FROM project_buildings WHERE id = $1 AND project_id = $2', [buildingId, projectId]);
+        if (!building.rowCount) return respond(res, 404, { success: false, message: 'Selected building does not belong to this project.' });
+      }
+      if (floorId !== null) {
+        const floor = await pool.query(
+          `SELECT f.id FROM project_floors f
+           INNER JOIN project_buildings b ON b.id = f.building_id
+           WHERE f.id = $1 AND b.project_id = $2 AND ($3::bigint IS NULL OR b.id = $3)`,
+          [floorId, projectId, buildingId]
+        );
+        if (!floor.rowCount) return respond(res, 404, { success: false, message: 'Selected floor does not belong to the selected project and building.' });
+      }
+      const result = await pool.query(
+        `INSERT INTO project_unit_configurations
+          (project_id, building_id, floor_id, configuration_name, bedroom_count,
+           carpet_area_min, carpet_area_max, area_unit, price_min, price_max,
+           price_currency, availability_status, source_text, verification_status, notes)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+         RETURNING *`,
+        [projectId, buildingId, floorId, configurationName, bedroomCount,
+         areaMin, areaMax, areaUnit, priceMin, priceMax, priceCurrency,
+         availabilityStatus, optionalText(u.sourceText,'Source text',5000),
+         verificationStatus, optionalText(u.notes,'Notes',5000)]
+      );
+      const row = result.rows[0];
+      return respond(res, 201, { success: true, message: 'Unit configuration saved.', configuration: {
+        id: row.id, projectId: row.project_id, buildingId: row.building_id, floorId: row.floor_id,
+        configurationName: row.configuration_name, bedroomCount: row.bedroom_count,
+        carpetAreaMin: row.carpet_area_min, carpetAreaMax: row.carpet_area_max,
+        areaUnit: row.area_unit, priceMin: row.price_min, priceMax: row.price_max,
+        priceCurrency: row.price_currency, availabilityStatus: row.availability_status,
+        sourceText: row.source_text, verificationStatus: row.verification_status, notes: row.notes
+      }});
     }
 
     if (req.method === 'POST' && req.query?.resource === 'buildings') {
