@@ -398,7 +398,7 @@ export default async function handler(req, res) {
       const basementLevels = integerOrNull(b.basementLevels, 'Basement levels');
       const podiumLevels = integerOrNull(b.podiumLevels, 'Podium levels');
       const possessionDate = optionalText(b.possessionDate, 'Possession date', 10);
-      if (possessionDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(possessionDate)) throw new Error('Possession date must use YYYY-MM-DD.');
+      if (possessionDate && !/^\d{4}-\d{2}-\d{2}$/.test(possessionDate)) throw new Error('Possession date must use YYYY-MM-DD.');
       const result = await pool.query(
         `INSERT INTO project_buildings
           (project_id, building_name, building_code, building_type, construction_status,
