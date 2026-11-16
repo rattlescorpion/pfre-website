@@ -278,6 +278,17 @@
             </div><p class="pm-status" id="pmApprovalFormStatus" role="status" aria-live="polite"></p><div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmApprovalSave">Save Approval Record</button></div></form>
           </details>
         </section>
+        <section class="pm-panel" id="pmCompliancePanel" style="margin-top:18px">
+          <h3>Project 360 — Compliance Dashboard</h3>
+          <p class="pm-muted">A consolidated register view of pending approvals, expiry dates and documents not yet recorded. “Not recorded” means absent from this CRM register; it does not establish that a document is legally required or missing.</p>
+          <div class="pm-toolbar"><button type="button" class="btn btn-outline" id="pmLoadCompliance">Refresh Compliance Dashboard</button><span class="pm-muted" id="pmComplianceAsOf"></span></div>
+          <div class="pm-grid">
+            <section class="pm-stat"><span class="pm-muted">Pending Approvals</span><strong id="pmCompliancePending">—</strong></section>
+            <section class="pm-stat"><span class="pm-muted">Past Expiry Dates</span><strong id="pmComplianceExpired">—</strong></section>
+            <section class="pm-stat"><span class="pm-muted">Expiring in 30 Days</span><strong id="pmComplianceUpcoming">—</strong></section>
+          </div>
+          <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Attention Item</th><th>Category</th><th>Status / Date</th><th>Verification</th></tr></thead><tbody id="pmComplianceRows"><tr><td colspan="4" class="pm-empty">Select a project to load compliance information.</td></tr></tbody></table></div>
+        </section>
         <section class="pm-panel" id="pmFormPanel" hidden style="margin-top:18px">
           <h3 id="pmFormTitle">Add CRM Project</h3>
           <p class="pm-muted">Create the project record first. Redevelopment details will be linked in Project 360.</p>
@@ -380,6 +391,7 @@
         await loadDocuments();
         await loadMahaRera();
         await loadApprovals();
+        await loadCompliance();
       }catch(error){$('pmBuildingRows').innerHTML='<tr><td colspan="6" class="pm-empty">'+safe(error.message)+'</td></tr>';}
     }
     async function loadFloors(){
@@ -470,6 +482,25 @@
     $('pmLoadMahaRera').addEventListener('click',loadMahaRera);
     $('pmDocumentForm').addEventListener('submit',event=>submitRegisterForm(event,'documents','document','pmDocumentFormStatus','pmDocumentSave','Save Document Reference',loadDocuments));
     $('pmMahaReraForm').addEventListener('submit',event=>submitRegisterForm(event,'maharera','registration','pmMahaReraFormStatus','pmMahaReraSave','Save MahaRERA Record',loadMahaRera));
+    async function loadCompliance(){
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmComplianceRows').innerHTML='<tr><td colspan="4" class="pm-empty">Select a project first.</td></tr>';return;}
+      $('pmComplianceRows').innerHTML='<tr><td colspan="4">Checking compliance register…</td></tr>';
+      try{
+        const response=await fetch(endpoint+'?resource=compliance&projectId='+encodeURIComponent(projectId),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load compliance dashboard.');
+        $('pmCompliancePending').textContent=result.summary.pendingApprovals;
+        $('pmComplianceExpired').textContent=result.summary.pastExpiryDates;
+        $('pmComplianceUpcoming').textContent=result.summary.expiringWithin30Days;
+        $('pmComplianceAsOf').textContent='As of '+safe(result.asOf);
+        const rows=[];
+        result.items.forEach(item=>rows.push('<tr><td><strong>'+safe(item.name)+'</strong></td><td>'+safe(item.category)+'</td><td>'+safe(item.statusOrDate)+'</td><td>'+safe(item.verificationStatus)+'</td></tr>'));
+        result.unrecordedDocuments.forEach(item=>rows.push('<tr><td><strong>Not recorded: '+safe(item.label)+'</strong><div class="pm-muted">Register checklist only; confirm applicability and actual document status.</div></td><td>Document checklist</td><td>Not recorded in CRM</td><td>—</td></tr>'));
+        $('pmComplianceRows').innerHTML=rows.length?rows.join(''):'<tr><td colspan="4" class="pm-empty">No pending approvals, date-based expiry alerts or checklist gaps were identified in the current register.</td></tr>';
+      }catch(error){$('pmComplianceRows').innerHTML='<tr><td colspan="4" class="pm-empty">'+safe(error.message)+'</td></tr>';}
+    }
+    $('pmLoadCompliance').addEventListener('click',loadCompliance);
     async function loadApprovals(){
       const projectId=$('pmBuildingProject').value;
       if(!projectId){$('pmApprovalRows').innerHTML='<tr><td colspan="8" class="pm-empty">Select a project first.</td></tr>';return;}
