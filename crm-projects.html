@@ -87,6 +87,40 @@
             </table>
           </div>
         </section>
+        <section class="pm-panel" id="pmBuildingsPanel" style="margin-top:18px">
+          <h3>Project 360 — Buildings &amp; Wings</h3>
+          <p class="pm-muted">Select a project to manage its towers, wings, blocks or phases. Each building can have its own construction and possession status.</p>
+          <div class="pm-toolbar">
+            <select id="pmBuildingProject" class="form-control" aria-label="Select project for building management"><option value="">Select a project</option></select>
+            <button type="button" class="btn btn-outline" id="pmLoadBuildings">Load Buildings</button>
+          </div>
+          <div class="pm-table-wrap">
+            <table class="pm-table">
+              <thead><tr><th>Building / Wing</th><th>Type</th><th>Construction</th><th>Floors</th><th>Possession</th><th>Verification</th></tr></thead>
+              <tbody id="pmBuildingRows"><tr><td colspan="6" class="pm-empty">Select a project to view its buildings.</td></tr></tbody>
+            </table>
+          </div>
+          <details style="margin-top:16px">
+            <summary style="cursor:pointer;font-weight:700">+ Add Building / Wing</summary>
+            <form id="pmBuildingForm" style="margin-top:14px">
+              <div class="pm-form">
+                <div class="pm-field"><label for="pmBuildingName">Building / Wing Name *</label><input id="pmBuildingName" name="buildingName" maxlength="255" required placeholder="e.g. A Wing"></div>
+                <div class="pm-field"><label for="pmBuildingType">Structure Type</label><select id="pmBuildingType" name="buildingType"><option value="tower">Tower</option><option value="wing">Wing</option><option value="block">Block</option><option value="phase">Phase</option><option value="other">Other</option></select></div>
+                <div class="pm-field"><label for="pmBuildingStatus">Construction Status</label><select id="pmBuildingStatus" name="constructionStatus"><option value="unknown">Unknown</option><option value="planning">Planning</option><option value="upcoming">Upcoming</option><option value="under_construction">Under Construction</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="on_hold">On Hold</option></select></div>
+                <div class="pm-field"><label for="pmBuildingFloors">Total Floors (numeric count)</label><input id="pmBuildingFloors" name="totalFloorCount" type="number" min="0" max="300" step="1" placeholder="e.g. 16"></div>
+                <div class="pm-field"><label for="pmBuildingBasements">Basement Levels</label><input id="pmBuildingBasements" name="basementLevels" type="number" min="0" max="100" step="1"></div>
+                <div class="pm-field"><label for="pmBuildingPodiums">Podium Levels</label><input id="pmBuildingPodiums" name="podiumLevels" type="number" min="0" max="100" step="1"></div>
+                <div class="pm-field"><label for="pmBuildingPossessionDate">Possession Date (if confirmed)</label><input id="pmBuildingPossessionDate" name="possessionDate" type="date"></div>
+                <div class="pm-field"><label for="pmBuildingPossessionText">Possession Text</label><input id="pmBuildingPossessionText" name="possessionText" maxlength="120" placeholder="e.g. April 2027"></div>
+                <div class="pm-field"><label for="pmBuildingRera">Building MahaRERA Number</label><input id="pmBuildingRera" name="reraRegistrationNo" maxlength="100"></div>
+                <div class="pm-field"><label for="pmBuildingVerification">Information Verification</label><select id="pmBuildingVerification" name="verificationStatus"><option value="unverified">Unverified</option><option value="reported">Reported</option><option value="document_verified">Document Verified</option><option value="government_record_verified">Government Record Verified</option><option value="disputed">Disputed</option></select></div>
+                <div class="pm-field full"><label for="pmBuildingNotes">Notes</label><textarea id="pmBuildingNotes" name="notes" rows="2" maxlength="5000"></textarea></div>
+              </div>
+              <p class="pm-status" id="pmBuildingFormStatus" role="status" aria-live="polite"></p>
+              <div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmBuildingSave">Save Building / Wing</button></div>
+            </form>
+          </details>
+        </section>
         <section class="pm-panel" id="pmFormPanel" hidden style="margin-top:18px">
           <h3 id="pmFormTitle">Add CRM Project</h3>
           <p class="pm-muted">Create the project record first. Redevelopment details will be linked in Project 360.</p>
@@ -136,6 +170,9 @@
       $('pmResidential').textContent=projects.filter(p=>p.projectType==='residential').length;
       $('pmOther').textContent=projects.filter(p=>p.projectType!=='residential').length;
       $('pmRows').innerHTML=filtered.length?filtered.map(p=>'<tr><td><strong>'+safe(p.name)+'</strong><div class="pm-muted">'+safe(p.id)+'</div></td><td>'+safe(p.projectType)+'</td><td>'+safe(p.developerName||'—')+'</td><td>'+safe([p.locality,p.city,p.state].filter(Boolean).join(', ')||'—')+'</td><td>'+safe(p.projectReraId||'—')+'</td><td>'+safe(p.projectStatus||'Unknown')+'</td></tr>').join(''):'<tr><td colspan="6" class="pm-empty">No CRM projects found.</td></tr>';
+      const select=$('pmBuildingProject');const current=select.value;
+      select.innerHTML='<option value="">Select a project</option>'+projects.map(p=>'<option value="'+safe(p.id)+'">'+safe(p.name)+' — '+safe(p.locality||p.city||'')+'</option>').join('');
+      if(projects.some(p=>p.id===current))select.value=current;
     }
     async function load(){
       status('Loading CRM projects…');
@@ -155,6 +192,38 @@
       }
     }
     function openForm(){ $('pmForm').reset(); $('pmFormPanel').hidden=false; $('pmFormStatus').textContent=''; $('pmFormTitle').textContent='Add CRM Project'; $('pmName').focus(); }
+    async function loadBuildings(){
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmBuildingRows').innerHTML='<tr><td colspan="6" class="pm-empty">Select a project first.</td></tr>';return;}
+      $('pmBuildingRows').innerHTML='<tr><td colspan="6">Loading buildings…</td></tr>';
+      try{
+        const response=await fetch(endpoint+'?resource=buildings&projectId='+encodeURIComponent(projectId),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load buildings.');
+        $('pmBuildingRows').innerHTML=result.buildings.length?result.buildings.map(b=>'<tr><td><strong>'+safe(b.buildingName)+'</strong><div class="pm-muted">'+safe(b.buildingCode||'')+'</div></td><td>'+safe(b.buildingType)+'</td><td>'+safe(b.constructionStatus)+'</td><td>'+safe(b.totalFloorCount??'—')+'</td><td>'+safe(b.possessionText||b.possessionDate||'—')+'</td><td>'+safe(b.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="6" class="pm-empty">No buildings or wings recorded for this project.</td></tr>';
+      }catch(error){$('pmBuildingRows').innerHTML='<tr><td colspan="6" class="pm-empty">'+safe(error.message)+'</td></tr>';}
+    }
+    $('pmLoadBuildings').addEventListener('click',loadBuildings);
+    $('pmBuildingProject').addEventListener('change',loadBuildings);
+    $('pmBuildingForm').addEventListener('submit',async event=>{
+      event.preventDefault();
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmBuildingFormStatus').textContent='Select a project first.';return;}
+      const building=Object.fromEntries(new FormData(event.currentTarget).entries());
+      building.projectId=projectId;
+      building.groundFloorIncluded=true;
+      const button=$('pmBuildingSave');button.disabled=true;button.textContent='Saving…';
+      $('pmBuildingFormStatus').textContent='Saving building information…';
+      try{
+        const response=await fetch(endpoint+'?resource=buildings',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({building})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Building save failed.');
+        event.currentTarget.reset();
+        $('pmBuildingFormStatus').textContent='Building / wing saved.';
+        await loadBuildings();
+      }catch(error){$('pmBuildingFormStatus').textContent=error.message+' The server has not confirmed this save.';}
+      finally{button.disabled=false;button.textContent='Save Building / Wing';}
+    });
     $('pmNewProject').addEventListener('click',openForm);
     $('pmCancel').addEventListener('click',()=>{$('pmFormPanel').hidden=true;});
     $('pmRefresh').addEventListener('click',load);
