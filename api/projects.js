@@ -313,6 +313,27 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.method === 'GET' && req.query?.resource === 'amenities') {
+      const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
+      const buildingId = req.query?.buildingId ? Number(req.query.buildingId) : null;
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId) ||
+          (buildingId !== null && (!Number.isSafeInteger(buildingId) || buildingId < 1))) {
+        return respond(res, 400, { success: false, message: 'A valid project ID and optional building ID are required.' });
+      }
+      const result = await pool.query(
+        `SELECT a.* FROM project_amenities a
+         WHERE a.project_id = $1 AND ($2::bigint IS NULL OR a.building_id = $2)
+         ORDER BY a.amenity_category NULLS LAST, a.amenity_name ASC LIMIT 500`,
+        [projectId, buildingId]
+      );
+      return respond(res, 200, { success: true, count: result.rows.length, amenities: result.rows.map(row => ({
+        id: row.id, projectId: row.project_id, buildingId: row.building_id,
+        amenityName: row.amenity_name, amenityCategory: row.amenity_category,
+        locationDescription: row.location_description, sourceText: row.source_text,
+        verificationStatus: row.verification_status, notes: row.notes
+      })) });
+    }
+
     if (req.method === 'GET' && req.query?.resource === 'unit-configurations') {
       const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
       const buildingId = req.query?.buildingId ? Number(req.query.buildingId) : null;
@@ -413,6 +434,55 @@ export default async function handler(req, res) {
         success: false,
         message: 'Request body must be a JSON object.'
       });
+    }
+
+    if (req.method === 'POST' && req.query?.resource === 'amenities') {
+      const a = body.amenity;
+      if (!a || typeof a !== 'object' || Array.isArray(a)) {
+        return respond(res, 400, { success: false, message: 'An amenity object is required.' });
+      }
+      const projectId = typeof a.projectId === 'string' ? a.projectId : '';
+      const buildingId = a.buildingId === '' || a.buildingId === undefined || a.buildingId === null ? null : Number(a.buildingId);
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId) ||
+          (buildingId !== null && (!Number.isSafeInteger(buildingId) || buildingId < 1))) {
+        return respond(res, 400, { success: false, message: 'Project or building selection is invalid.' });
+      }
+      const amenityName = requiredText(a.amenityName, 'Amenity name', 255);
+      const verificationStatus = a.verificationStatus || 'unverified';
+      if (!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verificationStatus)) {
+        throw new Error('Verification status is invalid.');
+      }
+      const category = optionalText(a.amenityCategory, 'Amenity category', 100);
+      const locationDescription = optionalText(a.locationDescription, 'Amenity location', 255);
+      const sourceText = optionalText(a.sourceText, 'Source text', 5000);
+      const notes = optionalText(a.notes, 'Notes', 5000);
+      let result;
+      if (buildingId === null) {
+        result = await pool.query(
+          `INSERT INTO project_amenities
+           (project_id, building_id, amenity_name, amenity_category, location_description, source_text, verification_status, notes)
+           SELECT p.id, NULL, $2, $3, $4, $5, $6, $7 FROM projects p WHERE p.id = $1
+           RETURNING *`,
+          [projectId, amenityName, category, locationDescription, sourceText, verificationStatus, notes]
+        );
+      } else {
+        result = await pool.query(
+          `INSERT INTO project_amenities
+           (project_id, building_id, amenity_name, amenity_category, location_description, source_text, verification_status, notes)
+           SELECT b.project_id, b.id, $3, $4, $5, $6, $7, $8
+           FROM project_buildings b WHERE b.id = $1 AND b.project_id = $2
+           RETURNING *`,
+          [buildingId, projectId, amenityName, category, locationDescription, sourceText, verificationStatus, notes]
+        );
+      }
+      if (!result.rowCount) return respond(res, 404, { success: false, message: 'Project or selected building was not found.' });
+      const row = result.rows[0];
+      return respond(res, 201, { success: true, message: 'Amenity saved.', amenity: {
+        id: row.id, projectId: row.project_id, buildingId: row.building_id,
+        amenityName: row.amenity_name, amenityCategory: row.amenity_category,
+        locationDescription: row.location_description, sourceText: row.source_text,
+        verificationStatus: row.verification_status, notes: row.notes
+      }});
     }
 
     if (req.method === 'POST' && req.query?.resource === 'unit-configurations') {
