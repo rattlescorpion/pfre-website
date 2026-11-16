@@ -149,6 +149,39 @@
             </form>
           </details>
         </section>
+        <section class="pm-panel" id="pmUnitsPanel" style="margin-top:18px">
+          <h3>Project 360 — Exact Unit Configurations</h3>
+          <p class="pm-muted">Record each distinct flat configuration separately. Enter one exact carpet area per record (for example, 1BHK — 465 sq. ft.; 1BHK — 400 sq. ft.; 1BHK — 305 sq. ft.). Do not combine different flat sizes into a range.</p>
+          <div class="pm-toolbar">
+            <select id="pmUnitBuilding" class="form-control" aria-label="Optional building for unit configurations"><option value="">All buildings / project level</option></select>
+            <button type="button" class="btn btn-outline" id="pmLoadUnits">Load Configurations</button>
+          </div>
+          <div class="pm-table-wrap">
+            <table class="pm-table">
+              <thead><tr><th>Configuration</th><th>Carpet Area</th><th>Indicative Price</th><th>Building / Floor</th><th>Availability</th><th>Verification</th></tr></thead>
+              <tbody id="pmUnitRows"><tr><td colspan="6" class="pm-empty">Select a project above and load its buildings first.</td></tr></tbody>
+            </table>
+          </div>
+          <details style="margin-top:14px">
+            <summary style="cursor:pointer;font-weight:700">+ Add Exact Unit Configuration</summary>
+            <form id="pmUnitForm" style="margin-top:14px">
+              <div class="pm-form">
+                <div class="pm-field"><label for="pmUnitName">Configuration Name *</label><input id="pmUnitName" name="configurationName" maxlength="100" required placeholder="e.g. 1BHK"></div>
+                <div class="pm-field"><label for="pmUnitBedrooms">Bedroom Count</label><input id="pmUnitBedrooms" name="bedroomCount" type="number" min="0" max="20" step="0.5" placeholder="e.g. 1.5"></div>
+                <div class="pm-field"><label for="pmUnitArea">Exact Carpet Area (sq. ft.)</label><input id="pmUnitArea" name="carpetArea" type="number" min="0" max="10000000" step="0.01" placeholder="e.g. 465"></div>
+                <div class="pm-field"><label for="pmUnitPrice">Exact Indicative Price (₹)</label><input id="pmUnitPrice" name="price" type="number" min="0" max="1000000000000" step="1" placeholder="Leave blank if not available"></div>
+                <div class="pm-field"><label for="pmUnitBuildingSelect">Building / Wing (optional)</label><select id="pmUnitBuildingSelect" name="buildingId"><option value="">Project level / not specified</option></select></div>
+                <div class="pm-field"><label for="pmUnitFloor">Floor (optional)</label><select id="pmUnitFloor" name="floorId"><option value="">Not specified</option></select></div>
+                <div class="pm-field"><label for="pmUnitAvailability">Availability</label><select id="pmUnitAvailability" name="availabilityStatus"><option value="unknown">Unknown</option><option value="not_launched">Not Launched</option><option value="available">Available</option><option value="limited">Limited</option><option value="sold_out">Sold Out</option><option value="on_hold">On Hold</option></select></div>
+                <div class="pm-field"><label for="pmUnitVerification">Verification Status</label><select id="pmUnitVerification" name="verificationStatus"><option value="unverified">Unverified</option><option value="reported">Reported</option><option value="document_verified">Document Verified</option><option value="government_record_verified">Government Record Verified</option><option value="disputed">Disputed</option></select></div>
+                <div class="pm-field full"><label for="pmUnitSource">Source / Original Information</label><textarea id="pmUnitSource" name="sourceText" rows="2" maxlength="5000" placeholder="Paste the exact brochure, builder or channel-partner information here."></textarea></div>
+                <div class="pm-field full"><label for="pmUnitNotes">Internal Notes</label><textarea id="pmUnitNotes" name="notes" rows="2" maxlength="5000"></textarea></div>
+              </div>
+              <p class="pm-status" id="pmUnitFormStatus" role="status" aria-live="polite"></p>
+              <div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmUnitSave">Save Exact Configuration</button></div>
+            </form>
+          </details>
+        </section>
         <section class="pm-panel" id="pmFormPanel" hidden style="margin-top:18px">
           <h3 id="pmFormTitle">Add CRM Project</h3>
           <p class="pm-muted">Create the project record first. Redevelopment details will be linked in Project 360.</p>
@@ -229,6 +262,14 @@
         const result=await response.json().catch(()=>({}));
         if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load buildings.');
         $('pmBuildingRows').innerHTML=result.buildings.length?result.buildings.map(b=>'<tr><td><strong>'+safe(b.buildingName)+'</strong><div class="pm-muted">'+safe(b.buildingCode||'')+'</div></td><td>'+safe(b.buildingType)+'</td><td>'+safe(b.constructionStatus)+'</td><td>'+safe(b.totalFloorCount??'—')+'</td><td>'+safe(b.possessionText||b.possessionDate||'—')+'</td><td>'+safe(b.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="6" class="pm-empty">No buildings or wings recorded for this project.</td></tr>';
+        const unitBuilding=$('pmUnitBuilding');const unitBuildingCurrent=unitBuilding.value;
+        const unitBuildingSelect=$('pmUnitBuildingSelect');const unitBuildingSelectCurrent=unitBuildingSelect.value;
+        const buildingOptions='<option value="">All buildings / project level</option>'+result.buildings.map(b=>'<option value="'+safe(b.id)+'">'+safe(b.buildingName)+'</option>').join('');
+        unitBuilding.innerHTML=buildingOptions;
+        unitBuildingSelect.innerHTML='<option value="">Project level / not specified</option>'+result.buildings.map(b=>'<option value="'+safe(b.id)+'">'+safe(b.buildingName)+'</option>').join('');
+        if(result.buildings.some(b=>String(b.id)===unitBuildingCurrent))unitBuilding.value=unitBuildingCurrent;
+        if(result.buildings.some(b=>String(b.id)===unitBuildingSelectCurrent))unitBuildingSelect.value=unitBuildingSelectCurrent;
+        await loadUnits();
         const floorSelect=$('pmFloorBuilding');const selectedFloorBuilding=floorSelect.value;
         floorSelect.innerHTML='<option value="">Select a building / wing</option>'+result.buildings.map(b=>'<option value="'+safe(b.id)+'">'+safe(b.buildingName)+'</option>').join('');
         if(result.buildings.some(b=>String(b.id)===selectedFloorBuilding))floorSelect.value=selectedFloorBuilding;
@@ -245,6 +286,54 @@
         $('pmFloorRows').innerHTML=result.floors.length?result.floors.map(f=>'<tr><td>'+safe(f.floorLabel)+'</td><td>'+safe(f.floorNumber??'—')+'</td><td>'+safe(f.floorType)+'</td><td>'+ (f.isHabitable?'Yes':'No')+'</td></tr>').join(''):'<tr><td colspan="4" class="pm-empty">No floors recorded for this building.</td></tr>';
       }catch(error){$('pmFloorRows').innerHTML='<tr><td colspan="4" class="pm-empty">'+safe(error.message)+'</td></tr>';}
     }
+    async function loadUnits(){
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmUnitRows').innerHTML='<tr><td colspan="6" class="pm-empty">Select a project first.</td></tr>';return;}
+      const buildingId=$('pmUnitBuilding').value;
+      $('pmUnitRows').innerHTML='<tr><td colspan="6">Loading configurations…</td></tr>';
+      try{
+        const url=endpoint+'?resource=unit-configurations&projectId='+encodeURIComponent(projectId)+(buildingId?'&buildingId='+encodeURIComponent(buildingId):'');
+        const response=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load unit configurations.');
+        $('pmUnitRows').innerHTML=result.configurations.length?result.configurations.map(c=>'<tr><td><strong>'+safe(c.configurationName)+'</strong>'+(c.bedroomCount!==null&&c.bedroomCount!==undefined?'<div class="pm-muted">'+safe(c.bedroomCount)+' bedroom count</div>':'')+'</td><td>'+safe(c.carpetAreaMin??'—')+' '+safe(c.areaUnit||'sq_ft')+'</td><td>'+(c.priceMin!==null&&c.priceMin!==undefined?'₹'+safe(Number(c.priceMin).toLocaleString('en-IN')):'—')+'</td><td>'+safe(c.buildingId||'Project level')+(c.floorId?' / Floor ID '+safe(c.floorId):'')+'</td><td>'+safe(c.availabilityStatus)+'</td><td>'+safe(c.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="6" class="pm-empty">No unit configurations recorded yet.</td></tr>';
+      }catch(error){$('pmUnitRows').innerHTML='<tr><td colspan="6" class="pm-empty">'+safe(error.message)+'</td></tr>';}
+    }
+    async function loadUnitFloors(){
+      const projectId=$('pmBuildingProject').value;const buildingId=$('pmUnitBuildingSelect').value;
+      $('pmUnitFloor').innerHTML='<option value="">Not specified</option>';
+      if(!projectId||!buildingId)return;
+      try{
+        const response=await fetch(endpoint+'?resource=floors&projectId='+encodeURIComponent(projectId)+'&buildingId='+encodeURIComponent(buildingId),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load floors.');
+        $('pmUnitFloor').innerHTML='<option value="">Not specified</option>'+result.floors.map(f=>'<option value="'+safe(f.id)+'">'+safe(f.floorLabel)+'</option>').join('');
+      }catch(error){$('pmUnitFormStatus').textContent=error.message;}
+    }
+    $('pmLoadUnits').addEventListener('click',loadUnits);
+    $('pmUnitBuilding').addEventListener('change',loadUnits);
+    $('pmUnitBuildingSelect').addEventListener('change',loadUnitFloors);
+    $('pmUnitForm').addEventListener('submit',async event=>{
+      event.preventDefault();
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmUnitFormStatus').textContent='Select a project in the Buildings & Wings section first.';return;}
+      const configuration=Object.fromEntries(new FormData(event.currentTarget).entries());
+      configuration.projectId=projectId;
+      configuration.carpetAreaMin=configuration.carpetArea;
+      configuration.carpetAreaMax=configuration.carpetArea;
+      configuration.priceMin=configuration.price;
+      configuration.priceMax=configuration.price;
+      configuration.areaUnit='sq_ft';configuration.priceCurrency='INR';
+      delete configuration.carpetArea;delete configuration.price;
+      const button=$('pmUnitSave');button.disabled=true;button.textContent='Saving…';$('pmUnitFormStatus').textContent='Saving exact unit configuration…';
+      try{
+        const response=await fetch(endpoint+'?resource=unit-configurations',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({configuration})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Configuration save failed.');
+        event.currentTarget.reset();$('pmUnitFormStatus').textContent='Exact unit configuration saved.';await loadUnits();
+      }catch(error){$('pmUnitFormStatus').textContent=error.message+' The server has not confirmed this save.';}
+      finally{button.disabled=false;button.textContent='Save Exact Configuration';}
+    });
     $('pmLoadFloors').addEventListener('click',loadFloors);
     $('pmFloorBuilding').addEventListener('change',loadFloors);
     $('pmFloorForm').addEventListener('submit',async event=>{
