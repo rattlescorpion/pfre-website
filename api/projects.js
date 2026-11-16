@@ -313,6 +313,30 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.method === 'GET' && req.query?.resource === 'buildings') {
+      const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) {
+        return respond(res, 400, { success: false, message: 'A valid project ID is required.' });
+      }
+      const result = await pool.query(
+        'SELECT * FROM project_buildings WHERE project_id = $1 ORDER BY building_name ASC LIMIT 200',
+        [projectId]
+      );
+      return respond(res, 200, {
+        success: true,
+        count: result.rows.length,
+        buildings: result.rows.map(row => ({
+          id: row.id, projectId: row.project_id, buildingName: row.building_name,
+          buildingCode: row.building_code, buildingType: row.building_type,
+          constructionStatus: row.construction_status, totalFloorCount: row.total_floor_count,
+          groundFloorIncluded: row.ground_floor_included, basementLevels: row.basement_levels,
+          podiumLevels: row.podium_levels, possessionDate: row.possession_date,
+          possessionText: row.possession_text, reraRegistrationNo: row.rera_registration_no,
+          notes: row.notes, verificationStatus: row.verification_status
+        }))
+      });
+    }
+
     if (req.method === 'GET') {
       const result = await pool.query(`
         SELECT *
@@ -346,6 +370,58 @@ export default async function handler(req, res) {
         success: false,
         message: 'Request body must be a JSON object.'
       });
+    }
+
+    if (req.method === 'POST' && req.query?.resource === 'buildings') {
+      const b = body.building;
+      if (!b || typeof b !== 'object' || Array.isArray(b)) {
+        return respond(res, 400, { success: false, message: 'A building object is required.' });
+      }
+      const projectId = typeof b.projectId === 'string' ? b.projectId : '';
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) {
+        return respond(res, 400, { success: false, message: 'A valid project ID is required.' });
+      }
+      const buildingName = requiredText(b.buildingName, 'Building name', 255);
+      const buildingType = b.buildingType || 'tower';
+      const constructionStatus = b.constructionStatus || 'unknown';
+      const verificationStatus = b.verificationStatus || 'unverified';
+      if (!['tower','wing','block','phase','other'].includes(buildingType)) throw new Error('Building type is invalid.');
+      if (!['unknown','planning','upcoming','under_construction','ready','completed','on_hold'].includes(constructionStatus)) throw new Error('Construction status is invalid.');
+      if (!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verificationStatus)) throw new Error('Verification status is invalid.');
+      const integerOrNull = (value, field, max = 300) => {
+        if (value === '' || value === undefined || value === null) return null;
+        const n = Number(value);
+        if (!Number.isInteger(n) || n < 0 || n > max) throw new Error(field + ' must be a whole number between 0 and ' + max + '.');
+        return n;
+      };
+      const totalFloorCount = integerOrNull(b.totalFloorCount, 'Total floors');
+      const basementLevels = integerOrNull(b.basementLevels, 'Basement levels');
+      const podiumLevels = integerOrNull(b.podiumLevels, 'Podium levels');
+      const possessionDate = optionalText(b.possessionDate, 'Possession date', 10);
+      if (possessionDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(possessionDate)) throw new Error('Possession date must use YYYY-MM-DD.');
+      const result = await pool.query(
+        `INSERT INTO project_buildings
+          (project_id, building_name, building_code, building_type, construction_status,
+           total_floor_count, ground_floor_included, basement_levels, podium_levels,
+           possession_date, possession_text, rera_registration_no, notes, verification_status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+         RETURNING *`,
+        [projectId, buildingName, optionalText(b.buildingCode,'Building code',80), buildingType,
+         constructionStatus, totalFloorCount, b.groundFloorIncluded !== false, basementLevels,
+         podiumLevels, possessionDate, optionalText(b.possessionText,'Possession text',120),
+         optionalText(b.reraRegistrationNo,'RERA registration number',100),
+         optionalText(b.notes,'Notes',5000), verificationStatus]
+      );
+      const row = result.rows[0];
+      return respond(res, 201, { success: true, message: 'Building saved.', building: {
+        id: row.id, projectId: row.project_id, buildingName: row.building_name,
+        buildingCode: row.building_code, buildingType: row.building_type,
+        constructionStatus: row.construction_status, totalFloorCount: row.total_floor_count,
+        groundFloorIncluded: row.ground_floor_included, basementLevels: row.basement_levels,
+        podiumLevels: row.podium_levels, possessionDate: row.possession_date,
+        possessionText: row.possession_text, reraRegistrationNo: row.rera_registration_no,
+        notes: row.notes, verificationStatus: row.verification_status
+      }});
     }
 
     if (req.method === 'POST') {
