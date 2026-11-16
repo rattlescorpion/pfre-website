@@ -580,7 +580,7 @@
   <!-- Contact 360 detail view -->
   <div class="modal-backdrop" id="contact360Modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="contact360Title">
     <div class="modal-card" style="width:min(100%,900px);">
-      <div class="d-flex justify-between items-center mb-3"><div><h2 class="text-md fw-bold mb-0" id="contact360Title">Contact profile</h2><p class="text-xs text-muted mb-0">Read-only consolidated contact view</p></div><button type="button" class="btn btn-outline" id="closeContact360Btn" aria-label="Close contact profile">&times; Close</button></div>
+      <div class="d-flex justify-between items-center mb-3"><div><h2 class="text-md fw-bold mb-0" id="contact360Title">Contact profile</h2><p class="text-xs text-muted mb-0">Consolidated contact profile · Identity history and family records</p></div><button type="button" class="btn btn-outline" id="closeContact360Btn" aria-label="Close contact profile">&times; Close</button></div>
       <div id="contact360Content"></div>
     </div>
   </div>
@@ -1225,12 +1225,13 @@
         const docHtml=docs.map(d=>'<div class="c360-item">'+field('Document type',d.type)+field('Masked reference',d.reference)+field('Notes / expiry / verification',d.notes)+'</div>');
         $('contact360Title').textContent=fullName+' — Contact 360°';
         host.innerHTML=section('Overview','<div class="c360-grid">'+field('Contact type',contact.category)+field('Location',contact.locality)+field('Building',contact.building)+field('Unit / flat',contact.unitDetails)+field('Middle name',p.middleName)+field('Nickname',p.nickname)+field('Job title',p.jobTitle)+field('Department',p.department)+field('Assigned to',contact.assignedName)+field('Website',p.website)+field('Birthday',p.birthday)+field('Anniversary',p.anniversary)+'</div>')+
+                    '<section class="c360-section"><h3 class="text-sm fw-bold mb-2">Person Identity Profile</h3><p class="text-xs text-muted">Names, masked identity documents, family links, marriage and adoption history stored in the secured Preview database.</p><button type="button" class="btn btn-outline" id="loadContactIdentityBtn">Load identity profile</button><div id="contactIdentityProfile" class="mt-2"></div></section>'+
           section('Phone numbers',list(phones.map(x=>field(x.type,x.value))))+section('Email addresses',list(emails.map(x=>field(x.type,x.value))))+
           section('Addresses',list(addresses.map(x=>field(x.type,(x.value||x.street||'')+(x.city?', '+x.city:'')))))+
           section('Assets & shared ownership',list(shared))+section('Documents (masked references recommended)',list(docHtml))+
           section('Family & relationships — incoming and outgoing',list(relationHtml))+section('Activity timeline',list(activityHtml))+section('Photos & attachments',list(photoHtml))+
           section('Notes & labels','<div class="c360-grid">'+field('Notes',contact.notes)+field('Labels',p.labels||p.groups)+field('Custom fields',p.customFields)+field('Other significant dates',p.otherDates)+'</div>')+
-          '<section class="c360-section"><h3 class="text-sm fw-bold mb-2">Person Identity Profile</h3><p class="text-xs text-muted">Names, masked identity documents, family links, marriage and adoption history stored in the secured Preview database.</p><button type="button" class="btn btn-outline" id="loadContactIdentityBtn">Load identity profile</button><div id="contactIdentityProfile" class="mt-2"></div></section>'+
+
           '<section class="c360-section"><h3 class="text-sm fw-bold mb-3">Log an interaction</h3><div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline" data-log-activity="call">Log call</button><button type="button" class="btn btn-outline" data-log-activity="whatsapp">Log WhatsApp</button><button type="button" class="btn btn-outline" data-log-activity="email">Log email</button><button type="button" class="btn btn-outline" data-log-activity="meeting">Log meeting</button><button type="button" class="btn btn-outline" data-log-activity="followup">Add follow-up</button></div></section><div class="d-flex justify-end gap-2 mt-3"><button type="button" class="btn btn-primary" id="contact360EditBtn">Edit contact</button></div>';
         $('contact360Modal').style.display='flex';
         host.querySelectorAll('[data-log-activity]').forEach(button=>button.addEventListener('click',()=>addContactActivity(id,button.getAttribute('data-log-activity'))));
