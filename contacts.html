@@ -709,6 +709,10 @@
             <div class="form-group"><label class="form-label" for="cBirthday">Birthday</label><input id="cBirthday" type="date" class="form-control"></div>
             <div class="form-group"><label class="form-label" for="cAnniversary">Anniversary</label><input id="cAnniversary" type="date" class="form-control"></div>
           </div>
+          <div class="d-grid grid-cols-2 gap-3 mt-2">
+            <div class="form-group"><label class="form-label" for="cLifeStatus">Life status</label><select id="cLifeStatus" class="form-control"><option value="unknown">Not specified</option><option value="living">Living</option><option value="deceased">Deceased</option></select></div>
+            <div class="form-group"><label class="form-label" for="cDeathDate">Date of Death</label><input id="cDeathDate" type="date" class="form-control" disabled><small class="text-muted">Enter only if the person is deceased and the date is known.</small></div>
+          </div>
           <div class="form-group mt-2"><label class="form-label">Significant dates</label><div id="cDateRows" class="d-grid gap-2"></div><button type="button" class="btn btn-outline btn-sm mt-2" data-add-contact-row="dates">+ Add significant date</button><textarea id="cOtherDates" hidden></textarea></div>
           <div class="form-group mt-2"><label class="form-label">Additional phone numbers</label><div id="cPhoneRows" class="d-grid gap-2"></div><button type="button" class="btn btn-outline btn-sm mt-2" data-add-contact-row="phones">+ Add phone</button><textarea id="cExtraPhones" hidden></textarea></div>
           <div class="form-group mt-2"><label class="form-label">Additional email addresses</label><div id="cEmailRows" class="d-grid gap-2"></div><button type="button" class="btn btn-outline btn-sm mt-2" data-add-contact-row="emails">+ Add email</button><textarea id="cExtraEmails" hidden></textarea></div>
@@ -923,6 +927,7 @@
               assetsRegister: item.assetsRegister, documentRegister: item.documentRegister, relatedContacts: item.relatedContacts,
               contactScreenshots: item.contactScreenshots, activityLog: Array.isArray(item.activityLog) ? item.activityLog.slice(0,100) : [],
               nickname: item.nickname, jobTitle: item.jobTitle, website: item.website,
+              lifeStatus: item.lifeStatus || 'unknown', deathDate: item.deathDate || '',
               birthday: item.birthday, anniversary: item.anniversary,
               otherDates: item.otherDates, extraPhones: item.extraPhones,
               extraEmails: item.extraEmails, extraAddresses: item.extraAddresses,
@@ -1716,6 +1721,11 @@
         button.addEventListener('click', () => addContactRow(button.dataset.addContactRow));
       });
 
+      $('cLifeStatus').addEventListener('change', () => {
+        const deceased = $('cLifeStatus').value === 'deceased';
+        $('cDeathDate').disabled = !deceased;
+        if (!deceased) $('cDeathDate').value = '';
+      });
       function renderContactScreenshots() {
         const host = $('cContactScreenshotPreview');
         if (!host) return;
@@ -1777,6 +1787,9 @@
         $('cNickname').value = profile.nickname || '';
         $('cJobTitle').value = profile.jobTitle || '';
         $('cWebsite').value = profile.website || '';
+        $('cLifeStatus').value = profile.lifeStatus || 'unknown';
+        $('cDeathDate').value = profile.deathDate || '';
+        $('cDeathDate').disabled = $('cLifeStatus').value !== 'deceased';
         $('cBirthday').value = profile.birthday || '';
         $('cAnniversary').value = profile.anniversary || '';
         $('cOtherDates').value = profile.otherDates || '';
@@ -1968,6 +1981,7 @@
             nickname: $('cNickname').value.trim(),
             jobTitle: $('cJobTitle').value.trim(), website: $('cWebsite').value.trim(),
             birthday: $('cBirthday').value, anniversary: $('cAnniversary').value,
+            lifeStatus: $('cLifeStatus').value, deathDate: $('cDeathDate').value,
             otherDates: $('cOtherDates').value, extraPhones: $('cExtraPhones').value,
             repeatPhones: readContactRows('phones'), repeatEmails: readContactRows('emails'),
             repeatAddresses: readContactRows('addresses'), repeatDates: readContactRows('dates'),
