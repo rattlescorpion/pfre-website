@@ -256,6 +256,28 @@
             </div><p class="pm-status" id="pmMahaReraFormStatus" role="status" aria-live="polite"></p><div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmMahaReraSave">Save MahaRERA Record</button></div></form>
           </details>
         </section>
+        <section class="pm-panel" id="pmApprovalsPanel" style="margin-top:18px">
+          <h3>Project 360 — Statutory Approvals &amp; Permissions</h3>
+          <p class="pm-muted">Track each statutory approval separately, including application and approval references, dates, expiry, conditions and verification. Keep pending, approved, expired and disputed statuses distinct.</p>
+          <div class="pm-toolbar"><button type="button" class="btn btn-outline" id="pmLoadApprovals">Load Approvals</button></div>
+          <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Approval</th><th>Category</th><th>Application Ref.</th><th>Approval Ref.</th><th>Approval Date</th><th>Expiry</th><th>Status</th><th>Verification</th></tr></thead><tbody id="pmApprovalRows"><tr><td colspan="8" class="pm-empty">Select a project above.</td></tr></tbody></table></div>
+          <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">+ Add Statutory Approval</summary>
+            <form id="pmApprovalForm" style="margin-top:14px"><div class="pm-form">
+              <div class="pm-field"><label for="pmApprovalName">Approval / Permission Name *</label><input id="pmApprovalName" name="name" maxlength="255" required placeholder="e.g. Intimation of Disapproval"></div>
+              <div class="pm-field"><label for="pmApprovalCategory">Approval Category *</label><select id="pmApprovalCategory" name="category" required><option value="other">Other</option><option value="ioA">IOD / IOA</option><option value="cc">Commencement Certificate (CC)</option><option value="plinth_cc">Plinth Commencement Certificate</option><option value="oc">Occupation Certificate (OC)</option><option value="fire_noc">Fire NOC</option><option value="cfo_noc">CFO NOC</option><option value="environmental_clearance">Environmental Clearance</option><option value="tree_authority">Tree Authority Permission</option><option value="traffic_noc">Traffic NOC</option><option value="airport_noc">Airport NOC</option><option value="heritage_noc">Heritage NOC</option><option value="crz_clearance">CRZ Clearance</option><option value="mhada_approval">MHADA Approval</option><option value="slum_rehabilitation_authority">SRA Approval</option><option value="municipal_approval">Municipal Approval</option><option value="building_proposal">Building Proposal Approval</option><option value="dp_remark">DP Remark</option><option value="land_title">Land Title</option><option value="property_card_7_12">Property Card / 7-12</option><option value="deemed_conveyance">Deemed Conveyance</option><option value="society_registration">Society Registration</option><option value="society_resolution">Society Resolution</option><option value="member_consent">Member Consent</option><option value="development_agreement">Development Agreement</option><option value="paaa">PAAA</option></select></div>
+              <div class="pm-field"><label for="pmApprovalAuthority">Issuing Authority</label><input id="pmApprovalAuthority" name="authority" maxlength="255"></div>
+              <div class="pm-field"><label for="pmApprovalStatus">Status</label><select id="pmApprovalStatus" name="status"><option value="not_started">Not Started</option><option value="preparation">Preparation</option><option value="submitted">Submitted</option><option value="under_review">Under Review</option><option value="query_raised">Query Raised</option><option value="resubmission_required">Resubmission Required</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="expired">Expired</option><option value="on_hold">On Hold</option><option value="disputed">Disputed</option><option value="not_applicable">Not Applicable</option></select></div>
+              <div class="pm-field"><label for="pmApprovalApplicationRef">Application Reference</label><input id="pmApprovalApplicationRef" name="applicationReference" maxlength="255"></div>
+              <div class="pm-field"><label for="pmApprovalApplicationDate">Application Date</label><input id="pmApprovalApplicationDate" name="applicationDate" type="date"></div>
+              <div class="pm-field"><label for="pmApprovalRef">Approval / Order Reference</label><input id="pmApprovalRef" name="approvalReference" maxlength="255"></div>
+              <div class="pm-field"><label for="pmApprovalDate">Approval Date</label><input id="pmApprovalDate" name="approvalDate" type="date"></div>
+              <div class="pm-field"><label for="pmApprovalExpiry">Expiry Date</label><input id="pmApprovalExpiry" name="expiryDate" type="date"></div>
+              <div class="pm-field"><label for="pmApprovalVerification">Verification Status</label><select id="pmApprovalVerification" name="verificationStatus"><option value="unverified">Unverified</option><option value="reported">Reported</option><option value="document_verified">Document Verified</option><option value="government_record_verified">Government Record Verified</option><option value="disputed">Disputed</option></select></div>
+              <div class="pm-field full"><label for="pmApprovalConditions">Conditions / Remarks</label><textarea id="pmApprovalConditions" name="conditions" rows="2" maxlength="5000"></textarea></div>
+              <div class="pm-field full"><label for="pmApprovalNotes">Internal Notes</label><textarea id="pmApprovalNotes" name="notes" rows="2" maxlength="5000"></textarea></div>
+            </div><p class="pm-status" id="pmApprovalFormStatus" role="status" aria-live="polite"></p><div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmApprovalSave">Save Approval Record</button></div></form>
+          </details>
+        </section>
         <section class="pm-panel" id="pmFormPanel" hidden style="margin-top:18px">
           <h3 id="pmFormTitle">Add CRM Project</h3>
           <p class="pm-muted">Create the project record first. Redevelopment details will be linked in Project 360.</p>
@@ -357,6 +379,7 @@
         if(result.buildings.some(b=>String(b.id)===selectedFloorBuilding))floorSelect.value=selectedFloorBuilding;
         await loadDocuments();
         await loadMahaRera();
+        await loadApprovals();
       }catch(error){$('pmBuildingRows').innerHTML='<tr><td colspan="6" class="pm-empty">'+safe(error.message)+'</td></tr>';}
     }
     async function loadFloors(){
@@ -447,6 +470,19 @@
     $('pmLoadMahaRera').addEventListener('click',loadMahaRera);
     $('pmDocumentForm').addEventListener('submit',event=>submitRegisterForm(event,'documents','document','pmDocumentFormStatus','pmDocumentSave','Save Document Reference',loadDocuments));
     $('pmMahaReraForm').addEventListener('submit',event=>submitRegisterForm(event,'maharera','registration','pmMahaReraFormStatus','pmMahaReraSave','Save MahaRERA Record',loadMahaRera));
+    async function loadApprovals(){
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmApprovalRows').innerHTML='<tr><td colspan="8" class="pm-empty">Select a project first.</td></tr>';return;}
+      $('pmApprovalRows').innerHTML='<tr><td colspan="8">Loading approvals…</td></tr>';
+      try{
+        const response=await fetch(endpoint+'?resource=approvals&projectId='+encodeURIComponent(projectId),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load approvals.');
+        $('pmApprovalRows').innerHTML=result.approvals.length?result.approvals.map(a=>'<tr><td><strong>'+safe(a.name)+'</strong><div class="pm-muted">'+safe(a.authority||'')+'</div></td><td>'+safe(a.category)+'</td><td>'+safe(a.applicationReference||'—')+'</td><td>'+safe(a.approvalReference||'—')+'</td><td>'+safe(a.approvalDate||'—')+'</td><td>'+safe(a.expiryDate||'—')+'</td><td>'+safe(a.status)+'</td><td>'+safe(a.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="8" class="pm-empty">No statutory approvals recorded yet.</td></tr>';
+      }catch(error){$('pmApprovalRows').innerHTML='<tr><td colspan="8" class="pm-empty">'+safe(error.message)+'</td></tr>';}
+    }
+    $('pmLoadApprovals').addEventListener('click',loadApprovals);
+    $('pmApprovalForm').addEventListener('submit',event=>submitRegisterForm(event,'approvals','approval','pmApprovalFormStatus','pmApprovalSave','Save Approval Record',loadApprovals));
     $('pmLoadAmenities').addEventListener('click',loadAmenities);
     $('pmAmenityBuildingFilter').addEventListener('change',loadAmenities);
     $('pmAmenityForm').addEventListener('submit',async event=>{
