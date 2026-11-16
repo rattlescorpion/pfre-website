@@ -313,6 +313,67 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.method === 'GET' && req.query?.resource === 'compliance') {
+      const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) {
+        return respond(res, 400, { success: false, message: 'A valid project ID is required.' });
+      }
+      const project = await pool.query('SELECT id FROM projects WHERE id = $1', [projectId]);
+      if (!project.rowCount) return respond(res, 404, { success: false, message: 'Project was not found.' });
+      const [approvals, documents, clock] = await Promise.all([
+        pool.query(
+          `SELECT approval_name, approval_category, status, expiry_date, verification_status
+           FROM project_redevelopment_approvals
+           WHERE project_id = $1 ORDER BY expiry_date ASC NULLS LAST, approval_name ASC LIMIT 500`,
+          [projectId]
+        ),
+        pool.query(
+          `SELECT document_category, COUNT(*)::int AS record_count
+           FROM project_redevelopment_documents WHERE project_id = $1 GROUP BY document_category`,
+          [projectId]
+        ),
+        pool.query('SELECT CURRENT_DATE AS today')
+      ]);
+      const today = clock.rows[0].today;
+      const todayDate = new Date(String(today).slice(0,10) + 'T00:00:00Z');
+      const addDays = (date, days) => { const d = new Date(date); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0,10); };
+      const todayText = String(today).slice(0,10);
+      const horizonText = addDays(todayDate, 30);
+      const pendingStatuses = new Set(['not_started','preparation','submitted','under_review','query_raised','resubmission_required','on_hold']);
+      const items = [];
+      let pendingApprovals = 0, pastExpiryDates = 0, expiringWithin30Days = 0;
+      for (const row of approvals.rows) {
+        if (pendingStatuses.has(row.status)) {
+          pendingApprovals++;
+          items.push({name:row.approval_name,category:row.approval_category,statusOrDate:'Pending: '+row.status,verificationStatus:row.verification_status});
+        }
+        if (row.expiry_date) {
+          const expiry = String(row.expiry_date).slice(0,10);
+          if (expiry < todayText) {
+            pastExpiryDates++;
+            items.push({name:row.approval_name,category:row.approval_category,statusOrDate:'Past expiry date: '+expiry+' (verify current legal status)',verificationStatus:row.verification_status});
+          } else if (expiry <= horizonText) {
+            expiringWithin30Days++;
+            items.push({name:row.approval_name,category:row.approval_category,statusOrDate:'Expiry date within 30 days: '+expiry,verificationStatus:row.verification_status});
+          }
+        }
+      }
+      const recorded = new Set(documents.rows.map(row => row.document_category));
+      const checklist = [
+        ['title_document','Title document'],['property_card','Property Card'],
+        ['seven_twelve_extract','7/12 Extract'],['survey_plan','Survey / Land Plan'],
+        ['development_agreement','Development Agreement'],['maharera','MahaRERA document'],
+        ['approval_order','Approval Order']
+      ];
+      const unrecordedDocuments = checklist.filter(([category]) => !recorded.has(category)).map(([category,label]) => ({category,label}));
+      return respond(res, 200, {
+        success:true, asOf:todayText,
+        summary:{pendingApprovals,pastExpiryDates,expiringWithin30Days},
+        items, unrecordedDocuments,
+        note:'Date-based alerts are not a legal determination. Document checklist gaps mean no matching category is recorded in this CRM register.'
+      });
+    }
+
     if (req.method === 'GET' && req.query?.resource === 'documents') {
       const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
       if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId)) {
