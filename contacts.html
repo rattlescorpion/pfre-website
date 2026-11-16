@@ -1249,6 +1249,7 @@
             '<button class="btn btn-primary" type="submit">Save address</button></form>';
           panel.appendChild(addressForm);
           const addressFormEl = addressForm.querySelector('form');
+          addressFormEl.elements.addressRole.addEventListener('change', () => { if (addressFormEl.elements.addressRole.value === 'property_owned') addressFormEl.elements.addressLabel.value = 'property'; else if (addressFormEl.elements.addressRole.value !== 'other') addressFormEl.elements.addressLabel.value = addressFormEl.elements.addressRole.value; });
           const pinInput = addressFormEl.elements.pin_code;
           const pinStatus = addressForm.querySelector('#c360PinStatus');
           const officeSelect = addressFormEl.elements.postOfficeChoice;
@@ -1303,7 +1304,7 @@
             setIfEmpty('countryId', countryRows.find(x => x.name.toLowerCase() === String(office.Country || 'India').toLowerCase())?.id || '');
             renderStates(locationRows.find(x => x.level === 'state' && x.name.toLowerCase() === String(office.State || '').toLowerCase())?.id || '');
             setIfEmpty('division_name', office.Division); setIfEmpty('district_name', office.District);
-            setIfEmpty('city_town_name', office.District); setIfEmpty('locality_area', office.Block || office.Name);
+            setIfEmpty('locality_area', office.Block || office.Name);
             setIfEmpty('post_office', office.Name); setIfEmpty('pin_code', office.Pincode);
             setIfEmpty('stateId', locationRows.find(x => x.level === 'state' && x.name.toLowerCase() === String(office.State || '').toLowerCase())?.id || '');
             pinStatus.textContent = 'Address fields populated from postal directory. Review each field before saving; building, street, ward and landmark still need manual entry.';
@@ -1315,7 +1316,7 @@
             const fd = new FormData(addressFormEl);
             const get = name => String(fd.get(name) || '').trim();
             const parcelRows = [...addressForm.querySelectorAll('[data-parcel-row]')].map(row => Object.fromEntries(['village_name','survey_gat_group_number','hissa_subdivision_number','cts_city_survey_number','plot_number'].map(k => [k, row.querySelector('[name="' + k + '"]')?.value.trim() || null]))).filter(x => Object.values(x).some(Boolean)).map(x => ({ villageName:x.village_name, surveyGatGroupNumber:x.survey_gat_group_number, hissaSubdivisionNumber:x.hissa_subdivision_number, ctsCitySurveyNumber:x.cts_city_survey_number, plotNumber:x.plot_number }));
-            const nearbyRows = [...addressForm.querySelectorAll('[data-place-row]')].map(row => ({ placeTypeCode:row.querySelector('[name="placeTypeCode"]').value, placeName:row.querySelector('[name="placeName"]').value.trim(), distanceValue:row.querySelector('[name="distanceValue"]').value || null, distanceUnit:row.querySelector('[name="distanceUnit"]').value || 'km', travelMode:row.querySelector('[name="travelMode"]').value || null, travelTimeMinutes:row.querySelector('[name="travelTimeMinutes"]').value || null })).filter(x => x.placeName);
+            const nearbyRows = [...addressForm.querySelectorAll('[data-place-row]')].map(row => ({ placeType:row.querySelector('[name="placeTypeCode"]').value, placeName:row.querySelector('[name="placeName"]').value.trim(), distanceValue:row.querySelector('[name="distanceValue"]').value || null, distanceUnit:row.querySelector('[name="distanceUnit"]').value || 'km', travelMode:row.querySelector('[name="travelMode"]').value || null, travelTimeMinutes:row.querySelector('[name="travelTimeMinutes"]').value || null })).filter(x => x.placeName);
             if (nearbyRows.some(x => !x.placeTypeCode)) { showMessage('Choose a category for every nearby place.', 'error'); submit.disabled = false; return; }
             const payload = { contactId:id, addressRole:get('addressRole'), addressLabel:get('addressLabel'), countryId:get('countryId') || null, stateId:get('stateId') || null, sourceType:get('sourceType'), verificationStatus:get('verificationStatus'), validFrom:get('validFrom') || null, validTo:get('validTo') || null, isPrimary:fd.get('isPrimary') === 'true', latitude:get('latitude') || null, longitude:get('longitude') || null, landParcels:parcelRows, nearbyPlaces:nearbyRows };
             ['division_name','district_name','sub_division_name','sub_district_name','taluka_tehsil','city_town_name','municipal_authority','ward_zone','gram_panchayat','revenue_circle','village_name','locality_area','road_street','landmark_text','building_society','wing','floor','unit_number','post_office','police_station','pin_code','address_line','source_document_ref','notes'].forEach(k => payload[k] = get(k));
