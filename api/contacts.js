@@ -619,7 +619,8 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, message: 'Family record updated and audited.' });
       }
 
-      const fullName = String(body.fullName || '').trim();
+      if (action === 'add_name') {
+        const fullName = String(body.fullName || '').trim();
         const allowed = ['birth','preferred','maiden','married','former','alias','legal'];
         if (!fullName || fullName.length > 255 || !allowed.includes(body.nameType)) return res.status(400).json({ success: false, error: 'Enter a name and choose a valid name type.' });
         if (body.isCurrent === true) await client.query('UPDATE public.contact_names SET is_current=FALSE, valid_to=COALESCE(valid_to, CURRENT_DATE) WHERE contact_id=$1 AND is_current=TRUE', [contactId]);
