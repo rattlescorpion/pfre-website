@@ -452,10 +452,12 @@ export default async function handler(req, res) {
         [projectId]
       );
       return respond(res, 200, { success: true, count: result.rows.length, documents: result.rows.map(row => ({
-        id: row.id, projectId: row.project_id, category: row.document_category,
+        id: row.id, projectId: row.project_id, memberRecordId: row.member_record_id,
+        approvalRecordId: row.approval_record_id, category: row.document_category,
         title: row.document_title, reference: row.document_reference, documentDate: row.document_date,
         issuingAuthority: row.issuing_authority, storageReference: row.storage_reference,
-        verificationStatus: row.verification_status, verifiedAt: row.verified_at, notes: row.notes
+        verificationStatus: row.verification_status, verifiedByContactId: row.verified_by_contact_id,
+        verifiedAt: row.verified_at, notes: row.notes
       })) });
     }
 
@@ -717,23 +719,32 @@ export default async function handler(req, res) {
       if (!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verificationStatus)) throw new Error('Verification status is invalid.');
       const date = optionalText(d.documentDate, 'Document date', 10);
       if (date && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))) throw new Error('Document date must be a valid YYYY-MM-DD date.');
+      const linkedId = (value,label) => { if(value===''||value===undefined||value===null)return null; const n=Number(value); if(!Number.isSafeInteger(n)||n<1)throw new Error(label+' must be a valid record ID.'); return n; };
+      const memberRecordId=linkedId(d.memberRecordId,'Member record ID');
+      const approvalRecordId=linkedId(d.approvalRecordId,'Approval record ID');
+      const verifiedByContactId=optionalText(d.verifiedByContactId,'Verifier Contact ID',100);
+      if(memberRecordId){const q=await pool.query('SELECT id FROM project_redevelopment_members WHERE id=$1 AND project_id=$2',[memberRecordId,projectId]);if(!q.rowCount)return respond(res,400,{success:false,message:'Linked member record does not belong to this project.'});}
+      if(approvalRecordId){const q=await pool.query('SELECT id FROM project_redevelopment_approvals WHERE id=$1 AND project_id=$2',[approvalRecordId,projectId]);if(!q.rowCount)return respond(res,400,{success:false,message:'Linked approval record does not belong to this project.'});}
+      if(verifiedByContactId){const q=await pool.query('SELECT id FROM contacts WHERE id=$1',[verifiedByContactId]);if(!q.rowCount)return respond(res,400,{success:false,message:'Verifier Contact ID was not found.'});}
       const result = await pool.query(
         `INSERT INTO project_redevelopment_documents
-         (project_id, document_category, document_title, document_reference, document_date,
-          issuing_authority, storage_reference, verification_status, notes)
-         SELECT p.id, $2, $3, $4, $5, $6, $7, $8, $9 FROM projects p WHERE p.id = $1 RETURNING *`,
-        [projectId, category, requiredText(d.title, 'Document title', 255),
+         (project_id, member_record_id, approval_record_id, document_category, document_title, document_reference, document_date,
+          issuing_authority, storage_reference, verification_status, verified_by_contact_id, notes)
+         SELECT p.id, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12 FROM projects p WHERE p.id = $1 RETURNING *`,
+        [projectId, memberRecordId, approvalRecordId, category, requiredText(d.title, 'Document title', 255),
          optionalText(d.reference, 'Document reference', 255), date,
          optionalText(d.issuingAuthority, 'Issuing authority', 255),
-         optionalText(d.storageReference, 'Storage reference', 2000), verificationStatus,
+         optionalText(d.storageReference, 'Storage reference', 2000), verificationStatus, verifiedByContactId,
          optionalText(d.notes, 'Notes', 5000)]
       );
       if (!result.rowCount) return respond(res, 404, { success: false, message: 'Project was not found.' });
       const row = result.rows[0];
       return respond(res, 201, { success: true, message: 'Project document reference saved.', document: {
-        id: row.id, projectId: row.project_id, category: row.document_category, title: row.document_title,
+        id: row.id, projectId: row.project_id, memberRecordId: row.member_record_id,
+        approvalRecordId: row.approval_record_id, category: row.document_category, title: row.document_title,
         reference: row.document_reference, documentDate: row.document_date, issuingAuthority: row.issuing_authority,
-        storageReference: row.storage_reference, verificationStatus: row.verification_status, notes: row.notes
+        storageReference: row.storage_reference, verificationStatus: row.verification_status,
+        verifiedByContactId: row.verified_by_contact_id, notes: row.notes
       }});
     }
 
