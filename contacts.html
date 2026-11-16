@@ -1165,9 +1165,6 @@
           const result = await response.json().catch(() => ({}));
           if (!response.ok || !result.success) throw new Error(result.error || 'Unable to load profile');
           const data = result.identity || {};
-          const addressResponse = await fetch('/api/contacts?addresses=1&contactId=' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' });
-          const addressData = await addressResponse.json().catch(() => ({}));
-          if (!addressResponse.ok || !addressData.success) throw new Error(addressData.error || 'Unable to load structured addresses.');
           const rows = (items, render) => (items || []).length ? items.map(render).join('') : '<p class="text-xs text-muted">No records added.</p>';
           const card = (title, body) => '<div class="c360-section"><h4 class="text-sm fw-bold mb-2">' + escapeHTML(title) + '</h4>' + body + '</div>';
           const item = (label, value) => '<div class="c360-item"><span class="c360-label">' + escapeHTML(label) + '</span><span class="c360-value">' + escapeHTML(value == null || value === '' ? 'Not provided' : String(value)) + '</span></div>';
