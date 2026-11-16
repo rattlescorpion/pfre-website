@@ -615,16 +615,39 @@ export default async function handler(req, res) {
       }
       const exists = await client.query('SELECT id FROM public.contacts WHERE id = $1', [contactId]);
       if (!exists.rowCount) return res.status(404).json({ success: false, error: 'Contact not found.' });
-      const [names, documents, relationships, marriages, adoptions, phones, emails] = await Promise.all([
+      const [names, documents, relationships, marriages, adoptions, phones, emails, familyTree] = await Promise.all([
         client.query('SELECT id, name_type, full_name, valid_from, valid_to, is_current, reason, notes FROM public.contact_names WHERE contact_id=$1 ORDER BY is_current DESC, valid_from DESC NULLS LAST, id', [contactId]),
         client.query(`SELECT d.id, t.code AS document_type, t.label AS document_label, d.name_as_printed, d.masked_number, d.issuing_authority, d.issuing_country_code, d.issue_date, d.expiry_date, d.status, d.verification_notes FROM public.contact_identity_documents d JOIN public.identity_document_types t ON t.id=d.document_type_id WHERE d.contact_id=$1 ORDER BY d.id`, [contactId]),
         client.query(`SELECT r.id, r.relationship_type, r.relationship_detail, r.valid_from, r.valid_to, r.is_verified, r.notes, c.id AS related_contact_id, c.display_name AS related_contact_name FROM public.contact_relationships r JOIN public.contacts c ON c.id=CASE WHEN r.person_contact_id=$1 THEN r.related_contact_id ELSE r.person_contact_id END WHERE r.person_contact_id=$1 OR r.related_contact_id=$1 ORDER BY r.id`, [contactId]),
         client.query(`SELECT m.id, m.marriage_date, m.marriage_place, m.end_date, m.end_reason, m.status, c.id AS spouse_contact_id, c.display_name AS spouse_name FROM public.contact_marriages m JOIN public.contacts c ON c.id=CASE WHEN m.person_contact_id=$1 THEN m.spouse_contact_id ELSE m.person_contact_id END WHERE m.person_contact_id=$1 OR m.spouse_contact_id=$1 ORDER BY m.marriage_date DESC NULLS LAST, m.id`, [contactId]),
         client.query(`SELECT a.id, a.adoption_type, a.legal_status, a.adoption_date, a.order_date, a.order_reference, a.issuing_authority, a.notes, a.child_contact_id, child.display_name AS child_name, a.adoptive_parent_contact_id, parent.display_name AS adoptive_parent_name FROM public.contact_adoptions a JOIN public.contacts child ON child.id=a.child_contact_id JOIN public.contacts parent ON parent.id=a.adoptive_parent_contact_id WHERE a.child_contact_id=$1 OR a.adoptive_parent_contact_id=$1 ORDER BY a.adoption_date DESC NULLS LAST, a.id`, [contactId]),
         client.query('SELECT id, phone_number, phone_type, is_primary, is_whatsapp, verified_at FROM public.contact_phone_numbers WHERE contact_id=$1 ORDER BY is_primary DESC, id', [contactId]),
-        client.query('SELECT id, email_address, email_type, is_primary, verified_at FROM public.contact_email_addresses WHERE contact_id=$1 ORDER BY is_primary DESC, id', [contactId])
+        client.query('SELECT id, email_address, email_type, is_primary, verified_at FROM public.contact_email_addresses WHERE contact_id=$1 ORDER BY is_primary DESC, id', [contactId]),
+        client.query(`WITH RECURSIVE edges AS (
+          SELECT person_contact_id::text AS from_id, related_contact_id::text AS to_id, relationship_type::text AS link_type, is_verified AS verified, relationship_detail AS detail FROM public.contact_relationships
+          UNION ALL
+          SELECT related_contact_id::text, person_contact_id::text, relationship_type::text, is_verified, relationship_detail FROM public.contact_relationships
+          UNION ALL
+          SELECT person_contact_id::text, spouse_contact_id::text, 'spouse'::text, (status='document_verified'), status::text FROM public.contact_marriages
+          UNION ALL
+          SELECT spouse_contact_id::text, person_contact_id::text, 'spouse'::text, (status='document_verified'), status::text FROM public.contact_marriages
+          UNION ALL
+          SELECT child_contact_id::text, adoptive_parent_contact_id::text, 'adoptive_parent'::text, (legal_status='legally_completed'), legal_status::text FROM public.contact_adoptions
+          UNION ALL
+          SELECT adoptive_parent_contact_id::text, child_contact_id::text, 'adopted_child'::text, (legal_status='legally_completed'), legal_status::text FROM public.contact_adoptions
+        ), walk AS (
+          SELECT $1::text AS node_id, NULL::text AS parent_id, 'self'::text AS link_type, TRUE AS verified, 'Current contact'::text AS detail, 0 AS depth, ARRAY[$1::text] AS path
+          UNION ALL
+          SELECT e.to_id, w.node_id, e.link_type, e.verified, e.detail, w.depth+1, w.path || e.to_id
+          FROM walk w JOIN edges e ON e.from_id=w.node_id
+          WHERE w.depth < 3 AND NOT e.to_id = ANY(w.path)
+        )
+        SELECT w.node_id AS contact_id, c.display_name AS contact_name, w.parent_id, p.display_name AS connected_through, w.link_type, w.verified, w.detail, w.depth
+        FROM walk w JOIN public.contacts c ON c.id::text=w.node_id
+        LEFT JOIN public.contacts p ON p.id::text=w.parent_id
+        ORDER BY w.depth, c.display_name`, [contactId])
       ]);
-      return res.status(200).json({ success: true, identity: { names: names.rows, documents: documents.rows, relationships: relationships.rows, marriages: marriages.rows, adoptions: adoptions.rows, phones: phones.rows, emails: emails.rows } });
+      return res.status(200).json({ success: true, identity: { names: names.rows, documents: documents.rows, relationships: relationships.rows, marriages: marriages.rows, adoptions: adoptions.rows, phones: phones.rows, emails: emails.rows, familyTree: familyTree.rows } });
     }
 
     if (req.method === 'GET') {
