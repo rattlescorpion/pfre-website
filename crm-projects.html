@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Master | PFRE CRM</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" type="image/png" href="/images/logo.png">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/widgets.css">
+  <link rel="stylesheet" href="/css/mobile.css">
+  <link rel="stylesheet" href="/css/overrides.css">
+  <link rel="stylesheet" href="/css/utils.css">
+  <style>
+    .pm-wrap{max-width:1400px;margin:0 auto;padding:24px}
+    .pm-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+    .pm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
+    .pm-stat,.pm-panel{background:var(--card-bg,#fff);border:1px solid var(--border-color,#e5e7eb);border-radius:14px;padding:18px}
+    .pm-stat strong{display:block;font-size:26px;margin-top:6px}
+    .pm-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+    .pm-toolbar input{flex:1;min-width:220px}
+    .pm-table-wrap{overflow-x:auto}
+    .pm-table{width:100%;border-collapse:collapse;min-width:720px}
+    .pm-table th,.pm-table td{text-align:left;padding:12px;border-bottom:1px solid var(--border-color,#e5e7eb);vertical-align:top}
+    .pm-table th{font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+    .pm-muted{color:var(--text-muted,#64748b);font-size:13px}
+    .pm-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .pm-field{display:flex;flex-direction:column;gap:6px}
+    .pm-field.full{grid-column:1/-1}
+    .pm-field label{font-weight:600;font-size:13px}
+    .pm-field input,.pm-field select,.pm-field textarea{width:100%;padding:11px;border:1px solid var(--border-color,#cbd5e1);border-radius:8px;background:var(--input-bg,#fff);color:inherit}
+    .pm-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+    .pm-status{margin:12px 0;font-size:13px}
+    .pm-empty{text-align:center;padding:36px 16px}
+    @media(max-width:700px){.pm-wrap{padding:14px}.pm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-form{grid-template-columns:1fr}.pm-field.full{grid-column:auto}}
+  </style>
+</head>
+<body class="admin-body">
+  <a href="#projectMasterMain" class="skip-link">Skip to main content</a>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="sb-header"><a href="/admin.html" class="sb-brand"><span class="sb-brand-title">PFRE MUMBAI</span><span class="sb-brand-sub">operations hub</span></a></div>
+      <nav class="sb-nav" aria-label="Admin Navigation">
+        <div class="sb-group-title">Core Operations</div>
+        <a href="/admin.html" class="sb-item">📊 Dashboard</a>
+        <a href="/crm.html" class="sb-item">👥 CRM Leads</a>
+        <a href="/contacts.html" class="sb-item">📒 Phonebook</a>
+        <a href="/inventory.html" class="sb-item">🏠 Property Inventory</a>
+        <a href="/crm-projects.html" class="sb-item active" aria-current="page">🏗️ Project Master</a>
+        <a href="/schedule.html" class="sb-item">📅 Inspection Calendar</a>
+        <div class="sb-group-title">Intelligence &amp; Legal</div>
+        <a href="/analytics.html" class="sb-item">📈 Analytics</a>
+        <a href="/agreement-registration.html" class="sb-item">📄 Leave &amp; License</a>
+        <div class="sb-group-title">Configuration</div>
+        <a href="/hrms.html" class="sb-item" data-min-role="admin">💼 Team HRMS</a>
+        <a href="/admin.html" class="sb-item">⚙️ Admin Portal</a>
+      </nav>
+      <div class="sb-user">
+        <div class="sb-avatar user-avatar-text">PF</div>
+        <div class="sb-user-meta"><strong data-user-name>PFRE User</strong><span data-user-role>Authorised User</span></div>
+        <button type="button" class="btn btn-outline btn-sm" id="pmLogout">Sign out</button>
+      </div>
+    </aside>
+    <div class="admin-main" id="projectMasterMain">
+      <header class="admin-topbar"><div><h1 class="text-md fw-bold mb-0">Project Master</h1><p class="pm-muted">Internal project records and redevelopment workspace</p></div></header>
+      <main class="pm-wrap">
+        <div class="pm-head">
+          <div><h2>Projects</h2><p class="pm-muted">CRM records are stored separately from the public website catalogue.</p></div>
+          <button type="button" class="btn btn-primary" id="pmNewProject">+ Add Project</button>
+        </div>
+        <div class="pm-grid">
+          <section class="pm-stat"><span class="pm-muted">Total CRM Projects</span><strong id="pmTotal">—</strong></section>
+          <section class="pm-stat"><span class="pm-muted">Residential</span><strong id="pmResidential">—</strong></section>
+          <section class="pm-stat"><span class="pm-muted">Commercial / Mixed</span><strong id="pmOther">—</strong></section>
+        </div>
+        <section class="pm-panel">
+          <div class="pm-toolbar">
+            <input type="search" id="pmSearch" class="form-control" placeholder="Search project, developer, locality or RERA ID" aria-label="Search projects">
+            <button type="button" class="btn btn-outline" id="pmRefresh">Refresh</button>
+          </div>
+          <p class="pm-status" id="pmStatus" role="status" aria-live="polite">Loading CRM projects…</p>
+          <div class="pm-table-wrap">
+            <table class="pm-table">
+              <thead><tr><th>Project</th><th>Type</th><th>Developer</th><th>Location</th><th>RERA ID</th><th>Status</th></tr></thead>
+              <tbody id="pmRows"><tr><td colspan="6">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="pm-panel" id="pmFormPanel" hidden style="margin-top:18px">
+          <h3 id="pmFormTitle">Add CRM Project</h3>
+          <p class="pm-muted">Create the project record first. Redevelopment details will be linked in Project 360.</p>
+          <form id="pmForm">
+            <div class="pm-form">
+              <div class="pm-field"><label for="pmName">Project Name *</label><input id="pmName" name="name" maxlength="255" required></div>
+              <div class="pm-field"><label for="pmType">Project Type *</label><select id="pmType" name="projectType" required><option value="residential">Residential</option><option value="commercial">Commercial</option><option value="mixed">Mixed Use</option></select></div>
+              <div class="pm-field"><label for="pmDeveloper">Developer</label><input id="pmDeveloper" name="developerName" maxlength="255"></div>
+              <div class="pm-field"><label for="pmStatusSelect">Project Status</label><select id="pmStatusSelect" name="projectStatus"><option value="unknown">Unknown</option><option value="planning">Planning</option><option value="upcoming">Upcoming</option><option value="under_construction">Under Construction</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="on_hold">On Hold</option></select></div>
+              <div class="pm-field"><label for="pmRera">MahaRERA Number</label><input id="pmRera" name="projectReraId" maxlength="100"></div>
+              <div class="pm-field"><label for="pmSociety">Society / Existing Building</label><input id="pmSociety" name="societyName" maxlength="255"></div>
+              <div class="pm-field"><label for="pmLocality">Locality / Area</label><input id="pmLocality" name="locality" maxlength="128"></div>
+              <div class="pm-field"><label for="pmCity">City</label><input id="pmCity" name="city" value="Mumbai" maxlength="128"></div>
+              <div class="pm-field"><label for="pmDistrict">District</label><input id="pmDistrict" name="district" maxlength="128"></div>
+              <div class="pm-field"><label for="pmState">State</label><input id="pmState" name="state" value="Maharashtra" maxlength="128"></div>
+              <div class="pm-field"><label for="pmCountry">Country</label><input id="pmCountry" name="country" value="India" maxlength="128"></div>
+              <div class="pm-field"><label for="pmPin">PIN / Postal Code</label><input id="pmPin" name="postalCode" maxlength="20" inputmode="numeric"></div>
+              <div class="pm-field full"><label for="pmAddress">Full Address</label><textarea id="pmAddress" name="fullAddress" rows="2" maxlength="2000"></textarea></div>
+              <div class="pm-field full"><label for="pmNotes">Internal Notes</label><textarea id="pmNotes" name="notes" rows="3" maxlength="10000"></textarea></div>
+            </div>
+            <p class="pm-status" id="pmFormStatus" role="status" aria-live="polite"></p>
+            <div class="pm-actions"><button type="button" class="btn btn-outline" id="pmCancel">Cancel</button><button type="submit" class="btn btn-primary" id="pmSave">Save Project</button></div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="/js/config.js"></script>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/security.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/app-shell.js"></script>
+  <script>
+  (function(){
+    'use strict';
+    const $=id=>document.getElementById(id);
+    let projects=[];
+    const endpoint='/api/projects';
+    function safe(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+    function status(message){$('pmStatus').textContent=message;}
+    function render(){
+      const q=$('pmSearch').value.trim().toLowerCase();
+      const filtered=projects.filter(p=>[p.name,p.developerName,p.locality,p.areaName,p.projectReraId,p.city].some(v=>String(v||'').toLowerCase().includes(q)));
+      $('pmTotal').textContent=projects.length;
+      $('pmResidential').textContent=projects.filter(p=>p.projectType==='residential').length;
+      $('pmOther').textContent=projects.filter(p=>p.projectType!=='residential').length;
+      $('pmRows').innerHTML=filtered.length?filtered.map(p=>'<tr><td><strong>'+safe(p.name)+'</strong><div class="pm-muted">'+safe(p.id)+'</div></td><td>'+safe(p.projectType)+'</td><td>'+safe(p.developerName||'—')+'</td><td>'+safe([p.locality,p.city,p.state].filter(Boolean).join(', ')||'—')+'</td><td>'+safe(p.projectReraId||'—')+'</td><td>'+safe(p.projectStatus||'Unknown')+'</td></tr>').join(''):'<tr><td colspan="6" class="pm-empty">No CRM projects found.</td></tr>';
+    }
+    async function load(){
+      status('Loading CRM projects…');
+      $('pmRows').innerHTML='<tr><td colspan="6">Loading…</td></tr>';
+      try{
+        const response=await fetch(endpoint,{method:'GET',credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(result.message||('Request failed ('+response.status+').'));
+        if(result.success!==true||!Array.isArray(result.projects))throw new Error('The Project API returned an unexpected response.');
+        projects=result.projects;
+        render();
+        status(projects.length+' CRM project record(s) loaded from PostgreSQL.');
+      }catch(error){
+        projects=[];
+        render();
+        status(error.message+' Check that you are signed in with an authorised PFRE account.');
+      }
+    }
+    function openForm(){ $('pmForm').reset(); $('pmFormPanel').hidden=false; $('pmFormStatus').textContent=''; $('pmFormTitle').textContent='Add CRM Project'; $('pmName').focus(); }
+    $('pmNewProject').addEventListener('click',openForm);
+    $('pmCancel').addEventListener('click',()=>{$('pmFormPanel').hidden=true;});
+    $('pmRefresh').addEventListener('click',load);
+    $('pmSearch').addEventListener('input',render);
+    $('pmLogout').addEventListener('click',()=>{if(typeof window.pfreLogout==='function')window.pfreLogout();});
+    $('pmForm').addEventListener('submit',async event=>{
+      event.preventDefault();
+      const form=new FormData(event.currentTarget);
+      const project=Object.fromEntries(form.entries());
+      project.name=String(project.name||'').trim();
+      if(!project.name){$('pmFormStatus').textContent='Project name is required.';return;}
+      const button=$('pmSave');button.disabled=true;button.textContent='Saving…';$('pmFormStatus').textContent='Submitting project to PostgreSQL…';
+      try{
+        const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({project})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||('Save failed ('+response.status+').'));
+        $('pmFormStatus').textContent='Project saved successfully.';
+        $('pmForm').reset();
+        $('pmFormPanel').hidden=true;
+        await load();
+      }catch(error){$('pmFormStatus').textContent=error.message+' The server has not confirmed this save.';}
+      finally{button.disabled=false;button.textContent='Save Project';}
+    });
+    load();
+  })();
+  </script>
+</body>
+</html>
