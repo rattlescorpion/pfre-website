@@ -298,6 +298,8 @@ async function ensureDatabase(client) {
       email VARCHAR(255),
       birthday DATE,
       anniversary DATE,
+      life_status VARCHAR(16) NOT NULL DEFAULT 'unknown',
+      death_date DATE,
       contact_type VARCHAR(64) DEFAULT 'Buyer',
       budget_range VARCHAR(128),
       pan_number VARCHAR(32),
@@ -312,6 +314,8 @@ async function ensureDatabase(client) {
     );
 
     ALTER TABLE contacts ADD COLUMN IF NOT EXISTS assigned_team_member_id BIGINT;
+    ALTER TABLE contacts ADD COLUMN IF NOT EXISTS life_status VARCHAR(16) NOT NULL DEFAULT 'unknown';
+    ALTER TABLE contacts ADD COLUMN IF NOT EXISTS death_date DATE;
 
     DO $$
     BEGIN
@@ -335,7 +339,11 @@ async function ensureDatabase(client) {
 
 function formatDatabaseContact(row) {
   if (row.raw_json && Object.keys(row.raw_json).length > 0) {
-    return row.raw_json;
+    return {
+      ...row.raw_json,
+      lifeStatus: row.life_status || row.raw_json.lifeStatus || 'unknown',
+      dates: { ...(row.raw_json.dates || {}), deathDate: row.death_date || row.raw_json.dates?.deathDate || null }
+    };
   }
 
   return {
@@ -364,8 +372,10 @@ function formatDatabaseContact(row) {
       : [],
     dates: {
       birthday: row.birthday,
-      anniversary: row.anniversary
+      anniversary: row.anniversary,
+      deathDate: row.death_date || null
     },
+    lifeStatus: row.life_status || 'unknown',
     addresses: [
       {
         type: 'Residence',
@@ -403,6 +413,8 @@ function getContactValues(contact, normalized) {
     email,
     contact.dates?.birthday || null,
     contact.dates?.anniversary || null,
+    ['living','deceased','unknown'].includes(contact.lifeStatus) ? contact.lifeStatus : 'unknown',
+    contact.dates?.deathDate || null,
     contact.rems?.contactType || 'Buyer',
     contact.rems?.budgetRange || null,
     contact.rems?.panNumber || null,
@@ -424,13 +436,13 @@ async function saveDatabaseContact(client, contact, normalized) {
     `
       INSERT INTO contacts (
         id, prefix, first_name, last_name, display_name, nickname,
-        company, primary_phone, wa_phone, email, birthday, anniversary,
+        company, primary_phone, wa_phone, email, birthday, anniversary, life_status, death_date,
         contact_type, budget_range, pan_number, address, city, notes,
         vip_starred, raw_json, created_at, updated_at, assigned_team_member_id
       )
       VALUES (
         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
-        $16,$17,$18,$19,$20,$21,$22,$23
+        $16,$17,$18,$19,$20,$21,$22,$23,$24,$25
       )
       ON CONFLICT (id) DO UPDATE SET
         prefix = EXCLUDED.prefix,
@@ -444,6 +456,8 @@ async function saveDatabaseContact(client, contact, normalized) {
         email = EXCLUDED.email,
         birthday = EXCLUDED.birthday,
         anniversary = EXCLUDED.anniversary,
+        life_status = EXCLUDED.life_status,
+        death_date = EXCLUDED.death_date,
         contact_type = EXCLUDED.contact_type,
         budget_range = EXCLUDED.budget_range,
         pan_number = EXCLUDED.pan_number,
