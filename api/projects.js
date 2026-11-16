@@ -337,6 +337,26 @@ export default async function handler(req, res) {
       });
     }
 
+    if (req.method === 'GET' && req.query?.resource === 'floors') {
+      const projectId = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
+      const buildingId = Number(req.query?.buildingId);
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId) || !Number.isSafeInteger(buildingId) || buildingId < 1) {
+        return respond(res, 400, { success: false, message: 'A valid project and building are required.' });
+      }
+      const result = await pool.query(
+        `SELECT f.* FROM project_floors f
+         INNER JOIN project_buildings b ON b.id = f.building_id
+         WHERE b.project_id = $1 AND b.id = $2
+         ORDER BY f.floor_number NULLS LAST, f.floor_label ASC LIMIT 500`,
+        [projectId, buildingId]
+      );
+      return respond(res, 200, { success: true, count: result.rows.length, floors: result.rows.map(row => ({
+        id: row.id, buildingId: row.building_id, floorNumber: row.floor_number,
+        floorLabel: row.floor_label, floorType: row.floor_type,
+        isHabitable: row.is_habitable, notes: row.notes
+      })) });
+    }
+
     if (req.method === 'GET') {
       const result = await pool.query(`
         SELECT *
@@ -421,6 +441,36 @@ export default async function handler(req, res) {
         podiumLevels: row.podium_levels, possessionDate: row.possession_date,
         possessionText: row.possession_text, reraRegistrationNo: row.rera_registration_no,
         notes: row.notes, verificationStatus: row.verification_status
+      }});
+    }
+
+    if (req.method === 'POST' && req.query?.resource === 'floors') {
+      const f = body.floor;
+      if (!f || typeof f !== 'object' || Array.isArray(f)) return respond(res, 400, { success: false, message: 'A floor object is required.' });
+      const projectId = typeof f.projectId === 'string' ? f.projectId : '';
+      const buildingId = Number(f.buildingId);
+      if (!/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId) || !Number.isSafeInteger(buildingId) || buildingId < 1) {
+        return respond(res, 400, { success: false, message: 'A valid project and building are required.' });
+      }
+      const floorLabel = requiredText(f.floorLabel, 'Floor label', 100);
+      const floorNumber = f.floorNumber === '' || f.floorNumber === undefined || f.floorNumber === null ? null : Number(f.floorNumber);
+      if (floorNumber !== null && (!Number.isInteger(floorNumber) || floorNumber < -20 || floorNumber > 300)) throw new Error('Floor number must be a whole number between -20 and 300.');
+      const floorType = f.floorType || 'habitable';
+      if (!['basement','ground','podium','habitable','terrace','mechanical','amenity','other'].includes(floorType)) throw new Error('Floor type is invalid.');
+      if (f.isHabitable !== undefined && typeof f.isHabitable !== 'boolean') throw new Error('Habitable must be true or false.');
+      const result = await pool.query(
+        `INSERT INTO project_floors (building_id, floor_number, floor_label, floor_type, is_habitable, notes)
+         SELECT b.id, $3, $4, $5, $6, $7 FROM project_buildings b
+         WHERE b.id = $1 AND b.project_id = $2
+         RETURNING *`,
+        [buildingId, projectId, floorNumber, floorLabel, floorType, f.isHabitable !== false, optionalText(f.notes,'Notes',3000)]
+      );
+      if (!result.rowCount) return respond(res, 404, { success: false, message: 'Building not found under this project.' });
+      const row = result.rows[0];
+      return respond(res, 201, { success: true, message: 'Floor saved.', floor: {
+        id: row.id, buildingId: row.building_id, floorNumber: row.floor_number,
+        floorLabel: row.floor_label, floorType: row.floor_type,
+        isHabitable: row.is_habitable, notes: row.notes
       }});
     }
 
