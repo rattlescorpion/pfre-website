@@ -632,6 +632,10 @@ export default async function handler(req, res) {
       if (stateId !== null) {
         const state = await client.query("SELECT id FROM public.location_master WHERE id=$1 AND level='state' AND is_active=TRUE", [stateId]);
         if (!state.rowCount) return res.status(400).json({ success: false, error: 'Select a valid active state.' });
+        if (countryId !== null) {
+          const parentMatch = await client.query('SELECT id FROM public.location_master WHERE id=$1 AND parent_id=$2', [stateId,countryId]);
+          if (!parentMatch.rowCount) return res.status(400).json({ success: false, error: 'The selected state does not belong to the selected country.' });
+        }
       }
 
       const parseCoordinate = value => {
