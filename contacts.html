@@ -1145,7 +1145,7 @@
         if (!fields || !confirm('Edit this existing family record? Changes will be saved to the audit log.')) return;
         const updates = {};
         for (const [key,label,kind] of fields) {
-          const current = prompt(label + (kind && kind !== 'date' ? ' (allowed: ' + kind + ')' : ''), record[key] == null ? '' : String(record[key]));
+          const current = prompt(label + (kind && kind !== 'date' ? ' (allowed: ' + kind + ')' : ''), record[key] == null ? '' : (kind === 'date' ? String(record[key]).slice(0,10) : String(record[key])));
           if (current === null) return;
           const value = current.trim();
           if (kind && kind !== 'date' && value && !kind.split(',').includes(value)) { showMessage('Invalid ' + label.toLowerCase() + '. Allowed: ' + kind, 'error'); return; }
