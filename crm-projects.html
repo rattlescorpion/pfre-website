@@ -212,6 +212,50 @@
             </form>
           </details>
         </section>
+        <section class="pm-panel" id="pmDocumentsPanel" style="margin-top:18px">
+          <h3>Project 360 — Documents Register</h3>
+          <p class="pm-muted">Maintain document metadata and a storage reference. This register does not upload files; enter the approved document location or file reference. Keep verification status separate from document availability.</p>
+          <div class="pm-toolbar"><button type="button" class="btn btn-outline" id="pmLoadDocuments">Load Documents</button></div>
+          <div class="pm-table-wrap"><table class="pm-table">
+            <thead><tr><th>Document</th><th>Category</th><th>Reference</th><th>Date</th><th>Issuing Authority</th><th>Verification</th></tr></thead>
+            <tbody id="pmDocumentRows"><tr><td colspan="6" class="pm-empty">Select a project above.</td></tr></tbody>
+          </table></div>
+          <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">+ Add Document Reference</summary>
+            <form id="pmDocumentForm" style="margin-top:14px"><div class="pm-form">
+              <div class="pm-field"><label for="pmDocumentTitle">Document Title *</label><input id="pmDocumentTitle" name="title" maxlength="255" required placeholder="e.g. MahaRERA Certificate"></div>
+              <div class="pm-field"><label for="pmDocumentCategory">Category</label><select id="pmDocumentCategory" name="category"><option value="other">Other</option><option value="maharera">MahaRERA</option><option value="title_document">Title Document</option><option value="property_card">Property Card</option><option value="seven_twelve_extract">7/12 Extract</option><option value="survey_plan">Survey Plan</option><option value="development_agreement">Development Agreement</option><option value="approval_order">Approval Order</option><option value="approval_application">Approval Application</option><option value="society_registration">Society Registration</option><option value="society_resolution">Society Resolution</option><option value="member_consent">Member Consent</option><option value="paaa">PAAA</option><option value="power_of_attorney">Power of Attorney</option><option value="architect_report">Architect Report</option><option value="feasibility_report">Feasibility Report</option><option value="transit_rent">Transit Rent</option><option value="handover">Handover</option><option value="developer_appointment">Developer Appointment</option></select></div>
+              <div class="pm-field"><label for="pmDocumentReference">Document Reference No.</label><input id="pmDocumentReference" name="reference" maxlength="255"></div>
+              <div class="pm-field"><label for="pmDocumentDate">Document Date</label><input id="pmDocumentDate" name="documentDate" type="date"></div>
+              <div class="pm-field"><label for="pmDocumentAuthority">Issuing Authority</label><input id="pmDocumentAuthority" name="issuingAuthority" maxlength="255"></div>
+              <div class="pm-field"><label for="pmDocumentVerification">Verification Status</label><select id="pmDocumentVerification" name="verificationStatus"><option value="unverified">Unverified</option><option value="reported">Reported</option><option value="document_verified">Document Verified</option><option value="government_record_verified">Government Record Verified</option><option value="disputed">Disputed</option></select></div>
+              <div class="pm-field full"><label for="pmDocumentStorage">Storage Reference / File Location</label><input id="pmDocumentStorage" name="storageReference" maxlength="2000" placeholder="Drive path, document ID or secure repository reference"></div>
+              <div class="pm-field full"><label for="pmDocumentNotes">Notes</label><textarea id="pmDocumentNotes" name="notes" rows="2" maxlength="5000"></textarea></div>
+            </div><p class="pm-status" id="pmDocumentFormStatus" role="status" aria-live="polite"></p><div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmDocumentSave">Save Document Reference</button></div></form>
+          </details>
+        </section>
+        <section class="pm-panel" id="pmMahaReraPanel" style="margin-top:18px">
+          <h3>Project 360 — MahaRERA Register</h3>
+          <p class="pm-muted">Record each registration or phase separately. A project may have more than one registration. Do not treat a reported number as government-verified unless checked against the official record.</p>
+          <div class="pm-toolbar"><button type="button" class="btn btn-outline" id="pmLoadMahaRera">Load MahaRERA Records</button></div>
+          <div class="pm-table-wrap"><table class="pm-table">
+            <thead><tr><th>Registration / Phase</th><th>MahaRERA Number</th><th>Application Ref.</th><th>Registration Date</th><th>Expiry</th><th>Status</th><th>Verification</th></tr></thead>
+            <tbody id="pmMahaReraRows"><tr><td colspan="7" class="pm-empty">Select a project above.</td></tr></tbody>
+          </table></div>
+          <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">+ Add MahaRERA Registration</summary>
+            <form id="pmMahaReraForm" style="margin-top:14px"><div class="pm-form">
+              <div class="pm-field"><label for="pmMahaReraName">Registration / Phase Name *</label><input id="pmMahaReraName" name="name" maxlength="255" required placeholder="e.g. Wing A — Phase 1"></div>
+              <div class="pm-field"><label for="pmMahaReraNumber">MahaRERA Registration Number</label><input id="pmMahaReraNumber" name="registrationNumber" maxlength="100" placeholder="e.g. P51800000000"></div>
+              <div class="pm-field"><label for="pmMahaReraApplication">Application Reference</label><input id="pmMahaReraApplication" name="applicationReference" maxlength="255"></div>
+              <div class="pm-field"><label for="pmMahaReraApplicationDate">Application Date</label><input id="pmMahaReraApplicationDate" name="applicationDate" type="date"></div>
+              <div class="pm-field"><label for="pmMahaReraDate">Registration Date</label><input id="pmMahaReraDate" name="registrationDate" type="date"></div>
+              <div class="pm-field"><label for="pmMahaReraExpiry">Expiry Date</label><input id="pmMahaReraExpiry" name="expiryDate" type="date"></div>
+              <div class="pm-field"><label for="pmMahaReraStatus">Status</label><select id="pmMahaReraStatus" name="status"><option value="not_started">Not Started / Unknown</option><option value="preparation">Preparation</option><option value="submitted">Submitted</option><option value="under_review">Under Review</option><option value="query_raised">Query Raised</option><option value="resubmission_required">Resubmission Required</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="expired">Expired</option><option value="on_hold">On Hold</option><option value="disputed">Disputed</option><option value="not_applicable">Not Applicable</option></select></div>
+              <div class="pm-field"><label for="pmMahaReraVerification">Verification Status</label><select id="pmMahaReraVerification" name="verificationStatus"><option value="unverified">Unverified</option><option value="reported">Reported</option><option value="document_verified">Document Verified</option><option value="government_record_verified">Government Record Verified</option><option value="disputed">Disputed</option></select></div>
+              <div class="pm-field full"><label for="pmMahaReraConditions">Conditions / Remarks</label><textarea id="pmMahaReraConditions" name="conditions" rows="2" maxlength="5000"></textarea></div>
+              <div class="pm-field full"><label for="pmMahaReraNotes">Internal Notes</label><textarea id="pmMahaReraNotes" name="notes" rows="2" maxlength="5000"></textarea></div>
+            </div><p class="pm-status" id="pmMahaReraFormStatus" role="status" aria-live="polite"></p><div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmMahaReraSave">Save MahaRERA Record</button></div></form>
+          </details>
+        </section>
         <section class="pm-panel" id="pmFormPanel" hidden style="margin-top:18px">
           <h3 id="pmFormTitle">Add CRM Project</h3>
           <p class="pm-muted">Create the project record first. Redevelopment details will be linked in Project 360.</p>
@@ -311,6 +355,8 @@
         const floorSelect=$('pmFloorBuilding');const selectedFloorBuilding=floorSelect.value;
         floorSelect.innerHTML='<option value="">Select a building / wing</option>'+result.buildings.map(b=>'<option value="'+safe(b.id)+'">'+safe(b.buildingName)+'</option>').join('');
         if(result.buildings.some(b=>String(b.id)===selectedFloorBuilding))floorSelect.value=selectedFloorBuilding;
+        await loadDocuments();
+        await loadMahaRera();
       }catch(error){$('pmBuildingRows').innerHTML='<tr><td colspan="6" class="pm-empty">'+safe(error.message)+'</td></tr>';}
     }
     async function loadFloors(){
@@ -361,6 +407,46 @@
         $('pmAmenityRows').innerHTML=result.amenities.length?result.amenities.map(a=>'<tr><td><strong>'+safe(a.amenityName)+'</strong></td><td>'+safe(a.amenityCategory||'—')+'</td><td>'+safe(a.locationDescription||'—')+'</td><td>'+safe(a.buildingId||'Project-wide')+'</td><td>'+safe(a.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="5" class="pm-empty">No amenities recorded yet.</td></tr>';
       }catch(error){$('pmAmenityRows').innerHTML='<tr><td colspan="5" class="pm-empty">'+safe(error.message)+'</td></tr>';}
     }
+    async function loadDocuments(){
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmDocumentRows').innerHTML='<tr><td colspan="6" class="pm-empty">Select a project first.</td></tr>';return;}
+      $('pmDocumentRows').innerHTML='<tr><td colspan="6">Loading documents…</td></tr>';
+      try{
+        const response=await fetch(endpoint+'?resource=documents&projectId='+encodeURIComponent(projectId),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load documents.');
+        $('pmDocumentRows').innerHTML=result.documents.length?result.documents.map(d=>'<tr><td><strong>'+safe(d.title)+'</strong><div class="pm-muted">'+safe(d.storageReference||'No storage reference')+'</div></td><td>'+safe(d.category)+'</td><td>'+safe(d.reference||'—')+'</td><td>'+safe(d.documentDate||'—')+'</td><td>'+safe(d.issuingAuthority||'—')+'</td><td>'+safe(d.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="6" class="pm-empty">No document references recorded yet.</td></tr>';
+      }catch(error){$('pmDocumentRows').innerHTML='<tr><td colspan="6" class="pm-empty">'+safe(error.message)+'</td></tr>';}
+    }
+    async function loadMahaRera(){
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$('pmMahaReraRows').innerHTML='<tr><td colspan="7" class="pm-empty">Select a project first.</td></tr>';return;}
+      $('pmMahaReraRows').innerHTML='<tr><td colspan="7">Loading MahaRERA records…</td></tr>';
+      try{
+        const response=await fetch(endpoint+'?resource=maharera&projectId='+encodeURIComponent(projectId),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load MahaRERA records.');
+        $('pmMahaReraRows').innerHTML=result.registrations.length?result.registrations.map(m=>'<tr><td><strong>'+safe(m.name)+'</strong></td><td>'+safe(m.registrationNumber||'—')+'</td><td>'+safe(m.applicationReference||'—')+'</td><td>'+safe(m.registrationDate||'—')+'</td><td>'+safe(m.expiryDate||'—')+'</td><td>'+safe(m.status)+'</td><td>'+safe(m.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="7" class="pm-empty">No MahaRERA registrations recorded yet.</td></tr>';
+      }catch(error){$('pmMahaReraRows').innerHTML='<tr><td colspan="7" class="pm-empty">'+safe(error.message)+'</td></tr>';}
+    }
+    async function submitRegisterForm(event,resource,key,statusId,buttonId,buttonLabel,refresh){
+      event.preventDefault();
+      const projectId=$('pmBuildingProject').value;
+      if(!projectId){$(statusId).textContent='Select a project in the Buildings & Wings section first.';return;}
+      const record=Object.fromEntries(new FormData(event.currentTarget).entries());record.projectId=projectId;
+      const button=$(buttonId);button.disabled=true;button.textContent='Saving…';$(statusId).textContent='Saving record…';
+      try{
+        const response=await fetch(endpoint+'?resource='+resource,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({[key]:record})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||result.success!==true)throw new Error(result.message||'Save failed.');
+        event.currentTarget.reset();$(statusId).textContent=result.message||'Record saved.';await refresh();
+      }catch(error){$(statusId).textContent=error.message+' The server has not confirmed this save.';}
+      finally{button.disabled=false;button.textContent=buttonLabel;}
+    }
+    $('pmLoadDocuments').addEventListener('click',loadDocuments);
+    $('pmLoadMahaRera').addEventListener('click',loadMahaRera);
+    $('pmDocumentForm').addEventListener('submit',event=>submitRegisterForm(event,'documents','document','pmDocumentFormStatus','pmDocumentSave','Save Document Reference',loadDocuments));
+    $('pmMahaReraForm').addEventListener('submit',event=>submitRegisterForm(event,'maharera','registration','pmMahaReraFormStatus','pmMahaReraSave','Save MahaRERA Record',loadMahaRera));
     $('pmLoadAmenities').addEventListener('click',loadAmenities);
     $('pmAmenityBuildingFilter').addEventListener('change',loadAmenities);
     $('pmAmenityForm').addEventListener('submit',async event=>{
