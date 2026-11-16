@@ -1165,6 +1165,15 @@
           const result = await response.json().catch(() => ({}));
           if (!response.ok || !result.success) throw new Error(result.error || 'Unable to load profile');
           const data = result.identity || {};
+          let addressData = { addresses: [] };
+          try {
+            const addressResponse = await fetch('/api/contacts?addresses=1&contactId=' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' });
+            const parsedAddressData = await addressResponse.json().catch(() => ({}));
+            if (!addressResponse.ok || !parsedAddressData.success) throw new Error(parsedAddressData.error || 'Unable to load addresses.');
+            addressData = parsedAddressData;
+          } catch (addressError) {
+            console.warn('Contact address records could not be loaded.');
+          }
           const rows = (items, render) => (items || []).length ? items.map(render).join('') : '<p class="text-xs text-muted">No records added.</p>';
           const card = (title, body) => '<div class="c360-section"><h4 class="text-sm fw-bold mb-2">' + escapeHTML(title) + '</h4>' + body + '</div>';
           const item = (label, value) => '<div class="c360-item"><span class="c360-label">' + escapeHTML(label) + '</span><span class="c360-value">' + escapeHTML(value == null || value === '' ? 'Not provided' : String(value)) + '</span></div>';
@@ -1175,7 +1184,8 @@
             card('Marriage history', rows(data.marriages, x => '<div class="c360-item">' + item('Spouse', x.spouse_name) + item('Marriage date / place', [x.marriage_date, x.marriage_place].filter(Boolean).join(' / ')) + item('End date / reason', [x.end_date, x.end_reason].filter(Boolean).join(' / ')) + item('Record status', x.status) + '</div>')) +
             card('Adoption records', rows(data.adoptions, x => '<div class="c360-item">' + item('Child', x.child_name) + item('Adoptive parent', x.adoptive_parent_name) + item('Adoption type', x.adoption_type) + item('Legal status', x.legal_status) + item('Adoption date', x.adoption_date) + item('Order reference', x.order_reference) + '</div>')) +
             card('Additional phone numbers', rows(data.phones, x => '<div class="c360-item">' + item('Phone', x.phone_number) + item('Type', x.phone_type) + item('Primary / WhatsApp', (x.is_primary ? 'Primary' : 'Other') + (x.is_whatsapp ? ' / WhatsApp' : '')) + '</div>')) +
-            card('Additional email addresses', rows(data.emails, x => '<div class="c360-item">' + item('Email', x.email_address) + item('Type', x.email_type) + item('Primary', x.is_primary ? 'Yes' : 'No') + '</div>'));
+            card('Additional email addresses', rows(data.emails, x => '<div class="c360-item">' + item('Email', x.email_address) + item('Type', x.email_type) + item('Primary', x.is_primary ? 'Yes' : 'No') + '</div>')) +
+            card('Structured addresses', rows(addressData.addresses, x => '<div class="c360-item">' + item('Address role', x.address_role) + item('Address', [x.unit_number,x.floor,x.wing,x.building_society,x.road_street,x.locality_area,x.village_name,x.city_town_name,x.district_name,x.state_name,x.country_name,x.pin_code].filter(Boolean).join(', ')) + item('Landmark', x.landmark_text) + item('Source / verification', x.source_type + ' / ' + x.verification_status) + (x.landParcels || []).map(p => item('Land parcel', ['Village '+(p.village_name||''),'Survey/Gat '+(p.survey_gat_group_number||''),'Hissa '+(p.hissa_subdivision_number||''),'CTS '+(p.cts_city_survey_number||''),'Plot '+(p.plot_number||'')].filter(Boolean).join(' · '))).join('') + (x.nearbyPlaces || []).map(p => item(p.place_type_label || 'Nearby place', p.place_name + (p.distance_value != null ? ' · '+p.distance_value+' '+(p.distance_unit||'') : '') + (p.travel_time_minutes != null ? ' · '+p.travel_time_minutes+' min' : ''))).join('') + '</div>'));
           const familyGroups = [
             { title: 'Family relationships', records: data.relationships || [], render: x => '<div class="c360-item"><strong>' + escapeHTML(x.related_contact_name || 'Unnamed contact') + '</strong><div class="text-xs text-muted">' + escapeHTML(String(x.relationship_type || 'relationship').replace(/_/g, ' ')) + (x.relationship_detail ? ' · ' + escapeHTML(x.relationship_detail) : '') + '</div><div class="text-xs">' + (x.is_verified ? 'Verified' : 'Not verified') + '</div><button type="button" class="btn btn-outline btn-sm" data-family-edit="contact_relationships" data-record="' + encodeURIComponent(JSON.stringify(x)) + '">Edit</button></div>' },
             { title: 'Spouses and former spouses', records: data.marriages || [], render: x => '<div class="c360-item"><strong>' + escapeHTML(x.spouse_name || 'Unnamed contact') + '</strong><div class="text-xs text-muted">Spouse · ' + escapeHTML(x.status || 'unverified') + '</div><div class="text-xs">' + escapeHTML([x.marriage_date, x.end_date, x.end_reason].filter(Boolean).join(' · ') || 'Dates not provided') + '</div><button type="button" class="btn btn-outline btn-sm" data-family-edit="contact_marriages" data-record="' + encodeURIComponent(JSON.stringify(x)) + '">Edit</button></div>' },
