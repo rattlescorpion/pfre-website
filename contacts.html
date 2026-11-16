@@ -1650,7 +1650,8 @@
         $('cPhoneAlt').value = contact.phoneAlt;
         $('cEmail').value = contact.email;
         $('cCategory').value = contact.category;
-        $('cLocality').value = contact.locality;
+        if (contact.locality && !$('cLocality').querySelector('option[value="' + CSS.escape(contact.locality) + '"]')) { const savedOption = document.createElement('option'); savedOption.value = contact.locality; savedOption.textContent = contact.locality + ' (existing record)'; $('cLocality').appendChild(savedOption); }
+        $('cLocality').value = contact.locality || '';
         $('cBuilding').value = contact.building;
         $('cUnitDetails').value = contact.unitDetails;
         $('cNotes').value = contact.notes;
