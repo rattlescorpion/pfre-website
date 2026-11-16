@@ -626,7 +626,28 @@ export default async function handler(req, res) {
         client.query(`WITH RECURSIVE edges AS (
           SELECT person_contact_id::text AS from_id, related_contact_id::text AS to_id, relationship_type::text AS link_type, is_verified AS verified, relationship_detail AS detail FROM public.contact_relationships
           UNION ALL
-          SELECT related_contact_id::text, person_contact_id::text, relationship_type::text, is_verified, relationship_detail FROM public.contact_relationships
+          SELECT related_contact_id::text, person_contact_id::text,
+            CASE relationship_type
+              WHEN 'father' THEN 'child'
+              WHEN 'mother' THEN 'child'
+              WHEN 'son' THEN 'parent'
+              WHEN 'daughter' THEN 'parent'
+              WHEN 'brother' THEN 'sibling'
+              WHEN 'sister' THEN 'sibling'
+              WHEN 'adoptive_parent' THEN 'adopted_child'
+              WHEN 'adoptive_father' THEN 'adopted_child'
+              WHEN 'adoptive_mother' THEN 'adopted_child'
+              WHEN 'adopted_child' THEN 'adoptive_parent'
+              WHEN 'adopted_son' THEN 'adoptive_parent'
+              WHEN 'adopted_daughter' THEN 'adoptive_parent'
+              WHEN 'step_parent' THEN 'step_child'
+              WHEN 'step_child' THEN 'step_parent'
+              WHEN 'grandfather' THEN 'grandchild'
+              WHEN 'grandmother' THEN 'grandchild'
+              WHEN 'guardian' THEN 'ward'
+              ELSE relationship_type::text
+            END AS link_type,
+            is_verified, relationship_detail FROM public.contact_relationships
           UNION ALL
           SELECT person_contact_id::text, spouse_contact_id::text, 'spouse'::text, (status='document_verified'), status::text FROM public.contact_marriages
           UNION ALL
