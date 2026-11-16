@@ -578,6 +578,8 @@ export default async function handler(req, res) {
         if (!relatedId || relatedId === contactId || !allowed.includes(body.relationshipType)) return res.status(400).json({ success: false, error: 'Choose another contact and a valid relationship type.' });
         const relatedExists = await client.query('SELECT id FROM public.contacts WHERE id=$1', [relatedId]);
         if (!relatedExists.rowCount) return res.status(400).json({ success: false, error: 'The selected related contact was not found.' });
+        const duplicateRelationship = await client.query(`SELECT id FROM public.contact_relationships WHERE person_contact_id=$1 AND related_contact_id=$2 AND relationship_type=$3 AND valid_from IS NOT DISTINCT FROM $4::date AND valid_to IS NOT DISTINCT FROM $5::date LIMIT 1`, [contactId,relatedId,body.relationshipType,body.validFrom || null,body.validTo || null]);
+        if (duplicateRelationship.rowCount) return res.status(409).json({ success: false, error: 'This exact family relationship already exists. Open the existing record instead of adding it again.' });
         await client.query('INSERT INTO public.contact_relationships (person_contact_id,related_contact_id,relationship_type,relationship_detail,valid_from,valid_to,is_verified,notes) VALUES ($1,$2,$3,$4,$5,$6,FALSE,$7)', [contactId,relatedId,body.relationshipType,String(body.relationshipDetail || '').slice(0,255) || null,body.validFrom || null,body.validTo || null,String(body.notes || '').slice(0,2000) || null]);
         return res.status(201).json({ success: true, message: 'Family relationship saved as not verified.' });
       }
@@ -589,6 +591,8 @@ export default async function handler(req, res) {
         if (!spouseId || spouseId === contactId || !statuses.includes(body.status || 'unverified') || (body.endReason && !endReasons.includes(body.endReason))) return res.status(400).json({ success: false, error: 'Choose another contact and valid marriage record details.' });
         const spouseExists = await client.query('SELECT id FROM public.contacts WHERE id=$1', [spouseId]);
         if (!spouseExists.rowCount) return res.status(400).json({ success: false, error: 'The selected spouse contact was not found.' });
+        const duplicateMarriage = await client.query(`SELECT id FROM public.contact_marriages WHERE ((person_contact_id=$1 AND spouse_contact_id=$2) OR (person_contact_id=$2 AND spouse_contact_id=$1)) AND marriage_date IS NOT DISTINCT FROM $3::date LIMIT 1`, [contactId,spouseId,body.marriageDate || null]);
+        if (duplicateMarriage.rowCount) return res.status(409).json({ success: false, error: 'A marriage record for these two contacts and this date already exists. Review the existing history instead of duplicating it.' });
         await client.query('INSERT INTO public.contact_marriages (person_contact_id,spouse_contact_id,marriage_date,marriage_place,end_date,end_reason,status,supporting_document_ref,notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [contactId,spouseId,body.marriageDate || null,String(body.marriagePlace || '').slice(0,255) || null,body.endDate || null,body.endReason || null,body.status || 'unverified',String(body.supportingDocumentRef || '').slice(0,255) || null,String(body.notes || '').slice(0,2000) || null]);
         return res.status(201).json({ success: true, message: 'Marriage history saved with the selected verification status.' });
       }
@@ -601,6 +605,8 @@ export default async function handler(req, res) {
         if (!childId || !parentId || childId === parentId || ![childId,parentId].includes(contactId) || !types.includes(body.adoptionType) || !statuses.includes(body.legalStatus)) return res.status(400).json({ success: false, error: 'Select the child and adoptive parent, and provide valid adoption details.' });
         const people = await client.query('SELECT id FROM public.contacts WHERE id = ANY($1::varchar[])', [[childId,parentId]]);
         if (people.rowCount !== 2) return res.status(400).json({ success: false, error: 'Both selected contacts must exist.' });
+        const duplicateAdoption = await client.query(`SELECT id FROM public.contact_adoptions WHERE child_contact_id=$1 AND adoptive_parent_contact_id=$2 AND adoption_type=$3 AND adoption_date IS NOT DISTINCT FROM $4::date LIMIT 1`, [childId,parentId,body.adoptionType,body.adoptionDate || null]);
+        if (duplicateAdoption.rowCount) return res.status(409).json({ success: false, error: 'This adoption link and date already exist. Review the existing record instead of duplicating it.' });
         await client.query('INSERT INTO public.contact_adoptions (child_contact_id,adoptive_parent_contact_id,adoption_type,legal_status,adoption_date,order_date,order_reference,issuing_authority,notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [childId,parentId,body.adoptionType,body.legalStatus,body.adoptionDate || null,body.orderDate || null,String(body.orderReference || '').slice(0,255) || null,String(body.issuingAuthority || '').slice(0,255) || null,String(body.notes || '').slice(0,2000) || null]);
         return res.status(201).json({ success: true, message: 'Adoption record saved. Legal status is recorded exactly as selected.' });
       }
