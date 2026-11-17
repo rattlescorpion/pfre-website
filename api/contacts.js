@@ -91,7 +91,7 @@ function valuesFor(orgId, contact, normalized) {
     contact.rems?.budgetRange || null, contact.rems?.panNumber || null,
     contact.addresses?.[0]?.street || null, contact.addresses?.[0]?.city || 'Mumbai',
     contact.notes || null, Boolean(contact.rems?.vipStarred), JSON.stringify(normalized),
-    normalized.createdAt, normalized.updatedAt, assigned && /^\\d+$/.test(assigned) ? Number(assigned) : null
+    normalized.createdAt, normalized.updatedAt, assigned && /^\d+$/.test(assigned) ? Number(assigned) : null
   ];
 }
 const insertSql = `
@@ -165,7 +165,7 @@ export default async function handler(req, res) {
       };
       const assignedId = String(normalized.rems?.pfreAssignedTeamMemberId || '').trim();
       if (assignedId) {
-        if (!/^\\d+$/.test(assignedId)) return res.status(400).json({ success:false, error:'Choose an employee from the central team directory.' });
+        if (!/^\d+$/.test(assignedId)) return res.status(400).json({ success:false, error:'Choose an employee from the central team directory.' });
         const assigned = await client.query(
           "SELECT id FROM pfre_team_members WHERE id=$1 AND organization_id=$2 AND status='active'",
           [assignedId, context.organizationId]
