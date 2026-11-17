@@ -28,7 +28,13 @@
     'price-trends.html': ['super_admin', 'admin'],
     'reminders.html': ['super_admin', 'admin', 'agent'],
     'email-templates.html': ['super_admin', 'admin'],
-    'cms.html': ['super_admin', 'admin']
+    'cms.html': ['super_admin', 'admin'],
+    'team-directory.html': ['super_admin', 'admin', 'agent'],
+    'quick-guide.html': ['super_admin', 'admin', 'agent']
+  };
+
+  const ROUTE_PERMISSION_KEYS = {
+    'team-directory.html': 'employees.view'
   };
 
   function getPageName() {
@@ -106,6 +112,11 @@
       }
     });
 
+    document.querySelectorAll('[data-permission]').forEach(function (el) {
+      const permission = el.getAttribute('data-permission');
+      if (!session.permissions.includes(permission)) el.style.display = 'none';
+    });
+
     const avatarEls = document.querySelectorAll(
       '#agentAvatar, .sb-avatar, .user-avatar-text'
     );
@@ -153,9 +164,10 @@
   async function enforceRouteGuard() {
     const page = getPageName();
     const requiredRoles = ROUTE_PERMISSIONS[page];
+    const requiredPermission = ROUTE_PERMISSION_KEYS[page];
 
     // Pages not listed here are not restricted by this client-side guard.
-    if (!requiredRoles) return;
+    if (!requiredRoles && !requiredPermission) return;
 
     // Avoid briefly displaying a protected page while checking the session.
     document.documentElement.style.visibility = 'hidden';
@@ -164,7 +176,8 @@
       const user = await verifyServerSession();
       const session = saveDisplayMetadata(user);
 
-      if (!requiredRoles.includes(session.role)) {
+      if ((requiredRoles && !requiredRoles.includes(session.role)) ||
+          (requiredPermission && !session.permissions.includes(requiredPermission))) {
         clearLocalSession();
 
         if (session.role === 'agent') {
@@ -227,6 +240,10 @@
     hasRole: function (role) {
       const user = window.pfreAuth.getUser();
       return Boolean(user && user.role === role);
+    },
+    hasPermission: function (permission) {
+      const user = window.pfreAuth.getUser();
+      return Boolean(user && Array.isArray(user.permissions) && user.permissions.includes(permission));
     }
   };
 
