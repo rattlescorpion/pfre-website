@@ -114,7 +114,7 @@
 
     document.querySelectorAll('[data-permission]').forEach(function (el) {
       const permission = el.getAttribute('data-permission');
-      if (!session.permissions.includes(permission)) el.style.display = 'none';
+      if (!session.permissions.includes(permission) && !session.permissions.includes('*')) el.style.display = 'none';
     });
 
     const avatarEls = document.querySelectorAll(
@@ -177,7 +177,7 @@
       const session = saveDisplayMetadata(user);
 
       if ((requiredRoles && !requiredRoles.includes(session.role)) ||
-          (requiredPermission && !session.permissions.includes(requiredPermission))) {
+          (requiredPermission && !session.permissions.includes(requiredPermission) && !session.permissions.includes('*'))) {
         clearLocalSession();
 
         if (session.role === 'agent') {
