@@ -1,4 +1,5 @@
 import { getPool } from '../lib/db/pool.js';
+import legacyTeamDirectoryHandler from '../lib/legacy-team-directory-handler.js';
 import { getTenantContext } from '../lib/auth/tenant-context.js';
 import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
 
@@ -75,6 +76,10 @@ async function sendEmail(to, subject, textBody) {
 const columns = 'id, employee_code, full_name, email, phone, job_title, department, role_key, status, notes, created_at, updated_at';
 
 export default async function handler(req, res) {
+  // Production stays on the pre-SaaS implementation until its separate Neon migration is approved.
+  if (process.env.VERCEL_ENV === 'production' && process.env.PFRE_SAAS_TENANT_AUTH_ENABLED !== 'true') {
+    return legacyTeamDirectoryHandler(req, res);
+  }
   res.setHeader('Allow', 'GET, POST, PUT, DELETE');
   if (!['GET', 'POST', 'PUT', 'DELETE'].includes(req.method)) return response(res, 405, { success:false, error:'Method not allowed.' });
   if (req.headers.origin) {
