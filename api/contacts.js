@@ -102,16 +102,17 @@ const insertSql = `
   ) VALUES (
     $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24
   )
-  ON CONFLICT (id) DO UPDATE SET
-    prefix=EXCLUDED.prefix, first_name=EXCLUDED.first_name, last_name=EXCLUDED.last_name,
-    display_name=EXCLUDED.display_name, nickname=EXCLUDED.nickname, company=EXCLUDED.company,
-    primary_phone=EXCLUDED.primary_phone, wa_phone=EXCLUDED.wa_phone, email=EXCLUDED.email,
-    birthday=EXCLUDED.birthday, anniversary=EXCLUDED.anniversary, contact_type=EXCLUDED.contact_type,
-    budget_range=EXCLUDED.budget_range, pan_number=EXCLUDED.pan_number, address=EXCLUDED.address,
-    city=EXCLUDED.city, notes=EXCLUDED.notes, vip_starred=EXCLUDED.vip_starred,
-    raw_json=EXCLUDED.raw_json, updated_at=EXCLUDED.updated_at,
-    assigned_team_member_id=EXCLUDED.assigned_team_member_id
-  WHERE contacts.organization_id=EXCLUDED.organization_id
+  ON CONFLICT (id) DO NOTHING
+  RETURNING id
+`;
+const updateSql = `
+  UPDATE contacts SET
+    prefix=$3, first_name=$4, last_name=$5, display_name=$6, nickname=$7,
+    company=$8, primary_phone=$9, wa_phone=$10, email=$11, birthday=$12,
+    anniversary=$13, contact_type=$14, budget_range=$15, pan_number=$16,
+    address=$17, city=$18, notes=$19, vip_starred=$20, raw_json=$21,
+    updated_at=$23, assigned_team_member_id=$24
+  WHERE organization_id=$1 AND id=$2
   RETURNING id
 `;
 function errorResponse(res, error) {
@@ -188,7 +189,7 @@ export default async function handler(req, res) {
             return res.status(404).json({ success:false, error:'Contact not found in this organisation.' });
           }
         }
-        const saved = await client.query(insertSql, valuesFor(context.organizationId, contact, normalized));
+        const saved = await client.query(req.method === 'POST' ? insertSql : updateSql, valuesFor(context.organizationId, contact, normalized));
         if (!saved.rowCount) {
           await client.query('ROLLBACK');
           const error = new Error('CONTACT_ID_CONFLICT');
