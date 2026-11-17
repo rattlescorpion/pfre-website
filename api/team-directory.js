@@ -23,8 +23,8 @@ function normalize(member) {
   const phone = clean(member.phone, 32);
   const status = member.status || 'active';
   const roleKey = member.roleKey || 'team_member';
-  if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
-  if (phone && !/^\\+?[0-9 ()-]{7,25}$/.test(phone)) throw new Error('Enter a valid phone number.');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
+  if (phone && !/^\+?[0-9 ()-]{7,25}$/.test(phone)) throw new Error('Enter a valid phone number.');
   if (!['active', 'inactive'].includes(status)) throw new Error('Invalid status.');
   if (!['team_member', 'manager', 'admin'].includes(roleKey)) throw new Error('Invalid team role.');
   return {
@@ -101,7 +101,7 @@ export default async function handler(req, res) {
         return response(res, 400, { success:false, error:'Select SMS, WhatsApp, and/or email.' });
       }
       const memberId = String(req.body?.teamMemberId || '');
-      if (!/^\\d+$/.test(memberId)) return response(res, 400, { success:false, error:'Choose a team member from the central directory.' });
+      if (!/^\d+$/.test(memberId)) return response(res, 400, { success:false, error:'Choose a team member from the central directory.' });
       const found = await client.query(
         'SELECT id, full_name, email, phone, status FROM pfre_team_members WHERE id=$1 AND organization_id=$2',
         [memberId, context.organizationId]
@@ -111,10 +111,10 @@ export default async function handler(req, res) {
       if (member.status !== 'active') return response(res, 409, { success:false, error:'This team member is inactive.' });
       const phone = String(member.phone || '').trim();
       const emailAddress = String(member.email || '').trim();
-      if (channels.some(c => c === 'sms' || c === 'whatsapp') && !/^\\+[1-9]\\d{7,14}$/.test(phone)) {
+      if (channels.some(c => c === 'sms' || c === 'whatsapp') && !/^\+[1-9]\d{7,14}$/.test(phone)) {
         return response(res, 400, { success:false, error:'The selected team member needs a valid mobile number with country code.' });
       }
-      if (channels.includes('email') && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailAddress)) {
+      if (channels.includes('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress)) {
         return response(res, 400, { success:false, error:'The selected team member needs a valid email address.' });
       }
       const contact = req.body?.contact || {};
@@ -126,7 +126,7 @@ export default async function handler(req, res) {
         'Locality: ' + safeText(contact.locality,100),
         'Building: ' + safeText(contact.building,150),
         'Please sign in to the PFRE contact directory for the full record.'
-      ].join('\\n');
+      ].join('\n');
       const results = {};
       try {
         for (const channel of channels) {
@@ -142,7 +142,7 @@ export default async function handler(req, res) {
           }
           if (channel === 'email') {
             await sendEmail(emailAddress, 'PFRE contact assignment: ' + safeText(contact.name,120),
-              'Hello ' + member.full_name + ',\\n\\n' + summary + '\\n\\nProperty Finder Real Estate');
+              'Hello ' + member.full_name + ',\n\n' + summary + '\n\nProperty Finder Real Estate');
             results.email = 'accepted';
           }
         }
@@ -178,7 +178,7 @@ export default async function handler(req, res) {
           [context.organizationId,member.employeeCode,member.fullName,member.email,member.phone,member.jobTitle,member.department,member.roleKey,member.status,member.notes,context.email]
         );
       } else {
-        if (!/^\\d+$/.test(id)) return response(res, 400, { success:false, error:'Valid team member ID required.' });
+        if (!/^\d+$/.test(id)) return response(res, 400, { success:false, error:'Valid team member ID required.' });
         result = await client.query(
           `UPDATE pfre_team_members SET employee_code=$3,full_name=$4,email=$5,phone=$6,
              job_title=$7,department=$8,role_key=$9,status=$10,notes=$11,
@@ -192,7 +192,7 @@ export default async function handler(req, res) {
     }
 
     requirePermission(context, 'employees.delete');
-    if (!/^\\d+$/.test(id)) return response(res, 400, { success:false, error:'Valid team member ID required.' });
+    if (!/^\d+$/.test(id)) return response(res, 400, { success:false, error:'Valid team member ID required.' });
     const result = await client.query(
       "UPDATE pfre_team_members SET status='inactive',updated_at=CURRENT_TIMESTAMP,updated_by=$3 WHERE id=$1 AND organization_id=$2 RETURNING id",
       [id,context.organizationId,context.email]
@@ -206,7 +206,7 @@ export default async function handler(req, res) {
     }
     console.error('Team directory API error:', msg);
     if (/duplicate key|unique constraint/i.test(msg)) return response(res, 409, { success:false, error:'Employee code or email already exists in this organisation.' });
-    if (/employee code|full name|valid email|valid phone|invalid status|invalid team role|too long|text\\./i.test(msg)) return response(res, 400, { success:false, error:msg });
+    if (/employee code|full name|valid email|valid phone|invalid status|invalid team role|too long|text\./i.test(msg)) return response(res, 400, { success:false, error:msg });
     return response(res, 500, { success:false, error:'Team directory operation failed.' });
   } finally {
     if (client) client.release();
