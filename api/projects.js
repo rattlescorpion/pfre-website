@@ -757,6 +757,19 @@ export default async function handler(req, res) {
       if (!['not_started','preparation','submitted','under_review','query_raised','resubmission_required','approved','rejected','expired','not_applicable','disputed','on_hold'].includes(status)) throw new Error('MahaRERA status is invalid.');
       const verificationStatus = m.verificationStatus || 'unverified';
       if (!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verificationStatus)) throw new Error('Verification status is invalid.');
+      const responsibleContactId = optionalText(a.responsibleContactId, 'Responsible Contact ID', 128);
+      if (responsibleContactId) {
+        const contact = await pool.query('SELECT id FROM contacts WHERE id = $1', [responsibleContactId]);
+        if (!contact.rowCount) throw new Error('Responsible CRM Contact ID was not found.');
+      }
+      let sourceDocumentRefs = [];
+      if (a.sourceDocumentRefs !== undefined && a.sourceDocumentRefs !== null && a.sourceDocumentRefs !== '') {
+        const rawRefs = Array.isArray(a.sourceDocumentRefs) ? a.sourceDocumentRefs : String(a.sourceDocumentRefs).split(/\\r?\\n/);
+        if (rawRefs.length > 50 || rawRefs.some(ref => typeof ref !== 'string' || !ref.trim() || ref.trim().length > 500)) {
+          throw new Error('Enter up to 50 valid source document references, one per line.');
+        }
+        sourceDocumentRefs = [...new Set(rawRefs.map(ref => ref.trim()))];
+      }
       const dateValue = (value, field) => {
         const date = optionalText(value, field, 10);
         if (date && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))) throw new Error(field + ' must be a valid YYYY-MM-DD date.');
@@ -797,7 +810,8 @@ export default async function handler(req, res) {
         id: row.id, category: row.approval_category, name: row.approval_name, authority: row.issuing_authority,
         applicationReference: row.application_reference, applicationDate: row.application_date,
         approvalReference: row.approval_reference, approvalDate: row.approval_date, expiryDate: row.expiry_date,
-        status: row.status, conditions: row.conditions, verificationStatus: row.verification_status, notes: row.notes
+        status: row.status, conditions: row.conditions, responsibleContactId: row.responsible_contact_id,
+        sourceDocumentRefs: row.source_document_refs || [], verificationStatus: row.verification_status, notes: row.notes
       })) });
     }
 
@@ -812,6 +826,19 @@ export default async function handler(req, res) {
       if (!['not_started','preparation','submitted','under_review','query_raised','resubmission_required','approved','rejected','expired','not_applicable','disputed','on_hold'].includes(status)) throw new Error('Approval status is invalid.');
       const verificationStatus = a.verificationStatus || 'unverified';
       if (!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verificationStatus)) throw new Error('Verification status is invalid.');
+      const responsibleContactId = optionalText(a.responsibleContactId, 'Responsible Contact ID', 128);
+      if (responsibleContactId) {
+        const contact = await pool.query('SELECT id FROM contacts WHERE id = $1', [responsibleContactId]);
+        if (!contact.rowCount) throw new Error('Responsible CRM Contact ID was not found.');
+      }
+      let sourceDocumentRefs = [];
+      if (a.sourceDocumentRefs !== undefined && a.sourceDocumentRefs !== null && a.sourceDocumentRefs !== '') {
+        const rawRefs = Array.isArray(a.sourceDocumentRefs) ? a.sourceDocumentRefs : String(a.sourceDocumentRefs).split(/\\r?\\n/);
+        if (rawRefs.length > 50 || rawRefs.some(ref => typeof ref !== 'string' || !ref.trim() || ref.trim().length > 500)) {
+          throw new Error('Enter up to 50 valid source document references, one per line.');
+        }
+        sourceDocumentRefs = [...new Set(rawRefs.map(ref => ref.trim()))];
+      }
       const dateValue = (value, field) => {
         const date = optionalText(value, field, 10);
         if (date && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))) throw new Error(field + ' must be a valid YYYY-MM-DD date.');
@@ -821,14 +848,15 @@ export default async function handler(req, res) {
         `INSERT INTO project_redevelopment_approvals
          (project_id, approval_category, approval_name, issuing_authority, application_reference,
           application_date, approval_reference, approval_date, expiry_date, status, conditions,
-          verification_status, notes)
-         SELECT p.id, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
+          responsible_contact_id, source_document_refs, verification_status, notes)
+         SELECT p.id, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14, $15
          FROM projects p WHERE p.id = $1 RETURNING *`,
         [projectId, a.category, requiredText(a.name, 'Approval name', 255),
          optionalText(a.authority, 'Issuing authority', 255), optionalText(a.applicationReference, 'Application reference', 255),
          dateValue(a.applicationDate, 'Application date'), optionalText(a.approvalReference, 'Approval reference', 255),
          dateValue(a.approvalDate, 'Approval date'), dateValue(a.expiryDate, 'Expiry date'), status,
-         optionalText(a.conditions, 'Conditions', 5000), verificationStatus, optionalText(a.notes, 'Notes', 5000)]
+         optionalText(a.conditions, 'Conditions', 5000), responsibleContactId, JSON.stringify(sourceDocumentRefs),
+         verificationStatus, optionalText(a.notes, 'Notes', 5000)]
       );
       if (!result.rowCount) return respond(res, 404, { success: false, message: 'Project was not found.' });
       const row = result.rows[0];
@@ -836,7 +864,8 @@ export default async function handler(req, res) {
         id: row.id, projectId: row.project_id, category: row.approval_category, name: row.approval_name,
         authority: row.issuing_authority, applicationReference: row.application_reference, applicationDate: row.application_date,
         approvalReference: row.approval_reference, approvalDate: row.approval_date, expiryDate: row.expiry_date,
-        status: row.status, conditions: row.conditions, verificationStatus: row.verification_status, notes: row.notes
+        status: row.status, conditions: row.conditions, responsibleContactId: row.responsible_contact_id,
+        sourceDocumentRefs: row.source_document_refs || [], verificationStatus: row.verification_status, notes: row.notes
       }});
     }
 
@@ -1197,6 +1226,19 @@ export default async function handler(req, res) {
       if (!['not_started','preparation','submitted','under_review','query_raised','resubmission_required','approved','rejected','expired','not_applicable','disputed','on_hold'].includes(status)) throw new Error('MahaRERA status is invalid.');
       const verificationStatus = m.verificationStatus || 'unverified';
       if (!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verificationStatus)) throw new Error('Verification status is invalid.');
+      const responsibleContactId = optionalText(a.responsibleContactId, 'Responsible Contact ID', 128);
+      if (responsibleContactId) {
+        const contact = await pool.query('SELECT id FROM contacts WHERE id = $1', [responsibleContactId]);
+        if (!contact.rowCount) throw new Error('Responsible CRM Contact ID was not found.');
+      }
+      let sourceDocumentRefs = [];
+      if (a.sourceDocumentRefs !== undefined && a.sourceDocumentRefs !== null && a.sourceDocumentRefs !== '') {
+        const rawRefs = Array.isArray(a.sourceDocumentRefs) ? a.sourceDocumentRefs : String(a.sourceDocumentRefs).split(/\\r?\\n/);
+        if (rawRefs.length > 50 || rawRefs.some(ref => typeof ref !== 'string' || !ref.trim() || ref.trim().length > 500)) {
+          throw new Error('Enter up to 50 valid source document references, one per line.');
+        }
+        sourceDocumentRefs = [...new Set(rawRefs.map(ref => ref.trim()))];
+      }
       const dateValue = (value, field) => {
         const date = optionalText(value, field, 10);
         if (date && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))) throw new Error(field + ' must be a valid YYYY-MM-DD date.');
@@ -1237,7 +1279,8 @@ export default async function handler(req, res) {
         id: row.id, category: row.approval_category, name: row.approval_name, authority: row.issuing_authority,
         applicationReference: row.application_reference, applicationDate: row.application_date,
         approvalReference: row.approval_reference, approvalDate: row.approval_date, expiryDate: row.expiry_date,
-        status: row.status, conditions: row.conditions, verificationStatus: row.verification_status, notes: row.notes
+        status: row.status, conditions: row.conditions, responsibleContactId: row.responsible_contact_id,
+        sourceDocumentRefs: row.source_document_refs || [], verificationStatus: row.verification_status, notes: row.notes
       })) });
     }
 
@@ -1252,6 +1295,19 @@ export default async function handler(req, res) {
       if (!['not_started','preparation','submitted','under_review','query_raised','resubmission_required','approved','rejected','expired','not_applicable','disputed','on_hold'].includes(status)) throw new Error('Approval status is invalid.');
       const verificationStatus = a.verificationStatus || 'unverified';
       if (!['unverified','reported','document_verified','government_record_verified','disputed'].includes(verificationStatus)) throw new Error('Verification status is invalid.');
+      const responsibleContactId = optionalText(a.responsibleContactId, 'Responsible Contact ID', 128);
+      if (responsibleContactId) {
+        const contact = await pool.query('SELECT id FROM contacts WHERE id = $1', [responsibleContactId]);
+        if (!contact.rowCount) throw new Error('Responsible CRM Contact ID was not found.');
+      }
+      let sourceDocumentRefs = [];
+      if (a.sourceDocumentRefs !== undefined && a.sourceDocumentRefs !== null && a.sourceDocumentRefs !== '') {
+        const rawRefs = Array.isArray(a.sourceDocumentRefs) ? a.sourceDocumentRefs : String(a.sourceDocumentRefs).split(/\\r?\\n/);
+        if (rawRefs.length > 50 || rawRefs.some(ref => typeof ref !== 'string' || !ref.trim() || ref.trim().length > 500)) {
+          throw new Error('Enter up to 50 valid source document references, one per line.');
+        }
+        sourceDocumentRefs = [...new Set(rawRefs.map(ref => ref.trim()))];
+      }
       const dateValue = (value, field) => {
         const date = optionalText(value, field, 10);
         if (date && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))) throw new Error(field + ' must be a valid YYYY-MM-DD date.');
@@ -1261,14 +1317,15 @@ export default async function handler(req, res) {
         `INSERT INTO project_redevelopment_approvals
          (project_id, approval_category, approval_name, issuing_authority, application_reference,
           application_date, approval_reference, approval_date, expiry_date, status, conditions,
-          verification_status, notes)
-         SELECT p.id, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
+          responsible_contact_id, source_document_refs, verification_status, notes)
+         SELECT p.id, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14, $15
          FROM projects p WHERE p.id = $1 RETURNING *`,
         [projectId, a.category, requiredText(a.name, 'Approval name', 255),
          optionalText(a.authority, 'Issuing authority', 255), optionalText(a.applicationReference, 'Application reference', 255),
          dateValue(a.applicationDate, 'Application date'), optionalText(a.approvalReference, 'Approval reference', 255),
          dateValue(a.approvalDate, 'Approval date'), dateValue(a.expiryDate, 'Expiry date'), status,
-         optionalText(a.conditions, 'Conditions', 5000), verificationStatus, optionalText(a.notes, 'Notes', 5000)]
+         optionalText(a.conditions, 'Conditions', 5000), responsibleContactId, JSON.stringify(sourceDocumentRefs),
+         verificationStatus, optionalText(a.notes, 'Notes', 5000)]
       );
       if (!result.rowCount) return respond(res, 404, { success: false, message: 'Project was not found.' });
       const row = result.rows[0];
@@ -1276,7 +1333,8 @@ export default async function handler(req, res) {
         id: row.id, projectId: row.project_id, category: row.approval_category, name: row.approval_name,
         authority: row.issuing_authority, applicationReference: row.application_reference, applicationDate: row.application_date,
         approvalReference: row.approval_reference, approvalDate: row.approval_date, expiryDate: row.expiry_date,
-        status: row.status, conditions: row.conditions, verificationStatus: row.verification_status, notes: row.notes
+        status: row.status, conditions: row.conditions, responsibleContactId: row.responsible_contact_id,
+        sourceDocumentRefs: row.source_document_refs || [], verificationStatus: row.verification_status, notes: row.notes
       }});
     }
 
