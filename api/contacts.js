@@ -1,4 +1,5 @@
 /**
+import legacyContactsHandler from '../lib/legacy-contacts-handler.js';
  * PFRE Contacts API — organisation-scoped PostgreSQL storage.
  * No shared GitHub JSON fallback is permitted for tenant contact records.
  */
@@ -127,6 +128,10 @@ function errorResponse(res, error) {
 }
 
 export default async function handler(req, res) {
+  // Production stays on the pre-SaaS implementation until its separate Neon migration is approved.
+  if (process.env.VERCEL_ENV === 'production' && process.env.PFRE_SAAS_TENANT_AUTH_ENABLED !== 'true') {
+    return legacyContactsHandler(req, res);
+  }
   headers(res);
   if (!originAllowed(req, res)) return;
   if (req.method === 'OPTIONS') return res.status(204).end();
