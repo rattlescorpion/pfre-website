@@ -263,7 +263,7 @@
           <h3>Project 360 — Statutory Approvals &amp; Permissions</h3>
           <p class="pm-muted">Track each statutory approval separately, including application and approval references, dates, expiry, conditions and verification. Keep pending, approved, expired and disputed statuses distinct.</p>
           <div class="pm-toolbar"><button type="button" class="btn btn-outline" id="pmLoadApprovals">Load Approvals</button></div>
-          <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Approval</th><th>Category</th><th>Application Ref.</th><th>Approval Ref.</th><th>Approval Date</th><th>Expiry</th><th>Status</th><th>Verification</th></tr></thead><tbody id="pmApprovalRows"><tr><td colspan="8" class="pm-empty">Select a project above.</td></tr></tbody></table></div>
+          <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Approval</th><th>Category</th><th>Application Ref.</th><th>Approval Ref.</th><th>Approval Date</th><th>Expiry</th><th>Status</th><th>Verification</th><th>Responsible Contact</th><th>Source Document Refs</th></tr></thead><tbody id="pmApprovalRows"><tr><td colspan="10" class="pm-empty">Select a project above.</td></tr></tbody></table></div>
           <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">+ Add Statutory Approval</summary>
             <form id="pmApprovalForm" style="margin-top:14px"><div class="pm-form">
               <div class="pm-field"><label for="pmApprovalName">Approval / Permission Name *</label><input id="pmApprovalName" name="name" maxlength="255" required placeholder="e.g. Intimation of Disapproval"></div>
@@ -276,6 +276,8 @@
               <div class="pm-field"><label for="pmApprovalDate">Approval Date</label><input id="pmApprovalDate" name="approvalDate" type="date"></div>
               <div class="pm-field"><label for="pmApprovalExpiry">Expiry Date</label><input id="pmApprovalExpiry" name="expiryDate" type="date"></div>
               <div class="pm-field"><label for="pmApprovalVerification">Verification Status</label><select id="pmApprovalVerification" name="verificationStatus"><option value="unverified">Unverified</option><option value="reported">Reported</option><option value="document_verified">Document Verified</option><option value="government_record_verified">Government Record Verified</option><option value="disputed">Disputed</option></select></div>
+              <div class="pm-field"><label for="pmApprovalResponsible">Responsible CRM Contact ID (optional)</label><input id="pmApprovalResponsible" name="responsibleContactId" maxlength="128" placeholder="Exact existing Contact ID"></div>
+              <div class="pm-field full"><label for="pmApprovalSourceRefs">Source Document References (one per line)</label><textarea id="pmApprovalSourceRefs" name="sourceDocumentRefs" rows="3" maxlength="26000" placeholder="Enter existing document reference IDs or storage references, one per line"></textarea></div>
               <div class="pm-field full"><label for="pmApprovalConditions">Conditions / Remarks</label><textarea id="pmApprovalConditions" name="conditions" rows="2" maxlength="5000"></textarea></div>
               <div class="pm-field full"><label for="pmApprovalNotes">Internal Notes</label><textarea id="pmApprovalNotes" name="notes" rows="2" maxlength="5000"></textarea></div>
             </div><p class="pm-status" id="pmApprovalFormStatus" role="status" aria-live="polite"></p><div class="pm-actions"><button type="submit" class="btn btn-primary" id="pmApprovalSave">Save Approval Record</button></div></form>
@@ -377,7 +379,7 @@
           <h3>Project 360 — Rehabilitation & Free-Sale Inventory</h3>
           <p class="pm-muted">Record each inventory component separately. Rehabilitation / commercial rehabilitation and free-sale inventory are kept distinct. Enter exact configuration and carpet area when confirmed; use minimum and maximum only when the source itself specifies a range.</p>
           <div class="pm-toolbar"><button type="button" class="btn btn-outline" id="pmLoadInventory">Refresh Inventory</button><span class="pm-muted" id="pmInventoryCount"></span></div>
-          <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Category</th><th>Building / Wing</th><th>Configuration</th><th>Units</th><th>Carpet Area</th><th>Status</th><th>MahaRERA Phase</th><th>Verification</th></tr></thead><tbody id="pmInventoryRows"><tr><td colspan="8" class="pm-empty">Select a project to load inventory.</td></tr></tbody></table></div>
+          <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Category</th><th>Building / Wing</th><th>Configuration</th><th>Units</th><th>Carpet Area</th><th>Status</th><th>MahaRERA Phase</th><th>Verification</th></tr></thead><tbody id="pmInventoryRows"><tr><td colspan="10" class="pm-empty">Select a project to load inventory.</td></tr></tbody></table></div>
           <details style="margin-top:14px">
             <summary style="cursor:pointer;font-weight:700">+ Add Inventory Component</summary>
             <form id="pmInventoryForm" style="margin-top:14px">
@@ -657,14 +659,14 @@
     });
     async function loadInventory(){
       const projectId=$('pmBuildingProject').value;
-      if(!projectId){$('pmInventoryRows').innerHTML='<tr><td colspan="8" class="pm-empty">Select a project first.</td></tr>';return;}
-      $('pmInventoryRows').innerHTML='<tr><td colspan="8">Loading inventory…</td></tr>';
+      if(!projectId){$('pmInventoryRows').innerHTML='<tr><td colspan="10" class="pm-empty">Select a project first.</td></tr>';return;}
+      $('pmInventoryRows').innerHTML='<tr><td colspan="10">Loading inventory…</td></tr>';
       try{
         const response=await fetch(endpoint+'?resource=redevelopment-inventory&projectId='+encodeURIComponent(projectId),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
         const result=await response.json().catch(()=>({}));if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load inventory.');
         $('pmInventoryCount').textContent=result.count+' inventory component(s)';
-        $('pmInventoryRows').innerHTML=result.components.length?result.components.map(c=>'<tr><td>'+safe(c.componentType)+'</td><td>'+safe([c.buildingName,c.wingName].filter(Boolean).join(' / ')||'—')+'</td><td>'+safe(c.unitType||'—')+'</td><td>'+safe(c.unitCount??'—')+'</td><td>'+safe(c.carpetAreaMin??'—')+(c.carpetAreaMax!==null&&c.carpetAreaMax!==undefined&&c.carpetAreaMax!==c.carpetAreaMin?' – '+safe(c.carpetAreaMax):'')+' '+safe(c.areaUnit)+'</td><td>'+safe(c.inventoryStatus)+'</td><td>'+safe(c.reraPhaseNumber||'—')+'</td><td>'+safe(c.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="8" class="pm-empty">No inventory components have been entered for this project.</td></tr>';
-      }catch(error){$('pmInventoryRows').innerHTML='<tr><td colspan="8" class="pm-empty">'+safe(error.message)+'</td></tr>';}
+        $('pmInventoryRows').innerHTML=result.components.length?result.components.map(c=>'<tr><td>'+safe(c.componentType)+'</td><td>'+safe([c.buildingName,c.wingName].filter(Boolean).join(' / ')||'—')+'</td><td>'+safe(c.unitType||'—')+'</td><td>'+safe(c.unitCount??'—')+'</td><td>'+safe(c.carpetAreaMin??'—')+(c.carpetAreaMax!==null&&c.carpetAreaMax!==undefined&&c.carpetAreaMax!==c.carpetAreaMin?' – '+safe(c.carpetAreaMax):'')+' '+safe(c.areaUnit)+'</td><td>'+safe(c.inventoryStatus)+'</td><td>'+safe(c.reraPhaseNumber||'—')+'</td><td>'+safe(c.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="10" class="pm-empty">No inventory components have been entered for this project.</td></tr>';
+      }catch(error){$('pmInventoryRows').innerHTML='<tr><td colspan="10" class="pm-empty">'+safe(error.message)+'</td></tr>';}
     }
     $('pmLoadInventory').addEventListener('click',loadInventory);
     $('pmInventoryForm').addEventListener('submit',async event=>{
@@ -724,14 +726,14 @@
     $('pmLoadCompliance').addEventListener('click',loadCompliance);
     async function loadApprovals(){
       const projectId=$('pmBuildingProject').value;
-      if(!projectId){$('pmApprovalRows').innerHTML='<tr><td colspan="8" class="pm-empty">Select a project first.</td></tr>';return;}
-      $('pmApprovalRows').innerHTML='<tr><td colspan="8">Loading approvals…</td></tr>';
+      if(!projectId){$('pmApprovalRows').innerHTML='<tr><td colspan="10" class="pm-empty">Select a project first.</td></tr>';return;}
+      $('pmApprovalRows').innerHTML='<tr><td colspan="10">Loading approvals…</td></tr>';
       try{
         const response=await fetch(endpoint+'?resource=approvals&projectId='+encodeURIComponent(projectId),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
         const result=await response.json().catch(()=>({}));
         if(!response.ok||result.success!==true)throw new Error(result.message||'Unable to load approvals.');
-        $('pmApprovalRows').innerHTML=result.approvals.length?result.approvals.map(a=>'<tr><td><strong>'+safe(a.name)+'</strong><div class="pm-muted">'+safe(a.authority||'')+'</div></td><td>'+safe(a.category)+'</td><td>'+safe(a.applicationReference||'—')+'</td><td>'+safe(a.approvalReference||'—')+'</td><td>'+safe(a.approvalDate||'—')+'</td><td>'+safe(a.expiryDate||'—')+'</td><td>'+safe(a.status)+'</td><td>'+safe(a.verificationStatus)+'</td></tr>').join(''):'<tr><td colspan="8" class="pm-empty">No statutory approvals recorded yet.</td></tr>';
-      }catch(error){$('pmApprovalRows').innerHTML='<tr><td colspan="8" class="pm-empty">'+safe(error.message)+'</td></tr>';}
+        $('pmApprovalRows').innerHTML=result.approvals.length?result.approvals.map(a=>'<tr><td><strong>'+safe(a.name)+'</strong><div class="pm-muted">'+safe(a.authority||'')+'</div></td><td>'+safe(a.category)+'</td><td>'+safe(a.applicationReference||'—')+'</td><td>'+safe(a.approvalReference||'—')+'</td><td>'+safe(a.approvalDate||'—')+'</td><td>'+safe(a.expiryDate||'—')+'</td><td>'+safe(a.status)+'</td><td>'+safe(a.verificationStatus)+'</td><td>'+safe(a.responsibleContactId||'—')+'</td><td>'+safe((a.sourceDocumentRefs||[]).join(', ')||'—')+'</td></tr>').join(''):'<tr><td colspan="10" class="pm-empty">No statutory approvals recorded yet.</td></tr>';
+      }catch(error){$('pmApprovalRows').innerHTML='<tr><td colspan="10" class="pm-empty">'+safe(error.message)+'</td></tr>';}
     }
     $('pmLoadApprovals').addEventListener('click',loadApprovals);
     $('pmApprovalForm').addEventListener('submit',event=>submitRegisterForm(event,'approvals','approval','pmApprovalFormStatus','pmApprovalSave','Save Approval Record',loadApprovals));
