@@ -1,85 +1,76 @@
 # PFRE Laravel Import — Validation Report
 
-**Repository:** `rattlescorpion/pfre-website`  
-**Branch:** `consolidate-pfre-omni`  
-**Source:** `rattlescorpion/pfre-omni`
+**Repository:** \`rattlescorpion/pfre-website\`  
+**Branch:** \`consolidate-pfre-omni\`  
+**Source:** \`rattlescorpion/pfre-omni\`
 
 ## 1. Source transfer
 
 - Source repository: 297 tracked files.
 - Transferred source files: 291.
 - Intentionally excluded: 6 files (three local Mailpit database/runtime files, the historical repository audit report, the third-party code-citation document with unclear licensing, and the binary favicon).
-- Current `backend/laravel/` tree: 315 files, including consolidation-specific documentation and safety files.
+- Current \`backend/laravel/\` tree: 318 files, including consolidation-specific code and documentation.
 
 ## 2. Automated CI
 
-The GitHub Actions workflow `.github/workflows/pfre-laravel-ci.yml` completed successfully on commit `28ecf41ec1326690615e9003bd660981a1dc8439` (19 November 2026).
+The GitHub Actions workflow \`.github/workflows/pfre-laravel-ci.yml\` passed on commit \`28ecf41ec1326690615e9003bd660981a1dc8439\` (19 November 2026). It validated Composer manifests/dependencies, PHP syntax, Laravel tests, npm dependencies and the Vite production asset build.
 
-- Composer manifest validation: passed.
-- Composer dependency installation: passed.
-- PHP syntax lint: passed.
-- Laravel test suite: passed.
-- Node dependency installation: passed.
-- Vite production asset build: passed.
+The latest changes add:
+- Session-based email/password login and logout.
+- Login throttling, failed-login counting, account lock/status checks and session regeneration.
+- A fail-closed check for accounts with 2FA enabled; these accounts cannot bypass the unfinished second-factor challenge.
+- Authentication feature tests.
+- Route/sidebar alignment and removal of endpoints whose controllers/views are not implemented.
 
-**Important test limitation:** CI runs against in-memory SQLite, not Neon/PostgreSQL. The suite currently contains only two example tests. These checks establish a baseline build, not business workflow correctness, PostgreSQL compatibility, security readiness, or production readiness. Any subsequent code change must pass CI again.
+The latest commit's CI is **pending** at the time of this report. Do not infer a pass until the GitHub Actions check for the current PR head completes.
+
+**Important test limitation:** CI uses in-memory SQLite, not Neon/PostgreSQL. A green CI result is not proof of PostgreSQL compatibility, production security, or complete business workflows.
 
 ## 3. Current deployment status
 
-- The Vercel check on the latest consolidation head reported: **Deployment rate limited — retry in 24 hours**. This is a Vercel deployment/build quota restriction, not a Laravel CI failure. No deployment success should be inferred from the green GitHub Actions check.
-- The root Vercel deployment currently contains 12 API function files, exactly the Hobby-plan maximum. Do not add a thirteenth function. Keep the existing root deployment and its routing unchanged.
-- PR #4 remains a draft. Do not merge or deploy until all blockers below are resolved.
+- Vercel reported: **Deployment rate limited — retry in 24 hours**. No Vercel preview success is confirmed for the latest changes.
+- The root Vercel deployment contains 12 API function files, exactly the Hobby-plan maximum. Do not add a thirteenth function.
+- PR #4 remains a draft. No merge or production deployment has been performed.
 
 ## 4. Database boundary and Neon plan
 
-PFRE's existing website/CRM uses Neon PostgreSQL. The imported Laravel Docker environment is MySQL-based. Laravel's PostgreSQL connection now supports:
+PFRE's existing website/CRM uses Neon PostgreSQL. The imported Laravel Docker environment is MySQL-based. Laravel's PostgreSQL connection supports:
 
-- `DB_SCHEMA=pfre_omni` as its dedicated PostgreSQL `search_path`.
-- `DB_SSLMODE=require` for Neon TLS.
-- `APP_TIMEZONE=Asia/Kolkata` for application-local time handling.
+- \`DB_SCHEMA=pfre_omni\` as its dedicated PostgreSQL \`search_path\`.
+- \`DB_SSLMODE=require\` for Neon TLS.
+- \`APP_TIMEZONE=Asia/Kolkata\` for application-local time handling.
 
-**Schema isolation is mandatory.** Laravel migrations create generic table names such as `projects`, `properties`, `users`, and `migrations`. Do not point Laravel's migration search path at the website's existing `public` schema. Once a separate test database/branch is approved, create a dedicated schema as the database owner:
+**Schema isolation is mandatory.** Laravel migrations create generic table names such as \`projects\`, \`properties\`, \`users\`, and \`migrations\`. Do not point Laravel's migration search path at the website's existing \`public\` schema. Create \`pfre_omni\` only on an approved disposable Neon branch/database, then validate migrations and seeders there. No production schema has been created and no production migration has run.
 
-```sql
-CREATE SCHEMA IF NOT EXISTS pfre_omni;
-```
+A complete PostgreSQL migration and query validation has not yet been performed. Verify foreign keys, check constraints, JSON columns, indexes, seeders, model queries and package-specific SQL before considering Neon integration.
 
-Then configure the Laravel runtime with `DB_CONNECTION=pgsql`, `DB_SCHEMA=pfre_omni`, `DB_SSLMODE=require`, and the approved Neon connection values. This configuration change does not create the schema and does not run migrations. No production schema or migration has been changed by this work.
+## 5. Authentication and route integrity
 
-The migration files use Laravel Schema Builder constructs, but a complete PostgreSQL migration run has not yet been performed. Verify foreign keys, enum/check behavior, JSON columns, indexes, seeders, model queries and package-specific SQL against a disposable PostgreSQL database before considering Neon integration.
+A minimal Laravel session login/logout path is now implemented. Public registration remains disabled. The current login intentionally rejects accounts with 2FA enabled until a full second-factor challenge and recovery flow is implemented. Password reset, account provisioning UI, email verification and 2FA challenge/recovery are not yet available.
 
-## 5. Application blockers
+Web routes and sidebar navigation now expose only implemented controller actions/views: dashboard, lead creation, property list/create, and employee list. Unsupported finance, document, project, task and other incomplete module routes are deliberately not registered.
 
-The existing route files reference controller classes not present in the imported source tree:
+The API route file is limited to the existing e-Registration controller and authenticated Sanctum requests. API login/token issuance is not implemented in this Laravel import; protected API access requires a separately provisioned Sanctum token. Do not treat unregistered module endpoints as available.
 
-### Web routes
-- `App\\Http\\Controllers\\ProjectController`
-- `App\\Http\\Controllers\\Finance\\FinanceController`
-- `App\\Http\\Controllers\\DocumentController`
-- `App\\Http\\Controllers\\Crm\\ERegistrationController`
+The current implementation still needs a complete RBAC/policy review. Authentication alone is not authorization.
 
-### API routes
-- `App\\Http\\Controllers\\Api\\Auth\\AuthApiController`
-- `App\\Http\\Controllers\\Api\\Crm\\LeadApiController`
-- `App\\Http\\Controllers\\Api\\Inventory\\PropertyApiController`
-- `App\\Http\\Controllers\\Api\\Finance\\InvoiceApiController`
-- `App\\Http\\Controllers\\Api\\Finance\\JournalApiController`
-- `App\\Http\\Controllers\\Api\\Hrms\\PayrollApiController`
-- `App\\Http\\Controllers\\Api\\Hrms\\AttendanceApiController`
+## 6. Remaining application blockers
 
-These are not operational endpoints. Implement controllers with request validation, authorization policies, service/repository logic and feature tests before exposing the routes.
+1. Implement the missing controllers, views, services, policies and feature tests for remaining CRM, contacts, project, property-unit, finance, GST, document and HRMS workflows.
+2. Complete password reset, account provisioning, email verification and 2FA challenge/recovery flows.
+3. Apply RBAC and ownership checks to every sensitive route, service and API resource.
+4. Test login, account lockout, inactive/suspended users, 2FA-enabled accounts, session expiry and CSRF behavior in the chosen hosting environment.
+5. Validate all migrations and data access on a disposable PostgreSQL database using the isolated \`pfre_omni\` schema.
 
-Blade dashboard navigation also references route names that are not defined. Reconcile every navigation item against the route table. A full authenticated login/logout/profile flow and RBAC verification are still required.
-
-## 6. Hosting and release blockers
+## 7. Hosting and release blockers
 
 - The existing website remains at the repository root and Vercel remains its deployment target.
-- Laravel requires a separate PHP 8.4-compatible runtime and a deliberate reverse-proxy/subdomain routing plan. A monorepo does not require one runtime.
+- Laravel requires a separate PHP 8.4-compatible runtime and a deliberate reverse-proxy/subdomain routing plan.
 - The current Docker Compose stack is a local MySQL/Redis development stack, not a production deployment specification.
 - Redis sample configuration and local fallback credentials are development-only. Do not expose or reuse them in production.
-- No Laravel migrations have been executed against production Neon.
-- No production deployment or merge has been performed.
+- Select persistent storage, queue worker, scheduler, backup and restore procedures.
+- Keep root Vercel at or below 12 serverless functions.
 
-## 7. Release decision
+## 8. Release decision
 
-**Not ready to merge or deploy.** Keep PR #4 in draft until the missing controllers and route names are reconciled, authentication/RBAC is implemented and tested, PostgreSQL compatibility is proven on a disposable database, business-module tests are added, and PHP hosting/routing is approved.
+**Not ready to merge or deploy.** Keep PR #4 in draft until current CI passes, PostgreSQL compatibility is proven on a disposable database, authorization and module workflows are implemented and tested, and PHP hosting/routing is approved.
