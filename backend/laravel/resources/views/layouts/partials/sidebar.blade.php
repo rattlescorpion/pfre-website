@@ -24,35 +24,36 @@
 
         {{-- CRM & Lead Management --}}
         <x-sidebar-dropdown title="CRM & Leads" icon="users">
-            <x-sidebar-link href="{{ route('leads.index') }}" :active="request()->routeIs('leads.*')">Leads</x-sidebar-link>
-            <x-sidebar-link href="{{ route('followups.index') }}" :active="request()->routeIs('followups.*')">Follow-ups</x-sidebar-link>
-            <x-sidebar-link href="{{ route('site-visits.index') }}" :active="request()->routeIs('site-visits.*')">Site Visits</x-sidebar-link>
+            <x-sidebar-link href="{{ route('crm.leads.index') }}" :active="request()->routeIs('leads.*')">Leads</x-sidebar-link>
+            <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Follow-ups — coming soon</span>
+            <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Site Visits — coming soon</span>
         </x-sidebar-dropdown>
 
         {{-- Sales & Booking --}}
         <x-sidebar-dropdown title="Sales & Booking" icon="currency-rupee">
-            <x-sidebar-link href="{{ route('properties.index') }}" :active="request()->routeIs('properties.*')">Inventory</x-sidebar-link>
-            <x-sidebar-link href="{{ route('bookings.index') }}" :active="request()->routeIs('bookings.*')">Bookings</x-sidebar-link>
-            <x-sidebar-link href="{{ route('allotments.index') }}" :active="request()->routeIs('allotments.*')">Allotments</x-sidebar-link>
+            <x-sidebar-link href="{{ route('inventory.properties.index') }}" :active="request()->routeIs('properties.*')">Inventory</x-sidebar-link>
+            <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Bookings — coming soon</span>
+            <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Allotments — coming soon</span>
         </x-sidebar-dropdown>
 
         {{-- Finance & Billing --}}
         <x-sidebar-dropdown title="Finance & Billing" icon="calculator">
-            <x-sidebar-link href="{{ route('finance.payment-plans') }}" :active="request()->routeIs('finance.*')">Payment Plans</x-sidebar-link>
-            <x-sidebar-link href="{{ route('finance.receipts') }}" :active="request()->routeIs('receipts.*')">Receipts</x-sidebar-link>
-            <x-sidebar-link href="{{ route('finance.ledger') }}" :active="request()->routeIs('ledger.*')">Ledger</x-sidebar-link>
+            <x-sidebar-link href="{{ route('finance.invoices.index') }}" :active="request()->routeIs('finance.invoices.*')">Invoices</x-sidebar-link>
+            <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Payment Plans — coming soon</span>
+            <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Receipts — coming soon</span>
+            <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Ledger — coming soon</span>
         </x-sidebar-dropdown>
 
         {{-- GST & Compliance --}}
         <x-sidebar-dropdown title="GST & Compliance" icon="shield-check">
-            <x-sidebar-link href="{{ route('gst.returns') }}" :active="request()->routeIs('gst.*')">GST Returns</x-sidebar-link>
-            <x-sidebar-link href="{{ route('einvoice.index') }}" :active="request()->routeIs('einvoice.*')">e-Invoice</x-sidebar-link>
+            <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">GST Returns — coming soon</span>
+            <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">e-Invoice — coming soon</span>
         </x-sidebar-dropdown>
 
         {{-- HRMS --}}
         <x-sidebar-dropdown title="HRMS" icon="briefcase">
-            <x-sidebar-link href="{{ route('hrms.employees') }}" :active="request()->routeIs('hrms.*')">Employees</x-sidebar-link>
-            <x-sidebar-link href="{{ route('hrms.attendance') }}" :active="request()->routeIs('attendance.*')">Attendance</x-sidebar-link>
+            <x-sidebar-link href="{{ route('hr.employees.index') }}" :active="request()->routeIs('hrms.*')">Employees</x-sidebar-link>
+            <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Attendance — coming soon</span>
         </x-sidebar-dropdown>
 
         {{-- More clusters... --}}
