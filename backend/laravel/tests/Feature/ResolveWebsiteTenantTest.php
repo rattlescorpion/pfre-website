@@ -118,6 +118,23 @@ class ResolveWebsiteTenantTest extends TestCase
             'id' => $membershipId, 'organization_id' => $orgId, 'user_id' => $userId,
             'status' => 'active', 'created_at' => now(),
         ]);
+        $roleId = '66666666-6666-4666-8666-666666666666';
+        $moduleId = '77777777-7777-4777-8777-777777777777';
+        $permissionId = '88888888-8888-4888-8888-888888888888';
+        DB::table('roles')->insert(['id' => $roleId, 'organization_id' => $orgId, 'role_key' => 'owner']);
+        DB::table('membership_roles')->insert([
+            'organization_id' => $orgId, 'membership_id' => $membershipId, 'role_id' => $roleId,
+        ]);
+        DB::table('platform_modules')->insert([
+            'id' => $moduleId, 'module_key' => 'e-registrations', 'is_active' => true,
+        ]);
+        DB::table('organization_modules')->insert([
+            'organization_id' => $orgId, 'module_id' => $moduleId, 'is_enabled' => true,
+        ]);
+        DB::table('permissions')->insert([
+            'id' => $permissionId, 'permission_key' => 'e-registrations.view', 'module_key' => 'e-registrations',
+        ]);
+        DB::table('role_permissions')->insert(['role_id' => $roleId, 'permission_id' => $permissionId]);
 
         $request = Request::create('/api/v1/test', 'GET');
         $request->cookies->set(ResolveWebsiteTenant::COOKIE_NAME, $this->signedCookie([
@@ -125,14 +142,23 @@ class ResolveWebsiteTenantTest extends TestCase
         ]));
         $response = (new ResolveWebsiteTenant())->handle(
             $request,
-            fn ($nextRequest) => response()->json($nextRequest->attributes->get('website_tenant'))
+            fn ($nextRequest) => response()->json([
+                'context' => $nextRequest->attributes->get('website_tenant'),
+                'authenticated_user_id' => $nextRequest->user()?->getAuthIdentifier(),
+                'has_registration_view' => $nextRequest->user()?->hasPermission('e-registrations.view'),
+                'has_disabled_permission' => $nextRequest->user()?->hasPermission('e-registrations.approve'),
+            ])
         );
 
         $this->assertSame(200, $response->getStatusCode());
-        $context = json_decode((string) $response->getContent(), true);
+        $result = json_decode((string) $response->getContent(), true);
+        $context = $result['context'];
         $this->assertSame($userId, $context['user_id']);
         $this->assertSame($orgId, $context['organization_id']);
         $this->assertSame($membershipId, $context['membership_id']);
+        $this->assertSame($userId, $result['authenticated_user_id']);
+        $this->assertTrue($result['has_registration_view']);
+        $this->assertFalse($result['has_disabled_permission']);
     }
 
     public function test_multiple_active_memberships_require_explicit_organization_selection(): void
