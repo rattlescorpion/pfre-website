@@ -29,4 +29,4 @@ This is **not yet a verified deployable Laravel application**. Composer installa
 
 Original source: https://github.com/rattlescorpion/pfre-omni/tree/main
 
-See [the consolidation plan](../../docs/REPOSITORY_CONSOLIDATION.md) for the intended monorepo layout, deployment boundaries, and validation gates.
+See [the consolidation plan](../../docs/REPOSITORY_CONSOLIDATION.md) for the intended monorepo layout and [the Laravel validation report](../../docs/LARAVEL_VALIDATION.md) for CI results and outstanding integration blockers.
