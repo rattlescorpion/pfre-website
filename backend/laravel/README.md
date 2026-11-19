@@ -4,9 +4,9 @@ This directory contains the Laravel source imported from `rattlescorpion/pfre-om
 
 ## Current status
 
-The consolidation branch currently contains **232 files under `backend/laravel/`**, including Laravel bootstrap/runtime files, Composer manifests and lockfile, application classes, controllers, middleware, services, configuration, database migrations and seeders, Blade views, frontend resources, tests, and source documentation.
+The consolidation branch currently contains **252 files under `backend/laravel/`**, including Laravel bootstrap/runtime files, Composer manifests and lockfile, application classes, controllers, middleware, services, configuration, database migrations and seeders, Blade views, frontend resources, tests, and source documentation.
 
-The original source repository contains 297 tracked files. Not every tracked file is intended for transfer: local Mailpit database files, actual environment files, generated/cache/runtime artifacts and vendor-generated locale data are excluded from the application import. A small number of remaining developer guidance/configuration files still need review.
+The original source repository contains 297 tracked files. Not every tracked file is intended for transfer: local Mailpit database files, actual environment files, generated/cache/runtime artifacts and vendor-generated locale data are excluded from the application import. Three source items were intentionally not transferred: `public/favicon.ico` (binary asset not supported by the text-based import path), `REPOSITORY_AUDIT_REPORT.md` (historical report dated April 20, 2026; its readiness claims are not current validation), and `config/# Code Citations.md` (contains third-party code snippets with unclear licensing). Local Mailpit data and all real secrets/runtime artifacts remain excluded.
 
 This is **not yet a verified deployable Laravel application**. No successful Composer install, frontend build, Laravel test run, or integrated end-to-end test has been completed in this branch.
 
@@ -22,7 +22,7 @@ This is **not yet a verified deployable Laravel application**. No successful Com
 - Keep Laravel isolated under `backend/laravel/`; do not replace the root website's `package.json`, Vercel API functions, or deployment configuration.
 - Do not run imported Laravel migrations against the production Neon database.
 - Do not deploy this Laravel application through the existing Vercel static/serverless deployment until a compatible PHP hosting and routing strategy is selected and tested.
-- Local Docker configuration is for development only; inspect and replace all local defaults before using it outside a disposable development environment.
+- Local Docker configuration is for development only. The imported Dockerfile and Compose stack target PHP 8.4, MySQL 8.0 and Redis; they are not yet compatible with the existing Neon PostgreSQL production database. The Redis sample disables protected mode and has no authentication, and Compose contains a weak local fallback password. Do not expose this stack to a public network or reuse these defaults in production.
 
 ## Source
 
