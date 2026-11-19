@@ -1,0 +1,110 @@
+# Neon Preview schema reconciliation and Laravel integration gate
+
+**Status:** Verified by read-only schema inspection on 2026-11-19  
+**Environment:** Neon project `nameless-morning-40071811`, primary branch `production`, database `neondb`  
+**Git branch:** `consolidate-pfre-omni`  
+**Decision:** Do not run the imported Laravel migration set against this database.
+
+## Executive finding
+
+The Neon database already contains the PFRE website's organization-aware PostgreSQL schema. It is not an empty database and it is not a separate `pfre_omni` schema. The imported Laravel application currently describes a different relational model. Applying its migration set directly would collide with existing tables and create duplicate identity/business entities.
+
+This is an integration blocker, not a missing-database problem. The correct next step is schema reconciliation and explicit adapters, not creating a second CRM database.
+
+## Verified shared identity schema
+
+The following tables exist in `public`:
+
+- `app_users` — UUID primary key; unique normalized email; status values pending/active/suspended/closed.
+- `organizations` — UUID primary key; unique slug; organization status and locale defaults.
+- `organization_memberships` — UUID primary key; organization UUID + user UUID; membership status; unique organization/user pair.
+- `membership_roles` — membership-to-role assignment, constrained by organization.
+- `roles` — UUID primary key, organization-scoped role key.
+- `permissions` and `role_permissions` — shared permission catalogue and role grants.
+- `organization_modules` and `platform_modules` — organization module entitlements.
+
+The existing root website session resolver reads the signed `__Host-pfre_session` cookie, resolves the active account by normalized email, and requires one active organization membership. If more than one active membership exists, it returns an organization-selection conflict. Laravel must preserve this ambiguity rule; it must not silently choose the first membership.
+
+## Verified business schema already in Neon
+
+The following existing tables include a non-null `organization_id` UUID foreign key to `organizations(id)`:
+
+- `projects`
+- `properties`
+- `contacts`
+- `pfre_crm_leads`
+- `pfre_leads`
+- `pfre_team_members`
+- `branches`
+
+The current website schema has richer domain fields than the imported Laravel definitions. Examples:
+
+- `projects.id` is `varchar`, not Laravel's auto-incrementing bigint. It stores project type, RERA ID, society/building defaults and structured location fields.
+- `properties.id` is `varchar`, not bigint. It stores intent, BHK, price display/numeric, multiple area measures, property/rental classifications and many amenities.
+- `contacts.id` is `varchar`, with normalized contact fields plus linked tables for names, phone numbers, email addresses, identity documents, relationships, adoptions and addresses.
+- The two existing lead tables are `pfre_crm_leads` and `pfre_leads`; neither is the imported Laravel `leads` schema.
+
+The existing schema also includes the detailed project/building/floor/unit-configuration tables. Do not replace them with the smaller imported Laravel `projects` / `properties` tables.
+
+## Concrete migration conflicts
+
+The current imported Laravel migration set contains these incompatible assumptions:
+
+| Laravel migration/model assumption | Existing Neon state | Required resolution |
+|---|---|---|
+| Create `users` with bigint ID, password and local RBAC | `app_users` is the shared UUID identity; `users` is absent | Implement a deliberate identity adapter; do not create a second login authority |
+| Create `projects` with bigint ID and limited fields | `projects` already exists with varchar ID and organization ownership | Adapt Laravel repository/model to the existing schema |
+| Create `properties` with bigint ID and project FK | `properties` already exists with varchar ID and a different field model | Adapt; preserve existing data and property semantics |
+| Create a generic `leads` table | Existing lead entities are `pfre_crm_leads` and `pfre_leads` | Map deliberately; do not create a parallel lead source |
+| Create `e_registrations` | Table is absent in inspected Neon inventory | Add only after organization ownership, property linkage, access policy and storage design are approved |
+| Use local Laravel `roles`, `permissions`, `user_roles` | Shared organization-scoped RBAC already exists | Resolve permissions from shared membership/role tables |
+
+The Neon inventory did not show a Laravel `migrations` table. Do not infer that the Laravel migrations have ever run against this branch.
+
+## Required implementation sequence
+
+### 1. Shared session and identity adapter
+
+- Verify the existing website HMAC session using the same cookie name, base64url payload format, HMAC-SHA256 and `SESSION_SECRET` contract.
+- Resolve `app_users` by normalized email and require `status = 'active'`.
+- Resolve exactly one active membership joined to an active organization; return a conflict if multiple memberships exist until an explicit organization-selection flow is available.
+- Resolve role and permission grants through `membership_roles`, `roles`, `role_permissions`, `permissions`, and enabled `organization_modules`.
+- Expose immutable `user_id`, `membership_id`, and `organization_id` to Laravel request context.
+- Never accept `organization_id`, user ID, role, or permission claims from request bodies or query strings.
+- Do not match accounts by email alone to create or merge legacy users. Any legacy-user mapping needs an explicit, auditable account-linking process.
+
+### 2. Tenant-safe data access
+
+- Use the canonical UUID `organization_id` on every tenant-owned query, insert, update, and delete.
+- Add organization-scoped composite foreign keys where related records must belong to the same organization.
+- Ensure relationship lookups include both record ID and organization ID.
+- Add negative tests proving that a user from organization A cannot read, update, delete, export or infer records from organization B.
+- Preserve soft-delete and audit requirements; no hard deletes for business records by default.
+
+### 3. Reconcile each Laravel module
+
+- Projects, properties, contacts and leads must use the existing website tables and IDs.
+- Do not register e-Registration routes until a tenant-scoped schema, property linkage, approval workflow, encrypted KYC handling and private document storage are implemented and tested.
+- Keep the legacy Laravel module migrations isolated from the production Neon connection until every migration has an explicit compatibility decision.
+
+### 4. Preview validation and release gate
+
+- Use a disposable Neon branch cloned from production for integration testing.
+- Run schema-diff checks before and after every migration.
+- Verify record counts, key relationships, organization ownership and representative read/write workflows.
+- Run the complete Laravel and website test suites, including cross-tenant authorization tests.
+- Keep PR #4 in draft until these gates pass. Do not merge or deploy production as part of this work.
+
+## Acceptance criteria
+
+- One canonical identity and membership authority.
+- No duplicate user, organization, project, property, contact or lead records created by framework migrations.
+- Every tenant-owned operation is scoped by the authenticated organization.
+- Cross-tenant negative tests pass.
+- Existing PFRE data and IDs remain unchanged.
+- New modules are additive, organization-scoped and covered by migrations and tests.
+- Production remains untouched until the owner-reviewed release gate.
+
+## Verification boundary
+
+This document records database structure observed through read-only Neon schema inspection. It does not claim that Laravel has been connected to Neon, that any migration was executed on Neon, that data has been migrated, or that tenant isolation has been implemented.
