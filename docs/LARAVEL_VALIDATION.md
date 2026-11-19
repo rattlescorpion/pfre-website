@@ -50,7 +50,11 @@ The migration files use Laravel Schema Builder constructs, but a complete Postgr
 
 ## 5. Application blockers
 
-The existing route files reference controller classes not present in the imported source tree:
+A staff email/password sign-in page and session controller are now present. Login is throttled, session IDs are regenerated after authentication, logout invalidates the session, and failed attempts update the existing account-lockout counters. Public self-registration is intentionally disabled; initial accounts are provisioned through the protected AdminSeeder. Email verification is not enabled until its routes and workflow are implemented. Three authentication smoke tests have been added; the CI run for the latest code is still in progress at the time of this report.
+
+Named rate limiters are now loaded from `routes/rate-limiting.php` before route registration. The authenticated sidebar links were corrected for existing CRM, inventory, finance-invoice and HRMS employee routes. Unimplemented menu items are shown as disabled rather than linking to missing route names. The profile action remains unavailable.
+
+The existing route files still reference controller classes not present in the imported source tree:
 
 ### Web routes
 - `App\\Http\\Controllers\\ProjectController`

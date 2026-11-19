@@ -40,6 +40,10 @@ The GitHub Actions workflow has passed Composer validation/install, PHP syntax l
 
 Vercel separately reported a deployment rate limit (retry in 24 hours) on the latest consolidation commit. This is not evidence of a Laravel build failure, but it means the corresponding Vercel preview is not currently confirmed.
 
+## Authentication and navigation progress
+
+A basic staff email/password session flow is now implemented: GET/POST login, logout, login throttling, session regeneration, failed-login counters and account lockout checks. Public registration remains disabled; initial accounts are provisioned via the protected AdminSeeder. Email verification, password reset and profile management are not yet implemented. Sidebar links now use registered route names for existing CRM leads, inventory properties, finance invoices and HRMS employees; unfinished modules are clearly disabled until their controllers/routes are built. The named API rate limiters are loaded before route registration. Three authentication feature tests have been added; their latest CI run is pending.
+
 ## Known blockers
 
 1. Missing controller classes referenced by Laravel web/API routes (see `LARAVEL_VALIDATION.md`).
@@ -52,8 +56,8 @@ Vercel separately reported a deployment rate limit (retry in 24 hours) on the la
 
 ## Next execution sequence
 
-1. Reconcile route definitions, controller inventory and Blade navigation; do not expose placeholder controllers.
-2. Implement the missing authentication and authorization flows with tests.
+1. Implement the missing web/API controllers and reconcile every route name; do not expose placeholder controllers.
+2. Complete password reset, email verification, profile management and end-to-end RBAC tests around the new sign-in/logout baseline.
 3. Provision an isolated PostgreSQL test database/schema and run Laravel migrations/seeders there.
 4. Add real feature tests for projects, exact unit configurations, properties, contacts, leads, finance and HRMS.
 5. Select PHP hosting and configure subdomain/routing, TLS, storage, Redis/queue and scheduled tasks.
