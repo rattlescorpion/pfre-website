@@ -1,0 +1,77 @@
+name: PFRE Laravel CI
+
+on:
+  pull_request:
+    paths:
+      - "backend/laravel/**"
+      - ".github/workflows/pfre-laravel-ci.yml"
+  push:
+    branches:
+      - main
+      - consolidate-pfre-omni
+    paths:
+      - "backend/laravel/**"
+      - ".github/workflows/pfre-laravel-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pfre-laravel-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Laravel source
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/laravel
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ":memory:"
+      CACHE_DRIVER: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+          extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, openssl, pcntl, pdo_mysql, pdo_pgsql, pdo_sqlite, tokenizer, xml, zip
+
+      - name: Validate Composer manifests
+        run: composer validate --no-check-publish
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Check PHP syntax
+        run: |
+          find app bootstrap config database routes tests -type f -name '*.php' -print0 \
+            | xargs -0 -r -n1 php -l
+
+      - name: Run Laravel tests
+        run: php artisan test --no-interaction
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: backend/laravel/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend assets
+        run: npm run build
