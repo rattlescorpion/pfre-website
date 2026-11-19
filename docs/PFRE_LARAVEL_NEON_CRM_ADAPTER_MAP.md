@@ -120,3 +120,10 @@ Every endpoint uses the tenant-scoped adapters. Limits are bounded to 1–200 re
 Sensitive fields are excluded from ordinary read responses: Contacts 360 reads omit `pan_number` and `raw_json`; CRM lead reads omit `legacy_payload`; lead activity reads omit `actor_email` and `event_data`. A separate identity-document authorization design is still required before exposing PAN/Aadhaar or other KYC records.
 
 Feature tests cover the website permission middleware (unauthenticated, denied and allowed), tenant isolation, parent-child isolation, soft deletion, and sensitive-field exclusion. GitHub Actions run #189 passed PHP syntax, Laravel tests, frontend build, isolated PostgreSQL migration validation and route listing. This is CI validation only; it does not prove the live Neon Preview database has been connected or migrated.
+
+
+## Preview relationship preflight and migration draft
+
+Read-only checks on `br-jolly-morning-bev7eorj` found 0 projects, 0 buildings, 0 floors, 0 unit configurations, 2 properties and 5 contacts. Parent-integrity queries for the existing project/building/floor/configuration hierarchy returned zero invalid rows; those checks are necessarily limited because the hierarchy tables are empty on this Preview clone.
+
+The proposed additive SQL is drafted at `database/neon/preview-only/001_project_property_ownership.sql`. It is outside Laravel's auto-run migration directory, has not been executed, and must be reviewed before any Preview application. No property/project/owner links have been backfilled.
