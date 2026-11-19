@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Repositories\Crm\ERegistrationRepository;
 use App\Services\Crm\ERegistrationService;
+use App\Http\Resources\Crm\ERegistrationResource;
 use App\Services\Shared\AuditService;
 use Illuminate\Support\Facades\Crypt;
 use Mockery;

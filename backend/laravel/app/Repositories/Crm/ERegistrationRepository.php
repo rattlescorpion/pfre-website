@@ -3,6 +3,8 @@
 namespace App\Repositories\Crm;
 
 use App\Repositories\BaseRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class ERegistrationRepository extends BaseRepository
 {
