@@ -27,20 +27,4 @@ final class ProjectRepository extends TenantScopedReadRepository
             ->get();
     }
 
-    /** @return Collection<int, object> */
-    public function unitConfigurations(string $projectId, int $limit = 100): Collection
-    {
-        if ($this->find($projectId) === null) {
-            return collect();
-        }
-
-        $this->assertLimit($limit);
-
-        return \Illuminate\Support\Facades\DB::table('project_unit_configurations')
-            ->where('organization_id', $this->tenant->organizationId())
-            ->where('project_id', $projectId)
-            ->orderBy('configuration_name')
-            ->limit($limit)
-            ->get();
-    }
 }
