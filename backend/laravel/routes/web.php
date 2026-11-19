@@ -1,12 +1,12 @@
 <?php
 
-use Illuminate\\Support\\Facades\\Route;
-use App\\Http\\Controllers\\DashboardController;
-use App\\Http\\Controllers\\LeadController;
-use App\\Http\\Controllers\\PropertyController;
-use App\\Http\\Controllers\\Crm\\TaskController;
-use App\\Http\\Controllers\\Hrms\\EmployeeController;
-use App\\Http\\Controllers\\Inventory\\InventoryController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LeadController;
+use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\Crm\TaskController;
+use App\Http\Controllers\Hrms\EmployeeController;
+use App\Http\Controllers\Inventory\InventoryController;
 
 /*
 |--------------------------------------------------------------------------
