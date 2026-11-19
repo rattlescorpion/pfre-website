@@ -24,7 +24,7 @@ The latest changes add:
 
 The latest commit's CI is **pending** at the time of this report. Do not infer a pass until the GitHub Actions check for the current PR head completes.
 
-**Important test limitation:** CI uses in-memory SQLite, not Neon/PostgreSQL. The SQLite/build job is not proof of PostgreSQL compatibility, production security, or complete business workflows. The dedicated PostgreSQL migration job is intended to validate schema compatibility in a disposable CI database, not against PFRE's Neon production database.
+**Important test limitation:** CI uses in-memory SQLite, not Neon/PostgreSQL. The CI jobs provide a repeatable baseline: five SQLite feature/unit tests, Composer/PHP syntax checks, Vite build, full PostgreSQL 16 migrations and route listing. They do not prove production security, complete business workflows, Neon-specific settings, or data migration correctness.
 
 ## 3. Current deployment status
 

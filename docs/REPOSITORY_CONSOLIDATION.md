@@ -40,10 +40,10 @@ PostgreSQL (Neon) remains the primary database for the current PFRE website/CRM.
 ## Validation required before merging to main
 
 1. Confirm all Laravel source files are imported and compare the imported manifest with the source tree.
-2. Run Composer dependency resolution and Laravel tests in a PHP 8.4 environment (baseline CI is now green; expand beyond the two example tests).
+2. Run Composer validation/install, PHP syntax, five SQLite tests, Vite build, and full PostgreSQL 16 migration/route checks in CI (all currently green); expand business-module tests.
 3. Run the existing website build and smoke tests.
 4. Confirm Vercel still detects no more than 12 serverless functions; the current root API already uses all 12 slots.
-5. Verify login, RBAC, CRM, contacts, projects, properties, finance and HRMS routes.
+5. Verify login, route registration and current supported routes in CI; implement and test remaining RBAC, CRM, contacts, projects, properties, finance and HRMS workflows.
 6. Verify Neon reads/writes and GitHub backup behavior.
 7. Review secrets, migrations, deployment variables and rollback procedure.
 8. Merge only after the checks pass; keep the source repository untouched as a recovery point until then.
