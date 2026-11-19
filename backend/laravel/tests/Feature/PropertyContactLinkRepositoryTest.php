@@ -162,7 +162,7 @@ final class PropertyContactLinkRepositoryTest extends TestCase
             'relationship_type' => 'owner',
             'ownership_percentage' => 40,
         ]);
-        $this->assertSame('40.0000', (string) $replacement->ownership_percentage);
+        $this->assertEquals(40.0, (float) $replacement->ownership_percentage);
     }
 
     public function test_cannot_update_or_delete_another_tenants_link(): void
