@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\\Auth\\WebsiteTenantPrincipal;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,12 @@ final class ResolveWebsiteTenant
 
     public function handle(Request $request, Closure $next): Response
     {
-        $session = $this->verifiedSession($request);
+        $secret = (string) (config('app.session_secret') ?: env('SESSION_SECRET', ''));
+        if (strlen($secret) < 32) {
+            return new JsonResponse(['success' => false, 'error' => 'SESSION_CONFIGURATION_ERROR'], 503);
+        }
+
+        $session = $this->verifiedSession($request, $secret);
         if ($session === null) {
             return new JsonResponse(['success' => false, 'error' => 'AUTHENTICATION_REQUIRED'], 401);
         }
@@ -93,6 +99,20 @@ final class ResolveWebsiteTenant
             'permissions' => array_values(array_unique($permissions)),
         ]);
 
+        $principal = new WebsiteTenantPrincipal([
+            'id' => (string) $membership->user_id,
+            'email' => (string) $membership->email,
+            'name' => (string) $membership->full_name,
+            'membership_id' => (string) $membership->membership_id,
+            'organization_id' => (string) $membership->organization_id,
+            'organization_name' => (string) $membership->organization_name,
+            'organization_slug' => (string) $membership->organization_slug,
+        ], array_values(array_unique($roleKeys)), array_values(array_unique($permissions)));
+
+        // Laravel FormRequests/controllers may use request->user() without
+        // authenticating against the imported legacy users table.
+        $request->setUserResolver(static fn ($guard = null) => $principal);
+
         return $next($request);
     }
 
@@ -102,12 +122,8 @@ final class ResolveWebsiteTenant
      *
      * @return array{email:string}|null
      */
-    private function verifiedSession(Request $request): ?array
+    private function verifiedSession(Request $request, string $secret): ?array
     {
-        $secret = (string) config('app.session_secret', env('SESSION_SECRET', ''));
-        if (strlen($secret) < 32) {
-            return null;
-        }
 
         $token = (string) $request->cookies->get(self::COOKIE_NAME, '');
         $parts = explode('.', $token);
@@ -116,8 +132,8 @@ final class ResolveWebsiteTenant
         }
 
         [$encodedPayload, $suppliedSignature] = $parts;
-        $expectedSignature = hash_hmac('sha256', $encodedPayload, $secret);
-        $expectedBase64Url = rtrim(strtr(base64_encode(hex2bin($expectedSignature)), '+/', '-_'), '=');
+        $expectedSignature = rtrim(strtr(base64_encode(hash_hmac('sha256', $encodedPayload, $secret, true)), '+/', '-_'), '=');
+        $expectedBase64Url = $expectedSignature;
         if (!hash_equals($expectedBase64Url, $suppliedSignature)) {
             return null;
         }
@@ -132,8 +148,9 @@ final class ResolveWebsiteTenant
             !is_array($session)
             || !is_string($session['email'] ?? null)
             || trim($session['email']) === ''
-            || !is_numeric($session['exp'] ?? null)
-            || (int) $session['exp'] <= time()
+            || (!is_int($session['exp'] ?? null) && !is_float($session['exp'] ?? null))
+            || !is_finite((float) $session['exp'])
+            || $session['exp'] <= time()
             || !in_array($session['role'] ?? null, ['owner', 'admin'], true)
         ) {
             return null;
