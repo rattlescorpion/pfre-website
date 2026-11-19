@@ -120,6 +120,51 @@ final class PropertyContactLinkRepositoryTest extends TestCase
         $this->assertNotNull(DB::table('property_contact_links')->where('id', $created->id)->value('deleted_at'));
     }
 
+    public function test_combined_active_ownership_percentages_cannot_exceed_100(): void
+    {
+        $repository = new PropertyContactLinkRepository($this->tenant(self::ORG_A));
+        $first = $repository->create([
+            'property_id' => 'property-a',
+            'contact_id' => 'contact-a',
+            'relationship_type' => 'owner',
+            'ownership_percentage' => 60,
+        ]);
+        $second = $repository->create([
+            'property_id' => 'property-a',
+            'contact_id' => 'contact-a',
+            'relationship_type' => 'co-owner',
+            'ownership_percentage' => 40,
+        ]);
+
+        try {
+            $repository->create([
+                'property_id' => 'property-a',
+                'contact_id' => 'contact-a',
+                'relationship_type' => 'co-owner',
+                'ownership_percentage' => 0.01,
+            ]);
+            $this->fail('The combined ownership percentage must not exceed 100%.');
+        } catch (InvalidArgumentException) {
+            $this->assertCount(2, $repository->forProperty('property-a'));
+        }
+
+        try {
+            $repository->update((int) $first->id, ['ownership_percentage' => 70]);
+            $this->fail('Updating a share must also respect the 100% aggregate limit.');
+        } catch (InvalidArgumentException) {
+            $this->assertEquals(60.0, (float) $repository->forProperty('property-a')->first()->ownership_percentage);
+        }
+
+        $repository->softDelete((int) $second->id);
+        $replacement = $repository->create([
+            'property_id' => 'property-a',
+            'contact_id' => 'contact-a',
+            'relationship_type' => 'owner',
+            'ownership_percentage' => 40,
+        ]);
+        $this->assertSame('40.0000', (string) $replacement->ownership_percentage);
+    }
+
     public function test_cannot_update_or_delete_another_tenants_link(): void
     {
         $otherTenant = new PropertyContactLinkRepository($this->tenant(self::ORG_B));

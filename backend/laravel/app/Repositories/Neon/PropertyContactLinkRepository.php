@@ -6,10 +6,10 @@ namespace App\Repositories\Neon;
 
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use InvalidArgumentException;
 
 final class PropertyContactLinkRepository
@@ -38,11 +38,7 @@ final class PropertyContactLinkRepository
             return collect();
         }
 
-        return $this->activeQuery()
-            ->where('property_id', $propertyId)
-            ->orderBy('id')
-            ->limit($limit)
-            ->get();
+        return $this->activeQuery()->where('property_id', $propertyId)->orderBy('id')->limit($limit)->get();
     }
 
     /** @return Collection<int, object> */
@@ -54,24 +50,16 @@ final class PropertyContactLinkRepository
             return collect();
         }
 
-        return $this->activeQuery()
-            ->where('contact_id', $contactId)
-            ->orderBy('id')
-            ->limit($limit)
-            ->get();
+        return $this->activeQuery()->where('contact_id', $contactId)->orderBy('id')->limit($limit)->get();
     }
 
-    /**
-     * Create a historical ownership/relationship link.
-     * Property and contact IDs are always checked against the authenticated tenant.
-     *
-     * @param array<string, mixed> $attributes
-     */
+    /** @param array<string, mixed> $attributes */
     public function create(array $attributes): object
     {
         $propertyId = $attributes['property_id'] ?? null;
         $contactId = $attributes['contact_id'] ?? null;
         $relationshipType = $attributes['relationship_type'] ?? null;
+        $percentage = $attributes['ownership_percentage'] ?? null;
 
         if (! is_string($propertyId) || $propertyId === '' ||
             ! is_string($contactId) || $contactId === '' ||
@@ -80,10 +68,14 @@ final class PropertyContactLinkRepository
             throw new InvalidArgumentException('Property, contact and a relationship type of 1–64 characters are required.');
         }
 
-        $this->assertOwnershipPercentage($attributes['ownership_percentage'] ?? null);
+        $this->assertOwnershipPercentage($percentage);
 
-        return DB::transaction(function () use ($attributes, $propertyId, $contactId, $relationshipType): object {
-            $this->assertReferencesBelongToTenant($propertyId, $contactId);
+        return DB::transaction(function () use ($attributes, $propertyId, $contactId, $relationshipType, $percentage): object {
+            $this->lockProperty($propertyId);
+            if (! $this->contactExists($contactId)) {
+                throw new AuthorizationException('The selected property or contact is unavailable in this organization.');
+            }
+            $this->assertOwnershipTotal($propertyId, $percentage);
 
             $now = now();
             $id = DB::table('property_contact_links')->insertGetId([
@@ -91,7 +83,7 @@ final class PropertyContactLinkRepository
                 'property_id' => $propertyId,
                 'contact_id' => $contactId,
                 'relationship_type' => trim($relationshipType),
-                'ownership_percentage' => $attributes['ownership_percentage'] ?? null,
+                'ownership_percentage' => $percentage,
                 'is_primary' => (bool) ($attributes['is_primary'] ?? false),
                 'valid_from' => $attributes['valid_from'] ?? null,
                 'valid_to' => $attributes['valid_to'] ?? null,
@@ -126,15 +118,31 @@ final class PropertyContactLinkRepository
             $changes['relationship_type'] = trim($type);
         }
 
-        $updated = $this->activeQuery()
-            ->where('id', $id)
-            ->update(array_merge($changes, ['updated_at' => now()]));
+        return DB::transaction(function () use ($id, $changes): object {
+            $current = $this->activeQuery()->where('id', $id)->lockForUpdate()->first();
+            if ($current === null) {
+                throw (new ModelNotFoundException())->setModel('PropertyContactLink', [$id]);
+            }
 
-        if ($updated !== 1) {
-            throw (new ModelNotFoundException())->setModel('PropertyContactLink', [$id]);
-        }
+            if (array_key_exists('ownership_percentage', $changes)) {
+                $this->lockProperty((string) $current->property_id);
+                $this->assertOwnershipTotal(
+                    (string) $current->property_id,
+                    $changes['ownership_percentage'],
+                    $id
+                );
+            }
 
-        return $this->findActive($id);
+            $updated = $this->activeQuery()
+                ->where('id', $id)
+                ->update(array_merge($changes, ['updated_at' => now()]));
+
+            if ($updated !== 1) {
+                throw (new ModelNotFoundException())->setModel('PropertyContactLink', [$id]);
+            }
+
+            return $this->findActive($id);
+        });
     }
 
     public function softDelete(int $id): void
@@ -151,7 +159,6 @@ final class PropertyContactLinkRepository
     private function findActive(int $id): object
     {
         $row = $this->activeQuery()->where('id', $id)->first();
-
         if ($row === null) {
             throw (new ModelNotFoundException())->setModel('PropertyContactLink', [$id]);
         }
@@ -183,10 +190,34 @@ final class PropertyContactLinkRepository
             ->exists();
     }
 
-    private function assertReferencesBelongToTenant(string $propertyId, string $contactId): void
+    private function lockProperty(string $propertyId): void
     {
-        if (! $this->propertyExists($propertyId) || ! $this->contactExists($contactId)) {
+        $property = DB::table('properties')
+            ->where('organization_id', $this->tenant->organizationId())
+            ->where('id', $propertyId)
+            ->where('is_deleted', false)
+            ->lockForUpdate()
+            ->first();
+
+        if ($property === null) {
             throw new AuthorizationException('The selected property or contact is unavailable in this organization.');
+        }
+    }
+
+    private function assertOwnershipTotal(string $propertyId, mixed $newPercentage, ?int $excludeLinkId = null): void
+    {
+        if ($newPercentage === null) {
+            return;
+        }
+
+        $query = $this->activeQuery()->where('property_id', $propertyId);
+        if ($excludeLinkId !== null) {
+            $query->where('id', '<>', $excludeLinkId);
+        }
+
+        $existingTotal = (float) $query->sum('ownership_percentage');
+        if ($existingTotal + (float) $newPercentage > 100.0000) {
+            throw new InvalidArgumentException('Combined active ownership percentages for a property cannot exceed 100%.');
         }
     }
 
