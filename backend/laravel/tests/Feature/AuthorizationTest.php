@@ -94,4 +94,18 @@ class AuthorizationTest extends TestCase
 
         $this->assertFalse($user->hasPermission('e-registrations.view'));
     }
+
+    public function test_authenticated_user_without_permission_is_forbidden_from_e_registration_api(): void
+    {
+        $user = User::create([
+            'name' => 'Restricted Agent',
+            'email' => 'restricted@example.test',
+            'password' => 'secret',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/v1/crm/registrations')->assertForbidden();
+    }
+
 }
