@@ -99,8 +99,16 @@ class ResolveWebsiteTenantTest extends TestCase
             'exp' => time() - 60,
         ]));
         $response = (new ResolveWebsiteTenant())->handle($request, fn () => response()->json(['ok' => true]));
-
         $this->assertSame(401, $response->getStatusCode());
+
+        $validCookie = $this->signedCookie([
+            'email' => 'owner@example.com',
+            'role' => 'owner',
+            'exp' => time() + 300,
+        ]);
+        $request->cookies->set(ResolveWebsiteTenant::COOKIE_NAME, $validCookie . 'tampered');
+        $tamperedResponse = (new ResolveWebsiteTenant())->handle($request, fn () => response()->json(['ok' => true]));
+        $this->assertSame(401, $tamperedResponse->getStatusCode());
     }
 
     public function test_active_membership_resolves_canonical_tenant_context(): void
