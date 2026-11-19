@@ -15,17 +15,20 @@ ALTER TABLE project_configurations
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'project_configurations_availability_check') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'project_configurations_availability_check'
+      AND conrelid = 'project_configurations'::regclass) THEN
     ALTER TABLE project_configurations
       ADD CONSTRAINT project_configurations_availability_check
       CHECK (availability_status IN ('available', 'booked', 'sold', 'on_hold'));
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'project_configurations_verification_check') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'project_configurations_verification_check'
+      AND conrelid = 'project_configurations'::regclass) THEN
     ALTER TABLE project_configurations
       ADD CONSTRAINT project_configurations_verification_check
       CHECK (verification_status IN ('verified', 'unverified'));
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'project_configurations_price_nonnegative_check') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'project_configurations_price_nonnegative_check'
+      AND conrelid = 'project_configurations'::regclass) THEN
     ALTER TABLE project_configurations
       ADD CONSTRAINT project_configurations_price_nonnegative_check
       CHECK (price IS NULL OR price >= 0);

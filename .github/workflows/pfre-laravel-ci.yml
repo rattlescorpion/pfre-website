@@ -136,5 +136,11 @@ jobs:
       - name: Run all Laravel migrations on PostgreSQL
         run: php artisan migrate --force
 
+      - name: Validate exact unit configuration SQL migration twice
+        run: |
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "CREATE TABLE public.project_configurations (id BIGSERIAL PRIMARY KEY, project_id TEXT NOT NULL);"
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261119_extend_project_unit_configurations.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261119_extend_project_unit_configurations.sql
+
       - name: Verify registered Laravel routes
         run: php artisan route:list --except-vendor
