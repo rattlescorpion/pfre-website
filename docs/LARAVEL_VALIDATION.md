@@ -22,7 +22,7 @@ The latest changes add:
 - Authentication feature tests.
 - Route/sidebar alignment and removal of endpoints whose controllers/views are not implemented.
 
-The current-head CI is running. The code now has twelve total SQLite feature/unit tests (five authentication, one API access, four e-Registration service, and two example tests); CI must complete successfully on the final PR head.
+Both current-head CI jobs passed on commit `a542b97effd535494b76b771039585689d667e09`. The suite contains twelve SQLite feature/unit tests (five authentication, one API access, four e-Registration service, and two example tests). The PostgreSQL job successfully ran all Laravel migrations on an isolated PostgreSQL 16 schema and verified the unit-configuration SQL migration twice.
 
 **Important test limitation:** CI uses in-memory SQLite, not Neon/PostgreSQL. The CI jobs provide a repeatable baseline: twelve SQLite feature/unit tests, Composer/PHP syntax checks, Vite build, full PostgreSQL 16 migrations, unit SQL migration idempotency and route listing. They do not prove production security, complete business workflows, Neon-specific settings, or data migration correctness.
 
