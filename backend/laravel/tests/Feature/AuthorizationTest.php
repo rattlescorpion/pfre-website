@@ -109,4 +109,43 @@ class AuthorizationTest extends TestCase
         $this->getJson('/api/v1/crm/registrations')->assertForbidden();
     }
 
+
+    public function test_user_without_create_permission_cannot_create_e_registration(): void
+    {
+        $user = User::create([
+            'name' => 'Restricted Agent',
+            'email' => 'no-create@example.test',
+            'password' => 'secret',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/crm/registrations', [])->assertForbidden();
+    }
+
+    public function test_user_without_update_permission_cannot_update_e_registration(): void
+    {
+        $user = User::create([
+            'name' => 'Restricted Agent',
+            'email' => 'no-update@example.test',
+            'password' => 'secret',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->putJson('/api/v1/crm/registrations/123', [])->assertForbidden();
+    }
+
+    public function test_user_without_verification_permission_cannot_view_registration_status(): void
+    {
+        $user = User::create([
+            'name' => 'Restricted Agent',
+            'email' => 'no-verify@example.test',
+            'password' => 'secret',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/v1/crm/registrations/123/verification')->assertForbidden();
+    }
 }
