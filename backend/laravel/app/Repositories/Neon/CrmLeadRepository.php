@@ -48,6 +48,7 @@ final class CrmLeadRepository extends TenantScopedReadRepository
         $this->assertLimit($limit);
 
         return DB::table('pfre_crm_lead_activity')
+            ->select(['id', 'lead_id', 'event_type', 'description', 'created_at'])
             ->where('organization_id', $this->tenant->organizationId())
             ->where('lead_id', $leadId)
             ->orderByDesc('created_at')
