@@ -26,7 +26,7 @@ final class TenantReadController extends BaseApiController
         return $this->sendResponse($projects->list($limit), 'Projects retrieved.');
     }
 
-    public function project(Request $request, string $projectId, ProjectRepository $projects): JsonResponse
+    public function project(string $projectId, ProjectRepository $projects): JsonResponse
     {
         $project = $projects->find($projectId);
         return $project === null
@@ -65,11 +65,16 @@ final class TenantReadController extends BaseApiController
     public function unitConfigurations(
         Request $request,
         string $projectId,
+        ProjectRepository $projects,
         ProjectUnitConfigurationRepository $configurations
     ): JsonResponse {
         $limit = $this->validatedLimit($request);
         if ($limit instanceof JsonResponse) {
             return $limit;
+        }
+
+        if ($projects->find($projectId) === null) {
+            return $this->sendError('Project not found.', [], 404);
         }
 
         return $this->sendResponse(
