@@ -70,7 +70,7 @@ The Neon inventory did not show a Laravel `migrations` table. Do not infer that 
 - Resolve `app_users` by normalized email and require `status = 'active'`.
 - Resolve exactly one active membership joined to an active organization; return a conflict if multiple memberships exist until an explicit organization-selection flow is available.
 - Resolve role and permission grants through `membership_roles`, `roles`, `role_permissions`, `permissions`, and enabled `organization_modules`.
-- Expose immutable `user_id`, `membership_id`, and `organization_id` to Laravel request context.
+- Expose immutable `user_id`, `membership_id`, and `organization_id` to Laravel request context, plus a Laravel request principal that resolves `request->user()` and checks permissions from the shared membership role grants.
 - Never accept `organization_id`, user ID, role, or permission claims from request bodies or query strings.
 - Do not match accounts by email alone to create or merge legacy users. Any legacy-user mapping needs an explicit, auditable account-linking process.
 
@@ -108,4 +108,4 @@ The Neon inventory did not show a Laravel `migrations` table. Do not infer that 
 
 ## Verification boundary
 
-The production-parent schema inspection and Preview-branch table inventory were read-only. The Preview branch was created successfully and is ready; no Laravel migrations, schema changes, record writes, or data migrations have been executed on it. This document does not claim that Laravel has been connected to Neon or that tenant isolation has been fully implemented.
+The production-parent schema inspection and Preview-branch table inventory were read-only. The Preview branch was created successfully and is ready; no Laravel migrations, schema changes, record writes, or data migrations have been executed on it. The Laravel shared-session middleware and request-principal adapter are implemented and covered by feature tests in CI, but they are not yet attached to business routes. Tenant-scoped repositories and data migrations are not implemented.
