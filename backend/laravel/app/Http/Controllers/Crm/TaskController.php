@@ -20,7 +20,7 @@ class TaskController extends Controller
 
     public function store(StoreTaskRequest $request)
     {
-        $this->service->create($request->validated(), auth()->id() ?? 1);
+        $this->service->create($request->validated(), (int) auth()->id());
         return back()->with('success', 'Task scheduled.');
     }
 

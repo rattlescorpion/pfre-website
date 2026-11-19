@@ -32,7 +32,7 @@ final class LoginController extends Controller
 
         $user = User::query()->where('email', $credentials['email'])->first();
 
-        if (!$user || !password_verify($credentials['password'], (string) $user->password)) {
+        if (!$user || !Hash::check($credentials['password'], (string) $user->password)) {
             $user?->recordFailedLogin();
 
             return back()

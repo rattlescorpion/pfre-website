@@ -38,7 +38,7 @@ class ERegistrationApiController extends BaseApiController
         // StoreERegistrationRequest handles GST/PAN validation via IndiaHelpers
         $record = $this->service->create(
             $request->validated(), 
-            auth()->id() ?? 1
+            (int) auth()->id()
         );
         
         return $this->sendResponse(
