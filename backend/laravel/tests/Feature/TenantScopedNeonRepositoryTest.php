@@ -113,7 +113,8 @@ class TenantScopedNeonRepositoryTest extends TestCase
         DB::table('project_unit_configurations')->insert([
             ['id' => 1, 'project_id' => 'project-a', 'building_id' => 1, 'floor_id' => 1, 'organization_id' => self::ORG_A, 'configuration_name' => '1BHK 465 sq. ft.', 'created_at' => now()],
             ['id' => 2, 'project_id' => 'project-b', 'building_id' => 2, 'floor_id' => 2, 'organization_id' => self::ORG_B, 'configuration_name' => '2BHK 700 sq. ft.', 'created_at' => now()],
-            ['id' => 3, 'project_id' => 'project-a', 'building_id' => 2, 'floor_id' => 2, 'organization_id' => self::ORG_A, 'configuration_name' => 'Cross-tenant configuration', 'created_at' => now()],
+            ['id' => 3, 'project_id' => 'project-a', 'building_id' => 2, 'floor_id' => 2, 'organization_id' => self::ORG_A, 'configuration_name' => 'Cross-tenant building', 'created_at' => now()],
+            ['id' => 4, 'project_id' => 'project-a', 'building_id' => 1, 'floor_id' => 2, 'organization_id' => self::ORG_A, 'configuration_name' => 'Cross-tenant floor', 'created_at' => now()],
         ]);
         DB::table('properties')->insert([
             ['id' => 'property-a', 'organization_id' => self::ORG_A, 'title' => 'A property', 'is_deleted' => false, 'created_at' => now()],
@@ -123,6 +124,7 @@ class TenantScopedNeonRepositoryTest extends TestCase
         DB::table('contacts')->insert([
             ['id' => 'contact-a', 'organization_id' => self::ORG_A, 'display_name' => 'A Contact', 'life_status' => 'alive', 'created_at' => now()],
             ['id' => 'contact-b', 'organization_id' => self::ORG_B, 'display_name' => 'B Contact', 'life_status' => 'alive', 'created_at' => now()],
+            ['id' => 'contact-a-deceased', 'organization_id' => self::ORG_A, 'display_name' => 'Deceased A Contact', 'life_status' => 'deceased', 'created_at' => now()],
         ]);
         DB::table('pfre_crm_leads')->insert([
             ['id' => 'lead-a', 'organization_id' => self::ORG_A, 'name' => 'A Lead', 'deleted_at' => null, 'created_at' => now()],
@@ -154,10 +156,12 @@ class TenantScopedNeonRepositoryTest extends TestCase
         $this->assertNull($projects->find('project-b'));
         $this->assertSame(['property-a'], $properties->list()->pluck('id')->all());
         $this->assertNull($properties->find('property-b'));
-        $this->assertSame(['contact-a'], $contacts->list()->pluck('id')->all());
+        $this->assertNull($properties->find('property-a-deleted'));
+        $this->assertEqualsCanonicalizing(['contact-a', 'contact-a-deceased'], $contacts->list()->pluck('id')->all());
         $this->assertNull($contacts->find('contact-b'));
         $this->assertSame(['lead-a'], $leads->list()->pluck('id')->all());
         $this->assertNull($leads->find('lead-b'));
+        $this->assertNull($leads->find('lead-a-deleted'));
     }
 
     public function test_project_building_floor_and_configuration_relationships_cannot_cross_tenants(): void
