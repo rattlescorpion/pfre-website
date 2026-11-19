@@ -31,6 +31,21 @@ class AuthenticationTest extends TestCase
                 $table->softDeletes();
             });
         }
+
+        if (!Schema::hasTable('audit_logs')) {
+            Schema::create('audit_logs', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('user_id')->nullable();
+                $table->string('event');
+                $table->string('auditable_type');
+                $table->unsignedBigInteger('auditable_id')->nullable();
+                $table->json('old_values')->nullable();
+                $table->json('new_values')->nullable();
+                $table->string('ip_address', 45)->nullable();
+                $table->text('user_agent')->nullable();
+                $table->timestamps();
+            });
+        }
     }
 
     public function test_user_can_sign_in_and_sign_out(): void
