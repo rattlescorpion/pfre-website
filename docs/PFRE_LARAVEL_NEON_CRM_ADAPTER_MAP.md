@@ -95,3 +95,10 @@ A first **read-only** adapter layer is now present under `backend/laravel/app/Re
 **Not yet done:** no write methods, controllers, routes, public catalog changes, or authentication activation have been added. The imported generic `BaseRepository` remains unsafe and must not be used by new Neon CRM endpoints. The new adapters are not yet CI-verified because no workflow run has been returned for the latest GitHub API-created commits. Do not treat source presence as a test pass.
 
 **Relationship limitation remains:** there is still no verified direct property-to-project/building/unit-configuration relationship in the current Neon schema. The read adapters intentionally do not invent one. A separate relationship design and additive migration review is required before linking a specific resale/rental property to a project unit.
+
+
+## Project–Property–Ownership schema gap and proposed design
+
+A complete table inventory confirms no current property-to-project or property-to-contact ownership link exists. The normalized `contact_relationships` table is person-to-person; it must not be repurposed for property ownership. Added [docs/PFRE_PROJECT_PROPERTY_OWNERSHIP_SCHEMA_DESIGN.md](PFRE_PROJECT_PROPERTY_OWNERSHIP_SCHEMA_DESIGN.md) as a proposed additive design.
+
+The design preserves optional project links for standalone listings, adds nullable project/building/floor/unit-configuration references to existing string-ID properties, and proposes a separate `property_contact_links` table for many-to-many ownership/tenant/landlord/seller/buyer relationships with effective dates and soft deletion. It includes organization-aware composite references and an explicit no-guess backfill policy. It is a design only; no schema change has been applied.
