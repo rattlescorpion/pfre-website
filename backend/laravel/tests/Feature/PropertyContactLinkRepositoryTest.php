@@ -31,6 +31,7 @@ final class PropertyContactLinkRepositoryTest extends TestCase
         Schema::create('properties', function (Blueprint $table): void {
             $table->string('id')->primary();
             $table->uuid('organization_id');
+            $table->boolean('is_deleted')->default(false);
         });
         Schema::create('contacts', function (Blueprint $table): void {
             $table->string('id')->primary();
@@ -55,8 +56,9 @@ final class PropertyContactLinkRepositoryTest extends TestCase
         });
 
         DB::table('properties')->insert([
-            ['id' => 'property-a', 'organization_id' => self::ORG_A],
-            ['id' => 'property-b', 'organization_id' => self::ORG_B],
+            ['id' => 'property-a', 'organization_id' => self::ORG_A, 'is_deleted' => false],
+            ['id' => 'property-b', 'organization_id' => self::ORG_B, 'is_deleted' => false],
+            ['id' => 'property-deleted', 'organization_id' => self::ORG_A, 'is_deleted' => true],
         ]);
         DB::table('contacts')->insert([
             ['id' => 'contact-a', 'organization_id' => self::ORG_A],
@@ -134,6 +136,30 @@ final class PropertyContactLinkRepositoryTest extends TestCase
         } catch (ModelNotFoundException) {
             $this->assertSame(1, DB::table('property_contact_links')->where('id', $created->id)->whereNull('deleted_at')->count());
         }
+    }
+
+    public function test_rejects_out_of_range_ownership_and_deleted_properties(): void
+    {
+        $repository = new PropertyContactLinkRepository($this->tenant(self::ORG_A));
+
+        try {
+            $repository->create([
+                'property_id' => 'property-a',
+                'contact_id' => 'contact-a',
+                'relationship_type' => 'owner',
+                'ownership_percentage' => 100.01,
+            ]);
+            $this->fail('Ownership percentage above 100 must be rejected.');
+        } catch (InvalidArgumentException) {
+            $this->assertCount(0, $repository->forProperty('property-a'));
+        }
+
+        $this->expectException(AuthorizationException::class);
+        $repository->create([
+            'property_id' => 'property-deleted',
+            'contact_id' => 'contact-a',
+            'relationship_type' => 'owner',
+        ]);
     }
 
     public function test_rejects_invalid_relationship_type_and_limit(): void
