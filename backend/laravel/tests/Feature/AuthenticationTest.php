@@ -35,6 +35,7 @@ class AuthenticationTest extends TestCase
 
     public function test_user_can_sign_in_and_sign_out(): void
     {
+        $this->withoutExceptionHandling();
         $user = User::factory()->create([
             'email' => 'agent@example.test',
             'password' => bcrypt('Correct-Horse-Battery-1'),
