@@ -127,3 +127,10 @@ Feature tests cover the website permission middleware (unauthenticated, denied a
 Read-only checks on `br-jolly-morning-bev7eorj` found 0 projects, 0 buildings, 0 floors, 0 unit configurations, 2 properties and 5 contacts. Parent-integrity queries for the existing project/building/floor/configuration hierarchy returned zero invalid rows; those checks are necessarily limited because the hierarchy tables are empty on this Preview clone.
 
 The proposed additive SQL is drafted at `database/neon/preview-only/001_project_property_ownership.sql`. It is outside Laravel's auto-run migration directory, has not been executed, and must be reviewed before any Preview application. No property/project/owner links have been backfilled.
+
+
+## Ownership SQL isolated CI verification (2026-11-19)
+
+GitHub Actions run #202 passed on commit `55c12d05f4d615e7a136c90a59142482df450ecf`. The workflow now executes the Preview-only ownership SQL against synthetic canonical-schema PostgreSQL fixtures, applies it twice to verify idempotence, inserts one property/contact ownership link and asserts that the active link exists. The Laravel source job also passed PHP syntax, all feature tests and the Vite production build; the PostgreSQL job passed the Laravel migration checks, the existing unit-configuration SQL test and route listing.
+
+This validates SQL syntax and the modeled constraints against the fixture schema only. It does **not** execute the SQL on Neon, confirm every live Neon column/type, migrate the Preview branch, or authorize production changes. The disposable Neon Preview branch remains read-only and the SQL still requires a separate reviewed approval before application.
