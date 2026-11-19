@@ -122,7 +122,7 @@ class TenantScopedNeonRepositoryTest extends TestCase
         ]);
         DB::table('pfre_crm_leads')->insert([
             ['id' => 'lead-a', 'organization_id' => self::ORG_A, 'name' => 'A Lead', 'deleted_at' => null, 'created_at' => now()],
-            ['id' => 'lead-b', 'organization_id' => self::ORG_B, 'name' => 'B Lead', 'deleted_at' => null, 'created_at' => now()],
+            ['id' => 'lead-b', 'organization_id' => self::ORG_B, 'name' => 'B Lead', 'deleted_at' => null, 'created_at' => now()],\n            ['id' => 'lead-a-deleted', 'organization_id' => self::ORG_A, 'name' => 'Deleted A Lead', 'deleted_at' => now(), 'created_at' => now()],
         ]);
         DB::table('pfre_crm_lead_activity')->insert([
             ['id' => 1, 'lead_id' => 'lead-a', 'organization_id' => self::ORG_A, 'event_type' => 'call', 'created_at' => now()],
@@ -163,8 +163,8 @@ class TenantScopedNeonRepositoryTest extends TestCase
 
         $this->assertSame(['A tower'], $projects->buildings('project-a')->pluck('building_name')->all());
         $this->assertCount(0, $projects->buildings('project-b'));
-        $this->assertSame(['1BHK 465 sq. ft.'], $projects->unitConfigurations('project-a')->pluck('configuration_name')->all());
-        $this->assertCount(0, $projects->unitConfigurations('project-b'));
+        $unitConfigurations = new ProjectUnitConfigurationRepository($tenant);\n        $this->assertSame(['1BHK 465 sq. ft.'], $unitConfigurations->forProject('project-a')->pluck('configuration_name')->all());
+        $this->assertCount(0, $unitConfigurations->forProject('project-b'));
         $this->assertSame(['Ground'], $buildings->floors(1)->pluck('floor_label')->all());
         $this->assertCount(0, $buildings->floors(2));
     }
