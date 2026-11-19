@@ -70,6 +70,7 @@ class DatabaseSeeder extends Seeder
             'e-registrations.create' => 'Create e-Registrations',
             'e-registrations.update' => 'Update e-Registrations',
             'e-registrations.verify' => 'View e-Registration verification status',
+            'e-registrations.approve' => 'Approve or reject e-Registrations',
         ];
 
         $permissionIds = [];

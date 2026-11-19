@@ -9,7 +9,13 @@ final class UpdateERegistrationRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasPermission('e-registrations.update') ?? false;
+        $user = $this->user();
+
+        if (!$user || !$user->hasPermission('e-registrations.update')) {
+            return false;
+        }
+
+        return !$this->exists('filing_status') || $user->hasPermission('e-registrations.approve');
     }
 
     public function rules(): array

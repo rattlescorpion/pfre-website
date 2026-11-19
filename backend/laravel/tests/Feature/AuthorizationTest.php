@@ -166,4 +166,39 @@ class AuthorizationTest extends TestCase
 
         $this->getJson('/api/v1/crm/registrations/123/verification')->assertForbidden();
     }
+
+    public function test_update_request_requires_approval_permission_for_status_changes(): void
+    {
+        $user = User::create([
+            'name' => 'Sales Editor',
+            'email' => 'sales-editor@example.test',
+            'password' => 'secret',
+        ]);
+        $updatePermission = Permission::create(['name' => 'e-registrations.update', 'guard_name' => 'web']);
+        $user->permissions()->attach($updatePermission->id, ['is_granted' => true]);
+
+        $request = new UpdateERegistrationRequest();
+        $request->setUserResolver(fn () => $user);
+        $request->merge(['filing_status' => 'Approved']);
+
+        $this->assertFalse($request->authorize());
+    }
+
+    public function test_update_request_allows_non_status_changes_with_update_permission(): void
+    {
+        $user = User::create([
+            'name' => 'Sales Editor',
+            'email' => 'sales-editor-basic@example.test',
+            'password' => 'secret',
+        ]);
+        $updatePermission = Permission::create(['name' => 'e-registrations.update', 'guard_name' => 'web']);
+        $user->permissions()->attach($updatePermission->id, ['is_granted' => true]);
+
+        $request = new UpdateERegistrationRequest();
+        $request->setUserResolver(fn () => $user);
+        $request->merge(['party_one_name' => 'Updated Seller']);
+
+        $this->assertTrue($request->authorize());
+    }
+
 }

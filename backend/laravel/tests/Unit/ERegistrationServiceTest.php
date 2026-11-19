@@ -72,7 +72,8 @@ class ERegistrationServiceTest extends TestCase
         $repository->shouldReceive('getTable')->once()->andReturn('e_registrations');
         $repository->shouldReceive('create')->once()->with(Mockery::on(function (array $data): bool {
             return Crypt::decryptString($data['pan_number']) === 'ABCDE1234F'
-                && Crypt::decryptString($data['aadhaar_number']) === '123456789012';
+                && Crypt::decryptString($data['aadhaar_number']) === '123456789012'
+                && ($data['filing_status'] ?? null) === 'Pending';
         }))->andReturn([
             'id' => 11,
             'pan_number' => 'encrypted-pan',
@@ -83,6 +84,7 @@ class ERegistrationServiceTest extends TestCase
         $result = $service->create([
             'pan_number' => 'ABCDE1234F',
             'aadhaar_number' => '123456789012',
+            'filing_status' => 'Approved',
         ], 5);
 
         $this->assertSame('encrypted-pan', $result['pan_number']);

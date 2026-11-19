@@ -21,6 +21,8 @@ class ERegistrationService extends BaseService
 
     public function create(array $data, ?int $userId = null): array
     {
+        // Registration status is controlled by the approval workflow, never by create payloads.
+        $data['filing_status'] = 'Pending';
         $data = $this->encryptIdentifiers($data);
         return parent::create($data, $userId);
     }
