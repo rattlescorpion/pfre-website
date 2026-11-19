@@ -18,6 +18,7 @@ class AuthenticationTest extends TestCase
                 $table->id();
                 $table->string('name');
                 $table->string('email')->unique();
+                $table->timestamp('email_verified_at')->nullable();
                 $table->string('password');
                 $table->string('status')->default('active');
                 $table->unsignedInteger('failed_logins')->default(0);
