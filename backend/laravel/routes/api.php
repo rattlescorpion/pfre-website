@@ -3,9 +3,10 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\Crm\ERegistrationApiController;
+use App\Http\Controllers\Api\Website\PropertyOwnershipController;
+use App\Http\Controllers\Api\Website\TenantReadController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\Website\TenantReadController;
 
 /*
 |--------------------------------------------------------------------------
@@ -13,9 +14,8 @@ use App\Http\Controllers\Api\Website\TenantReadController;
 |--------------------------------------------------------------------------
 |
 | e-Registration endpoints retain their existing Sanctum authentication.
-| The separate website-session group below exposes tenant-scoped GET-only
-| reads through the shared PFRE session and organization permission adapter.
-| CRM/inventory write endpoints remain unregistered.
+| The separate website-session group exposes tenant-scoped reads and
+| ownership relationship operations through the shared PFRE session.
 |
 */
 
@@ -35,11 +35,6 @@ Route::prefix('v1')
             ->name('api.v1.crm.registrations.verification');
     });
 
-
-/*
- * Separate signed-website-session API. These routes intentionally do not use
- * auth:sanctum or the imported Laravel users table. All endpoints are read-only.
- */
 Route::prefix('website/v1')
     ->middleware(['website.tenant', 'throttle:api'])
     ->group(function () {
@@ -65,5 +60,29 @@ Route::prefix('website/v1')
             Route::get('/crm/leads', [TenantReadController::class, 'leads']);
             Route::get('/crm/leads/{leadId}', [TenantReadController::class, 'lead']);
             Route::get('/crm/leads/{leadId}/activity', [TenantReadController::class, 'leadActivity']);
+        });
+
+        Route::middleware([
+            'website.permission:sales.view',
+            'website.permission:contacts.view',
+        ])->group(function () {
+            Route::get('/properties/{propertyId}/contacts', [PropertyOwnershipController::class, 'forProperty'])
+                ->name('api.website.ownership.property.index');
+            Route::get('/contacts/{contactId}/properties', [PropertyOwnershipController::class, 'forContact'])
+                ->name('api.website.ownership.contact.index');
+        });
+
+        Route::middleware([
+            'website.permission:sales.manage',
+            'website.permission:contacts.manage',
+        ])->group(function () {
+            Route::post('/properties/{propertyId}/contacts', [PropertyOwnershipController::class, 'storeForProperty'])
+                ->name('api.website.ownership.store');
+            Route::patch('/property-contact-links/{linkId}', [PropertyOwnershipController::class, 'update'])
+                ->whereNumber('linkId')
+                ->name('api.website.ownership.update');
+            Route::delete('/property-contact-links/{linkId}', [PropertyOwnershipController::class, 'destroy'])
+                ->whereNumber('linkId')
+                ->name('api.website.ownership.destroy');
         });
     });

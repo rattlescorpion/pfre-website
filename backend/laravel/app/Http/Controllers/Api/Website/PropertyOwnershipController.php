@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Website;
+
+use App\Http\Controllers\Api\BaseApiController;
+use App\Repositories\Neon\PropertyContactLinkRepository;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use InvalidArgumentException;
+
+final class PropertyOwnershipController extends BaseApiController
+{
+    public function forProperty(Request $request, string $propertyId, PropertyContactLinkRepository $links): JsonResponse
+    {
+        $data = $request->validate(['limit' => ['sometimes', 'integer', 'min:1', 'max:200']]);
+
+        return $this->sendResponse(
+            $links->forProperty($propertyId, (int) ($data['limit'] ?? 100)),
+            'Property relationships retrieved.'
+        );
+    }
+
+    public function forContact(Request $request, string $contactId, PropertyContactLinkRepository $links): JsonResponse
+    {
+        $data = $request->validate(['limit' => ['sometimes', 'integer', 'min:1', 'max:200']]);
+
+        return $this->sendResponse(
+            $links->forContact($contactId, (int) ($data['limit'] ?? 100)),
+            'Contact property relationships retrieved.'
+        );
+    }
+
+    public function storeForProperty(Request $request, string $propertyId, PropertyContactLinkRepository $links): JsonResponse
+    {
+        $data = $request->validate([
+            'contact_id' => ['required', 'string', 'max:255'],
+            'relationship_type' => ['required', 'string', 'min:1', 'max:64'],
+            'ownership_percentage' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
+            'is_primary' => ['sometimes', 'boolean'],
+            'valid_from' => ['sometimes', 'nullable', 'date'],
+            'valid_to' => ['sometimes', 'nullable', 'date', 'after_or_equal:valid_from'],
+            'verification_status' => ['sometimes', 'string', 'in:unverified,pending,verified,rejected'],
+            'source_reference' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:10000'],
+        ]);
+
+        try {
+            $link = $links->create($data + ['property_id' => $propertyId]);
+        } catch (AuthorizationException) {
+            return $this->sendError('The selected property or contact is unavailable.', [], 404);
+        } catch (InvalidArgumentException $exception) {
+            return $this->sendError($exception->getMessage(), [], 422);
+        }
+
+        return $this->sendResponse($link, 'Property relationship created.', 201);
+    }
+
+    public function update(Request $request, int $linkId, PropertyContactLinkRepository $links): JsonResponse
+    {
+        $data = $request->validate([
+            'relationship_type' => ['sometimes', 'string', 'min:1', 'max:64'],
+            'ownership_percentage' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
+            'is_primary' => ['sometimes', 'boolean'],
+            'valid_from' => ['sometimes', 'nullable', 'date'],
+            'valid_to' => ['sometimes', 'nullable', 'date'],
+            'verification_status' => ['sometimes', 'string', 'in:unverified,pending,verified,rejected'],
+            'source_reference' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:10000'],
+        ]);
+
+        try {
+            return $this->sendResponse($links->update($linkId, $data), 'Property relationship updated.');
+        } catch (ModelNotFoundException) {
+            return $this->sendError('Property relationship not found.', [], 404);
+        } catch (InvalidArgumentException $exception) {
+            return $this->sendError($exception->getMessage(), [], 422);
+        }
+    }
+
+    public function destroy(int $linkId, PropertyContactLinkRepository $links): JsonResponse
+    {
+        try {
+            $links->softDelete($linkId);
+        } catch (ModelNotFoundException) {
+            return $this->sendError('Property relationship not found.', [], 404);
+        }
+
+        return $this->sendResponse(null, 'Property relationship archived.');
+    }
+}
