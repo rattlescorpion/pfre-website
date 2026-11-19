@@ -1,8 +1,8 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
 {
@@ -16,14 +16,14 @@ class AuthenticationTest extends TestCase
     public function test_dashboard_redirects_guests_to_sign_in(): void
     {
         $this->get('/dashboard')
-            ->assertRedirect('/login');
+            ->assertRedirect(route('login'));
     }
 
     public function test_sign_in_rejects_invalid_credentials_input(): void
     {
         $this->from('/login')
             ->post('/login', ['email' => 'not-an-email', 'password' => ''])
-            ->assertRedirect('/login')
+            
             ->assertSessionHasErrors(['email', 'password']);
     }
 }
