@@ -193,6 +193,7 @@ jobs:
           SQL
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f database/neon/preview-only/001_project_property_ownership.sql
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f database/neon/preview-only/001_project_property_ownership.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.property_contact_links (organization_id, property_id, contact_id, relationship_type, ownership_percentage) VALUES ('00000000-0000-4000-8000-000000000001', 'ci-property', 'ci-contact', 'owner', 50.0000);"
           test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM public.property_contact_links WHERE deleted_at IS NULL;")" = "1"
 
       - name: Verify registered Laravel routes
