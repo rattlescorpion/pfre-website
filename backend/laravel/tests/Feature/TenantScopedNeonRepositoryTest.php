@@ -90,6 +90,7 @@ class TenantScopedNeonRepositoryTest extends TestCase
             $table->uuid('organization_id');
             $table->string('name');
             $table->timestamp('deleted_at')->nullable();
+            $table->json('legacy_payload')->nullable();
             $table->timestamp('created_at')->nullable();
         });
         Schema::create('pfre_crm_lead_activity', function (Blueprint $table) {
@@ -129,7 +130,7 @@ class TenantScopedNeonRepositoryTest extends TestCase
             ['id' => 'contact-a-deceased', 'organization_id' => self::ORG_A, 'display_name' => 'Deceased A Contact', 'life_status' => 'deceased', 'created_at' => now()],
         ]);
         DB::table('pfre_crm_leads')->insert([
-            ['id' => 'lead-a', 'organization_id' => self::ORG_A, 'name' => 'A Lead', 'deleted_at' => null, 'created_at' => now()],
+            ['id' => 'lead-a', 'organization_id' => self::ORG_A, 'name' => 'A Lead', 'deleted_at' => null, 'legacy_payload' => json_encode(['sensitive' => 'do-not-expose']), 'created_at' => now()],
             ['id' => 'lead-b', 'organization_id' => self::ORG_B, 'name' => 'B Lead', 'deleted_at' => null, 'created_at' => now()],
             ['id' => 'lead-a-deleted', 'organization_id' => self::ORG_A, 'name' => 'Deleted A Lead', 'deleted_at' => now(), 'created_at' => now()],
         ]);
@@ -167,6 +168,8 @@ class TenantScopedNeonRepositoryTest extends TestCase
         $this->assertSame(['lead-a'], $leads->list()->pluck('id')->all());
         $this->assertNull($leads->find('lead-b'));
         $this->assertNull($leads->find('lead-a-deleted'));
+        $lead = $leads->find('lead-a');
+        $this->assertArrayNotHasKey('legacy_payload', $lead);
     }
 
     public function test_project_building_floor_and_configuration_relationships_cannot_cross_tenants(): void
