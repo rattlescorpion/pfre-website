@@ -7,6 +7,8 @@ namespace Tests\Feature;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Http\Requests\Crm\StoreERegistrationRequest;
+use App\Http\Requests\Crm\UpdateERegistrationRequest;
 use Laravel\Sanctum\Sanctum;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
