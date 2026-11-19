@@ -13,6 +13,29 @@ class ERegistrationService extends BaseService
         $this->repository = $repo;
     }
 
+    public function create(array $data, ?int $userId = null): array
+    {
+        $data = $this->encryptIdentifiers($data);
+        return parent::create($data, $userId);
+    }
+
+    public function update($id, array $data, ?int $userId = null): bool
+    {
+        $data = $this->encryptIdentifiers($data);
+        return parent::update($id, $data, $userId);
+    }
+
+    private function encryptIdentifiers(array $data): array
+    {
+        foreach (['pan_number', 'aadhaar_number'] as $field) {
+            if (isset($data[$field]) && $data[$field] !== '') {
+                $data[$field] = Crypt::encryptString((string) $data[$field]);
+            }
+        }
+
+        return $data;
+    }
+
     /**
      * Return a status summary without exposing the underlying KYC identifiers.
      */

@@ -58,4 +58,32 @@ class ERegistrationServiceTest extends TestCase
 
         $this->assertSame('not_found', $service->checkVerificationStatus(999)['status']);
     }
+
+    public function test_create_encrypts_pan_and_aadhaar_before_persistence(): void
+    {
+        $audit = Mockery::mock(AuditService::class);
+        $audit->shouldReceive('log')->once();
+        $this->app->instance(AuditService::class, $audit);
+
+        $repository = Mockery::mock(ERegistrationRepository::class);
+        $repository->shouldReceive('getTable')->once()->andReturn('e_registrations');
+        $repository->shouldReceive('create')->once()->with(Mockery::on(function (array $data): bool {
+            return Crypt::decryptString($data['pan_number']) === 'ABCDE1234F'
+                && Crypt::decryptString($data['aadhaar_number']) === '123456789012';
+        }))->andReturn([
+            'id' => 11,
+            'pan_number' => 'encrypted-pan',
+            'aadhaar_number' => 'encrypted-aadhaar',
+        ]);
+
+        $service = new ERegistrationService($repository);
+        $result = $service->create([
+            'pan_number' => 'ABCDE1234F',
+            'aadhaar_number' => '123456789012',
+        ], 5);
+
+        $this->assertSame('encrypted-pan', $result['pan_number']);
+        $this->assertSame('encrypted-aadhaar', $result['aadhaar_number']);
+    }
+
 }
