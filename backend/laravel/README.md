@@ -35,7 +35,7 @@ These checks do **not** connect to PFRE's Neon database or prove tenant isolatio
 
 ## Remaining production blockers
 
-- Tenant isolation and ownership scoping are not implemented across modules.
+- Tenant isolation and ownership scoping are not implemented across modules. The existing Node website already has an organization-membership tenant context, but Laravel does not yet share that identity/membership model.
 - E-registration needs an approved private document-upload/storage flow, ownership checks and Neon integration testing.
 - Password reset, account provisioning UI, email verification and complete 2FA challenge/recovery remain future work.
 - CRM, contacts, projects, property units, finance, GST, documents and HRMS need complete controllers, policies, workflows and tests.
@@ -58,4 +58,4 @@ These checks do **not** connect to PFRE's Neon database or prove tenant isolatio
 
 Original source: https://github.com/rattlescorpion/pfre-omni/tree/main
 
-See [the consolidation plan](../../docs/REPOSITORY_CONSOLIDATION.md), [the validation report](../../docs/LARAVEL_VALIDATION.md), and [the integration readiness checklist](../../docs/LARAVEL_INTEGRATION_READINESS.md).
+See [the consolidation plan](../../docs/REPOSITORY_CONSOLIDATION.md), [the validation report](../../docs/LARAVEL_VALIDATION.md), [the integration readiness checklist](../../docs/LARAVEL_INTEGRATION_READINESS.md), and [the tenant architecture gap](../../docs/TENANT_ARCHITECTURE_GAP.md).

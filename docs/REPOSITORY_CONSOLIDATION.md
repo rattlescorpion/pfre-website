@@ -41,7 +41,7 @@ PostgreSQL (Neon) remains the primary database for the current PFRE website/CRM.
 
 GitHub Actions passed on commit `58d649f0c5ce6715a52d919798af4fc58621f197`: Composer validation/install, PHP syntax checks, 21 SQLite feature/unit tests, Vite build, full Laravel migrations on isolated PostgreSQL 16, route listing and the exact unit-configuration SQL migration applied twice to a disposable test table.
 
-The latest e-Registration slice has explicit view/create/update/verify/approve permissions, encrypts PAN/Aadhaar, defaults new filings to Pending, paginates results, and avoids exposing internal file paths. Tenant isolation, ownership checks, secure file upload/storage and other module workflows remain unfinished.
+The latest e-Registration slice has explicit view/create/update/verify/approve permissions, encrypts PAN/Aadhaar, defaults new filings to Pending, paginates results, and avoids exposing internal file paths. The existing root website already has an organization-membership tenant context; Laravel does not yet share it or scope its business tables by organization. Tenant isolation, ownership checks, secure file upload/storage and other module workflows remain unfinished. See [the tenant architecture gap](TENANT_ARCHITECTURE_GAP.md).
 
 The current Vercel preview is rate-limited. GitHub Actions passing does not mean Vercel deployed the branch. No production deployment or Neon migration has been performed.
 

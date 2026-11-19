@@ -66,7 +66,11 @@ The e-Registration API is the first protected vertical slice:
 
 **Not production-complete:** tenant and property ownership scoping, private document upload/storage, Neon integration, and full business-module policies are outstanding. API token issuance is not implemented in this import; protected API access requires a separately provisioned Sanctum token.
 
-## 6. Remaining application blockers
+## 6. Tenant architecture integration gap
+
+The existing root website resolves active organization membership in `lib/auth/tenant-context.js` and scopes contacts/team-directory records by `organization_id`. The imported Laravel migration set does not create/map that organization-membership model or add `organization_id` to its business tables. Separate `pfre_omni` schema isolation is not tenant isolation. A shared identity/membership contract and organization-scoped data migration are required before the runtimes can safely share tenant-facing workflows. See [the tenant architecture gap](TENANT_ARCHITECTURE_GAP.md).
+
+## 7. Remaining application blockers
 
 1. Implement tenant isolation and property/contact ownership scoping before multi-tenant or multi-user production use.
 2. Implement private document upload/storage, authorization and download access for e-Registration files.
@@ -76,6 +80,6 @@ The e-Registration API is the first protected vertical slice:
 6. Test the existing website's read/write and GitHub backup behavior after any approved integration.
 7. Select PHP hosting, subdomain/reverse-proxy routing, persistent storage, queue workers and scheduler.
 
-## 7. Release decision
+## 8. Release decision
 
 **Not ready to merge or deploy.** Keep PR #4 in draft until Neon compatibility, tenant/ownership authorization, document storage, remaining module workflows and PHP hosting/routing are reviewed and approved. Latest GitHub Actions validation passed; the latest Vercel preview is rate-limited. No production deployment is authorized.

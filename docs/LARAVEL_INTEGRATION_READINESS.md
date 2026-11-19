@@ -41,6 +41,10 @@ GitHub Actions passed on commit `58d649f0c5ce6715a52d919798af4fc58621f197` (19 N
 
 Vercel reports a 24-hour deployment rate limit for the latest branch head. This is separate from the green GitHub Actions checks and does not mean a new preview was deployed.
 
+## Tenant model integration gap
+
+The existing Node/Vercel application already uses an organization-membership tenant context for contacts and team-directory APIs. Laravel currently has separate users and role/permission tables and no organization-membership mapping or `organization_id` across its business tables. A separate `pfre_omni` schema prevents table collisions but does not provide tenant isolation. Do not add ad hoc tenant fields or connect the runtimes until the canonical user identity, membership/session contract, organization-scoped foreign keys, data backfill and cross-tenant negative tests are designed. See [the tenant architecture gap](TENANT_ARCHITECTURE_GAP.md).
+
 ## Remaining blockers
 
 1. Validate Neon connection settings, migrations, seeders and model queries on an approved disposable Neon branch.
