@@ -23,7 +23,7 @@ The Vercel Hobby deployment limit of 12 serverless functions remains a hard cons
 
 ## Import safety
 
-The initial consolidation branch currently contains the integration boundary and the website-side unit-configuration extension. The Laravel application source itself is not yet imported; do not treat the marker file as a functioning Laravel backend.
+The Laravel source has been imported under `backend/laravel/` (291 of 297 source files; six exclusions are documented in the Laravel README). The import is source-complete for the reviewed file set, but is not yet a verified deployable application.
 
 The Laravel source import must:
 - preserve source paths below `backend/laravel/`;
@@ -35,14 +35,14 @@ The Laravel source import must:
 
 ## Database and application integration
 
-PostgreSQL (Neon) remains the primary database for the current PFRE website/CRM. The Laravel source is configured for MySQL. Do not silently switch either application or migrate production data. Before runtime unification, audit Laravel migrations, model casts, foreign keys, authentication/session handling, roles and permissions, then plan a controlled PostgreSQL compatibility migration.
+PostgreSQL (Neon) remains the primary database for the current PFRE website/CRM. The local Docker stack and default local `.env.example` use MySQL, while the existing PFRE website uses Neon PostgreSQL. Laravel now has an explicit PostgreSQL search-path/SSL configuration option. For a future Neon connection, use a dedicated `pfre_omni` schema rather than `public` so Laravel's `projects`, `properties`, `users`, and framework tables cannot collide with existing website/CRM tables. Create that schema only after approval, and test all migrations on a disposable Neon branch first.
 
 ## Validation required before merging to main
 
 1. Confirm all Laravel source files are imported and compare the imported manifest with the source tree.
-2. Run Composer dependency resolution and Laravel tests in a PHP 8.4 environment.
+2. Run Composer dependency resolution and Laravel tests in a PHP 8.4 environment (baseline CI is now green; expand beyond the two example tests).
 3. Run the existing website build and smoke tests.
-4. Confirm Vercel still detects no more than 12 serverless functions.
+4. Confirm Vercel still detects no more than 12 serverless functions; the current root API already uses all 12 slots.
 5. Verify login, RBAC, CRM, contacts, projects, properties, finance and HRMS routes.
 6. Verify Neon reads/writes and GitHub backup behavior.
 7. Review secrets, migrations, deployment variables and rollback procedure.

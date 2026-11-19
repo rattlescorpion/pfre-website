@@ -1,80 +1,85 @@
 # PFRE Laravel Import — Validation Report
 
-**Repository:** \`rattlescorpion/pfre-website\`  
-**Branch:** \`consolidate-pfre-omni\`  
-**Source:** \`rattlescorpion/pfre-omni\`  
-**Validation commit:** \`f833fa149aefe0ae7d3571c0e58fa567d3c48803\`
+**Repository:** `rattlescorpion/pfre-website`  
+**Branch:** `consolidate-pfre-omni`  
+**Source:** `rattlescorpion/pfre-omni`
 
 ## 1. Source transfer
 
 - Source repository: 297 tracked files.
 - Transferred source files: 291.
 - Intentionally excluded: 6 files (three local Mailpit database/runtime files, the historical repository audit report, the third-party code-citation document with unclear licensing, and the binary favicon).
-- Current \`backend/laravel/\` tree: 315 files, including consolidation-specific documentation and safety files.
+- Current `backend/laravel/` tree: 315 files, including consolidation-specific documentation and safety files.
 
-## 2. Automated CI results
+## 2. Automated CI
 
-The isolated Laravel CI workflow completed successfully on the validation commit:
+The GitHub Actions workflow `.github/workflows/pfre-laravel-ci.yml` completed successfully on commit `28ecf41ec1326690615e9003bd660981a1dc8439` (19 November 2026).
 
 - Composer manifest validation: passed.
 - Composer dependency installation: passed.
-- PHP syntax lint across application, bootstrap, config, database, routes and tests: passed.
-- Laravel test suite: passed (2 example tests only).
+- PHP syntax lint: passed.
+- Laravel test suite: passed.
 - Node dependency installation: passed.
-- Vite frontend asset build: passed.
+- Vite production asset build: passed.
 
-Workflow runs:
-- Pull request: https://github.com/rattlescorpion/pfre-website/actions/runs/44477550658
-- Push: https://github.com/rattlescorpion/pfre-website/actions/runs/44477540990
+**Important test limitation:** CI runs against in-memory SQLite, not Neon/PostgreSQL. The suite currently contains only two example tests. These checks establish a baseline build, not business workflow correctness, PostgreSQL compatibility, security readiness, or production readiness. Any subsequent code change must pass CI again.
 
-**Scope limitation:** These are baseline build and smoke checks, not comprehensive business-module, security, migration, integration or production-readiness tests.
+## 3. Current deployment status
 
-## 3. Security correction
+- The Vercel check on the latest consolidation head reported: **Deployment rate limited — retry in 24 hours**. This is a Vercel deployment/build quota restriction, not a Laravel CI failure. No deployment success should be inferred from the green GitHub Actions check.
+- The root Vercel deployment currently contains 12 API function files, exactly the Hobby-plan maximum. Do not add a thirteenth function. Keep the existing root deployment and its routing unchanged.
+- PR #4 remains a draft. Do not merge or deploy until all blockers below are resolved.
 
-The imported \`DatabaseSeeder\` previously created a proprietor account using a hardcoded email and password. This was removed. The seeder now creates only idempotent baseline settings and roles; it does not create user accounts or credentials.
+## 4. Database boundary and Neon plan
 
-The dedicated \`AdminSeeder\` requires explicit administrator environment values and a password of at least 14 characters. Do not run it until the target environment and account owner have been verified.
+PFRE's existing website/CRM uses Neon PostgreSQL. The imported Laravel Docker environment is MySQL-based. Laravel's PostgreSQL connection now supports:
 
-## 4. Route and controller blockers
+- `DB_SCHEMA=pfre_omni` as its dedicated PostgreSQL `search_path`.
+- `DB_SSLMODE=require` for Neon TLS.
+- `APP_TIMEZONE=Asia/Kolkata` for application-local time handling.
 
-The imported route files refer to controller classes that are not present in the imported source tree.
+**Schema isolation is mandatory.** Laravel migrations create generic table names such as `projects`, `properties`, `users`, and `migrations`. Do not point Laravel's migration search path at the website's existing `public` schema. Once a separate test database/branch is approved, create a dedicated schema as the database owner:
+
+```sql
+CREATE SCHEMA IF NOT EXISTS pfre_omni;
+```
+
+Then configure the Laravel runtime with `DB_CONNECTION=pgsql`, `DB_SCHEMA=pfre_omni`, `DB_SSLMODE=require`, and the approved Neon connection values. This configuration change does not create the schema and does not run migrations. No production schema or migration has been changed by this work.
+
+The migration files use Laravel Schema Builder constructs, but a complete PostgreSQL migration run has not yet been performed. Verify foreign keys, enum/check behavior, JSON columns, indexes, seeders, model queries and package-specific SQL against a disposable PostgreSQL database before considering Neon integration.
+
+## 5. Application blockers
+
+The existing route files reference controller classes not present in the imported source tree:
 
 ### Web routes
-
-- \`App\Http\Controllers\ProjectController\`
-- \`App\Http\Controllers\Finance\FinanceController\`
-- \`App\Http\Controllers\DocumentController\`
-- \`App\Http\Controllers\Crm\ERegistrationController\`
+- `App\\Http\\Controllers\\ProjectController`
+- `App\\Http\\Controllers\\Finance\\FinanceController`
+- `App\\Http\\Controllers\\DocumentController`
+- `App\\Http\\Controllers\\Crm\\ERegistrationController`
 
 ### API routes
+- `App\\Http\\Controllers\\Api\\Auth\\AuthApiController`
+- `App\\Http\\Controllers\\Api\\Crm\\LeadApiController`
+- `App\\Http\\Controllers\\Api\\Inventory\\PropertyApiController`
+- `App\\Http\\Controllers\\Api\\Finance\\InvoiceApiController`
+- `App\\Http\\Controllers\\Api\\Finance\\JournalApiController`
+- `App\\Http\\Controllers\\Api\\Hrms\\PayrollApiController`
+- `App\\Http\\Controllers\\Api\\Hrms\\AttendanceApiController`
 
-- \`App\Http\Controllers\Api\Auth\AuthApiController\`
-- \`App\Http\Controllers\Api\Crm\LeadApiController\`
-- \`App\Http\Controllers\Api\Inventory\PropertyApiController\`
-- \`App\Http\Controllers\Api\Finance\InvoiceApiController\`
-- \`App\Http\Controllers\Api\Finance\JournalApiController\`
-- \`App\Http\Controllers\Api\Hrms\PayrollApiController\`
-- \`App\Http\Controllers\Api\Hrms\AttendanceApiController\`
+These are not operational endpoints. Implement controllers with request validation, authorization policies, service/repository logic and feature tests before exposing the routes.
 
-These routes are not considered operational merely because the route files pass PHP syntax checks. Implement the missing controllers and their validation, authorization, service, repository and test layers before exposing those endpoints.
+Blade dashboard navigation also references route names that are not defined. Reconcile every navigation item against the route table. A full authenticated login/logout/profile flow and RBAC verification are still required.
 
-### Blade navigation blockers
+## 6. Hosting and release blockers
 
-The imported dashboard layout/sidebar references route names that are not defined by the current route files, including profile/logout, follow-ups, site visits, bookings, allotments, payment plans, receipts, ledger, GST/e-invoice and some HRMS routes. The dashboard navigation needs a route-by-route reconciliation before the authenticated dashboard is considered usable.
+- The existing website remains at the repository root and Vercel remains its deployment target.
+- Laravel requires a separate PHP 8.4-compatible runtime and a deliberate reverse-proxy/subdomain routing plan. A monorepo does not require one runtime.
+- The current Docker Compose stack is a local MySQL/Redis development stack, not a production deployment specification.
+- Redis sample configuration and local fallback credentials are development-only. Do not expose or reuse them in production.
+- No Laravel migrations have been executed against production Neon.
+- No production deployment or merge has been performed.
 
-The root URL was changed to render the public welcome page. The operational dashboard remains behind the existing authentication middleware rather than exposing lead and lease metrics publicly. A complete login/logout and profile flow still needs to be implemented and tested.
+## 7. Release decision
 
-## 5. Database and hosting blockers
-
-- The Laravel local environment template and Docker Compose setup currently default to MySQL.
-- PFRE's existing primary database is Neon PostgreSQL. Laravel database configuration, migrations, SQL expressions, queue/cache drivers and integration tests must be reviewed for PostgreSQL compatibility.
-- The unit-configuration migration is additive and has not been executed against Neon.
-- Laravel's Docker stack is a local development setup, not a production deployment plan.
-- The Laravel app remains isolated under \`backend/laravel/\`; the existing root Vercel deployment is unchanged.
-- A PHP-compatible hosting and routing architecture is still required.
-
-## 6. Release decision
-
-**Not ready to merge or deploy.** Keep PR #4 in draft until the missing controllers and routes are reconciled, authentication is implemented, PostgreSQL compatibility is verified against a disposable test database, business-module tests are added, and a PHP hosting plan is approved.
-
-Never use production Neon credentials for migration experiments. Do not change root Vercel routing or increase the serverless-function count without a separate review.
+**Not ready to merge or deploy.** Keep PR #4 in draft until the missing controllers and route names are reconciled, authentication/RBAC is implemented and tested, PostgreSQL compatibility is proven on a disposable database, business-module tests are added, and PHP hosting/routing is approved.

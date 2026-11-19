@@ -4,7 +4,7 @@ This directory contains the Laravel source imported from `rattlescorpion/pfre-om
 
 ## Current status
 
-The consolidation branch currently contains **315 files under `backend/laravel/`**, including 291 of the 297 tracked files from the original source repository plus 24 consolidation-specific files and documentation.. These include Laravel bootstrap/runtime files, Composer manifests and lockfile, application classes, controllers, middleware, services, configuration, database migrations and seeders, Blade views, frontend resources, tests, local development configuration and source documentation.
+The consolidation branch currently contains **315 files under `backend/laravel/`**, including 291 of the 297 tracked files from the original source repository plus 24 consolidation-specific files and documentation. These include Laravel bootstrap/runtime files, Composer manifests and lockfile, application classes, controllers, middleware, services, configuration, database migrations and seeders, Blade views, frontend resources, tests, local development configuration and source documentation.
 
 The original source repository contains 297 tracked files. Exactly six source items are intentionally excluded: three local Mailpit database/runtime files, `REPOSITORY_AUDIT_REPORT.md` (historical and not a current validation report), `config/# Code Citations.md` (third-party snippets with unclear licensing), and `public/favicon.ico` (binary asset not transferred by the text-based import path). All 36 tracked World package locale files have now been imported. A safe `.env.example` is included; real secrets and local runtime data are not.
 
