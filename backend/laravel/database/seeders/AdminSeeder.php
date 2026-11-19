@@ -2,40 +2,31 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
-use Spatie\Permission\Models\Role;
 
 class AdminSeeder extends Seeder
 {
-    /**
-     * Create the initial administrator only when explicitly configured.
-     *
-     * Set PFRE_INITIAL_ADMIN_EMAIL, PFRE_INITIAL_ADMIN_NAME,
-     * PFRE_INITIAL_ADMIN_PHONE and PFRE_INITIAL_ADMIN_PASSWORD in the
-     * deployment environment before running this seeder.
-     */
     public function run(): void
     {
         $email = (string) env('PFRE_INITIAL_ADMIN_EMAIL', '');
         $password = (string) env('PFRE_INITIAL_ADMIN_PASSWORD', '');
 
         if ($email === '' || $password === '') {
-            throw new RuntimeException(
-                'Set PFRE_INITIAL_ADMIN_EMAIL and PFRE_INITIAL_ADMIN_PASSWORD before running AdminSeeder.'
-            );
+            throw new RuntimeException('Set PFRE_INITIAL_ADMIN_EMAIL and PFRE_INITIAL_ADMIN_PASSWORD before running AdminSeeder.');
         }
 
         if (strlen($password) < 14) {
             throw new RuntimeException('PFRE_INITIAL_ADMIN_PASSWORD must be at least 14 characters long.');
         }
 
-        $adminRole = Role::firstOrCreate([
-            'name' => 'Super Admin',
-            'guard_name' => 'web',
-        ]);
+        $adminRole = Role::firstOrCreate(
+            ['name' => 'super-admin', 'guard_name' => 'web'],
+            ['display_name' => 'Super Admin', 'is_system_role' => true]
+        );
 
         $admin = User::firstOrCreate(
             ['email' => $email],
@@ -48,7 +39,10 @@ class AdminSeeder extends Seeder
             ]
         );
 
-        $admin->assignRole($adminRole);
+        $admin->roles()->syncWithoutDetaching([$adminRole->id]);
+        $adminRole->permissions()->syncWithoutDetaching(
+            \\App\\Models\\Permission::query()->where('guard_name', 'web')->pluck('id')->all()
+        );
 
         $this->command?->info('Initial administrator ensured: ' . $email);
     }

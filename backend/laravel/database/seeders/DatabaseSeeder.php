@@ -63,6 +63,41 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        $this->command?->info('PFRE baseline settings and roles seeded. No user accounts or passwords were created.');
+
+        $permissionDefinitions = [
+            'e-registrations.view' => 'View e-Registrations',
+            'e-registrations.create' => 'Create e-Registrations',
+            'e-registrations.update' => 'Update e-Registrations',
+            'e-registrations.verify' => 'View e-Registration verification status',
+        ];
+
+        $permissionIds = [];
+        foreach ($permissionDefinitions as $name => $displayName) {
+            $permission = Permission::firstOrCreate(
+                ['name' => $name, 'guard_name' => 'web'],
+                ['display_name' => $displayName, 'module' => 'e-registrations']
+            );
+            $permissionIds[$name] = $permission->id;
+        }
+
+        $rolePermissionMap = [
+            'proprietor' => array_keys($permissionDefinitions),
+            'sales_manager' => array_keys($permissionDefinitions),
+            'field_agent' => ['e-registrations.view', 'e-registrations.create'],
+            'accountant' => ['e-registrations.view'],
+        ];
+
+        foreach ($rolePermissionMap as $roleName => $permissionNames) {
+            $role = Role::where('name', $roleName)->where('guard_name', 'web')->first();
+            if ($role) {
+                $role->permissions()->syncWithoutDetaching(
+                    array_map(fn (string $name): int => $permissionIds[$name], $permissionNames)
+                );
+            }
+        }
+
+        $this->command?->info('PFRE e-Registration permissions assigned to baseline roles.');
+
+        $this->command?->info('PFRE baseline settings, roles and permissions seeded. No user accounts or passwords were created.');
     }
 }

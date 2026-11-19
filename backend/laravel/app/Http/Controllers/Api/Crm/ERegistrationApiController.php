@@ -16,6 +16,8 @@ class ERegistrationApiController extends BaseApiController
 
     public function index(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->hasPermission('e-registrations.view'), 403);
+
         return $this->sendResponse(
             ERegistrationResource::collection($this->service->getAll()),
             'Registrations retrieved successfully.'
@@ -49,8 +51,10 @@ class ERegistrationApiController extends BaseApiController
         );
     }
 
-    public function verifyStatus(int $id): JsonResponse
+    public function verifyStatus(Request $request, int $id): JsonResponse
     {
+        abort_unless($request->user()?->hasPermission('e-registrations.verify'), 403);
+
         $status = $this->service->checkVerificationStatus($id);
         if (($status['status'] ?? null) === 'not_found') {
             return $this->sendError('Registration not found.', [], 404);

@@ -2,27 +2,27 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 
 class UserSeeder extends Seeder
 {
-    /**
-     * Create baseline PFRE roles only.
-     *
-     * Real staff accounts must be created through the secured user
-     * administration workflow or an explicitly configured provisioning
-     * process. Never seed production users with shared default passwords.
-     */
     public function run(): void
     {
-        foreach (['Proprietor', 'Sales Manager', 'Real Estate Agent'] as $roleName) {
-            Role::firstOrCreate([
-                'name' => $roleName,
-                'guard_name' => 'web',
-            ]);
+        $roles = [
+            'proprietor' => 'Proprietor',
+            'sales_manager' => 'Sales Manager',
+            'field_agent' => 'Field Agent',
+            'accountant' => 'Accountant',
+        ];
+
+        foreach ($roles as $name => $displayName) {
+            Role::firstOrCreate(
+                ['name' => $name, 'guard_name' => 'web'],
+                ['display_name' => $displayName, 'is_system_role' => $name !== 'field_agent']
+            );
         }
 
-        $this->command?->info('PFRE baseline roles ensured.');
+        $this->command?->info('PFRE baseline roles ensured; no user accounts were created.');
     }
 }
