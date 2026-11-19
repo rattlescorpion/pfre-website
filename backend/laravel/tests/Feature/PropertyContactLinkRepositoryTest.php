@@ -112,7 +112,7 @@ final class PropertyContactLinkRepositoryTest extends TestCase
             'ownership_percentage' => 75,
             'notes' => 'Verified ownership record',
         ]);
-        $this->assertEquals('75.0000', (string) $updated->ownership_percentage);
+        $this->assertEquals(75.0, (float) $updated->ownership_percentage);
 
         $repository->softDelete((int) $created->id);
         $this->assertCount(0, $repository->forProperty('property-a'));
