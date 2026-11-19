@@ -81,6 +81,8 @@ class TenantScopedNeonRepositoryTest extends TestCase
             $table->uuid('organization_id');
             $table->string('display_name');
             $table->string('life_status')->default('alive');
+            $table->string('pan_number')->nullable();
+            $table->json('raw_json')->nullable();
             $table->timestamp('created_at')->nullable();
         });
         Schema::create('pfre_crm_leads', function (Blueprint $table) {
@@ -122,7 +124,7 @@ class TenantScopedNeonRepositoryTest extends TestCase
             ['id' => 'property-a-deleted', 'organization_id' => self::ORG_A, 'title' => 'Deleted', 'is_deleted' => true, 'created_at' => now()],
         ]);
         DB::table('contacts')->insert([
-            ['id' => 'contact-a', 'organization_id' => self::ORG_A, 'display_name' => 'A Contact', 'life_status' => 'alive', 'created_at' => now()],
+            ['id' => 'contact-a', 'organization_id' => self::ORG_A, 'display_name' => 'A Contact', 'life_status' => 'alive', 'pan_number' => 'REDACTEDTESTPAN', 'raw_json' => json_encode(['panNumber' => 'REDACTEDTESTPAN']), 'created_at' => now()],
             ['id' => 'contact-b', 'organization_id' => self::ORG_B, 'display_name' => 'B Contact', 'life_status' => 'alive', 'created_at' => now()],
             ['id' => 'contact-a-deceased', 'organization_id' => self::ORG_A, 'display_name' => 'Deceased A Contact', 'life_status' => 'deceased', 'created_at' => now()],
         ]);
@@ -159,6 +161,9 @@ class TenantScopedNeonRepositoryTest extends TestCase
         $this->assertNull($properties->find('property-a-deleted'));
         $this->assertEqualsCanonicalizing(['contact-a', 'contact-a-deceased'], $contacts->list()->pluck('id')->all());
         $this->assertNull($contacts->find('contact-b'));
+        $contact = $contacts->find('contact-a');
+        $this->assertArrayNotHasKey('pan_number', $contact);
+        $this->assertArrayNotHasKey('raw_json', $contact);
         $this->assertSame(['lead-a'], $leads->list()->pluck('id')->all());
         $this->assertNull($leads->find('lead-b'));
         $this->assertNull($leads->find('lead-a-deleted'));
