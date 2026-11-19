@@ -139,3 +139,10 @@ Integrity checks returned zero invalid rows for building→project, floor→buil
 A non-auto-run SQL draft is stored at `database/neon/preview-only/001_project_property_ownership.sql`. It adds nullable project/unit references, tenant-aware composite keys/FKs, parent-child integrity checks and the property/contact history table. It uses no guessed backfills and has not been executed on any Neon branch. It is deliberately outside Laravel's automatic migrations directory.
 
 **Approval gate:** review the SQL draft and confirm the Preview branch is the intended test target before anyone applies it. Do not apply to production.
+
+
+## Isolated PostgreSQL CI validation update (2026-11-19)
+
+The SQL draft was corrected and is now exercised by GitHub Actions run #202 on commit `55c12d05f4d615e7a136c90a59142482df450ecf`. CI creates synthetic tables with the canonical ID/tenant column types, applies the draft twice, inserts a sample property/contact ownership link and checks the active link count. Both CI jobs passed.
+
+This is a disposable GitHub Actions PostgreSQL test, not a Neon migration. No Neon branch was modified and no production change was made. The SQL remains a proposed Preview-only migration pending explicit approval. The Preview clone's project/building/floor/configuration tables were empty, so the synthetic fixture does not substitute for a fresh live-schema preflight immediately before application.
