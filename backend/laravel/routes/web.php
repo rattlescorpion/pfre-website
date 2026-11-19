@@ -20,8 +20,8 @@ use App\Http\Controllers\Inventory\InventoryController;
 |--------------------------------------------------------------------------
 */
 
-// 1. PUBLIC LANDING (redirects to dashboard as per first snippet)
-Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+// Public landing page. Operational dashboard data must remain behind authentication.
+Route::view('/', 'welcome')->name('home');
 
 // Authentication Required Group (as per second snippet)
 Route::middleware(['auth', 'verified'])->group(function () {
