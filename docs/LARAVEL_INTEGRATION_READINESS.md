@@ -1,66 +1,42 @@
 # PFRE Laravel Integration Readiness
 
-**Status:** Imported source is present; integration is not production-ready.  
-**Canonical repository:** `rattlescorpion/pfre-website`  
-**Laravel path:** `backend/laravel/`  
-**Source repository retained:** `rattlescorpion/pfre-omni`
+**Status:** Source imported; integration is not production-ready.  
+**Canonical repository:** \`rattlescorpion/pfre-website\`  
+**Laravel path:** \`backend/laravel/\`
 
-## Architecture decision
+## Architecture
 
-Keep one Git repository but retain separate application runtimes:
+Keep one Git repository with separate runtimes:
 
-- The existing static website and Node/Vercel APIs stay at the repository root.
-- Laravel runs from `backend/laravel/` on a PHP 8.4-compatible host.
-- Neon PostgreSQL remains PFRE's primary relational database.
-- GitHub backup remains a separate backup path; it is not a substitute for database transactions or tested restore procedures.
+- Existing static website and Node/Vercel APIs stay at the repository root.
+- Laravel runs from \`backend/laravel/\` on a PHP 8.4-compatible host.
+- Neon PostgreSQL remains the relational database, with Laravel isolated in the \`pfre_omni\` schema.
+- The root Vercel deployment already uses all 12 serverless function slots allowed by the Hobby plan. Do not add a thirteenth API function.
 
-The root Vercel deployment currently uses all 12 serverless function slots allowed by the Hobby plan. Do not add API files under root `api/` unless a function is deliberately consolidated into an existing router and the deployed function count is rechecked.
+## Authentication and route integrity
 
-## PostgreSQL isolation
+A minimal email/password session login, logout, account lock check, failed-login counter, session regeneration and login throttling are implemented. Public user registration is deliberately disabled. Accounts must be provisioned by a controlled administrator process.
 
-The Laravel source originally targeted MySQL locally. The PostgreSQL connection configuration now reads:
+Accounts with two-factor authentication enabled are denied access until the full second-factor challenge flow is implemented; the login must not silently bypass 2FA. Email verification is not enforced because the source import has no verification workflow. Password reset, recovery, account provisioning UI and complete 2FA remain future work.
 
-- `DB_SCHEMA` (defaults to `pfre_omni`) for the connection search path.
-- `DB_SSLMODE` (defaults to `require`) for TLS mode.
-- `APP_TIMEZONE` (defaults to `Asia/Kolkata`) for the PHP/Laravel application timezone.
+Web navigation and routes were reduced to actions with existing controllers and views. Unsupported placeholder routes for unfinished finance, documents, projects, task, and other modules are not exposed. API routes are limited to the existing e-Registration controller behind Sanctum. Other CRM, inventory, finance and HRMS API routes are not registered until their controllers, policies and tests exist.
 
-Do not use PostgreSQL's `public` schema for the Laravel migrations. The imported migrations create generic names that may already exist in PFRE's website/CRM database. The separate `pfre_omni` schema is intended to isolate these tables.
+## Database isolation
 
-After approval and only on a disposable Neon branch/database, connect as the database owner and create the schema:
+Laravel's PostgreSQL connection supports \`DB_SCHEMA=pfre_omni\` and \`DB_SSLMODE=require\`; application timezone defaults to \`Asia/Kolkata\`. Do not use PostgreSQL's \`public\` schema for Laravel migrations because generic table names may collide with existing website tables.
 
-```sql
-CREATE SCHEMA IF NOT EXISTS pfre_omni;
-```
+Only create the \`pfre_omni\` schema on an approved disposable Neon branch/database, then test all migrations and seeders there. No production schema has been created and no production migrations have run.
 
-Set Laravel environment variables to `DB_CONNECTION=pgsql`, `DB_SCHEMA=pfre_omni`, `DB_SSLMODE=require`, and the approved host, port, database, username and password. Do not commit connection strings or credentials. This schema has not been created in production, and migrations have not been run.
+## Validation
 
-## Validation completed
+GitHub Actions validates Composer, PHP syntax, Laravel tests and Vite assets on PHP 8.4 with SQLite. This does not prove Neon/PostgreSQL compatibility or business workflow correctness. Expand feature tests for every business module and run the full migration suite on disposable PostgreSQL.
 
-The GitHub Actions workflow has passed Composer validation/install, PHP syntax lint, the Laravel smoke test suite, npm install and Vite build on commit `28ecf41ec1326690615e9003bd660981a1dc8439`. CI uses in-memory SQLite and only two example tests; it does not validate PostgreSQL or business workflows.
+## Remaining blockers
 
-Vercel separately reported a deployment rate limit (retry in 24 hours) on the latest consolidation commit. This is not evidence of a Laravel build failure, but it means the corresponding Vercel preview is not currently confirmed.
-
-## Known blockers
-
-1. Missing controller classes referenced by Laravel web/API routes (see `LARAVEL_VALIDATION.md`).
-2. Blade navigation references route names that are not registered.
-3. Login/logout/profile and RBAC flows need end-to-end implementation and tests.
-4. Laravel migrations and query behavior need PostgreSQL validation against an isolated disposable database.
-5. The PHP hosting provider, subdomain/reverse proxy, persistent storage, queue worker and scheduler arrangement are not selected.
-6. Root Vercel function budget is already full at 12/12.
-7. Redis sample configuration is local-development-only and must be hardened before any shared environment.
-
-## Next execution sequence
-
-1. Reconcile route definitions, controller inventory and Blade navigation; do not expose placeholder controllers.
-2. Implement the missing authentication and authorization flows with tests.
-3. Provision an isolated PostgreSQL test database/schema and run Laravel migrations/seeders there.
-4. Add real feature tests for projects, exact unit configurations, properties, contacts, leads, finance and HRMS.
-5. Select PHP hosting and configure subdomain/routing, TLS, storage, Redis/queue and scheduled tasks.
-6. Run integration tests between Laravel and the existing website APIs without changing production data.
-7. Verify Vercel still has no more than 12 serverless functions and run a production rollback review.
-8. Only then request review to convert PR #4 from draft and merge.
-
-## Safety boundary
-
-No production Neon schema, credentials, Vercel routing or deployment settings were changed as part of this readiness work. Do not run migrations, seeders, deployment commands or merge actions against production without a separate explicit approval.
+1. Complete PostgreSQL migration/query validation on an isolated disposable database.
+2. Implement missing controllers, policies, and business workflows for the remaining modules.
+3. Complete password reset, account provisioning, email verification, 2FA challenge and recovery flows.
+4. Add role/permission enforcement to every sensitive route and service.
+5. Select PHP hosting, subdomain/reverse-proxy, persistent storage, queue worker and scheduler.
+6. Harden Redis and production secrets; local Docker credentials are development-only.
+7. Keep PR #4 draft until all blockers pass review. Do not merge or deploy production as part of this work.
