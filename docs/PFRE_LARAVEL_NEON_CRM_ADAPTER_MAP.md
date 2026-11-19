@@ -1,0 +1,67 @@
+# PFRE Laravel-to-Neon CRM Data Adapter Map
+
+**Status:** verified schema map; implementation gate, not a migration  
+**Inspected:** 2026-11-19  
+**Target:** disposable Neon Preview branch `pfre-unified-preview-2026-11-19` (`br-jolly-morning-bev7eorj`), database `neondb`  
+**Production impact:** none. Inspection was read-only.
+
+## Decision
+
+The Laravel import must adapt to the existing `public` tables. Do not run its imported business-table migrations against Neon, create parallel `projects`, `properties`, `contacts`, `leads`, or `users` tables, or expose the imported CRUD routes until every read and write is organization-scoped and tested.
+
+The verified canonical tenant key is `organization_id uuid`. Project, property, contact and lead primary keys are `varchar` values, not Laravel's default bigint IDs. Building, floor and unit-configuration row IDs are bigint.
+
+## Verified table mapping
+
+| Domain | Existing Neon table(s) | Key facts | Laravel import conflict / adapter requirement |
+|---|---|---|---|
+| Project | `public.projects` | `id varchar`, `organization_id uuid NOT NULL`; project metadata, address, RERA, status | Do not use a bigint Project model or imported project migration. Explicit string key; tenant scope on every query. |
+| Project buildings | `public.project_buildings` | `id bigint`, `project_id varchar`, `organization_id uuid`; unique `(project_id, building_name)` | Model must validate the referenced project belongs to the same organization. |
+| Project floors | `public.project_floors` | `id bigint`, `building_id bigint`, `organization_id uuid` | Validate building and organization together; don't trust a submitted building ID. |
+| Unit configurations | `public.project_unit_configurations` | `id bigint`, `project_id varchar`, optional building/floor bigint IDs, `organization_id uuid`; exact configuration name and carpet-area/price fields | Keep the existing exact-configuration model. Validate project, building and floor all belong to the same organization and selected project. |
+| Property inventory | `public.properties` | `id varchar`, `organization_id uuid`; fields include `title`, `intent`, `bhk`, `locality`, `price_display`, `price_numeric`, area fields, JSONB images/amenities, soft-delete flags | Imported `PropertyRepository` allowlist (name/type/price/area_sqft etc.) does not match this schema. Must replace; do not mass assign imported model fields. |
+| Contacts 360 | `public.contacts` | `id varchar`, `organization_id uuid`; `first_name`, `last_name`, `display_name`, primary phone, email, contact type, PAN, raw JSON, life status | Imported Laravel `Contact` / Client assumptions do not map directly. Use normalized contact child tables for names, phones, email, identity docs, relationships and address links; do not duplicate PII into a parallel contacts table. |
+| CRM leads | `public.pfre_crm_leads` | `id varchar`, `organization_id uuid`; name/phone/email, intent, locality, budget, stage, source, date follow-up, assignee, deleted_at, legacy_payload | Best current CRM lead target: richer stage/follow-up/soft-delete model and has `pfre_crm_lead_activity`. Imported repository points to nonexistent/incorrect `leads` table and assumes bigint IDs. |
+| Legacy website leads | `public.pfre_leads` | `id varchar`, `organization_id uuid`; simpler lead shape, `is_deleted`, assigned_to | Keep distinct until root website usage and data lineage are audited. Do not merge, rename or silently dual-write. |
+| Lead activity | `public.pfre_crm_lead_activity` | `id bigint`, `lead_id varchar`, `organization_id uuid`, event type/data and actor email | Every activity operation must scope both lead and activity by the same organization. |
+| Address links | `public.property_address_links`, `public.project_address_links` | property/project string ID, address record bigint ID, organization UUID | Validate both linked records and organization. Use address master tables, not arbitrary address IDs. |
+
+## Important verified relationships and gaps
+
+1. `project_buildings.project_id` references `projects.id`; `project_unit_configurations.project_id` references `projects.id`. Building/floor/unit records have their own organization UUID.
+2. The inspected `properties` table has **no `project_id`, `building_id`, `floor_id`, or unit-configuration foreign key**. The inspected `project_buildings` table has no property FK. Therefore the requested Projects → Buildings/Floors/Configurations → individual Properties relationship is not yet established by these tables. Do not infer or fabricate it. Inspect all property/unit relation tables and decide whether a new additive relation is needed before implementing property selection from a project.
+3. `contacts` is a normalized 360° aggregate with separate child tables. Keep contact identity and its related addresses, multiple phones/emails, identity documents and relationships within the same organization.
+4. Both `pfre_leads` and `pfre_crm_leads` exist. The richer `pfre_crm_leads` is the proposed Laravel CRM target; confirm root website API ownership and historical data semantics before changing any root endpoint.
+5. The inspected foreign keys often reference a parent by its ID alone while child rows also carry `organization_id`. Application queries must verify the parent and child organization match. A later additive migration should add composite uniqueness/FKs where compatible, after auditing existing rows. Do not apply this proposal without a separate migration review.
+
+## Repository defects found in the imported Laravel source
+
+- `app/Repositories/BaseRepository.php` has no tenant context. `getAll()`, `find()`, `create()`, `update()` and `delete()` are globally scoped. `create()` invents a `uuid` column and uses `insertGetId()`, both incompatible with the verified string-ID business tables.
+- `PropertyRepository` allowlists legacy columns such as `name`, `type`, `price`, `area_sqft`; these are not the verified `public.properties` columns.
+- `LeadRepository` points to `leads`, queries unscoped phone duplicates, and assigns agents through the imported `employees` table. That must not run against the shared Neon data.
+- `PropertyService::markAsSold(int $id)` and Lead service signatures assume integer IDs. Business IDs must remain strings.
+- Imported `Property`, `Lead`, `Client`, and `User` models assume separate legacy tables, relations and authentication. Do not use them as Neon models or treat local `users` as the shared identity authority.
+- `routes/api.php` currently uses `auth:sanctum`; the signed root website cookie is a separate contract. The `website.tenant` resolver is registered but intentionally not attached to business routes.
+
+## Required implementation sequence
+
+1. Add a dedicated Neon adapter layer (separate from legacy models) for projects, buildings, floors, unit configurations, properties, contacts, CRM leads and lead activities.
+2. Require an authenticated tenant context for every repository operation. Missing context must fail closed. No public/global fallback.
+3. Make business IDs strings in DTOs, route bindings, service signatures and repository methods. Keep bigint only for building/floor/configuration/activity/address child IDs where the schema says bigint.
+4. For reads, updates, deletes, duplicate checks, exports, counts, relationship lookups and pagination, include `organization_id = authenticated tenant UUID` in the query. For linked records, verify each referenced row has the same organization.
+5. Inserts must derive `organization_id` exclusively from the verified server-side principal, never from request JSON; use the existing ID-generation convention only after inspecting the root website API.
+6. Use soft deletion semantics: `properties.is_deleted/deleted_at`, `pfre_crm_leads.deleted_at`, contacts' established lifecycle semantics. No hard delete for business records.
+7. Add negative tests using two organizations: tenant A cannot read, update, delete, link, export, count, or infer tenant B's records; cross-tenant foreign IDs must fail validation.
+8. Only after adapter tests pass, connect the shared website identity middleware to a small read-only route group. Then add write routes one module at a time.
+9. Audit root website consumers of `pfre_leads` and `pfre_crm_leads` before choosing any migration or endpoint consolidation.
+10. Keep all work on the disposable Preview branch until reviewed. No production schema/data writes are authorized by this document.
+
+## Exit criteria before route activation
+
+- No business route uses the unscoped generic `BaseRepository`.
+- No imported Laravel business migration is run against Neon.
+- Every query and relationship check is tenant-scoped.
+- Cross-tenant tests pass for all CRUD and indirect operations.
+- IDs and column names match the inspected Neon schema.
+- Root website lead APIs continue to pass regression tests.
+- The Preview schema diff is reviewed and additive only.
