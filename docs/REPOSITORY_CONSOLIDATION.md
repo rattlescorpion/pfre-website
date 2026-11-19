@@ -23,6 +23,8 @@ The Vercel Hobby deployment limit of 12 serverless functions remains a hard cons
 
 ## Import safety
 
+The initial consolidation branch currently contains the integration boundary and the website-side unit-configuration extension. The Laravel application source itself is not yet imported; do not treat the marker file as a functioning Laravel backend.
+
 The Laravel source import must:
 - preserve source paths below `backend/laravel/`;
 - exclude local Mailpit database files and runtime data;
