@@ -8,32 +8,26 @@ final class StoreERegistrationRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user() !== null;
     }
 
     public function rules(): array
     {
         return [
-            'lead_id' => 'required|exists:leads,id',
-            'property_id' => 'required|exists:properties,id',
-            'created_by' => 'required|exists:employees,id',
-            'registration_number' => 'nullable|string|max:100|unique:e_registrations,registration_number',
-            'stamp_duty_amount' => 'required|numeric|min:0',
-            'registration_fees' => 'required|numeric|min:0',
-            'total_amount' => 'required|numeric|min:0',
-            'payment_status' => 'nullable|string|in:pending,paid,failed',
-            'document_status' => 'nullable|string|in:pending,submitted,verified,rejected',
-            'gstin' => 'nullable|string|max:15|regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/',
-            'pan_number' => 'nullable|string|max:10|regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/',
-            'aadhaar_number' => 'nullable|string|max:12|regex:/^[0-9]{12}$/',
-            'bank_reference' => 'nullable|string|max:100',
-            'transaction_id' => 'nullable|string|max:100',
-            'registration_date' => 'nullable|date|before_or_equal:today',
-            'stamp_duty_paid' => 'nullable|boolean',
-            'registration_completed' => 'nullable|boolean',
-            'document_submitted' => 'nullable|boolean',
-            'verification_status' => 'nullable|string|in:pending,verified,rejected',
-            'notes' => 'nullable|string|max:1000',
+            'property_id' => ['required', 'integer', 'exists:properties,id'],
+            'document_number' => ['required', 'string', 'max:255', 'unique:e_registrations,document_number'],
+            'party_one_name' => ['required', 'string', 'max:255'],
+            'party_two_name' => ['required', 'string', 'max:255'],
+            'execution_date' => ['required', 'date'],
+            'expiry_date' => ['nullable', 'date', 'after_or_equal:execution_date'],
+            'agreement_value' => ['required', 'numeric', 'min:0'],
+            'stamp_duty_paid' => ['required', 'numeric', 'min:0'],
+            'registration_fee' => ['required', 'numeric', 'min:0'],
+            'gst_amount' => ['nullable', 'numeric', 'min:0'],
+            'scan_copy_path' => ['nullable', 'string', 'max:2048'],
+            'filing_status' => ['required', 'string', 'in:Pending,Submitted,Approved,Rejected'],
+            'pan_number' => ['nullable', 'string', 'max:10', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/'],
+            'aadhaar_number' => ['nullable', 'string', 'max:12', 'regex:/^[0-9]{12}$/'],
         ];
     }
 }

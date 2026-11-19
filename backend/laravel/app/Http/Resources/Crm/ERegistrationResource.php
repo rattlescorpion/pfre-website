@@ -1,4 +1,6 @@
-<?php namespace App\Http\Resources\Crm;
+<?php declare(strict_types=1);
+
+namespace App\Http\Resources\Crm;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -6,21 +8,24 @@ class ERegistrationResource extends JsonResource
 {
     public function toArray($request): array
     {
+        $hasKyc = !empty($this->pan_number) && !empty($this->aadhaar_number);
+
         return [
             'id' => $this->id,
-            'uuid' => $this->uuid,
-            'party_name' => "{$this->salutation} {$this->first_name} {$this->last_name}",
-            'type' => $this->type,
-            'contact' => [
-                'mobile' => $this->mobile,
-                'email' => $this->email,
-            ],
-            'property' => [
-                'title' => $this->property_title ?? 'N/A',
-                'full_address' => "{$this->unit_no}, {$this->building_name}, {$this->city}",
-            ],
-            'kyc_status' => ($this->pan && $this->aadhaar) ? 'Verified' : 'Pending',
-            'created_at' => $this->created_at->format('d-m-Y H:i'),
+            'property_id' => $this->property_id,
+            'document_number' => $this->document_number,
+            'party_one_name' => $this->party_one_name,
+            'party_two_name' => $this->party_two_name,
+            'execution_date' => $this->execution_date,
+            'expiry_date' => $this->expiry_date,
+            'agreement_value' => $this->agreement_value,
+            'stamp_duty_paid' => $this->stamp_duty_paid,
+            'registration_fee' => $this->registration_fee,
+            'gst_amount' => $this->gst_amount,
+            'scan_copy_path' => $this->scan_copy_path,
+            'filing_status' => $this->filing_status,
+            'kyc_status' => $hasKyc ? 'Pending verification' : 'KYC details pending',
+            'created_at' => $this->created_at,
         ];
     }
 }

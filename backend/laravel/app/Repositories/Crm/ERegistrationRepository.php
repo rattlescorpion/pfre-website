@@ -1,51 +1,27 @@
-<?php namespace App\Repositories\Crm;
+<?php declare(strict_types=1);
+
+namespace App\Repositories\Crm;
 
 use App\Repositories\BaseRepository;
-use Illuminate\Support\Facades\DB;
 
-class ERegistrationRepository extends BaseRepository 
+class ERegistrationRepository extends BaseRepository
 {
     protected string $table = 'e_registrations';
 
-    /**
-     * Define mass-assignable fields for e-registrations.
-     */
     protected array $fillable = [
-        'lead_id',
         'property_id',
-        'created_by',
-        'registration_number',
-        'stamp_duty_amount',
-        'registration_fees',
-        'total_amount',
-        'payment_status',
-        'document_status',
-        'gstin',
+        'document_number',
+        'party_one_name',
+        'party_two_name',
+        'execution_date',
+        'expiry_date',
+        'agreement_value',
+        'stamp_duty_paid',
+        'registration_fee',
+        'gst_amount',
+        'scan_copy_path',
+        'filing_status',
         'pan_number',
         'aadhaar_number',
-        'bank_reference',
-        'transaction_id',
-        'registration_date',
-        'stamp_duty_paid',
-        'registration_completed',
-        'document_submitted',
-        'verification_status',
-        'notes',
     ];
-
-    public function getAllWithLinks()
-    {
-        return DB::table($this->table)
-            ->leftJoin('leads', 'e_registrations.lead_id', '=', 'leads.id')
-            ->leftJoin('properties', 'e_registrations.property_id', '=', 'properties.id')
-            ->leftJoin('employees', 'e_registrations.created_by', '=', 'employees.id')
-            ->select(
-                'e_registrations.*',
-                'leads.full_name as lead_name',
-                'properties.title as property_title',
-                'employees.name as agent_name'
-            )
-            ->orderBy('e_registrations.created_at', 'desc')
-            ->get();
-    }
 }
