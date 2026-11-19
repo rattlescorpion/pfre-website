@@ -4,6 +4,7 @@ namespace App\Services\Crm;
 
 use App\Services\BaseService;
 use App\Repositories\Crm\ERegistrationRepository;
+use Illuminate\Support\Facades\Crypt;
 
 class ERegistrationService extends BaseService
 {
