@@ -63,6 +63,8 @@ class TenantScopedNeonRepositoryTest extends TestCase
         Schema::create('project_unit_configurations', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->string('project_id');
+            $table->unsignedBigInteger('building_id')->nullable();
+            $table->unsignedBigInteger('floor_id')->nullable();
             $table->uuid('organization_id');
             $table->string('configuration_name');
             $table->timestamp('created_at')->nullable();
@@ -109,8 +111,9 @@ class TenantScopedNeonRepositoryTest extends TestCase
             ['id' => 2, 'building_id' => 2, 'organization_id' => self::ORG_B, 'floor_label' => 'Ground', 'created_at' => now()],
         ]);
         DB::table('project_unit_configurations')->insert([
-            ['id' => 1, 'project_id' => 'project-a', 'organization_id' => self::ORG_A, 'configuration_name' => '1BHK 465 sq. ft.', 'created_at' => now()],
-            ['id' => 2, 'project_id' => 'project-b', 'organization_id' => self::ORG_B, 'configuration_name' => '2BHK 700 sq. ft.', 'created_at' => now()],
+            ['id' => 1, 'project_id' => 'project-a', 'building_id' => 1, 'floor_id' => 1, 'organization_id' => self::ORG_A, 'configuration_name' => '1BHK 465 sq. ft.', 'created_at' => now()],
+            ['id' => 2, 'project_id' => 'project-b', 'building_id' => 2, 'floor_id' => 2, 'organization_id' => self::ORG_B, 'configuration_name' => '2BHK 700 sq. ft.', 'created_at' => now()],
+            ['id' => 3, 'project_id' => 'project-a', 'building_id' => 2, 'floor_id' => 2, 'organization_id' => self::ORG_A, 'configuration_name' => 'Cross-tenant configuration', 'created_at' => now()],
         ]);
         DB::table('properties')->insert([
             ['id' => 'property-a', 'organization_id' => self::ORG_A, 'title' => 'A property', 'is_deleted' => false, 'created_at' => now()],
