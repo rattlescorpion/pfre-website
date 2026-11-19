@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories\Neon;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -11,6 +12,31 @@ final class CrmLeadRepository extends TenantScopedReadRepository
 {
     protected string $table = 'pfre_crm_leads';
     protected ?string $softDeleteColumn = 'deleted_at';
+
+    /**
+     * Do not expose the legacy payload through ordinary CRM reads.
+     */
+    protected function query(): Builder
+    {
+        return parent::query()->select([
+            'id',
+            'name',
+            'phone',
+            'email',
+            'intent',
+            'locality',
+            'budget',
+            'stage',
+            'source',
+            'follow_up_at',
+            'notes',
+            'assigned_team_member_id',
+            'created_by',
+            'updated_by',
+            'created_at',
+            'updated_at',
+        ]);
+    }
 
     /** @return Collection<int, object> */
     public function activity(string $leadId, int $limit = 100): Collection
