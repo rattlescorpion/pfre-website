@@ -9,7 +9,7 @@
 - Source repository: 297 tracked files.
 - Transferred source files: 291.
 - Intentionally excluded: 6 files (three local Mailpit database/runtime files, the historical repository audit report, the third-party code-citation document with unclear licensing, and the binary favicon).
-- Current \`backend/laravel/\` tree: 318 files, including consolidation-specific code and documentation.
+- Current \`backend/laravel/\` tree: 322 files, including consolidation-specific code and documentation.
 
 ## 2. Automated CI
 
@@ -22,13 +22,13 @@ The latest changes add:
 - Authentication feature tests.
 - Route/sidebar alignment and removal of endpoints whose controllers/views are not implemented.
 
-The two current-head CI jobs completed successfully. The follow-up commit adds two authentication tests and removes a fabricated audit actor fallback; CI will rerun for this commit.
+The current-head CI is running. The code now has twelve total SQLite feature/unit tests (five authentication, one API access, four e-Registration service, and two example tests); CI must complete successfully on the final PR head.
 
-**Important test limitation:** CI uses in-memory SQLite, not Neon/PostgreSQL. The CI jobs provide a repeatable baseline: seven SQLite feature/unit tests, Composer/PHP syntax checks, Vite build, full PostgreSQL 16 migrations, unit SQL migration idempotency and route listing. They do not prove production security, complete business workflows, Neon-specific settings, or data migration correctness.
+**Important test limitation:** CI uses in-memory SQLite, not Neon/PostgreSQL. The CI jobs provide a repeatable baseline: twelve SQLite feature/unit tests, Composer/PHP syntax checks, Vite build, full PostgreSQL 16 migrations, unit SQL migration idempotency and route listing. They do not prove production security, complete business workflows, Neon-specific settings, or data migration correctness.
 
 ## 3. Current deployment status
 
-- Vercel reported: **Deployment rate limited — retry in 24 hours**. No Vercel preview success is confirmed for the latest changes.
+- The latest Vercel status for the consolidation branch reports **Deployment has completed**. This is a preview deployment, not a production release.
 - The root Vercel deployment contains 12 API function files, exactly the Hobby-plan maximum. Do not add a thirteenth function.
 - PR #4 remains a draft. No merge or production deployment has been performed.
 
@@ -50,7 +50,7 @@ A minimal Laravel session login/logout path is now implemented. Public registrat
 
 Web routes and sidebar navigation now expose only implemented controller actions/views: dashboard, lead creation, property list/create, and employee list. Unsupported finance, document, project, task and other incomplete module routes are deliberately not registered.
 
-The API route file is limited to the existing e-Registration controller and authenticated Sanctum requests. API login/token issuance is not implemented in this Laravel import; protected API access requires a separately provisioned Sanctum token. Do not treat unregistered module endpoints as available.
+The API route file is limited to the e-Registration controller and authenticated Sanctum requests. API login/token issuance is not implemented in this Laravel import; protected API access requires a separately provisioned Sanctum token. E-registration fields now match the actual table schema; PAN and Aadhaar are encrypted before persistence and omitted from API resources. The current endpoint still requires role/ownership authorization, pagination and an approved file-upload/storage flow before production use.
 
 The current implementation still needs a complete RBAC/policy review. Authentication alone is not authorization.
 
@@ -73,4 +73,4 @@ The current implementation still needs a complete RBAC/policy review. Authentica
 
 ## 8. Release decision
 
-**Not ready to merge or deploy.** Keep PR #4 in draft until this commit's CI reruns successfully, Neon compatibility is proven on a disposable branch, authorization and module workflows are implemented and tested, and PHP hosting/routing is approved. Vercel's latest check reported a 24-hour deployment rate limit; this is separate from the green GitHub Actions validation.
+**Not ready to merge or deploy.** Keep PR #4 in draft until current-head CI passes, Neon compatibility is proven on a disposable branch, authorization and module workflows are implemented and tested, and PHP hosting/routing is approved. The latest Vercel preview deployment completed successfully; this does not authorize production deployment.
