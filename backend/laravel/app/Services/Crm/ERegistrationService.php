@@ -14,6 +14,11 @@ class ERegistrationService extends BaseService
         $this->repository = $repo;
     }
 
+    public function paginate(int $perPage = 25)
+    {
+        return $this->repository->paginate($perPage);
+    }
+
     public function create(array $data, ?int $userId = null): array
     {
         $data = $this->encryptIdentifiers($data);

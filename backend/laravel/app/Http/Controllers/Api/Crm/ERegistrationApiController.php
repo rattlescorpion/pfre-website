@@ -19,7 +19,7 @@ class ERegistrationApiController extends BaseApiController
         abort_unless($request->user()?->hasPermission('e-registrations.view'), 403);
 
         return $this->sendResponse(
-            ERegistrationResource::collection($this->service->getAll()),
+            ERegistrationResource::collection($this->service->paginate(max(1, min(100, $request->integer('per_page', 25))))),
             'Registrations retrieved successfully.'
         );
     }

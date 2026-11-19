@@ -22,9 +22,9 @@ class ERegistrationResource extends JsonResource
             'stamp_duty_paid' => $this->stamp_duty_paid,
             'registration_fee' => $this->registration_fee,
             'gst_amount' => $this->gst_amount,
-            'scan_copy_path' => $this->scan_copy_path,
             'filing_status' => $this->filing_status,
             'kyc_status' => $hasKyc ? 'Pending verification' : 'KYC details pending',
+            'document_copy_present' => !empty($this->scan_copy_path),
             'created_at' => $this->created_at,
         ];
     }

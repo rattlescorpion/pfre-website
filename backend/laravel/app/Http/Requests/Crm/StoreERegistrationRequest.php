@@ -24,7 +24,6 @@ final class StoreERegistrationRequest extends FormRequest
             'stamp_duty_paid' => ['required', 'numeric', 'min:0'],
             'registration_fee' => ['required', 'numeric', 'min:0'],
             'gst_amount' => ['nullable', 'numeric', 'min:0'],
-            'scan_copy_path' => ['nullable', 'string', 'max:2048'],
             'filing_status' => ['required', 'string', 'in:Pending,Submitted,Approved,Rejected'],
             'pan_number' => ['nullable', 'string', 'max:10', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/'],
             'aadhaar_number' => ['nullable', 'string', 'max:12', 'regex:/^[0-9]{12}$/'],

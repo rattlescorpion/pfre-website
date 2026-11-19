@@ -88,4 +88,24 @@ class ERegistrationServiceTest extends TestCase
         $this->assertSame('encrypted-aadhaar', $result['aadhaar_number']);
     }
 
+
+    public function test_registration_resource_never_exposes_raw_kyc_identifiers_or_internal_file_path(): void
+    {
+        $resource = new ERegistrationResource((object) [
+            'id' => 15,
+            'pan_number' => Crypt::encryptString('ABCDE1234F'),
+            'aadhaar_number' => Crypt::encryptString('123456789012'),
+            'scan_copy_path' => 'private/registrations/15/agreement.pdf',
+            'filing_status' => 'Submitted',
+        ]);
+
+        $data = $resource->resolve();
+
+        $this->assertArrayNotHasKey('pan_number', $data);
+        $this->assertArrayNotHasKey('aadhaar_number', $data);
+        $this->assertArrayNotHasKey('scan_copy_path', $data);
+        $this->assertTrue($data['document_copy_present']);
+        $this->assertSame('Pending verification', $data['kyc_status']);
+    }
+
 }

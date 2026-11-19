@@ -27,7 +27,6 @@ final class UpdateERegistrationRequest extends FormRequest
             'stamp_duty_paid' => ['sometimes', 'required', 'numeric', 'min:0'],
             'registration_fee' => ['sometimes', 'required', 'numeric', 'min:0'],
             'gst_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'scan_copy_path' => ['sometimes', 'nullable', 'string', 'max:2048'],
             'filing_status' => ['sometimes', 'required', 'string', 'in:Pending,Submitted,Approved,Rejected'],
             'pan_number' => ['sometimes', 'nullable', 'string', 'max:10', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/'],
             'aadhaar_number' => ['sometimes', 'nullable', 'string', 'max:12', 'regex:/^[0-9]{12}$/'],

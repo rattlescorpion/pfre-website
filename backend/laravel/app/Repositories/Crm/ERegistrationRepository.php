@@ -8,6 +8,11 @@ class ERegistrationRepository extends BaseRepository
 {
     protected string $table = 'e_registrations';
 
+    public function paginate(int $perPage = 25): LengthAwarePaginator
+    {
+        return DB::table($this->table)->orderByDesc('created_at')->paginate($perPage);
+    }
+
     protected array $fillable = [
         'property_id',
         'document_number',
