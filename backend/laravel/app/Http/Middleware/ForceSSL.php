@@ -4,27 +4,33 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use App\Services\Shared\SSLValidator;
 
 class ForceSSL
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
-     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
-     */
     public function handle(Request $request, Closure $next)
     {
-        // Skip SSL enforcement for local development
-        if (app()->environment('local')) {
+        $forceHttps = filter_var(env('FORCE_HTTPS', false), FILTER_VALIDATE_BOOL);
+
+        if (app()->environment('local') || $request->isSecure() || !$forceHttps) {
             return $next($request);
         }
 
-        // Force HTTPS if configured
-        SSLValidator::enforceSSL();
+        // Build the redirect host from trusted APP_URL configuration, never
+        // from the client-controlled Host header.
+        $configuredUrl = (string) config('app.url');
+        $parts = parse_url($configuredUrl);
+        $host = $parts['host'] ?? null;
 
-        return $next($request);
+        if (!$host || in_array(strtolower($host), ['localhost', '127.0.0.1', '::1'], true)) {
+            return $next($request);
+        }
+
+        $port = isset($parts['port']) && (int) $parts['port'] !== 443
+            ? ':' . (int) $parts['port']
+            : '';
+
+        $secureUrl = 'https://' . $host . $port . $request->getRequestUri();
+
+        return redirect()->to($secureUrl, 301);
     }
 }

@@ -6,53 +6,47 @@ use Illuminate\Support\Facades\Log;
 
 class EnvironmentValidator
 {
-    /**
-     * Validate critical environment variables for security.
-     *
-     * @return array
-     */
     public static function validate(): array
     {
         $issues = [];
         $warnings = [];
 
-        // Check for APP_KEY
         if (empty(config('app.key')) || config('app.key') === 'base64:YourAppKeyHere') {
-            $issues[] = 'APP_KEY is not set or using default value';
+            $issues[] = 'APP_KEY is not set or uses a placeholder value';
         }
 
-        // Check for database credentials
-        if (empty(config('database.connections.mysql.password'))) {
-            $issues[] = 'Database password is not set';
+        // Validate the configured database driver, not an unrelated MySQL
+        // connection. DATABASE_URL is also supported (for example Neon).
+        $driver = (string) config('database.default');
+        $connection = (array) config("database.connections.{$driver}", []);
+        if (in_array($driver, ['mysql', 'pgsql'], true)
+            && empty($connection['password'])
+            && empty($connection['url'])) {
+            $issues[] = "Database credentials are not configured for the {$driver} connection";
         }
 
-        // Check for debug mode in production
         if (config('app.debug') && config('app.env') === 'production') {
             $issues[] = 'Debug mode is enabled in production';
         }
 
-        // Check for secure session settings
         if (!config('session.encrypt')) {
             $issues[] = 'Session encryption is disabled';
         }
 
-        // Check for CORS security
         if (config('cors.allowed_origins') === ['*']) {
-            $issues[] = 'CORS allows all origins - consider restricting';
+            $issues[] = 'CORS allows all origins - restrict allowed origins';
         }
 
-        // Check for mail encryption
-        if (config('mail.encryption') !== 'tls' && config('mail.encryption') !== 'ssl') {
-            $warnings[] = 'Mail encryption is not configured properly';
+        if (config('mail.mailers.smtp.encryption') === null
+            && config('mail.default') === 'smtp') {
+            $warnings[] = 'SMTP transport encryption is not configured';
         }
 
-        // Check for backup encryption
         if (!config('backup.password')) {
-            $warnings[] = 'Database backup password is not set';
+            $warnings[] = 'Database backup archive encryption password is not set';
         }
 
-        // Log issues
-        if (!empty($issues)) {
+        if ($issues !== []) {
             Log::warning('Environment Security Issues Detected', [
                 'issues' => $issues,
                 'environment' => config('app.env'),
@@ -60,7 +54,7 @@ class EnvironmentValidator
             ]);
         }
 
-        if (!empty($warnings)) {
+        if ($warnings !== []) {
             Log::info('Environment Security Warnings Detected', [
                 'warnings' => $warnings,
                 'environment' => config('app.env'),
@@ -68,46 +62,26 @@ class EnvironmentValidator
             ]);
         }
 
-        if (empty($issues) && empty($warnings)) {
-            Log::info('Environment security validation passed');
-        }
-
         return [
-            'valid' => empty($issues),
+            'valid' => $issues === [],
             'issues' => $issues,
             'warnings' => $warnings,
         ];
     }
 
-    /**
-     * Validate that sensitive files are not accessible.
-     *
-     * @return array
-     */
     public static function checkFilePermissions(): array
     {
-        $sensitiveFiles = [
-            '.env',
-            '.env.example',
-            'storage/logs/laravel.log',
-            'storage/app/private',
-        ];
-
-        $issues = [];
         $warnings = [];
 
-        foreach ($sensitiveFiles as $file) {
-            $path = base_path($file);
-            if (file_exists($path) && is_readable($path)) {
-                // Check if file is accessible via web
-                $webPath = str_replace(base_path(), '', $path);
-                if (str_starts_with($webPath, '/storage') && !str_contains($webPath, 'private')) {
-                    $warnings[] = "File {$file} might be web-accessible";
-                }
-            }
+        // The application root and storage directory are not web roots.
+        // Readability by the PHP process is required; deployment permissions
+        // must be checked by the host's filesystem/security tooling.
+        $privateStorage = storage_path('app/private');
+        if (is_dir($privateStorage) && is_link($privateStorage)) {
+            $warnings[] = 'Private storage path must not be a symlink to a public location';
         }
 
-        if (!empty($warnings)) {
+        if ($warnings !== []) {
             Log::warning('File Permission Issues Detected', [
                 'warnings' => $warnings,
                 'timestamp' => now(),
@@ -115,8 +89,8 @@ class EnvironmentValidator
         }
 
         return [
-            'valid' => empty($issues),
-            'issues' => $issues,
+            'valid' => true,
+            'issues' => [],
             'warnings' => $warnings,
         ];
     }
