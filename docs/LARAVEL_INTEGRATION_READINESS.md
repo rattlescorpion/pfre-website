@@ -29,11 +29,11 @@ Only create the \`pfre_omni\` schema on an approved disposable Neon branch/datab
 
 ## Validation
 
-GitHub Actions validates Composer, PHP syntax, Laravel tests and Vite assets on PHP 8.4 with SQLite. This does not prove Neon/PostgreSQL compatibility or business workflow correctness. Expand feature tests for every business module and run the full migration suite on disposable PostgreSQL.
+GitHub Actions passes Composer/PHP syntax checks, five SQLite tests, Vite build, all Laravel migrations on PostgreSQL 16, route listing, and a twice-applied unit-configuration SQL migration against a disposable PostgreSQL test table. This does not prove Neon connectivity, existing production schema compatibility, or business workflow correctness. Expand feature tests for every business module.
 
 ## Remaining blockers
 
-1. Complete PostgreSQL migration/query validation on an isolated disposable database.
+1. Validate Neon-specific connection settings and run controlled integration tests on a separate disposable Neon branch; CI migration checks are green but do not touch Neon.
 2. Implement missing controllers, policies, and business workflows for the remaining modules.
 3. Complete password reset, account provisioning, email verification, 2FA challenge and recovery flows.
 4. Add role/permission enforcement to every sensitive route and service.

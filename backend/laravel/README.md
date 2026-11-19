@@ -8,7 +8,7 @@ The consolidation branch currently contains **318 files under `backend/laravel/`
 
 The original source repository contains 297 tracked files. Exactly six source items are intentionally excluded: three local Mailpit database/runtime files, `REPOSITORY_AUDIT_REPORT.md` (historical and not a current validation report), `config/# Code Citations.md` (third-party snippets with unclear licensing), and `public/favicon.ico` (binary asset not transferred by the text-based import path). All 36 tracked World package locale files have now been imported. A safe `.env.example` is included; real secrets and local runtime data are not.
 
-This is **not yet a verified deployable Laravel application**. GitHub Actions has passed a baseline Composer/PHP/Laravel/Vite validation on an earlier commit. The current CI passes session-authentication tests, PHP syntax checks, Composer validation/installation, Vite production build, and a full Laravel migration plus route-list check against an isolated PostgreSQL 16 database. This is not a test against PFRE's Neon database. Business-module feature tests and end-to-end integration tests remain incomplete.
+This is **not yet a verified deployable Laravel application**. GitHub Actions has passed a baseline Composer/PHP/Laravel/Vite validation on an earlier commit. The current CI passes Composer validation/installation, PHP syntax checks, five SQLite tests, the Vite production build, all Laravel migrations on isolated PostgreSQL 16, the route-list check, and the exact unit-configuration SQL migration applied twice to a disposable test table. This is not a test against PFRE's Neon database. Business-module feature tests and end-to-end integration tests remain incomplete.
 
 ## Credential and seeder safeguards
 

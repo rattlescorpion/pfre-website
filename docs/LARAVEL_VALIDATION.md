@@ -24,7 +24,7 @@ The latest changes add:
 
 The latest commit's CI is **pending** at the time of this report. Do not infer a pass until the GitHub Actions check for the current PR head completes.
 
-**Important test limitation:** CI uses in-memory SQLite, not Neon/PostgreSQL. The CI jobs provide a repeatable baseline: five SQLite feature/unit tests, Composer/PHP syntax checks, Vite build, full PostgreSQL 16 migrations and route listing. They do not prove production security, complete business workflows, Neon-specific settings, or data migration correctness.
+**Important test limitation:** CI uses in-memory SQLite, not Neon/PostgreSQL. The CI jobs provide a repeatable baseline: five SQLite feature/unit tests, Composer/PHP syntax checks, Vite build, full PostgreSQL 16 migrations, unit SQL migration idempotency and route listing. They do not prove production security, complete business workflows, Neon-specific settings, or data migration correctness.
 
 ## 3. Current deployment status
 
