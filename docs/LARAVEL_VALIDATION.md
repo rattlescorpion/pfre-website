@@ -22,9 +22,9 @@ The latest changes add:
 - Authentication feature tests.
 - Route/sidebar alignment and removal of endpoints whose controllers/views are not implemented.
 
-The latest commit's CI is **pending** at the time of this report. Do not infer a pass until the GitHub Actions check for the current PR head completes.
+The two current-head CI jobs completed successfully. The follow-up commit adds two authentication tests and removes a fabricated audit actor fallback; CI will rerun for this commit.
 
-**Important test limitation:** CI uses in-memory SQLite, not Neon/PostgreSQL. The CI jobs provide a repeatable baseline: five SQLite feature/unit tests, Composer/PHP syntax checks, Vite build, full PostgreSQL 16 migrations, unit SQL migration idempotency and route listing. They do not prove production security, complete business workflows, Neon-specific settings, or data migration correctness.
+**Important test limitation:** CI uses in-memory SQLite, not Neon/PostgreSQL. The CI jobs provide a repeatable baseline: seven SQLite feature/unit tests, Composer/PHP syntax checks, Vite build, full PostgreSQL 16 migrations, unit SQL migration idempotency and route listing. They do not prove production security, complete business workflows, Neon-specific settings, or data migration correctness.
 
 ## 3. Current deployment status
 
@@ -42,7 +42,7 @@ PFRE's existing website/CRM uses Neon PostgreSQL. The imported Laravel Docker en
 
 **Schema isolation is mandatory.** Laravel migrations create generic table names such as \`projects\`, \`properties\`, \`users\`, and \`migrations\`. Do not point Laravel's migration search path at the website's existing \`public\` schema. Create \`pfre_omni\` only on an approved disposable Neon branch/database, then validate migrations and seeders there. No production schema has been created and no production migration has run.
 
-A complete PostgreSQL migration and query validation has not yet been performed. Verify foreign keys, check constraints, JSON columns, indexes, seeders, model queries and package-specific SQL before considering Neon integration.
+The full migration set has passed on a clean PostgreSQL 16 CI service using an isolated `pfre_omni` schema. This does not validate Neon-specific networking, existing Neon schema state, data migration, production query plans, or every model query. Validate seeders, model queries and package-specific SQL on an approved disposable Neon branch before considering integration.
 
 ## 5. Authentication and route integrity
 
@@ -56,7 +56,7 @@ The current implementation still needs a complete RBAC/policy review. Authentica
 
 ## 6. Remaining application blockers
 
-1. Implement the missing controllers, views, services, policies and feature tests for remaining CRM, contacts, project, property-unit, finance, GST, document and HRMS workflows.
+1. Implement the missing controllers, views, services, policies and feature tests for remaining CRM, contacts, project, property-unit, finance, GST, document and HRMS workflows; currently registered routes are intentionally limited to existing implemented actions.
 2. Complete password reset, account provisioning, email verification and 2FA challenge/recovery flows.
 3. Apply RBAC and ownership checks to every sensitive route, service and API resource.
 4. Test login, account lockout, inactive/suspended users, 2FA-enabled accounts, session expiry and CSRF behavior in the chosen hosting environment.
@@ -73,4 +73,4 @@ The current implementation still needs a complete RBAC/policy review. Authentica
 
 ## 8. Release decision
 
-**Not ready to merge or deploy.** Keep PR #4 in draft until current CI passes, PostgreSQL compatibility is proven on a disposable database, authorization and module workflows are implemented and tested, and PHP hosting/routing is approved.
+**Not ready to merge or deploy.** Keep PR #4 in draft until this commit's CI reruns successfully, Neon compatibility is proven on a disposable branch, authorization and module workflows are implemented and tested, and PHP hosting/routing is approved. Vercel's latest check reported a 24-hour deployment rate limit; this is separate from the green GitHub Actions validation.

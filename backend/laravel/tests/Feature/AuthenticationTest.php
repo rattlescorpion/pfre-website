@@ -102,4 +102,38 @@ class AuthenticationTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_locked_account_cannot_sign_in(): void
+    {
+        User::factory()->create([
+            'email' => 'locked@example.test',
+            'password' => bcrypt('Correct-Horse-Battery-1'),
+            'status' => 'locked',
+            'locked_until' => now()->addMinutes(15),
+        ]);
+
+        $this->from(route('login'))->post(route('login.store'), [
+            'email' => 'locked@example.test',
+            'password' => 'Correct-Horse-Battery-1',
+        ])->assertRedirect(route('login'))->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_inactive_account_cannot_sign_in(): void
+    {
+        User::factory()->create([
+            'email' => 'inactive@example.test',
+            'password' => bcrypt('Correct-Horse-Battery-1'),
+            'status' => 'inactive',
+        ]);
+
+        $this->from(route('login'))->post(route('login.store'), [
+            'email' => 'inactive@example.test',
+            'password' => 'Correct-Horse-Battery-1',
+        ])->assertRedirect(route('login'))->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
 }

@@ -52,7 +52,7 @@ abstract class BaseService
             entityType: $this->getTableName(),
             entityId: $record['id'],
             newValues: $record,
-            userId: $userId ?? 1
+            userId: $userId
         );
 
         return $record;
@@ -75,7 +75,7 @@ abstract class BaseService
                 entityId: $id,
                 oldValues: $oldRecord ?? [],
                 newValues: $newRecord ?? [],
-                userId: $userId ?? 1
+                userId: $userId
             );
         }
 

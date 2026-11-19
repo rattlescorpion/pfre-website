@@ -29,7 +29,7 @@ Only create the \`pfre_omni\` schema on an approved disposable Neon branch/datab
 
 ## Validation
 
-GitHub Actions passes Composer/PHP syntax checks, five SQLite tests, Vite build, all Laravel migrations on PostgreSQL 16, route listing, and a twice-applied unit-configuration SQL migration against a disposable PostgreSQL test table. This does not prove Neon connectivity, existing production schema compatibility, or business workflow correctness. Expand feature tests for every business module.
+GitHub Actions passed on commit `1f95bc01179ebbb6ead57e16c026ee650e578ed8`: Composer/PHP syntax checks, five SQLite tests, Vite build, all Laravel migrations on PostgreSQL 16, route listing, and a twice-applied unit-configuration SQL migration against a disposable PostgreSQL test table. The current follow-up adds two auth tests and removes an audit actor fallback; CI must rerun. This does not prove Neon connectivity, existing production schema compatibility, or business workflow correctness. Vercel separately reported a 24-hour deployment rate limit; do not interpret it as an application build result. Expand feature tests for every business module.
 
 ## Remaining blockers
 
