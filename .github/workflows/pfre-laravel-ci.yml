@@ -61,7 +61,7 @@ jobs:
             | xargs -0 -r -n1 php -l
 
       - name: Run Laravel tests
-        run: php artisan test --no-interaction
+        run: php artisan test
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
