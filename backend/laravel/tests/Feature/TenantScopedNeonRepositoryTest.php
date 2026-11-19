@@ -129,8 +129,8 @@ class TenantScopedNeonRepositoryTest extends TestCase
         ]);
         DB::table('contacts')->insert([
             ['id' => 'contact-a', 'organization_id' => self::ORG_A, 'display_name' => 'A Contact', 'life_status' => 'alive', 'pan_number' => 'REDACTEDTESTPAN', 'raw_json' => json_encode(['panNumber' => 'REDACTEDTESTPAN']), 'created_at' => now()],
-            ['id' => 'contact-b', 'organization_id' => self::ORG_B, 'display_name' => 'B Contact', 'life_status' => 'alive', 'created_at' => now()],
-            ['id' => 'contact-a-deceased', 'organization_id' => self::ORG_A, 'display_name' => 'Deceased A Contact', 'life_status' => 'deceased', 'created_at' => now()],
+            ['id' => 'contact-b', 'organization_id' => self::ORG_B, 'display_name' => 'B Contact', 'life_status' => 'alive', 'pan_number' => null, 'raw_json' => null, 'created_at' => now()],
+            ['id' => 'contact-a-deceased', 'organization_id' => self::ORG_A, 'display_name' => 'Deceased A Contact', 'life_status' => 'deceased', 'pan_number' => null, 'raw_json' => null, 'created_at' => now()],
         ]);
         DB::table('pfre_crm_leads')->insert([
             ['id' => 'lead-a', 'organization_id' => self::ORG_A, 'name' => 'A Lead', 'deleted_at' => null, 'legacy_payload' => json_encode(['sensitive' => 'do-not-expose']), 'created_at' => now()],
