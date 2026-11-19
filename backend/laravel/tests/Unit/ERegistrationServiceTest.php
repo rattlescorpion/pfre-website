@@ -94,6 +94,17 @@ class ERegistrationServiceTest extends TestCase
     {
         $resource = new ERegistrationResource((object) [
             'id' => 15,
+            'property_id' => 4,
+            'document_number' => 'SRO-2026-15',
+            'party_one_name' => 'Seller Example',
+            'party_two_name' => 'Buyer Example',
+            'execution_date' => '2026-11-19',
+            'expiry_date' => null,
+            'agreement_value' => '5000000.00',
+            'stamp_duty_paid' => '250000.00',
+            'registration_fee' => '30000.00',
+            'gst_amount' => '0.00',
+            'created_at' => now(),
             'pan_number' => Crypt::encryptString('ABCDE1234F'),
             'aadhaar_number' => Crypt::encryptString('123456789012'),
             'scan_copy_path' => 'private/registrations/15/agreement.pdf',
