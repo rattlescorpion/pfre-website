@@ -81,6 +81,8 @@ final class PropertyContactLinkRepository
             throw new InvalidArgumentException('Property, contact and a relationship type of 1–64 characters are required.');
         }
 
+        $this->assertOwnershipPercentage($attributes['ownership_percentage'] ?? null);
+
         return DB::transaction(function () use ($attributes, $propertyId, $contactId, $relationshipType): object {
             $this->assertReferencesBelongToTenant($propertyId, $contactId);
 
@@ -111,6 +113,10 @@ final class PropertyContactLinkRepository
         $changes = array_intersect_key($attributes, array_flip(self::MUTABLE_FIELDS));
         if ($changes === []) {
             throw new InvalidArgumentException('At least one supported ownership-link field must be supplied.');
+        }
+
+        if (array_key_exists('ownership_percentage', $changes)) {
+            $this->assertOwnershipPercentage($changes['ownership_percentage']);
         }
 
         if (array_key_exists('relationship_type', $changes)) {
@@ -166,6 +172,7 @@ final class PropertyContactLinkRepository
         return DB::table('properties')
             ->where('organization_id', $this->tenant->organizationId())
             ->where('id', $propertyId)
+            ->where('is_deleted', false)
             ->exists();
     }
 
@@ -181,6 +188,18 @@ final class PropertyContactLinkRepository
     {
         if (! $this->propertyExists($propertyId) || ! $this->contactExists($contactId)) {
             throw new AuthorizationException('The selected property or contact is unavailable in this organization.');
+        }
+    }
+
+    private function assertOwnershipPercentage(mixed $percentage): void
+    {
+        if ($percentage === null) {
+            return;
+        }
+
+        if (! is_numeric($percentage) || ! is_finite((float) $percentage) ||
+            (float) $percentage < 0 || (float) $percentage > 100) {
+            throw new InvalidArgumentException('Ownership percentage must be a number between 0 and 100.');
         }
     }
 
