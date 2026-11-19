@@ -92,7 +92,7 @@ A first **read-only** adapter layer is now present under `backend/laravel/app/Re
 - Properties exclude `is_deleted = true`; CRM Leads exclude non-null `deleted_at`. Contacts with a deceased `life_status` remain visible for ownership/legal history.
 - Feature tests cover missing tenant context, two-organization isolation for core entities, cross-tenant project/building/floor/unit references, soft-deleted records and lead activity isolation.
 
-**Not yet done:** no write methods, controllers, routes, public catalog changes, or authentication activation have been added. The imported generic `BaseRepository` remains unsafe and must not be used by new Neon CRM endpoints. The new adapters are not yet CI-verified because no workflow run has been returned for the latest GitHub API-created commits. Do not treat source presence as a test pass.
+**Not yet done:** no write methods, public catalog changes, or production authentication activation have been added. The imported generic `BaseRepository` remains unsafe and must not be used by new Neon CRM endpoints. Read-only website-session controllers/routes are now implemented separately from the Sanctum group; see the route section below. The adapter and route test suite passed GitHub Actions run #189 on commit `ac740844b6eb2d237263dd8c1c23fc5acbcffc9d`.
 
 **Relationship limitation remains:** there is still no verified direct property-to-project/building/unit-configuration relationship in the current Neon schema. The read adapters intentionally do not invent one. A separate relationship design and additive migration review is required before linking a specific resale/rental property to a project unit.
 
@@ -102,3 +102,21 @@ A first **read-only** adapter layer is now present under `backend/laravel/app/Re
 A complete table inventory confirms no current property-to-project or property-to-contact ownership link exists. The normalized `contact_relationships` table is person-to-person; it must not be repurposed for property ownership. Added [docs/PFRE_PROJECT_PROPERTY_OWNERSHIP_SCHEMA_DESIGN.md](PFRE_PROJECT_PROPERTY_OWNERSHIP_SCHEMA_DESIGN.md) as a proposed additive design.
 
 The design preserves optional project links for standalone listings, adds nullable project/building/floor/unit-configuration references to existing string-ID properties, and proposes a separate `property_contact_links` table for many-to-many ownership/tenant/landlord/seller/buyer relationships with effective dates and soft deletion. It includes organization-aware composite references and an explicit no-guess backfill policy. It is a design only; no schema change has been applied.
+
+
+## Read-only website-session API layer (2026-11-19)
+
+Added `RequireWebsitePermission` and registered the `website.permission` middleware alias. A separate `/api/website/v1` route group uses `website.tenant` plus the signed PFRE website session; it does not use Sanctum or the imported Laravel users table.
+
+Read-only endpoints are permission-gated with the existing Preview permission keys:
+
+- `real_estate_projects.view`: projects, buildings, floors and exact unit configurations.
+- `sales.view`: properties.
+- `contacts.view`: contacts.
+- `crm.view`: CRM leads and lead activity.
+
+Every endpoint uses the tenant-scoped adapters. Limits are bounded to 1–200 records. Cross-organization parent IDs return not-found/empty results rather than disclosing another tenant's records. No POST/PUT/PATCH/DELETE endpoints were added.
+
+Sensitive fields are excluded from ordinary read responses: Contacts 360 reads omit `pan_number` and `raw_json`; CRM lead reads omit `legacy_payload`; lead activity reads omit `actor_email` and `event_data`. A separate identity-document authorization design is still required before exposing PAN/Aadhaar or other KYC records.
+
+Feature tests cover the website permission middleware (unauthenticated, denied and allowed), tenant isolation, parent-child isolation, soft deletion, and sensitive-field exclusion. GitHub Actions run #189 passed PHP syntax, Laravel tests, frontend build, isolated PostgreSQL migration validation and route listing. This is CI validation only; it does not prove the live Neon Preview database has been connected or migrated.
