@@ -8,6 +8,7 @@ use App\Repositories\Neon\ContactRepository;
 use App\Repositories\Neon\CrmLeadRepository;
 use App\Repositories\Neon\ProjectBuildingRepository;
 use App\Repositories\Neon\ProjectRepository;
+use App\Repositories\Neon\ProjectUnitConfigurationRepository;
 use App\Repositories\Neon\PropertyRepository;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
