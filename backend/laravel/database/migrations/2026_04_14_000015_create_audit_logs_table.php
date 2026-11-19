@@ -9,9 +9,9 @@ return new class extends Migration {
         Schema::create('audit_logs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->nullable()->constrained()->onDelete('set null');
-            $table->string('event'); // e.g., 'created', 'updated', 'deleted'
-            $table->string('auditable_type'); // The Model name
-            $table->unsignedBigInteger('auditable_id'); // The specific record ID
+            $table->string('event');
+            $table->string('auditable_type');
+            $table->unsignedBigInteger('auditable_id')->nullable();
             $table->json('old_values')->nullable();
             $table->json('new_values')->nullable();
             $table->string('ip_address', 45)->nullable();

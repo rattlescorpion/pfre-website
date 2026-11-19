@@ -9,43 +9,35 @@ class QueryLogger
 {
     public static function enable(): void
     {
-        DB::listen(function ($query) {
-            // Log slow queries (>100ms)
+        DB::listen(function ($query): void {
+            // Never log bindings: they may contain personal data, credentials,
+            // payment details, tokens or other confidential values.
+            $sqlFingerprint = hash('sha256', $query->sql);
+            $sql = strtolower($query->sql);
+
             if ($query->time > 100) {
                 Log::warning('Slow Query Detected', [
-                    'sql' => $query->sql,
-                    'bindings' => $query->bindings,
-                    'time' => $query->time . 'ms',
+                    'sql_fingerprint' => $sqlFingerprint,
+                    'time_ms' => $query->time,
                     'connection' => $query->connectionName,
                 ]);
             }
 
-            // Log potentially dangerous queries
-            $sql = strtolower($query->sql);
-            if (str_contains($sql, 'drop') ||
-                str_contains($sql, 'truncate') ||
-                str_contains($sql, 'alter table') ||
-                str_contains($sql, 'create table')) {
+            if (preg_match('/\b(drop|truncate|alter\s+table|create\s+table)\b/i', $sql) === 1) {
                 Log::info('DDL Query Executed', [
-                    'sql' => $query->sql,
-                    'bindings' => $query->bindings,
-                    'time' => $query->time . 'ms',
+                    'sql_fingerprint' => $sqlFingerprint,
+                    'time_ms' => $query->time,
+                    'connection' => $query->connectionName,
                     'user_id' => auth()->id(),
-                    'ip' => request()->ip(),
                 ]);
             }
 
-            // Log queries with suspicious patterns (potential injection attempts)
-            $suspiciousPatterns = [';', 'union', 'select.*from.*information_schema', 'benchmark', 'sleep'];
-            foreach ($suspiciousPatterns as $pattern) {
+            foreach (['union', 'information_schema', 'benchmark', 'sleep'] as $pattern) {
                 if (str_contains($sql, $pattern)) {
                     Log::alert('Suspicious Query Pattern Detected', [
-                        'sql' => $query->sql,
-                        'bindings' => $query->bindings,
+                        'sql_fingerprint' => $sqlFingerprint,
                         'pattern' => $pattern,
                         'user_id' => auth()->id(),
-                        'ip' => request()->ip(),
-                        'user_agent' => request()->userAgent(),
                     ]);
                     break;
                 }
