@@ -119,8 +119,13 @@ BEGIN
     END IF;
 END $$;
 
-DO $$
+DO $
 BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.project_unit_configurations'::regclass AND conname = 'project_unit_configs_floor_requires_building_ck') THEN
+        ALTER TABLE public.project_unit_configurations
+            ADD CONSTRAINT project_unit_configs_floor_requires_building_ck
+            CHECK (floor_id IS NULL OR building_id IS NOT NULL) NOT VALID;
+    END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.properties'::regclass AND conname = 'properties_building_requires_project_ck') THEN
         ALTER TABLE public.properties
             ADD CONSTRAINT properties_building_requires_project_ck
@@ -186,6 +191,15 @@ BEGIN
     END IF;
 END $$;
 
+CREATE INDEX IF NOT EXISTS ix_properties_org_project
+    ON public.properties (organization_id, project_id);
+CREATE INDEX IF NOT EXISTS ix_properties_org_building
+    ON public.properties (organization_id, building_id);
+CREATE INDEX IF NOT EXISTS ix_properties_org_floor
+    ON public.properties (organization_id, floor_id);
+CREATE INDEX IF NOT EXISTS ix_properties_org_unit_config
+    ON public.properties (organization_id, unit_configuration_id);
+
 CREATE INDEX IF NOT EXISTS ix_property_contact_links_org_property_active
     ON public.property_contact_links (organization_id, property_id)
     WHERE deleted_at IS NULL;
@@ -200,6 +214,7 @@ ALTER TABLE public.project_floors VALIDATE CONSTRAINT project_floors_org_buildin
 ALTER TABLE public.project_unit_configurations VALIDATE CONSTRAINT project_unit_configs_org_project_fk;
 ALTER TABLE public.project_unit_configurations VALIDATE CONSTRAINT project_unit_configs_org_building_fk;
 ALTER TABLE public.project_unit_configurations VALIDATE CONSTRAINT project_unit_configs_org_floor_fk;
+ALTER TABLE public.project_unit_configurations VALIDATE CONSTRAINT project_unit_configs_floor_requires_building_ck;
 ALTER TABLE public.properties VALIDATE CONSTRAINT properties_org_project_fk;
 ALTER TABLE public.properties VALIDATE CONSTRAINT properties_org_project_building_fk;
 ALTER TABLE public.properties VALIDATE CONSTRAINT properties_org_building_floor_fk;
