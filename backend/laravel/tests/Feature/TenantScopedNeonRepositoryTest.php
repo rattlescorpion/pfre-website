@@ -98,6 +98,9 @@ class TenantScopedNeonRepositoryTest extends TestCase
             $table->string('lead_id');
             $table->uuid('organization_id');
             $table->string('event_type');
+            $table->text('description')->default('');
+            $table->string('actor_email')->nullable();
+            $table->json('event_data')->nullable();
             $table->timestamp('created_at')->nullable();
         });
 
@@ -135,8 +138,8 @@ class TenantScopedNeonRepositoryTest extends TestCase
             ['id' => 'lead-a-deleted', 'organization_id' => self::ORG_A, 'name' => 'Deleted A Lead', 'deleted_at' => now(), 'created_at' => now()],
         ]);
         DB::table('pfre_crm_lead_activity')->insert([
-            ['id' => 1, 'lead_id' => 'lead-a', 'organization_id' => self::ORG_A, 'event_type' => 'call', 'created_at' => now()],
-            ['id' => 2, 'lead_id' => 'lead-b', 'organization_id' => self::ORG_B, 'event_type' => 'email', 'created_at' => now()],
+            ['id' => 1, 'lead_id' => 'lead-a', 'organization_id' => self::ORG_A, 'event_type' => 'call', 'description' => 'Called lead', 'actor_email' => 'agent@example.com', 'event_data' => json_encode(['private' => 'hidden']), 'created_at' => now()],
+            ['id' => 2, 'lead_id' => 'lead-b', 'organization_id' => self::ORG_B, 'event_type' => 'email', 'description' => 'Sent email', 'actor_email' => 'other@example.com', 'event_data' => json_encode(['private' => 'hidden']), 'created_at' => now()],
         ]);
     }
 
@@ -191,7 +194,10 @@ class TenantScopedNeonRepositoryTest extends TestCase
     {
         $leads = new CrmLeadRepository($this->tenant(self::ORG_A));
 
-        $this->assertSame(['call'], $leads->activity('lead-a')->pluck('event_type')->all());
+        $activity = $leads->activity('lead-a');
+        $this->assertSame(['call'], $activity->pluck('event_type')->all());
+        $this->assertArrayNotHasKey('event_data', (array) $activity->first());
+        $this->assertArrayNotHasKey('actor_email', (array) $activity->first());
         $this->assertCount(0, $leads->activity('lead-b'));
     }
 
