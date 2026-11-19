@@ -151,23 +151,19 @@ function validateConfiguration(input, partial = false) {
   const result = {};
 
   const textFields = [
-    ['configuration_name', 'configurationName', 150],
-    ['property_type', 'propertyType', 50],
-    ['building_name', 'buildingName', 255],
-    ['wing', 'wing', 100],
-    ['unit_number', 'unitNumber', 100],
-    ['currency', 'currency', 3]
+    ['configuration_name', 'configurationName', 150, true],
+    ['property_type', 'propertyType', 50, true],
+    ['building_name', 'buildingName', 255, false],
+    ['wing', 'wing', 100, false],
+    ['floor_label', 'floorLabel', 80, false],
+    ['unit_number', 'unitNumber', 100, false],
+    ['currency', 'currency', 3, false]
   ];
 
-  for (const [column, key, max] of textFields) {
+  for (const [column, key, max, required] of textFields) {
     if (partial && !(key in input)) continue;
-
-    result[column] = textField(
-      input[key],
-      key,
-      max,
-      !partial
-    );
+    const defaultValue = key === 'currency' && !partial ? 'INR' : input[key];
+    result[column] = textField(defaultValue, key, max, required && !partial);
   }
 
   const numberFields = [
@@ -253,6 +249,7 @@ function toShape(row) {
     buildingName: row.building_name,
     wing: row.wing,
     floorNumber: row.floor_number,
+    floorLabel: row.floor_label,
     unitNumber: row.unit_number,
     price: row.price,
     currency: row.currency,
