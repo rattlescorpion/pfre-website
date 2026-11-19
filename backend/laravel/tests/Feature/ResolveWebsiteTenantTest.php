@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Http\Middleware\ResolveWebsiteTenant;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class ResolveWebsiteTenantTest extends TestCase
+{
+    private const SECRET = 'test-session-secret-at-least-32-characters-long';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        putenv('SESSION_SECRET=' . self::SECRET);
+        $_ENV['SESSION_SECRET'] = self::SECRET;
+        $_SERVER['SESSION_SECRET'] = self::SECRET;
+
+        Schema::dropIfExists('platform_modules');
+        Schema::dropIfExists('organization_modules');
+        Schema::dropIfExists('role_permissions');
+        Schema::dropIfExists('permissions');
+        Schema::dropIfExists('membership_roles');
+        Schema::dropIfExists('roles');
+        Schema::dropIfExists('organization_memberships');
+        Schema::dropIfExists('organizations');
+        Schema::dropIfExists('app_users');
+
+        Schema::create('app_users', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->string('email')->unique();
+            $table->string('full_name');
+            $table->string('status')->default('active');
+        });
+        Schema::create('organizations', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->string('name');
+            $table->string('slug');
+            $table->string('status')->default('active');
+        });
+        Schema::create('organization_memberships', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuid('organization_id');
+            $table->uuid('user_id');
+            $table->string('status')->default('active');
+            $table->timestamp('created_at')->nullable();
+        });
+        Schema::create('roles', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuid('organization_id');
+            $table->string('role_key');
+        });
+        Schema::create('membership_roles', function (Blueprint $table) {
+            $table->uuid('organization_id');
+            $table->uuid('membership_id');
+            $table->uuid('role_id');
+        });
+        Schema::create('permissions', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->string('permission_key');
+            $table->string('module_key')->nullable();
+        });
+        Schema::create('role_permissions', function (Blueprint $table) {
+            $table->uuid('role_id');
+            $table->uuid('permission_id');
+        });
+        Schema::create('organization_modules', function (Blueprint $table) {
+            $table->uuid('organization_id');
+            $table->uuid('module_id');
+            $table->boolean('is_enabled')->default(true);
+        });
+        Schema::create('platform_modules', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->string('module_key');
+            $table->boolean('is_active')->default(true);
+        });
+    }
+
+    public function test_missing_cookie_is_rejected(): void
+    {
+        $request = Request::create('/api/v1/test', 'GET');
+        $response = (new ResolveWebsiteTenant())->handle($request, fn () => response()->json(['ok' => true]));
+
+        $this->assertSame(401, $response->getStatusCode());
+    }
+
+    public function test_expired_or_tampered_cookie_is_rejected(): void
+    {
+        $request = Request::create('/api/v1/test', 'GET');
+        $request->cookies->set(ResolveWebsiteTenant::COOKIE_NAME, $this->signedCookie([
+            'email' => 'owner@example.com',
+            'role' => 'owner',
+            'exp' => time() - 60,
+        ]));
+        $response = (new ResolveWebsiteTenant())->handle($request, fn () => response()->json(['ok' => true]));
+
+        $this->assertSame(401, $response->getStatusCode());
+    }
+
+    public function test_active_membership_resolves_canonical_tenant_context(): void
+    {
+        $userId = '11111111-1111-4111-8111-111111111111';
+        $orgId = '22222222-2222-4222-8222-222222222222';
+        $membershipId = '33333333-3333-4333-8333-333333333333';
+        DB::table('app_users')->insert([
+            'id' => $userId, 'email' => 'owner@example.com', 'full_name' => 'PFRE Owner', 'status' => 'active',
+        ]);
+        DB::table('organizations')->insert([
+            'id' => $orgId, 'name' => 'PFRE', 'slug' => 'pfre', 'status' => 'active',
+        ]);
+        DB::table('organization_memberships')->insert([
+            'id' => $membershipId, 'organization_id' => $orgId, 'user_id' => $userId,
+            'status' => 'active', 'created_at' => now(),
+        ]);
+
+        $request = Request::create('/api/v1/test', 'GET');
+        $request->cookies->set(ResolveWebsiteTenant::COOKIE_NAME, $this->signedCookie([
+            'email' => 'OWNER@example.com', 'role' => 'owner', 'exp' => time() + 300,
+        ]));
+        $response = (new ResolveWebsiteTenant())->handle(
+            $request,
+            fn ($nextRequest) => response()->json($nextRequest->attributes->get('website_tenant'))
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $context = json_decode((string) $response->getContent(), true);
+        $this->assertSame($userId, $context['user_id']);
+        $this->assertSame($orgId, $context['organization_id']);
+        $this->assertSame($membershipId, $context['membership_id']);
+    }
+
+    public function test_multiple_active_memberships_require_explicit_organization_selection(): void
+    {
+        $userId = '11111111-1111-4111-8111-111111111111';
+        DB::table('app_users')->insert([
+            'id' => $userId, 'email' => 'owner@example.com', 'full_name' => 'PFRE Owner', 'status' => 'active',
+        ]);
+        foreach ([
+            ['id' => '22222222-2222-4222-8222-222222222222', 'membership' => '44444444-4444-4444-8444-444444444444', 'slug' => 'org-a'],
+            ['id' => '33333333-3333-4333-8333-333333333333', 'membership' => '55555555-5555-4555-8555-555555555555', 'slug' => 'org-b'],
+        ] as $row) {
+            DB::table('organizations')->insert([
+                'id' => $row['id'], 'name' => $row['slug'], 'slug' => $row['slug'], 'status' => 'active',
+            ]);
+            DB::table('organization_memberships')->insert([
+                'id' => $row['membership'], 'organization_id' => $row['id'], 'user_id' => $userId,
+                'status' => 'active', 'created_at' => now(),
+            ]);
+        }
+
+        $request = Request::create('/api/v1/test', 'GET');
+        $request->cookies->set(ResolveWebsiteTenant::COOKIE_NAME, $this->signedCookie([
+            'email' => 'owner@example.com', 'role' => 'owner', 'exp' => time() + 300,
+        ]));
+        $response = (new ResolveWebsiteTenant())->handle($request, fn () => response()->json(['ok' => true]));
+
+        $this->assertSame(409, $response->getStatusCode());
+        $this->assertStringContainsString('ORGANIZATION_SELECTION_REQUIRED', (string) $response->getContent());
+    }
+
+    private function signedCookie(array $payload): string
+    {
+        $encoded = rtrim(strtr(base64_encode(json_encode($payload, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+        $signature = rtrim(strtr(base64_encode(hash_hmac('sha256', $encoded, self::SECRET, true)), '+/', '-_'), '=');
+        return $encoded . '.' . $signature;
+    }
+}
