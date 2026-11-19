@@ -134,3 +134,16 @@ The proposed additive SQL is drafted at `database/neon/preview-only/001_project_
 GitHub Actions run #202 passed on commit `55c12d05f4d615e7a136c90a59142482df450ecf`. The workflow now executes the Preview-only ownership SQL against synthetic canonical-schema PostgreSQL fixtures, applies it twice to verify idempotence, inserts one property/contact ownership link and asserts that the active link exists. The Laravel source job also passed PHP syntax, all feature tests and the Vite production build; the PostgreSQL job passed the Laravel migration checks, the existing unit-configuration SQL test and route listing.
 
 This validates SQL syntax and the modeled constraints against the fixture schema only. It does **not** execute the SQL on Neon, confirm every live Neon column/type, migrate the Preview branch, or authorize production changes. The disposable Neon Preview branch remains read-only and the SQL still requires a separate reviewed approval before application.
+
+
+## Ownership integrity negative-test verification (2026-11-19)
+
+GitHub Actions run #206 passed on commit `08fb46474bd166cfcfedf55a75d0314588c8f78a`. The isolated PostgreSQL fixture now verifies additional failure and lifecycle cases:
+
+- A property/contact ownership link that crosses organization boundaries is rejected by the composite foreign-key constraints.
+- An ownership percentage of 150 is rejected by the database check constraint.
+- Soft-deleting an ownership link preserves the historical row while the active-link query returns zero rows.
+
+Both workflow jobs passed: Laravel source validation (Composer, PHP syntax, Laravel tests and Vite build) and PostgreSQL validation (Laravel migrations, unit-configuration SQL, ownership SQL applied twice, and ownership integrity/lifecycle assertions).
+
+This remains synthetic isolated PostgreSQL validation. It does not apply or verify the SQL against Neon. The disposable Preview branch is still unchanged and requires separate explicit approval before migration.
