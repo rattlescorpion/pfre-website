@@ -12,9 +12,10 @@ use App\Http\Controllers\Api\Website\TenantReadController;
 | PFRE-Omni API Routes - Version 1
 |--------------------------------------------------------------------------
 |
-| Only the e-Registration controller currently exists in this import.
-| Other CRM, inventory, finance and HRMS endpoints stay unregistered until
-| their controllers, policies and feature tests are implemented.
+| e-Registration endpoints retain their existing Sanctum authentication.
+| The separate website-session group below exposes tenant-scoped GET-only
+| reads through the shared PFRE session and organization permission adapter.
+| CRM/inventory write endpoints remain unregistered.
 |
 */
 
