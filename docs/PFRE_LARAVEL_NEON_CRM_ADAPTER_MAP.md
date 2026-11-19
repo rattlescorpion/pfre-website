@@ -78,3 +78,20 @@ A read-only source inspection of the current `main` branch (2026-11-19) adds ano
 - `js/api.js` currently exposes projects through `/data/projects.json` and property listing through the public `/api/properties` contract. Keep website marketing contracts stable while introducing separate authenticated, tenant-scoped CRM endpoints.
 
 **Required before multi-tenant activation:** reconcile the project and property APIs through explicit, versioned adapters; resolve the organization from the signed session and active membership server-side; separate public published listings from private inventory; make organization ownership mandatory for writes; add cross-tenant tests; and preserve the existing production legacy path until the new implementation has been approved and validated. Do not enable `PFRE_SAAS_TENANT_AUTH_ENABLED` or alter production API routing as part of this documentation-only task.
+
+
+## First adapter implementation (2026-11-19)
+
+A first **read-only** adapter layer is now present under `backend/laravel/app/Repositories/Neon/`:
+
+- `TenantContext` accepts only the server-side `website_tenant.organization_id` attribute and rejects missing or malformed UUID context.
+- `TenantScopedReadRepository` applies `organization_id` to every list/find query, enforces a bounded result limit, and supports explicit soft-delete filtering.
+- Dedicated read repositories exist for Projects, Project Buildings, Project Floors, Project Unit Configurations, Properties, Contacts and CRM Leads.
+- Project → Buildings, Project → Unit Configurations, Building → Floors, and Lead → Activity lookups verify the parent is visible in the current organization and scope child queries by that same organization.
+- Unit configuration reads additionally validate that referenced building/floor rows belong to the same organization and that the floor belongs to the selected building. This is important because the current database foreign keys are ID-only and do not enforce organization equality.
+- Properties exclude `is_deleted = true`; CRM Leads exclude non-null `deleted_at`. Contacts with a deceased `life_status` remain visible for ownership/legal history.
+- Feature tests cover missing tenant context, two-organization isolation for core entities, cross-tenant project/building/floor/unit references, soft-deleted records and lead activity isolation.
+
+**Not yet done:** no write methods, controllers, routes, public catalog changes, or authentication activation have been added. The imported generic `BaseRepository` remains unsafe and must not be used by new Neon CRM endpoints. The new adapters are not yet CI-verified because no workflow run has been returned for the latest GitHub API-created commits. Do not treat source presence as a test pass.
+
+**Relationship limitation remains:** there is still no verified direct property-to-project/building/unit-configuration relationship in the current Neon schema. The read adapters intentionally do not invent one. A separate relationship design and additive migration review is required before linking a specific resale/rental property to a project unit.
