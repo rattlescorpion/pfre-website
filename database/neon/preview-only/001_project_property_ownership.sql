@@ -119,7 +119,7 @@ BEGIN
     END IF;
 END $$;
 
-DO $
+DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.project_unit_configurations'::regclass AND conname = 'project_unit_configs_floor_requires_building_ck') THEN
         ALTER TABLE public.project_unit_configurations
