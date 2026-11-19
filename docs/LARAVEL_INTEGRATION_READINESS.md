@@ -29,16 +29,18 @@ Only create the \`pfre_omni\` schema on an approved disposable Neon branch/datab
 
 ## Validation
 
-GitHub Actions passed on commit `1f95bc01179ebbb6ead57e16c026ee650e578ed8`: Composer/PHP syntax checks, five SQLite tests, Vite build, all Laravel migrations on PostgreSQL 16, route listing, and a twice-applied unit-configuration SQL migration against a disposable PostgreSQL test table. The final code commit `a542b97effd535494b76b771039585689d667e09` passed both GitHub Actions jobs: Composer/PHP syntax checks, twelve SQLite feature/unit tests, Vite build, all Laravel migrations on PostgreSQL 16, route listing and unit SQL migration idempotency. e-Registration schema alignment and encrypted PAN/Aadhaar storage are included. This does not prove Neon connectivity, existing production schema compatibility, RBAC, or business workflow correctness. The latest Vercel preview deployment completed successfully; this is not a production release. This does not prove Neon connectivity, existing production schema compatibility, RBAC, or business workflow correctness. The latest Vercel preview deployment completed successfully; this is not a production release. Expand feature tests for every business module.
+GitHub Actions passed on commit `1f95bc01179ebbb6ead57e16c026ee650e578ed8`: Composer/PHP syntax checks, five SQLite tests, Vite build, all Laravel migrations on PostgreSQL 16, route listing, and a twice-applied unit-configuration SQL migration against a disposable PostgreSQL test table. The final code commit `a542b97effd535494b76b771039585689d667e09` passed both GitHub Actions jobs: Composer/PHP syntax checks, twelve SQLite feature/unit tests, Vite build, all Laravel migrations on PostgreSQL 16, route listing and unit SQL migration idempotency. e-Registration schema alignment and encrypted PAN/Aadhaar storage are included. The custom PFRE role/permission tables and e-Registration permission checks are included and covered by tests. This does not prove Neon connectivity, tenant isolation, existing production schema compatibility, or all business workflow correctness. Vercel currently rate-limits a new preview deployment for this branch; an earlier code preview completed successfully. This is not a production release. This does not prove Neon connectivity, existing production schema compatibility, RBAC, or business workflow correctness. The latest Vercel preview deployment completed successfully; this is not a production release. Expand feature tests for every business module.
 
 ## Remaining blockers
+
+- PFRE RBAC is implemented as a first vertical slice: baseline roles, permissions and role/user pivots are available; e-Registration endpoints enforce explicit permissions. Tenant isolation and policies for the remaining modules are not implemented. The current proprietor/super-admin user administration policy must not be treated as tenant-safe.
 
 - The e-Registration API now validates against the actual table schema, encrypts PAN/Aadhaar at rest, and omits raw identifiers from API responses. It still needs role/ownership authorization, pagination, a controlled document-upload/storage workflow and a Neon integration test.
 
 1. Validate Neon-specific connection settings and run controlled integration tests on a separate disposable Neon branch; CI migration checks are green but do not touch Neon.
 2. Implement missing controllers, policies, and business workflows for the remaining modules.
 3. Complete password reset, account provisioning, email verification, 2FA challenge and recovery flows.
-4. Add role/permission enforcement to every sensitive route and service.
+4. Extend role/permission enforcement to every sensitive route and service; implement tenant isolation and ownership scoping before multi-tenant use.
 5. Select PHP hosting, subdomain/reverse-proxy, persistent storage, queue worker and scheduler.
 6. Harden Redis and production secrets; local Docker credentials are development-only.
 7. Keep PR #4 draft until all blockers pass review. Do not merge or deploy production as part of this work.
