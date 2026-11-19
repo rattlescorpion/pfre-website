@@ -152,7 +152,11 @@ function validateConfiguration(input, partial = false) {
 
   const textFields = [
     ['configuration_name', 'configurationName', 150],
-    ['property_type', 'propertyType', 50]
+    ['property_type', 'propertyType', 50],
+    ['building_name', 'buildingName', 255],
+    ['wing', 'wing', 100],
+    ['unit_number', 'unitNumber', 100],
+    ['currency', 'currency', 3]
   ];
 
   for (const [column, key, max] of textFields) {
@@ -175,12 +179,28 @@ function validateConfiguration(input, partial = false) {
     ['mofa_carpet_area', 'mofaCarpetArea', 0, 1000000000, false],
     ['usable_carpet_area', 'usableCarpetArea', 0, 1000000000, false],
     ['bathrooms', 'bathrooms', 0, 100, true],
-    ['balconies', 'balconies', 0, 100, true]
+    ['balconies', 'balconies', 0, 100, true],
+    ['floor_number', 'floorNumber', -10, 300, true],
+    ['price', 'price', 0, 1000000000000, false]
   ];
 
   for (const [column, key, min, max, integer] of numberFields) {
     if (partial && !(key in input)) continue;
     result[column] = numberField(input[key], key, min, max, integer);
+  }
+
+  const statusFields = [
+    ['availability_status', 'availabilityStatus', ['available', 'booked', 'sold', 'on_hold'], 'available'],
+    ['verification_status', 'verificationStatus', ['verified', 'unverified'], 'unverified']
+  ];
+
+  for (const [column, key, allowed, defaultValue] of statusFields) {
+    if (partial && !(key in input)) continue;
+    const value = input[key] === undefined && !partial ? defaultValue : input[key];
+    if (typeof value !== 'string' || !allowed.includes(value)) {
+      throw new Error(`${key} must be one of: ${allowed.join(', ')}.`);
+    }
+    result[column] = value;
   }
 
   if (!partial || 'areaUnit' in input) {
@@ -230,6 +250,14 @@ function toShape(row) {
     areaUnit: row.area_unit,
     bathrooms: row.bathrooms,
     balconies: row.balconies,
+    buildingName: row.building_name,
+    wing: row.wing,
+    floorNumber: row.floor_number,
+    unitNumber: row.unit_number,
+    price: row.price,
+    currency: row.currency,
+    availabilityStatus: row.availability_status,
+    verificationStatus: row.verification_status,
     notes: row.notes,
     isActive: row.is_active,
     createdAt: row.created_at,
