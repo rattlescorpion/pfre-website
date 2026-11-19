@@ -72,5 +72,6 @@ class Kernel extends HttpKernel
         'security.headers' => \App\Http\Middleware\SecurityHeaders::class,
         'force.ssl' => \App\Http\Middleware\ForceSSL::class,
         'website.tenant' => \App\Http\Middleware\ResolveWebsiteTenant::class,
+        'website.permission' => \App\Http\Middleware\RequireWebsitePermission::class,
     ];
 }
