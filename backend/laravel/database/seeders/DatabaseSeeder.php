@@ -1,36 +1,48 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\\Seeders;
 
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\DB;
-use App\Models\User;
-use App\Models\Role;
-// use App\Models\Permission; // Uncomment when you create the Permission model
+use App\\Models\\Role;
+use Illuminate\\Database\\Seeder;
+use Illuminate\\Support\\Facades\\DB;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Seed non-sensitive baseline configuration only.
+     *
+     * User accounts must be provisioned through the secured administration
+     * workflow or by running AdminSeeder with explicit environment values.
+     * Never create a shared or hardcoded administrator credential here.
      */
     public function run(): void
     {
-        // 1. Clear caches before seeding to prevent permission errors
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions() ?? null;
+        app()[\\Spatie\\Permission\\PermissionRegistrar::class]->forgetCachedPermissions();
 
-        // 2. Seed System Settings (Migration #20)
-        $this->command->info('Seeding System Settings...');
-        DB::table('settings')->insert([
-            ['key' => 'company_name', 'value' => 'Property Finder Real Estate', 'group' => 'general', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'established_date', 'value' => '2018-08-01', 'group' => 'general', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'base_location', 'value' => 'Mumbai, Maharashtra', 'group' => 'general', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'gst_percentage', 'value' => '18', 'group' => 'finance', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'default_metro_cess', 'value' => '1', 'group' => 'finance', 'created_at' => now(), 'updated_at' => now()],
-        ]);
+        $this->command?->info('Seeding baseline system settings...');
 
-        // 3. Seed Roles (Migration #21)
-        $this->command->info('Seeding Roles...');
+        $settings = [
+            ['key' => 'company_name', 'value' => 'Property Finder Real Estate', 'group' => 'general'],
+            ['key' => 'established_date', 'value' => '2018-08-01', 'group' => 'general'],
+            ['key' => 'base_location', 'value' => 'Mumbai, Maharashtra', 'group' => 'general'],
+            ['key' => 'gst_percentage', 'value' => '18', 'group' => 'finance'],
+            ['key' => 'default_metro_cess', 'value' => '1', 'group' => 'finance'],
+        ];
+
+        foreach ($settings as $setting) {
+            DB::table('settings')->updateOrInsert(
+                ['key' => $setting['key']],
+                [
+                    'value' => $setting['value'],
+                    'group' => $setting['group'],
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ]
+            );
+        }
+
+        $this->command?->info('Seeding baseline system roles...');
+
         $roles = [
             ['name' => 'proprietor', 'display_name' => 'Proprietor', 'is_system_role' => true],
             ['name' => 'sales_manager', 'display_name' => 'Sales Manager', 'is_system_role' => true],
@@ -40,7 +52,10 @@ class DatabaseSeeder extends Seeder
 
         foreach ($roles as $roleData) {
             Role::firstOrCreate(
-                ['name' => $roleData['name']], 
+                [
+                    'name' => $roleData['name'],
+                    'guard_name' => 'web',
+                ],
                 [
                     'display_name' => $roleData['display_name'],
                     'is_system_role' => $roleData['is_system_role'],
@@ -48,35 +63,6 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // 4. Seed the Primary Admin User (Proprietor)
-        $this->command->info('Seeding Admin User...');
-        $proprietorUser = User::firstOrCreate(
-            ['email' => 'saurav@propertyfinder.com'], // Update with your actual login email if needed
-            [
-                'name' => 'Saurav Chowdhury',
-                'password' => Hash::make('Secret@123'), // ALWAYS change this in production
-                'email_verified_at' => now(),
-            ]
-        );
-
-        // 5. Assign Proprietor Role to the User
-        $proprietorRole = Role::where('name', 'proprietor')->first();
-        if ($proprietorRole && !$proprietorUser->roles()->where('role_id', $proprietorRole->id)->exists()) {
-            $proprietorUser->roles()->attach($proprietorRole->id);
-            $this->command->info('Proprietor role assigned successfully.');
-        }
-
-        // 6. Optional: Call separate seeders for dummy data
-        // If you create separate files like LeadSeeder.php or PropertySeeder.php later,
-        // you can call them here to populate your dashboard for testing.
-        /*
-        $this->call([
-            PermissionSeeder::class,
-            PropertySeeder::class,
-            LeadSeeder::class,
-        ]);
-        */
-
-        $this->command->info('PFRE-Omni Database Seeded Successfully! 🚀');
+        $this->command?->info('PFRE baseline settings and roles seeded. No user accounts or passwords were created.');
     }
 }
