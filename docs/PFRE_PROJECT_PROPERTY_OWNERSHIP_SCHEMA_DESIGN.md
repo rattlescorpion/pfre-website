@@ -119,3 +119,23 @@ PAN, Aadhaar, passport and other identity documents must remain in the existing 
 ## 6. Release gate
 
 This design is not authorization to alter Neon. No Preview or production migration has been applied. Before implementation, review the candidate-key/index impact and existing data integrity on a disposable branch, then produce a reviewed additive SQL migration and rollback/forward-recovery plan. Production remains untouched until explicit approval.
+
+
+## Disposable Preview preflight and migration draft
+
+Read-only audit on `br-jolly-morning-bev7eorj` (2026-11-19) returned:
+
+| Table | Rows |
+|---|---:|
+| projects | 0 |
+| project_buildings | 0 |
+| project_floors | 0 |
+| project_unit_configurations | 0 |
+| properties | 2 |
+| contacts | 5 |
+
+Integrity checks returned zero invalid rows for building→project, floor→building, unit-configuration→project, unit-configuration→building and unit-configuration→floor. Note that the project/building/floor/configuration tables are empty on this Preview clone, so these zero counts do not prove production data is clean.
+
+A non-auto-run SQL draft is stored at `database/neon/preview-only/001_project_property_ownership.sql`. It adds nullable project/unit references, tenant-aware composite keys/FKs, parent-child integrity checks and the property/contact history table. It uses no guessed backfills and has not been executed on any Neon branch. It is deliberately outside Laravel's automatic migrations directory.
+
+**Approval gate:** review the SQL draft and confirm the Preview branch is the intended test target before anyone applies it. Do not apply to production.
