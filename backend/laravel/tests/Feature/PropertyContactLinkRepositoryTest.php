@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Repositories\Neon\PropertyContactLinkRepository;
+use App\Tenancy\TenantContext;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class PropertyContactLinkRepositoryTest extends TestCase
+{
+    private const ORG_A = '11111111-1111-4111-8111-111111111111';
+    private const ORG_B = '22222222-2222-4222-8222-222222222222';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        foreach (['property_contact_links', 'properties', 'contacts'] as $table) {
+            Schema::dropIfExists($table);
+        }
+
+        Schema::create('properties', function (Blueprint $table): void {
+            $table->string('id')->primary();
+            $table->uuid('organization_id');
+        });
+        Schema::create('contacts', function (Blueprint $table): void {
+            $table->string('id')->primary();
+            $table->uuid('organization_id');
+        });
+        Schema::create('property_contact_links', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->uuid('organization_id');
+            $table->string('property_id');
+            $table->string('contact_id');
+            $table->string('relationship_type', 64);
+            $table->decimal('ownership_percentage', 7, 4)->nullable();
+            $table->boolean('is_primary')->default(false);
+            $table->date('valid_from')->nullable();
+            $table->date('valid_to')->nullable();
+            $table->string('verification_status', 40)->default('unverified');
+            $table->string('source_reference', 255)->nullable();
+            $table->text('notes')->nullable();
+            $table->timestampTz('created_at');
+            $table->timestampTz('updated_at');
+            $table->timestampTz('deleted_at')->nullable();
+        });
+
+        DB::table('properties')->insert([
+            ['id' => 'property-a', 'organization_id' => self::ORG_A],
+            ['id' => 'property-b', 'organization_id' => self::ORG_B],
+        ]);
+        DB::table('contacts')->insert([
+            ['id' => 'contact-a', 'organization_id' => self::ORG_A],
+            ['id' => 'contact-b', 'organization_id' => self::ORG_B],
+        ]);
+    }
+
+    public function test_creates_and_lists_links_in_both_directions_within_tenant(): void
+    {
+        $repository = new PropertyContactLinkRepository($this->tenant(self::ORG_A));
+        $created = $repository->create([
+            'property_id' => 'property-a',
+            'contact_id' => 'contact-a',
+            'relationship_type' => 'owner',
+            'ownership_percentage' => 50,
+            'is_primary' => true,
+        ]);
+
+        $this->assertSame('owner', $created->relationship_type);
+        $this->assertSame('property-a', $created->property_id);
+        $this->assertSame('contact-a', $created->contact_id);
+        $this->assertCount(1, $repository->forProperty('property-a'));
+        $this->assertCount(1, $repository->forContact('contact-a'));
+        $this->assertCount(0, $repository->forProperty('property-b'));
+        $this->assertCount(0, $repository->forContact('contact-b'));
+    }
+
+    public function test_rejects_cross_organization_property_or_contact_references(): void
+    {
+        $repository = new PropertyContactLinkRepository($this->tenant(self::ORG_A));
+
+        $this->expectException(AuthorizationException::class);
+        $repository->create([
+            'property_id' => 'property-a',
+            'contact_id' => 'contact-b',
+            'relationship_type' => 'owner',
+        ]);
+    }
+
+    public function test_updates_active_link_and_soft_deletes_without_erasing_history(): void
+    {
+        $repository = new PropertyContactLinkRepository($this->tenant(self::ORG_A));
+        $created = $repository->create([
+            'property_id' => 'property-a',
+            'contact_id' => 'contact-a',
+            'relationship_type' => 'owner',
+            'ownership_percentage' => 25,
+        ]);
+
+        $updated = $repository->update((int) $created->id, [
+            'ownership_percentage' => 75,
+            'notes' => 'Verified ownership record',
+        ]);
+        $this->assertEquals('75.0000', (string) $updated->ownership_percentage);
+
+        $repository->softDelete((int) $created->id);
+        $this->assertCount(0, $repository->forProperty('property-a'));
+        $this->assertSame(1, DB::table('property_contact_links')->where('id', $created->id)->count());
+        $this->assertNotNull(DB::table('property_contact_links')->where('id', $created->id)->value('deleted_at'));
+    }
+
+    public function test_cannot_update_or_delete_another_tenants_link(): void
+    {
+        $otherTenant = new PropertyContactLinkRepository($this->tenant(self::ORG_B));
+        $created = $otherTenant->create([
+            'property_id' => 'property-b',
+            'contact_id' => 'contact-b',
+            'relationship_type' => 'owner',
+        ]);
+
+        $tenantA = new PropertyContactLinkRepository($this->tenant(self::ORG_A));
+        try {
+            $tenantA->softDelete((int) $created->id);
+            $this->fail('A tenant must not delete another organization\'s link.');
+        } catch (ModelNotFoundException) {
+            $this->assertSame(1, DB::table('property_contact_links')->where('id', $created->id)->whereNull('deleted_at')->count());
+        }
+    }
+
+    public function test_rejects_invalid_relationship_type_and_limit(): void
+    {
+        $repository = new PropertyContactLinkRepository($this->tenant(self::ORG_A));
+
+        try {
+            $repository->create([
+                'property_id' => 'property-a',
+                'contact_id' => 'contact-a',
+                'relationship_type' => str_repeat('x', 65),
+            ]);
+            $this->fail('An overlong relationship type must be rejected.');
+        } catch (InvalidArgumentException) {
+            $this->assertCount(0, $repository->forProperty('property-a'));
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        $repository->forProperty('property-a', 201);
+    }
+
+    private function tenant(string $organizationId): TenantContext
+    {
+        $request = Request::create('/test');
+        $request->attributes->set('website_tenant', ['organization_id' => $organizationId]);
+
+        return new TenantContext($request);
+    }
+}
