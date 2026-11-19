@@ -134,8 +134,8 @@ class TenantScopedNeonRepositoryTest extends TestCase
         ]);
         DB::table('pfre_crm_leads')->insert([
             ['id' => 'lead-a', 'organization_id' => self::ORG_A, 'name' => 'A Lead', 'deleted_at' => null, 'legacy_payload' => json_encode(['sensitive' => 'do-not-expose']), 'created_at' => now()],
-            ['id' => 'lead-b', 'organization_id' => self::ORG_B, 'name' => 'B Lead', 'deleted_at' => null, 'created_at' => now()],
-            ['id' => 'lead-a-deleted', 'organization_id' => self::ORG_A, 'name' => 'Deleted A Lead', 'deleted_at' => now(), 'created_at' => now()],
+            ['id' => 'lead-b', 'organization_id' => self::ORG_B, 'name' => 'B Lead', 'deleted_at' => null, 'legacy_payload' => null, 'created_at' => now()],
+            ['id' => 'lead-a-deleted', 'organization_id' => self::ORG_A, 'name' => 'Deleted A Lead', 'deleted_at' => now(), 'legacy_payload' => null, 'created_at' => now()],
         ]);
         DB::table('pfre_crm_lead_activity')->insert([
             ['id' => 1, 'lead_id' => 'lead-a', 'organization_id' => self::ORG_A, 'event_type' => 'call', 'description' => 'Called lead', 'actor_email' => 'agent@example.com', 'event_data' => json_encode(['private' => 'hidden']), 'created_at' => now()],
