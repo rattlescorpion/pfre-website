@@ -65,3 +65,16 @@ The verified canonical tenant key is `organization_id uuid`. Project, property, 
 - IDs and column names match the inspected Neon schema.
 - Root website lead APIs continue to pass regression tests.
 - The Preview schema diff is reviewed and additive only.
+
+
+## Root website API compatibility findings
+
+A read-only source inspection of the current `main` branch (2026-11-19) adds another integration gate:
+
+- `api/contacts.js` already resolves shared tenant context and scopes contact list/update/delete by `organization_id`. It intentionally routes production to the legacy contacts handler unless `PFRE_SAAS_TENANT_AUTH_ENABLED=true`. This conditional must be preserved until a separately approved production rollout.
+- `api/add-property.js` verifies the signed website cookie but does not resolve an organization membership. Its PostgreSQL insert omits `organization_id`, and its conflict update is keyed by global property ID. That is incompatible with the inspected Neon `properties.organization_id NOT NULL` schema and is not multi-tenant safe.
+- `api/properties.js` reads the property catalog without organization scope. This may be intentional for the public marketing catalog, but it must not be reused as an authenticated CRM inventory endpoint. The public listing contract needs an explicit publication/visibility policy before multiple organizations share the database.
+- `api/post-project.js` calls `CREATE TABLE IF NOT EXISTS projects` with a legacy title/slug/developer/location schema, then inserts/updates without `organization_id`. Its public GET reads every project row. This does not match the inspected canonical `projects` schema (name/project_type/project_status and required organization UUID) and cannot safely be used as the SaaS project CRUD API.
+- `js/api.js` currently exposes projects through `/data/projects.json` and property listing through the public `/api/properties` contract. Keep website marketing contracts stable while introducing separate authenticated, tenant-scoped CRM endpoints.
+
+**Required before multi-tenant activation:** reconcile the project and property APIs through explicit, versioned adapters; resolve the organization from the signed session and active membership server-side; separate public published listings from private inventory; make organization ownership mandatory for writes; add cross-tenant tests; and preserve the existing production legacy path until the new implementation has been approved and validated. Do not enable `PFRE_SAAS_TENANT_AUTH_ENABLED` or alter production API routing as part of this documentation-only task.
