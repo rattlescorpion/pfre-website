@@ -16,13 +16,12 @@ class UserPolicy
 
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['proprietor', 'sales_manager']);
+        return $user->hasRole('proprietor');
     }
 
     public function view(User $user, User $model): bool
     {
-        return $user->id === $model->id
-            || ($user->hasAnyRole(['proprietor', 'sales_manager']));
+        return $user->id === $model->id || $user->hasRole('proprietor');
     }
 
     public function create(User $user): bool

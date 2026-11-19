@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Role;
+use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -23,6 +24,8 @@ class AdminSeeder extends Seeder
             throw new RuntimeException('PFRE_INITIAL_ADMIN_PASSWORD must be at least 14 characters long.');
         }
 
+        $this->call(DatabaseSeeder::class);
+
         $adminRole = Role::firstOrCreate(
             ['name' => 'super-admin', 'guard_name' => 'web'],
             ['display_name' => 'Super Admin', 'is_system_role' => true]
@@ -41,7 +44,7 @@ class AdminSeeder extends Seeder
 
         $admin->roles()->syncWithoutDetaching([$adminRole->id]);
         $adminRole->permissions()->syncWithoutDetaching(
-            \\App\\Models\\Permission::query()->where('guard_name', 'web')->pluck('id')->all()
+            Permission::query()->where('guard_name', 'web')->pluck('id')->all()
         );
 
         $this->command?->info('Initial administrator ensured: ' . $email);
