@@ -24,14 +24,14 @@
 
         {{-- CRM & Lead Management --}}
         <x-sidebar-dropdown title="CRM & Leads" icon="users">
-            <x-sidebar-link href="{{ route('crm.leads.index') }}" :active="request()->routeIs('leads.*')">Leads</x-sidebar-link>
+            <x-sidebar-link href="{{ route('crm.leads.index') }}" :active="request()->routeIs('crm.leads.*')">Leads</x-sidebar-link>
             <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Follow-ups — coming soon</span>
             <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Site Visits — coming soon</span>
         </x-sidebar-dropdown>
 
         {{-- Sales & Booking --}}
         <x-sidebar-dropdown title="Sales & Booking" icon="currency-rupee">
-            <x-sidebar-link href="{{ route('inventory.properties.index') }}" :active="request()->routeIs('properties.*')">Inventory</x-sidebar-link>
+            <x-sidebar-link href="{{ route('inventory.properties.index') }}" :active="request()->routeIs('inventory.properties.*')">Inventory</x-sidebar-link>
             <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Bookings — coming soon</span>
             <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Allotments — coming soon</span>
         </x-sidebar-dropdown>
@@ -52,7 +52,7 @@
 
         {{-- HRMS --}}
         <x-sidebar-dropdown title="HRMS" icon="briefcase">
-            <x-sidebar-link href="{{ route('hr.employees.index') }}" :active="request()->routeIs('hrms.*')">Employees</x-sidebar-link>
+            <x-sidebar-link href="{{ route('hr.employees.index') }}" :active="request()->routeIs('hr.*')">Employees</x-sidebar-link>
             <span class="block px-3 py-2 text-sm text-gray-400" aria-disabled="true">Attendance — coming soon</span>
         </x-sidebar-dropdown>
 
