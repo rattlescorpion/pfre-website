@@ -1,13 +1,14 @@
 # Neon Preview schema reconciliation and Laravel integration gate
 
 **Status:** Verified by read-only schema inspection on 2026-11-19  
-**Environment:** Neon project `nameless-morning-40071811`, primary branch `production`, database `neondb`  
+**Source:** Neon project `nameless-morning-40071811`, primary branch `production`, database `neondb`  
+**Disposable Preview branch:** `pfre-unified-preview-2026-11-19` (`br-jolly-morning-bev7eorj`), cloned from production and confirmed ready  
 **Git branch:** `consolidate-pfre-omni`  
 **Decision:** Do not run the imported Laravel migration set against this database.
 
 ## Executive finding
 
-The Neon database already contains the PFRE website's organization-aware PostgreSQL schema. It is not an empty database and it is not a separate `pfre_omni` schema. The imported Laravel application currently describes a different relational model. Applying its migration set directly would collide with existing tables and create duplicate identity/business entities.
+The production parent database and its newly created disposable Preview clone already contain the PFRE website's organization-aware PostgreSQL schema. The initial schema inspection was read-only on the primary production branch; a separate Neon Preview branch was then created from that parent and its table inventory was independently checked. All integration experiments must use the disposable Preview branch. It is not an empty database and it is not a separate `pfre_omni` schema. The imported Laravel application currently describes a different relational model. Applying its migration set directly would collide with existing tables and create duplicate identity/business entities.
 
 This is an integration blocker, not a missing-database problem. The correct next step is schema reconciliation and explicit adapters, not creating a second CRM database.
 
@@ -89,7 +90,7 @@ The Neon inventory did not show a Laravel `migrations` table. Do not infer that 
 
 ### 4. Preview validation and release gate
 
-- Use a disposable Neon branch cloned from production for integration testing.
+- Use the existing disposable Neon Preview branch `pfre-unified-preview-2026-11-19` (`br-jolly-morning-bev7eorj`) for integration testing. It is ready and cloned from the production parent.
 - Run schema-diff checks before and after every migration.
 - Verify record counts, key relationships, organization ownership and representative read/write workflows.
 - Run the complete Laravel and website test suites, including cross-tenant authorization tests.
@@ -107,4 +108,4 @@ The Neon inventory did not show a Laravel `migrations` table. Do not infer that 
 
 ## Verification boundary
 
-This document records database structure observed through read-only Neon schema inspection. It does not claim that Laravel has been connected to Neon, that any migration was executed on Neon, that data has been migrated, or that tenant isolation has been implemented.
+The production-parent schema inspection and Preview-branch table inventory were read-only. The Preview branch was created successfully and is ready; no Laravel migrations, schema changes, record writes, or data migrations have been executed on it. This document does not claim that Laravel has been connected to Neon or that tenant isolation has been fully implemented.
