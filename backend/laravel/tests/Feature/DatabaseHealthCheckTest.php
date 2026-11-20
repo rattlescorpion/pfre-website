@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use Illuminate\\Support\\Facades\\DB;
-use Tests\\TestCase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
 
 final class DatabaseHealthCheckTest extends TestCase
 {
@@ -26,7 +26,7 @@ final class DatabaseHealthCheckTest extends TestCase
         DB::shouldReceive('select')
             ->once()
             ->with('select 1')
-            ->andThrow(new \\RuntimeException('private connection detail'));
+            ->andThrow(new \RuntimeException('private connection detail'));
 
         $this->getJson('/healthz/database')
             ->assertStatus(503)
