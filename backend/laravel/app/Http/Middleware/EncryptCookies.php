@@ -12,6 +12,7 @@ class EncryptCookies extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        // Signed by the PFRE website with SESSION_SECRET, not Laravel APP_KEY.
+        ResolveWebsiteTenant::COOKIE_NAME,
     ];
 }
