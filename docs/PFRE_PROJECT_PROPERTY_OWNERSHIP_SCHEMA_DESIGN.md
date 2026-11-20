@@ -153,3 +153,17 @@ This is a disposable GitHub Actions PostgreSQL test, not a Neon migration. No Ne
 GitHub Actions run #206 passed on commit `08fb46474bd166cfcfedf55a75d0314588c8f78a`. The ownership SQL is now exercised against isolated PostgreSQL fixtures for successful link creation, idempotent re-application, cross-organization link rejection, ownership percentage bounds (150% rejected), and soft-delete history retention (the row remains while active results exclude it).
 
 These checks validate the proposed constraints and expected lifecycle on the synthetic canonical-schema fixture only. They do not constitute a live Neon migration or production validation. No Neon SQL has been executed; Preview migration remains gated on explicit approval and a fresh schema preflight.
+
+
+## Live Preview application verification (2026-11-21)
+
+The additive SQL draft in `database/neon/preview-only/001_project_property_ownership.sql` is now reflected in the disposable Preview branch `br-jolly-morning-bev7eorj`. A fresh read-only inspection confirmed:
+
+- `properties` contains nullable `project_id`, `building_id`, `floor_id`, `unit_configuration_id`, and `flat_number`.
+- `property_contact_links` exists with organization, property, contact, relationship, ownership percentage, effective dates, verification status, source reference, notes and soft-delete fields.
+- The project/building/floor/unit-configuration/property/contact tenant-aware foreign keys and ownership/date check constraints are present and validated.
+- Current row counts: 5 projects, 2 properties, 0 buildings, 0 floors, 0 unit configurations and 0 property-contact links.
+
+The five project records were imported separately and the two existing test properties were retained. No project hierarchy, unit inventory or ownership data was fabricated or backfilled.
+
+This supersedes the earlier statements above that the Preview SQL remained unapplied. It is still a Preview-only schema change; Production was not modified. The application does not yet expose project/building/floor/unit-configuration create/update workflows. Those API operations, audit logging and end-to-end tenant authorization tests remain outstanding. The absence of a Laravel `migrations` table and the incompatible legacy migration set remain a blocker to automated Laravel migrations.
