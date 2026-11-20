@@ -19,6 +19,15 @@ if (process.env.POSTGRES_URL || process.env.DATABASE_URL) {
   });
 }
 
+function isPublicProperty(property) {
+  if (!property || property.isDeleted === true || property.is_test === true || property.isTest === true) {
+    return false;
+  }
+
+  // Internal QA / backup-test records must never appear in public search results.
+  return !/^PFRE\\s+BACKUP\\s+TEST\\b/i.test(String(property.title || '').trim());
+}
+
 function respond(res, status, data) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('Pragma', 'no-cache');
@@ -172,7 +181,7 @@ async function readFromGitHub(limit) {
     throw new Error('The GitHub property file must contain an array.');
   }
 
-  return properties.filter(property => property && property.isDeleted !== true).slice(0, limit);
+  return properties.filter(isPublicProperty).slice(0, limit);
 }
 
 function mergeProperties(githubProperties, databaseProperties, limit) {
@@ -186,14 +195,14 @@ function mergeProperties(githubProperties, databaseProperties, limit) {
   }
 
   // Database records take priority for matching IDs.
-  // Unique database records, including the test listing, are retained.
+  // Keep unique database records, but never expose internal QA / backup-test listings.
   for (const property of databaseProperties) {
     if (property && typeof property.id === 'string' && property.id) {
       byId.set(property.id, property);
     }
   }
 
-  const visible = Array.from(byId.values()).filter(property => property && property.isDeleted !== true);
+  const visible = Array.from(byId.values()).filter(isPublicProperty);
   const sorted = visible.sort((a, b) => {
     const dateA = Date.parse(a.createdAt || '');
     const dateB = Date.parse(b.createdAt || '');
