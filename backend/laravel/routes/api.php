@@ -38,6 +38,15 @@ Route::prefix('v1')
 Route::prefix('website/v1')
     ->middleware(['website.tenant', 'throttle:api'])
     ->group(function () {
+        Route::middleware('website.permission:real_estate_projects.manage')->group(function () {
+            Route::post('/projects/{projectId}/buildings', [ProjectStructureController::class, 'storeBuilding']);
+            Route::patch('/buildings/{buildingId}', [ProjectStructureController::class, 'updateBuilding'])->whereNumber('buildingId');
+            Route::post('/buildings/{buildingId}/floors', [ProjectStructureController::class, 'storeFloor'])->whereNumber('buildingId');
+            Route::patch('/floors/{floorId}', [ProjectStructureController::class, 'updateFloor'])->whereNumber('floorId');
+            Route::post('/projects/{projectId}/unit-configurations', [ProjectStructureController::class, 'storeUnitConfiguration']);
+            Route::patch('/unit-configurations/{configurationId}', [ProjectStructureController::class, 'updateUnitConfiguration'])->whereNumber('configurationId');
+        });
+
         Route::middleware('website.permission:real_estate_projects.view')->group(function () {
             Route::get('/projects', [TenantReadController::class, 'projects']);
             Route::get('/projects/{projectId}', [TenantReadController::class, 'project']);
