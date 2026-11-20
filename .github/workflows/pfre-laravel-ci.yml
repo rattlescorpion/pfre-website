@@ -5,7 +5,6 @@ on:
     paths:
       - "backend/laravel/**"
       - "render.yaml"
-      - "render.yaml"
       - "database/neon/preview-only/**"
       - ".github/workflows/pfre-laravel-ci.yml"
   push:
