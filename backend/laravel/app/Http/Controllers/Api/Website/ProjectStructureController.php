@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers\\Api\\Website;
+namespace App\Http\Controllers\Api\Website;
 
-use App\\Http\\Controllers\\Api\\BaseApiController;
-use App\\Tenancy\\TenantContext;
-use Illuminate\\Database\\Query\\Builder;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
+use App\Http\Controllers\Api\BaseApiController;
+use App\Tenancy\TenantContext;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 final class ProjectStructureController extends BaseApiController
 {
