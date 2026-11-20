@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use Illuminate\\Support\\Facades\\Route;
-use Tests\\TestCase;
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
 
 final class ProjectStructureApiRouteTest extends TestCase
 {
@@ -33,7 +33,7 @@ final class ProjectStructureApiRouteTest extends TestCase
 
     public function test_project_structure_reads_remain_permission_gated(): void
     {
-        $route = Route::getRoutes()->match(\\Illuminate\\Http\\Request::create('/api/website/v1/projects', 'GET'));
+        $route = Route::getRoutes()->match(\Illuminate\Http\Request::create('/api/website/v1/projects', 'GET'));
         $this->assertContains('website.tenant', $route->gatherMiddleware());
         $this->assertContains('website.permission:real_estate_projects.view', $route->gatherMiddleware());
     }
