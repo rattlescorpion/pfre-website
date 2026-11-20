@@ -25,7 +25,7 @@ function isPublicProperty(property) {
   }
 
   // Internal QA / backup-test records must never appear in public search results.
-  return !/^PFRE\\s+BACKUP\\s+TEST\\b/i.test(String(property.title || '').trim());
+  return !/^PFRE\s+BACKUP\s+TEST\b/i.test(String(property.title || '').trim());
 }
 
 function respond(res, status, data) {
