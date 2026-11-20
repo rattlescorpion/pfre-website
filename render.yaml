@@ -22,7 +22,7 @@ services:
       - key: LOG_CHANNEL
         value: stderr
       - key: APP_KEY
-        sync: false
+        generateValue: true
       - key: DB_CONNECTION
         value: pgsql
       - key: DB_SCHEMA
