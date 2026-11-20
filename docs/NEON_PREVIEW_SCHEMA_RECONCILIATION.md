@@ -109,3 +109,25 @@ The Neon inventory did not show a Laravel `migrations` table. Do not infer that 
 ## Verification boundary
 
 The production-parent schema inspection and Preview-branch table inventory were read-only. The Preview branch was created successfully and is ready; no Laravel migrations, schema changes, record writes, or data migrations have been executed on it. The Laravel shared-session middleware and request-principal adapter are implemented and covered by feature tests in CI, but they are not yet attached to business routes. Tenant-scoped repositories and data migrations are not implemented.
+
+
+## Live Preview verification update (2026-11-21)
+
+A fresh read-only inspection of the disposable Preview branch `br-jolly-morning-bev7eorj` confirms the following current state:
+
+| Table | Rows |
+|---|---:|
+| projects | 5 |
+| properties | 2 |
+| project_buildings | 0 |
+| project_floors | 0 |
+| project_unit_configurations | 0 |
+| property_contact_links | 0 |
+
+The five project catalogue records were imported separately into Preview. The two existing test properties were preserved. No building, floor, unit-configuration or ownership-link records were fabricated.
+
+The Preview database now contains the additive project/property relationship columns on `properties` (`project_id`, `building_id`, `floor_id`, `unit_configuration_id`, `flat_number`) and the `property_contact_links` table. A fresh catalog query confirms the expected organization-aware project/building/floor/configuration/property/contact constraints and ownership/date checks are present and validated (`convalidated = true`). The Preview schema therefore reflects application of the SQL draft in `database/neon/preview-only/001_project_property_ownership.sql`; this supersedes the earlier 2026-11-19 verification boundary above.
+
+The `migrations` table is still absent in this database. The older Laravel migrations remain incompatible with the canonical Neon schema and must not be run as a batch. The additive SQL draft is a manually managed Preview-only change, not a Laravel migration ledger entry. A tracked migration/baseline strategy is still required before schema changes can be safely automated.
+
+No production branch or production data was modified by this verification.
