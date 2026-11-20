@@ -19,7 +19,7 @@
       // Registration has not yet been applied for or obtained.
       reraNumber: '',
       reraStatus: 'Not yet applied for or obtained; training in progress',
-      licenseType: 'MahaRERA agent registration not yet obtained',
+      licenseType: 'MahaRERA agent registration not yet applied for or obtained; training in progress',
 
       // Contact details
       phone: '+919326990050',
@@ -30,7 +30,7 @@
       // Official office address
       officeAddress: {
         line1: 'Shop No. 9, Ground Floor, Building No. 3',
-        line2: 'Deepanjali Co-operative Housing Society Ltd.',
+        line2: 'Deepanjali Co-operative Housing Society Limited',
         line3: 'Baf-Hira Nagar, Lower Kharodi, Off. Marve Road',
         line4: 'Malad West',
         city: 'Mumbai',
