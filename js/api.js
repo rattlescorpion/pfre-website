@@ -29,7 +29,7 @@
 
   function isPublicProperty(property) {
     if (!property || property.isDeleted === true || property.is_test === true || property.isTest === true) return false;
-    return !/^PFRE\\s+BACKUP\\s+TEST\\b/i.test(String(property.title || '').trim());
+    return !/^PFRE\s+BACKUP\s+TEST\b/i.test(String(property.title || '').trim());
   }
 
   function getAuthHeader() {
