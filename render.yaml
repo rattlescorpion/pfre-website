@@ -4,11 +4,12 @@ services:
   - type: web
     name: pfre-laravel-preview
     runtime: docker
+    region: singapore
     plan: free
     dockerfilePath: ./backend/laravel/.docker/Dockerfile.render
     dockerContext: ./backend/laravel
     healthCheckPath: /healthz
-    autoDeploy: false
+    autoDeployTrigger: off
     envVars:
       - key: APP_NAME
         value: PFRE Preview
