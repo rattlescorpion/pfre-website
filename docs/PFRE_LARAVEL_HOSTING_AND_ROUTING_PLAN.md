@@ -14,7 +14,7 @@ Deploy the two applications independently from that monorepo:
 - **Private files:** private object storage (for example, S3-compatible storage) when the document workflow is implemented.
 - **Background work:** managed queue worker and scheduler; do not depend on an HTTP request to run long jobs.
 
-Laravel Cloud is the simplest first option to evaluate because its current deployment documentation supports PHP 8.4 and detects Laravel applications inside monorepos, allowing the `backend/laravel` directory to be selected independently. A Docker-based VPS is a viable alternative where server administration and ongoing patching are acceptable. No provider has been selected or provisioned.
+Laravel Cloud is the recommended first provider to evaluate because its current deployment documentation supports PHP 8.4 and detects Laravel applications inside monorepos, allowing the `backend/laravel` directory to be selected independently. Its published plans start at **US$5/month plus usage** (Starter) and **US$20/month plus usage** (Growth); the final bill depends on compute, storage and attached resources. Its published regions include Asia-Pacific, but the exact region available to this account and measured latency to Mumbai must be confirmed in the dashboard before provisioning. A Docker-based VPS is a viable alternative where server administration and ongoing patching are acceptable. No provider has been selected or provisioned. Pricing and runtime details: https://laravel.com/cloud/pricing and https://laravel.com/cloud/deploy-a-laravel-app.
 
 ## 2. Same-origin API path
 
@@ -63,8 +63,8 @@ The imported Laravel deployment workflow contains placeholder deployment steps a
 
 ## 5. Current release boundary
 
-- GitHub Actions run #224 passed both jobs on the current consolidation branch head at the time of the run.
+- GitHub Actions run #227 passed both jobs on commit `bb1fff42e8ba4de52d1fd03705536afb1f1b79ab`: PHP syntax, Laravel feature tests, Vite production build, isolated PostgreSQL migrations, ownership SQL fixture validation and route listing. Earlier run #221 failed on a SQLite-only decimal string assertion; the assertion was normalized in a later commit and the current head now passes.
 - The Neon ownership migration has been applied only to the disposable Preview branch and verified there.
 - The ownership API is implemented but is not yet exposed through the live website.
-- The Vercel root deployment remains at its existing 12-function Hobby-plan limit; do not add another function.
+- The Vercel team is confirmed as Hobby. The root deployment remains at its existing 12-function limit; do not add another function. A READY Preview deployment exists for current head `bb1fff42e8ba4de52d1fd03705536afb1f1b79ab`: https://pfre-website-km9mi3rd3-rattlescorpion.vercel.app/.
 - No hosting provider, API origin, domain rewrite, production migration, PR merge or production deployment is authorized by this plan.
