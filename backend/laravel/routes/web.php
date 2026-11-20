@@ -17,6 +17,8 @@ use App\Http\Controllers\Hrms\EmployeeController;
 |
 */
 
+Route::get('/healthz', static fn () => response()->json(['status' => 'ok']))->name('healthz');
+
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware('guest')->group(function () {
