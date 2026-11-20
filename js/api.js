@@ -27,6 +27,11 @@
     }
   };
 
+  function isPublicProperty(property) {
+    if (!property || property.isDeleted === true || property.is_test === true || property.isTest === true) return false;
+    return !/^PFRE\\s+BACKUP\\s+TEST\\b/i.test(String(property.title || '').trim());
+  }
+
   function getAuthHeader() {
     const token = sessionStorage.getItem(API_CONFIG.storageKeys.authToken) || '';
     const session = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.session) || '{}');
@@ -45,8 +50,9 @@
 
         const result = await response.json();
         if (result && result.success === true && Array.isArray(result.properties)) {
-          localStorage.setItem(API_CONFIG.storageKeys.properties, JSON.stringify(result.properties));
-          return result.properties;
+          const publicProperties = result.properties.filter(isPublicProperty);
+          localStorage.setItem(API_CONFIG.storageKeys.properties, JSON.stringify(publicProperties));
+          return publicProperties;
         }
         throw new Error('Property API returned an invalid response');
       } catch (apiError) {
@@ -59,13 +65,14 @@
 
         const backup = await response.json();
         if (Array.isArray(backup)) {
-          localStorage.setItem(API_CONFIG.storageKeys.properties, JSON.stringify(backup));
-          return backup;
+          const publicProperties = backup.filter(isPublicProperty);
+          localStorage.setItem(API_CONFIG.storageKeys.properties, JSON.stringify(publicProperties));
+          return publicProperties;
         }
         throw new Error('Property backup must contain an array');
       } catch (backupError) {
         console.warn('Property backup unavailable; using the last local cache:', backupError.message);
-        return JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.properties) || '[]');
+        return JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.properties) || '[]').filter(isPublicProperty);
       }
     },
 
