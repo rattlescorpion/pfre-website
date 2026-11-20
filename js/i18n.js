@@ -529,7 +529,7 @@
     en: {
       'brand.name': 'Property Finder Real Estate',
       'brand.tagline': 'Your Trusted Real Estate Partner in Mumbai',
-      'brand.rera': 'MahaRERA: A51800000412',
+      'brand.rera': 'MahaRERA agent registration not yet applied for or obtained; training in progress',
       'brand.established': 'Established 2018',
 
       'nav.home': 'Home',
@@ -715,7 +715,7 @@
       'label.plot': 'Plot / Land',
 
       'footer.rights': 'All rights reserved.',
-      'footer.address': 'Shop No. 2, Ground Floor, Baf-Hira Nagar, Jankalyan Nagar Road, Malad West, Mumbai, Maharashtra 400095',
+      'footer.address': 'Shop No. 9, Ground Floor, Building No. 3, Deepanjali Co-operative Housing Society Limited, Baf-Hira Nagar, Lower Kharodi, Off. Marve Road, Malad West, Mumbai, Maharashtra 400095, India',
       'footer.hours': 'Office Hours: 10:00 AM – 8:00 PM',
       'footer.follow': 'Follow Us',
       'footer.quick': 'Quick Links',
@@ -737,7 +737,7 @@
     hi: {
       'brand.name': 'प्रॉपर्टी फाइंडर रियल एस्टेट',
       'brand.tagline': 'मुंबई में आपका विश्वसनीय रियल एस्टेट पार्टनर',
-      'brand.rera': 'महारेरा: A51800000412',
+      'brand.rera': 'महारेरा एजेंट पंजीकरण अभी तक आवेदन या प्राप्त नहीं किया गया है; प्रशिक्षण जारी है',
       'brand.established': 'स्थापना २०१८',
 
       'nav.home': 'मुख्य पृष्ठ',
@@ -945,7 +945,7 @@
     mr: {
       'brand.name': 'प्रॉपर्टी फाइंडर रिअल इस्टेट',
       'brand.tagline': 'मुंबईतील आपला विश्वासू रिअल इस्टेट भागीदार',
-      'brand.rera': 'महारेरा: A51800000412',
+      'brand.rera': 'महारेरा एजंट नोंदणीसाठी अद्याप अर्ज केलेला नाही किंवा नोंदणी मिळालेली नाही; प्रशिक्षण सुरू आहे',
       'brand.established': 'स्थापना २०१८',
 
       'nav.home': 'मुख्य पान',
