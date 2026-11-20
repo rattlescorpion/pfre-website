@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "backend/laravel/**"
+      - "render.yaml"
       - "database/neon/preview-only/**"
       - ".github/workflows/pfre-laravel-ci.yml"
   push:
@@ -204,3 +205,12 @@ jobs:
 
       - name: Verify registered Laravel routes
         run: php artisan route:list --except-vendor
+
+  render-container:
+    name: Build Render preview container
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build Docker image (no push or deployment)
+        run: docker build --pull --tag pfre-laravel-preview:ci --file backend/laravel/.docker/Dockerfile.render backend/laravel
