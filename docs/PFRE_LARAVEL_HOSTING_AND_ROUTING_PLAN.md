@@ -63,8 +63,8 @@ The imported Laravel deployment workflow contains placeholder deployment steps a
 
 ## 5. Current release boundary
 
-- GitHub Actions run #227 passed both jobs on commit `bb1fff42e8ba4de52d1fd03705536afb1f1b79ab`: PHP syntax, Laravel feature tests, Vite production build, isolated PostgreSQL migrations, ownership SQL fixture validation and route listing. Earlier run #221 failed on a SQLite-only decimal string assertion; the assertion was normalized in a later commit and the current head now passes.
+- GitHub Actions run #228 passed both jobs on current commit `2df7683523b2a78f18f350f569ae0feee72a4f75`: PHP syntax, Laravel feature tests, Vite production build, isolated PostgreSQL migrations, ownership SQL fixture validation and route listing. Earlier run #221 failed on a SQLite-only decimal string assertion; the assertion was normalized in a later commit and subsequent runs #224, #225, #227 and #228 passed.
 - The Neon ownership migration has been applied only to the disposable Preview branch and verified there.
 - The ownership API is implemented but is not yet exposed through the live website.
-- The Vercel team is confirmed as Hobby. The root deployment remains at its existing 12-function limit; do not add another function. A READY Preview deployment exists for current head `bb1fff42e8ba4de52d1fd03705536afb1f1b79ab`: https://pfre-website-km9mi3rd3-rattlescorpion.vercel.app/.
+- The Vercel team is confirmed as Hobby. The root deployment remains at its existing 12-function limit; do not add another function. A READY Preview deployment exists for current head `2df7683523b2a78f18f350f569ae0feee72a4f75`: https://pfre-website-kgnkkrcki-rattlescorpion.vercel.app/.
 - No hosting provider, API origin, domain rewrite, production migration, PR merge or production deployment is authorized by this plan.
