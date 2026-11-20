@@ -131,3 +131,23 @@ The Preview database now contains the additive project/property relationship col
 The `migrations` table is still absent in this database. The older Laravel migrations remain incompatible with the canonical Neon schema and must not be run as a batch. The additive SQL draft is a manually managed Preview-only change, not a Laravel migration ledger entry. A tracked migration/baseline strategy is still required before schema changes can be safely automated.
 
 No production branch or production data was modified by this verification.
+
+
+## Project structure write API implementation update (2026-11-21)
+
+The Laravel Preview branch now contains a tenant-scoped write controller and routes for:
+
+- Create/update project buildings.
+- Create/update building floors.
+- Create/update project unit configurations.
+
+The routes use the existing shared website session middleware and require `real_estate_projects.manage`. Read routes remain gated by `real_estate_projects.view`. The controller derives `organization_id` from the authenticated tenant context; it does not accept an organization ID from the client. Parent lookups verify that the selected project, building and floor belong to the active organization and that a floor belongs to the selected building. Numeric area/price bounds and enumerated status values are validated against the live Preview schema.
+
+These endpoints do not implement deletion because the current hierarchy tables do not have a soft-delete lifecycle. No hard-delete endpoint was added. They also do not yet implement a durable audit-event write for each mutation, nor is a management UI connected. Treat these write endpoints as Preview implementation work, not production-ready functionality, until audit logging and end-to-end authenticated API tests are complete.
+
+Files added/changed:
+- `backend/laravel/app/Http/Controllers/Api/Website/ProjectStructureController.php`
+- `backend/laravel/routes/api.php`
+- `backend/laravel/tests/Feature/ProjectStructureApiRouteTest.php`
+
+The route test asserts that each write route requires tenant middleware and the project-management permission. No automated workflow run was returned for the latest commit during this session, so PHP test execution and runtime behavior are not yet independently confirmed. Vercel Preview build status is being checked separately. Production has not been merged or modified.
