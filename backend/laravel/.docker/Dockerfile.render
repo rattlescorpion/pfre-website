@@ -1,0 +1,34 @@
+# Render-specific Apache image. The existing PHP-FPM Dockerfile remains unchanged
+# for local Docker Compose development.
+FROM php:8.4-apache
+
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/public \
+    PORT=10000 \
+    COMPOSER_ALLOW_SUPERUSER=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl git unzip gettext-base \
+    libfreetype6-dev libjpeg62-turbo-dev libpng-dev libicu-dev \
+    libonig-dev libpq-dev libxml2-dev libzip-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" bcmath exif gd intl mbstring opcache pcntl pdo_pgsql pgsql zip \
+    && a2enmod rewrite headers expires \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+COPY . .
+
+RUN composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader \
+    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R ug+rwX storage bootstrap/cache
+
+COPY .docker/render-ports.conf /etc/apache2/ports.conf.template
+COPY .docker/render-vhost.conf /etc/apache2/sites-available/000-default.conf.template
+COPY .docker/render-entrypoint.sh /usr/local/bin/pfre-render-entrypoint
+RUN chmod +x /usr/local/bin/pfre-render-entrypoint
+
+EXPOSE 10000
+ENTRYPOINT ["/usr/local/bin/pfre-render-entrypoint"]
