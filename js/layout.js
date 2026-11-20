@@ -25,9 +25,10 @@
     phone: configuredBrand.phone || '+919326990050',
     displayPhone: configuredBrand.displayPhone || configuredBrand.phone || '+919326990050',
     email: configuredBrand.email || 'propertyfinderre@gmail.com',
+    reraStatus: configuredBrand.reraStatus || 'MahaRERA agent registration not yet applied for or obtained; training in progress',
     address: addressParts.length
       ? addressParts.join(', ')
-      : 'Shop No. 9, Ground Floor, Building No. 3, Deepanjali Co-operative Housing Society Ltd., Baf-Hira Nagar, Lower Kharodi, Off. Marve Road, Malad West, Mumbai, Maharashtra 400095, India'
+      : 'Shop No. 9, Ground Floor, Building No. 3, Deepanjali Co-operative Housing Society Limited, Baf-Hira Nagar, Lower Kharodi, Off. Marve Road, Malad West, Mumbai, Maharashtra 400095, India'
   };
 
   function renderNavbar() {
@@ -180,7 +181,7 @@
       </div>
 
       <div class="footer-bottom">
-        <div>&copy; 2018–2026 ${BRAND.name}. All rights reserved. MahaRERA agent registration not yet obtained; training in progress</div>
+        <div>&copy; 2018–2026 ${BRAND.name}. All rights reserved. ${BRAND.reraStatus}</div>
         <div style="display:flex;gap:16px;flex-wrap:wrap">
           <a href="/privacy-policy.html">Privacy Policy</a>
           <a href="/terms.html">Terms of Service</a>
