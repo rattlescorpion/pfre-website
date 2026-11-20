@@ -25,7 +25,7 @@ Route::get('/healthz/database', static function () {
         DB::select('select 1');
 
         return response()->json(['status' => 'ok', 'database' => 'connected']);
-    } catch (\\Throwable) {
+    } catch (\Throwable) {
         return response()->json(['status' => 'error', 'database' => 'unavailable'], 503);
     }
 })->name('healthz.database');
