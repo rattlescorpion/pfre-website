@@ -987,7 +987,7 @@ async function hydratePropertyDetail() {
       }
     }
 
-    properties = properties.filter(p => p && p.isDeleted !== true);
+    properties = properties.filter(p => p && p.isDeleted !== true && p.is_test !== true && p.isTest !== true && !/^PFRE\\s+BACKUP\\s+TEST\\b/i.test(String(p.title || '').trim()));
     const prop = properties.find(p => p.id === propertyId);
     if (!prop) {
       const title = document.getElementById('propTitle');
