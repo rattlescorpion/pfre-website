@@ -1,6 +1,6 @@
 # PFRE Laravel Hosting and Same-Origin API Routing Plan
 
-**Status:** architecture recommendation only; no hosting account, domain, production routing, or deployment has been changed.
+**Status:** Render Free preview preparation is committed to the consolidation branch. No Render account, service, domain, production routing, or deployment has been created or changed.
 
 ## 1. Recommended deployment shape
 
@@ -14,7 +14,7 @@ Deploy the two applications independently from that monorepo:
 - **Private files:** private object storage (for example, S3-compatible storage) when the document workflow is implemented.
 - **Background work:** managed queue worker and scheduler; do not depend on an HTTP request to run long jobs.
 
-Laravel Cloud is the recommended first provider to evaluate because its current deployment documentation supports PHP 8.4 and detects Laravel applications inside monorepos, allowing the `backend/laravel` directory to be selected independently. Its published plans start at **US$5/month plus usage** (Starter) and **US$20/month plus usage** (Growth); the final bill depends on compute, storage and attached resources. Its published regions include Asia-Pacific, but the exact region available to this account and measured latency to Mumbai must be confirmed in the dashboard before provisioning. A Docker-based VPS is a viable alternative where server administration and ongoing patching are acceptable. No provider has been selected or provisioned. Pricing and runtime details: https://laravel.com/cloud/pricing and https://laravel.com/cloud/deploy-a-laravel-app.
+**Selected preview target: Render Free.** The repository now includes a dedicated Apache/PHP 8.4 Docker image and a `render.yaml` Blueprint for a separate preview web service built from `backend/laravel`. It uses the existing Neon PostgreSQL database through environment variables, targets the verified `public` schema, and exposes a lightweight `/healthz` check. The Render service is configured with `autoDeploy: false`; secrets are not stored in Git. Render Free may sleep after inactivity and restart, so this is for development and integration testing only—not a dependable production service. The existing PHP-FPM Dockerfile used for local development is left unchanged. No Render account or service has been provisioned. Pricing and runtime details: https://laravel.com/cloud/pricing and https://laravel.com/cloud/deploy-a-laravel-app.
 
 ## 2. Same-origin API path
 
@@ -68,3 +68,14 @@ The imported Laravel deployment workflow contains placeholder deployment steps a
 - The ownership API is implemented but is not yet exposed through the live website.
 - The Vercel team is confirmed as Hobby. The root deployment remains at its existing 12-function limit; do not add another function. A READY Preview deployment exists for current head `2df7683523b2a78f18f350f569ae0feee72a4f75`: https://pfre-website-kgnkkrcki-rattlescorpion.vercel.app/.
 - No hosting provider, API origin, domain rewrite, production migration, PR merge or production deployment is authorized by this plan.
+
+
+## Render Free preview preparation (2026-11-20)
+- Added `backend/laravel/.docker/Dockerfile.render`, a separate PHP 8.4 Apache image that serves Laravel from the `public/` document root and installs PostgreSQL PDO support. The existing PHP-FPM Dockerfile remains unchanged for local development.
+- Added a Render entrypoint and Apache templates that bind to Render's injected `PORT` (default 10000). Container startup deliberately does not run migrations or seeders.
+- Added `/healthz` as a lightweight health endpoint that does not require a database query.
+- Added root `render.yaml` for a Free web service using the monorepo subdirectory. It targets the existing Neon PostgreSQL connection, sets `DB_SCHEMA=public`, uses file cache/session and synchronous queue defaults, and marks credentials as dashboard-only secrets (`sync: false`). Automatic deploys are disabled.
+- Extended GitHub Actions to build the Render Docker image without pushing it or deploying it.
+- Before creating the service, verify the Docker build CI result. During Render setup, supply a newly generated Laravel `APP_KEY` and the Neon Preview branch credentials only. Do not use the production Neon branch. Do not run Laravel migrations or seeders.
+- After service creation, test `/healthz`, confirm Apache logs and PostgreSQL connectivity with a read-only check, then test the signed website-session cookie and tenant permissions. Only after those pass should a Vercel Preview rewrite be considered. No Vercel rewrite is included in this change.
+- Render service creation and the first deployment still require the user to sign in to Render and explicitly create the Blueprint/service. No account, service, domain, database change, or deployment has been performed by this repository preparation.
