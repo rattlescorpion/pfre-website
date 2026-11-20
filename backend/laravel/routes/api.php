@@ -39,12 +39,12 @@ Route::prefix('website/v1')
     ->middleware(['website.tenant', 'throttle:api'])
     ->group(function () {
         Route::middleware('website.permission:real_estate_projects.manage')->group(function () {
-            Route::post('/projects/{projectId}/buildings', [ProjectStructureController::class, 'storeBuilding']);
-            Route::patch('/buildings/{buildingId}', [ProjectStructureController::class, 'updateBuilding'])->whereNumber('buildingId');
-            Route::post('/buildings/{buildingId}/floors', [ProjectStructureController::class, 'storeFloor'])->whereNumber('buildingId');
-            Route::patch('/floors/{floorId}', [ProjectStructureController::class, 'updateFloor'])->whereNumber('floorId');
-            Route::post('/projects/{projectId}/unit-configurations', [ProjectStructureController::class, 'storeUnitConfiguration']);
-            Route::patch('/unit-configurations/{configurationId}', [ProjectStructureController::class, 'updateUnitConfiguration'])->whereNumber('configurationId');
+            Route::post('/projects/{projectId}/buildings', [ProjectStructureController::class, 'storeBuilding'])->name('api.website.projects.buildings.store');
+            Route::patch('/buildings/{buildingId}', [ProjectStructureController::class, 'updateBuilding'])->whereNumber('buildingId')->name('api.website.buildings.update');
+            Route::post('/buildings/{buildingId}/floors', [ProjectStructureController::class, 'storeFloor'])->whereNumber('buildingId')->name('api.website.buildings.floors.store');
+            Route::patch('/floors/{floorId}', [ProjectStructureController::class, 'updateFloor'])->whereNumber('floorId')->name('api.website.floors.update');
+            Route::post('/projects/{projectId}/unit-configurations', [ProjectStructureController::class, 'storeUnitConfiguration'])->name('api.website.projects.unit-configurations.store');
+            Route::patch('/unit-configurations/{configurationId}', [ProjectStructureController::class, 'updateUnitConfiguration'])->whereNumber('configurationId')->name('api.website.unit-configurations.update');
         });
 
         Route::middleware('website.permission:real_estate_projects.view')->group(function () {
