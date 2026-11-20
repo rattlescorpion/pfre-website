@@ -124,6 +124,9 @@ return [
 
     'key' => env('APP_KEY'),
 
+    // Must match the Vercel Preview signer for the shared PFRE session cookie.
+    'session_secret' => env('SESSION_SECRET'),
+
     'cipher' => 'AES-256-CBC',
 
     /*
