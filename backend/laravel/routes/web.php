@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
@@ -18,6 +19,16 @@ use App\Http\Controllers\Hrms\EmployeeController;
 */
 
 Route::get('/healthz', static fn () => response()->json(['status' => 'ok']))->name('healthz');
+
+Route::get('/healthz/database', static function () {
+    try {
+        DB::select('select 1');
+
+        return response()->json(['status' => 'ok', 'database' => 'connected']);
+    } catch (\\Throwable) {
+        return response()->json(['status' => 'error', 'database' => 'unavailable'], 503);
+    }
+})->name('healthz.database');
 
 Route::view('/', 'welcome')->name('home');
 
