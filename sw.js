@@ -5,7 +5,7 @@
    ERP/Admin Bypass · Offline Fallbacks · Push Notifications
    ===================================================== */
 
-const BUILD_ID   = '2026-10-28-01';
+const BUILD_ID   = '2026-11-21-01';
 const CACHE_NAME = `pfre-cache-${BUILD_ID}`;
 
 /* Core UI shell & fallback templates (Guaranteed precache) */
