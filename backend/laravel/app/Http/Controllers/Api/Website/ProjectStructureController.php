@@ -47,7 +47,7 @@ final class ProjectStructureController extends BaseApiController
             'updated_at' => $now,
         ]);
 
-        return $this->sendResponse($this->buildingQuery($organizationId)->where('id', $id)->first(), 'Building created.', 201);
+        return $this->sendResponse($this->buildingQuery($tenant->organizationId())->where('id', $id)->first(), 'Building created.', 201);
     }
 
     public function updateBuilding(Request $request, int $buildingId, TenantContext $tenant): JsonResponse
@@ -79,7 +79,7 @@ final class ProjectStructureController extends BaseApiController
             'is_habitable' => ['sometimes', 'boolean'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:10000'],
         ]);
-        $building = $this->buildingQuery($organizationId)->where('id', $buildingId)->first();
+        $building = $this->buildingQuery($tenant->organizationId())->where('id', $buildingId)->first();
         if ($building === null) return $this->sendError('Building not found.', [], 404);
 
         $id = DB::table('project_floors')->insertGetId($data + [
@@ -89,7 +89,7 @@ final class ProjectStructureController extends BaseApiController
             'is_habitable' => true,
             'created_at' => now(),
         ]);
-        return $this->sendResponse($this->floorQuery($organizationId)->where('id', $id)->first(), 'Floor created.', 201);
+        return $this->sendResponse($this->floorQuery($tenant->organizationId())->where('id', $id)->first(), 'Floor created.', 201);
     }
 
     public function updateFloor(Request $request, int $floorId, TenantContext $tenant): JsonResponse
