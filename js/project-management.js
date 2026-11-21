@@ -122,18 +122,18 @@
       return '<article class="pm-card"><div class="pm-row"><div><h3>' + esc(building.building_name) + '</h3>' +
         '<span class="pm-muted">' + esc(building.building_type) + ' · ' + esc(building.construction_status) +
         (building.total_floor_count != null ? ' · ' + esc(building.total_floor_count) + ' floors' : '') + '</span></div>' +
-        (canManage() ? '<button type="button" class="btn btn-outline btn-sm" data-add-floor="' + esc(building.id) + '">+ Add Floor</button>' : '') +
-        '</div><div class="pm-muted mt-3">' + (floors.length ? floors.map(function (floor) {
-          return '<span class="pm-chip mr-1">' + esc(floor.floor_label) + '</span>';
-        }).join('') : 'No floors recorded yet.') + '</div></article>';
+        (canManage() ? '<div class="pm-actions"><button type="button" class="btn btn-outline btn-sm" data-edit-building="' + esc(building.id) + '">Edit building</button><button type="button" class="btn btn-outline btn-sm" data-add-floor="' + esc(building.id) + '">+ Add floor</button></div>' : '') +
+        '</div><div class="pm-floor-list">' + (floors.length ? floors.map(function (floor) {
+          return '<button type="button" class="pm-chip pm-floor-chip" data-edit-floor="' + esc(floor.id) + '" data-building-id="' + esc(building.id) + '">' + esc(floor.floor_label) + (canManage() ? ' · Edit' : '') + '</button>';
+        }).join('') : '<span class="pm-muted">No floors recorded yet.</span>') + '</div></article>';
     }).join('') : '<div class="pm-empty">No buildings or wings have been added yet.</div>';
 
-    const configsHtml = configurations.length ? '<div class="table-responsive"><table class="data-table w-100 text-xs"><thead><tr><th>Configuration</th><th>Bedrooms</th><th>Carpet Area</th><th>Availability</th></tr></thead><tbody>' +
+    const configsHtml = configurations.length ? '<div class="table-responsive"><table class="data-table w-100 text-xs"><thead><tr><th>Configuration</th><th>Bedrooms</th><th>Carpet Area</th><th>Availability</th>' + (canManage() ? '<th>Action</th>' : '') + '</tr></thead><tbody>' +
       configurations.map(function (item) {
         const area = item.carpet_area_min != null ? (item.carpet_area_min === item.carpet_area_max || item.carpet_area_max == null
           ? item.carpet_area_min : item.carpet_area_min + '–' + item.carpet_area_max) : 'Not specified';
         return '<tr><td><strong>' + esc(item.configuration_name) + '</strong></td><td>' + esc(item.bedroom_count == null ? '—' : item.bedroom_count) +
-          '</td><td>' + esc(area) + ' ' + esc(item.area_unit || 'sq_ft') + '</td><td>' + esc(item.availability_status || 'unknown') + '</td></tr>';
+          '</td><td>' + esc(area) + ' ' + esc(item.area_unit || 'sq_ft') + '</td><td>' + esc(item.availability_status || 'unknown') + '</td>' + (canManage() ? '<td><button type="button" class="btn btn-outline btn-sm" data-edit-unit="' + esc(item.id) + '">Edit</button></td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>' : '<div class="pm-empty">No unit configurations have been added yet.</div>';
 
     el('pmProjectDetail').innerHTML =
@@ -177,11 +177,12 @@
         construction_status: el('pmBuildingStatus').value,
         total_floor_count: el('pmBuildingFloors').value === '' ? null : Number(el('pmBuildingFloors').value)
       };
-      await request(API + '/projects/' + encodeURIComponent(selectedProject.id) + '/buildings', {
-        method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      const editId = form.dataset.editId;
+      await request(editId ? API + '/buildings/' + encodeURIComponent(editId) : API + '/projects/' + encodeURIComponent(selectedProject.id) + '/buildings', {
+        method: editId ? 'PATCH' : 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
-      closeModal('pmBuildingModal'); form.reset(); await selectProject(selectedProject.id);
-      notify('Building / wing saved.', 'success');
+      closeModal('pmBuildingModal'); form.reset(); form.dataset.editId = ''; el('pmBuildingTitle').textContent = 'Add Building / Wing'; await selectProject(selectedProject.id);
+      notify(editId ? 'Building / wing updated.' : 'Building / wing saved.', 'success');
     } catch (error) { notify('Building was not saved: ' + error.message, 'error'); }
     finally { button.disabled = false; }
   }
@@ -199,11 +200,12 @@
         floor_type: el('pmFloorType').value,
         is_habitable: el('pmFloorHabitable').checked
       };
-      await request(API + '/buildings/' + encodeURIComponent(buildingId) + '/floors', {
-        method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      const editId = form.dataset.editId;
+      await request(editId ? API + '/floors/' + encodeURIComponent(editId) : API + '/buildings/' + encodeURIComponent(buildingId) + '/floors', {
+        method: editId ? 'PATCH' : 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
-      closeModal('pmFloorModal'); form.reset(); await selectProject(selectedProject.id);
-      notify('Floor saved.', 'success');
+      closeModal('pmFloorModal'); form.reset(); form.dataset.editId = ''; el('pmFloorTitle').textContent = 'Add Floor'; await selectProject(selectedProject.id);
+      notify(editId ? 'Floor updated.' : 'Floor saved.', 'success');
     } catch (error) { notify('Floor was not saved: ' + error.message, 'error'); }
     finally { button.disabled = false; }
   }
@@ -230,11 +232,12 @@
         floor_id: el('pmUnitFloor').value ? Number(el('pmUnitFloor').value) : null,
         source_text: el('pmUnitSource').value.trim() || null
       };
-      await request(API + '/projects/' + encodeURIComponent(selectedProject.id) + '/unit-configurations', {
-        method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      const editId = form.dataset.editId;
+      await request(editId ? API + '/unit-configurations/' + encodeURIComponent(editId) : API + '/projects/' + encodeURIComponent(selectedProject.id) + '/unit-configurations', {
+        method: editId ? 'PATCH' : 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
-      closeModal('pmUnitModal'); form.reset(); await selectProject(selectedProject.id);
-      notify('Unit configuration saved.', 'success');
+      closeModal('pmUnitModal'); form.reset(); form.dataset.editId = ''; el('pmUnitTitle').textContent = 'Add Exact Unit Configuration'; await selectProject(selectedProject.id);
+      notify(editId ? 'Unit configuration updated.' : 'Unit configuration saved.', 'success');
     } catch (error) { notify('Unit configuration was not saved: ' + error.message, 'error'); }
     finally { button.disabled = false; }
   }
@@ -246,10 +249,61 @@
       if (button) selectProject(button.getAttribute('data-project-id'));
     });
     el('pmProjectDetail').addEventListener('click', function (event) {
-      const button = event.target.closest('[data-add-floor]');
-      if (button) {
-        el('pmFloorBuildingId').value = button.getAttribute('data-add-floor');
+      const addFloor = event.target.closest('[data-add-floor]');
+      if (addFloor) {
+        el('pmFloorForm').reset();
+        el('pmFloorForm').dataset.editId = '';
+        el('pmFloorTitle').textContent = 'Add Floor';
+        el('pmFloorBuildingId').value = addFloor.getAttribute('data-add-floor');
         showModal('pmFloorModal');
+        return;
+      }
+      const editBuilding = event.target.closest('[data-edit-building]');
+      if (editBuilding) {
+        const item = buildings.find(function (b) { return String(b.id) === editBuilding.getAttribute('data-edit-building'); });
+        if (!item) return;
+        el('pmBuildingForm').dataset.editId = item.id;
+        el('pmBuildingTitle').textContent = 'Edit Building / Wing';
+        el('pmBuildingName').value = item.building_name || '';
+        el('pmBuildingCode').value = item.building_code || '';
+        el('pmBuildingType').value = item.building_type || 'tower';
+        el('pmBuildingFloors').value = item.total_floor_count == null ? '' : item.total_floor_count;
+        el('pmBuildingStatus').value = item.construction_status || 'unknown';
+        showModal('pmBuildingModal');
+        return;
+      }
+      const editFloor = event.target.closest('[data-edit-floor]');
+      if (editFloor) {
+        const buildingId = editFloor.getAttribute('data-building-id');
+        const item = (floorsByBuilding[buildingId] || []).find(function (f) { return String(f.id) === editFloor.getAttribute('data-edit-floor'); });
+        if (!item) return;
+        el('pmFloorForm').dataset.editId = item.id;
+        el('pmFloorTitle').textContent = 'Edit Floor';
+        el('pmFloorBuildingId').value = buildingId;
+        el('pmFloorNumber').value = item.floor_number == null ? '' : item.floor_number;
+        el('pmFloorLabel').value = item.floor_label || '';
+        el('pmFloorType').value = item.floor_type || 'habitable';
+        el('pmFloorHabitable').checked = Boolean(item.is_habitable);
+        showModal('pmFloorModal');
+        return;
+      }
+      const editUnit = event.target.closest('[data-edit-unit]');
+      if (editUnit) {
+        const item = configurations.find(function (c) { return String(c.id) === editUnit.getAttribute('data-edit-unit'); });
+        if (!item) return;
+        populateUnitParents();
+        el('pmUnitForm').dataset.editId = item.id;
+        el('pmUnitTitle').textContent = 'Edit Unit Configuration';
+        el('pmUnitName').value = item.configuration_name || '';
+        el('pmUnitBedrooms').value = item.bedroom_count == null ? '' : item.bedroom_count;
+        el('pmUnitArea').value = item.carpet_area_min == null ? '' : item.carpet_area_min;
+        el('pmUnitPrice').value = item.price_min == null ? '' : item.price_min;
+        el('pmUnitAvailability').value = item.availability_status || 'unknown';
+        el('pmUnitBuilding').value = item.building_id || '';
+        populateUnitFloors();
+        el('pmUnitFloor').value = item.floor_id || '';
+        el('pmUnitSource').value = item.source_text || '';
+        showModal('pmUnitModal');
       }
     });
     el('pmUnitBuilding').addEventListener('change', populateUnitFloors);
