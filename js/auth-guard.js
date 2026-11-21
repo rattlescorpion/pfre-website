@@ -18,6 +18,7 @@
   const ROUTE_PERMISSIONS = {
     'admin.html': ['super_admin', 'admin'],
     'crm.html': ['super_admin', 'admin', 'agent'],
+    'project-management.html': ['super_admin', 'admin', 'agent'],
     'contacts.html': ['super_admin', 'admin', 'agent'],
     'finance.html': ['super_admin'],
     'hrms.html': ['super_admin', 'admin'],
@@ -34,7 +35,8 @@
   };
 
   const ROUTE_PERMISSION_KEYS = {
-    'team-directory.html': 'employees.view'
+    'team-directory.html': 'employees.view',
+    'project-management.html': 'real_estate_projects.view'
   };
 
   function getPageName() {

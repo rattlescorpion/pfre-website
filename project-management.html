@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Structure | Property Finder Real Estate</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFFFF">
+  <link rel="icon" type="image/png" href="/images/logo.png">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/widgets.css">
+  <link rel="stylesheet" href="/css/mobile.css">
+  <link rel="stylesheet" href="/css/overrides.css">
+  <link rel="stylesheet" href="/css/utils.css">
+  <style>
+    .pm-layout{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:20px}
+    .pm-project-button{display:block;width:100%;text-align:left;padding:14px;border:1px solid var(--border-color,#e2e8f0);border-radius:10px;background:var(--card-bg,#fff);margin-bottom:8px;cursor:pointer}
+    .pm-project-button.active{border-color:#1155CC;background:rgba(17,85,204,.06)}
+    .pm-muted{color:var(--text-muted,#64748b);font-size:12px}
+    .pm-card{border:1px solid var(--border-color,#e2e8f0);border-radius:12px;padding:16px;margin:12px 0;background:var(--card-bg,#fff)}
+    .pm-card h3{font-size:15px;margin:0 0 8px}
+    .pm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .pm-chip{display:inline-block;padding:3px 8px;border-radius:20px;background:#eff6ff;color:#1155CC;font-size:11px;font-weight:700}
+    .pm-empty{padding:28px;text-align:center;color:#64748b}
+    .pm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .pm-field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+    .pm-field label{font-size:12px;font-weight:600}
+    .pm-field input,.pm-field select,.pm-field textarea{width:100%;min-width:0}
+    .pm-modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:10000;align-items:center;justify-content:center;padding:16px}
+    .pm-modal.open{display:flex}
+    .pm-modal-card{background:#fff;color:#0f172a;border-radius:14px;padding:22px;width:min(560px,100%);max-height:90vh;overflow:auto}
+    .pm-modal-card h2{font-size:18px;margin:0 0 16px}
+    @media(max-width:900px){.pm-layout{grid-template-columns:1fr}.pm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:560px){.pm-grid{grid-template-columns:1fr}.pm-modal-card{padding:16px}}
+  </style>
+</head>
+<body class="admin-body">
+  <a href="#pmMain" class="skip-link">Skip to main content</a>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="sb-header"><a href="/admin.html" class="sb-brand"><span class="sb-brand-title">PFRE MUMBAI</span><span class="sb-brand-sub">operations hub</span></a></div>
+      <nav class="sb-nav" aria-label="Admin Navigation">
+        <div class="sb-group-title">Core operations</div>
+        <a href="/admin.html" class="sb-item">&#128202; dashboard</a>
+        <a href="/crm.html" class="sb-item">&#128101; crm leads</a>
+        <a href="/project-management.html" class="sb-item active" data-permission="real_estate_projects.view">&#127970; project structure</a>
+        <a href="/contacts.html" class="sb-item">&#128214; phonebook</a>
+        <a href="/team-directory.html" class="sb-item" data-min-role="admin" data-permission="employees.view">&#128101; central team directory</a>
+        <a href="/inventory.html" class="sb-item">&#127968; inventory</a>
+        <a href="/schedule.html" class="sb-item">&#128197; inspection calendar</a>
+        <div class="sb-group-title">Intelligence &amp; legal</div>
+        <a href="/analytics.html" class="sb-item">&#128200; analytics</a>
+        <a href="/agreement-registration.html" class="sb-item">&#128221; agreements</a>
+        <a href="/finance.html" class="sb-item" data-min-role="super_admin">&#128178; finance</a>
+        <div class="sb-group-title">Configuration</div>
+        <a href="/cms.html" class="sb-item">&#9881;&#65039; site cms</a>
+        <a href="/index.html" class="sb-item" target="_blank" rel="noopener">&#127760; live website</a>
+      </nav>
+      <div class="sb-user">
+        <div class="sb-avatar user-avatar-text">SC</div>
+        <div class="sb-user-meta"><strong data-user-name>PFRE User</strong><span data-user-role>Staff</span></div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="window.pfreLogout()">Exit</button>
+      </div>
+    </aside>
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div><h1 class="text-md fw-bold mb-0">Project Structure Management</h1><span class="pm-muted">Projects → Buildings → Floors → Exact unit configurations</span></div>
+        <button type="button" class="btn btn-outline btn-sm" id="refreshProjectsBtn">Refresh</button>
+      </header>
+      <main id="pmMain" class="admin-content p-6">
+        <div id="pmNotice" class="pm-muted" role="status">Loading projects from the organisation database…</div>
+        <div class="pm-layout">
+          <section class="calc-widget p-4">
+            <div class="pm-row"><h2 class="text-md fw-bold">Projects</h2><span class="pm-chip" id="pmProjectCount">0</span></div>
+            <input id="pmProjectSearch" class="form-control mt-3 mb-3" type="search" placeholder="Search project, developer or locality">
+            <div id="pmProjectList"><div class="pm-empty">Loading…</div></div>
+          </section>
+          <section class="calc-widget p-4" id="pmProjectDetail"><div class="pm-empty">Select a project to view its buildings, floors and configurations.</div></section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="pm-modal" id="pmBuildingModal" role="dialog" aria-modal="true" aria-labelledby="pmBuildingTitle">
+    <div class="pm-modal-card">
+      <div class="pm-row"><h2 id="pmBuildingTitle">Add Building / Wing</h2><button type="button" class="btn btn-outline btn-sm" data-close-modal="pmBuildingModal">Close</button></div>
+      <form id="pmBuildingForm">
+        <div class="pm-field"><label for="pmBuildingName">Building / Tower / Wing name *</label><input id="pmBuildingName" class="form-control" required maxlength="255"></div>
+        <div class="pm-grid">
+          <div class="pm-field"><label for="pmBuildingCode">Building code</label><input id="pmBuildingCode" class="form-control" maxlength="100"></div>
+          <div class="pm-field"><label for="pmBuildingType">Type</label><select id="pmBuildingType" class="form-control"><option value="tower">Tower</option><option value="wing">Wing</option><option value="block">Block</option><option value="phase">Phase</option><option value="other">Other</option></select></div>
+          <div class="pm-field"><label for="pmBuildingFloors">Total floors</label><input id="pmBuildingFloors" type="number" min="0" class="form-control"></div>
+        </div>
+        <div class="pm-field"><label for="pmBuildingStatus">Construction status</label><select id="pmBuildingStatus" class="form-control"><option value="unknown">Unknown</option><option value="planning">Planning</option><option value="upcoming">Upcoming</option><option value="under_construction">Under construction</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="on_hold">On hold</option></select></div>
+        <button type="submit" class="btn btn-primary btn-sm">Save Building</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="pm-modal" id="pmFloorModal" role="dialog" aria-modal="true" aria-labelledby="pmFloorTitle">
+    <div class="pm-modal-card">
+      <div class="pm-row"><h2 id="pmFloorTitle">Add Floor</h2><button type="button" class="btn btn-outline btn-sm" data-close-modal="pmFloorModal">Close</button></div>
+      <form id="pmFloorForm">
+        <input type="hidden" id="pmFloorBuildingId">
+        <div class="pm-grid">
+          <div class="pm-field"><label for="pmFloorNumber">Floor number</label><input id="pmFloorNumber" type="number" class="form-control"></div>
+          <div class="pm-field"><label for="pmFloorLabel">Floor label *</label><input id="pmFloorLabel" class="form-control" required maxlength="100" placeholder="Ground / 1st / 2nd / Terrace"></div>
+          <div class="pm-field"><label for="pmFloorType">Floor type</label><select id="pmFloorType" class="form-control"><option value="habitable">Habitable</option><option value="ground">Ground</option><option value="basement">Basement</option><option value="podium">Podium</option><option value="terrace">Terrace</option><option value="amenity">Amenity</option><option value="mechanical">Mechanical</option><option value="other">Other</option></select></div>
+        </div>
+        <label class="d-flex gap-2 items-center mb-3"><input id="pmFloorHabitable" type="checkbox" checked> Habitable floor</label>
+        <button type="submit" class="btn btn-primary btn-sm">Save Floor</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="pm-modal" id="pmUnitModal" role="dialog" aria-modal="true" aria-labelledby="pmUnitTitle">
+    <div class="pm-modal-card">
+      <div class="pm-row"><h2 id="pmUnitTitle">Add Exact Unit Configuration</h2><button type="button" class="btn btn-outline btn-sm" data-close-modal="pmUnitModal">Close</button></div>
+      <form id="pmUnitForm">
+        <div class="pm-field"><label for="pmUnitName">Configuration *</label><input id="pmUnitName" class="form-control" required maxlength="255" placeholder="Example: 1BHK 465 sq. ft."></div>
+        <div class="pm-grid">
+          <div class="pm-field"><label for="pmUnitBedrooms">Bedrooms</label><input id="pmUnitBedrooms" type="number" min="0" step="0.5" class="form-control"></div>
+          <div class="pm-field"><label for="pmUnitArea">Carpet area (sq. ft.)</label><input id="pmUnitArea" type="number" min="0" step="0.01" class="form-control"></div>
+          <div class="pm-field"><label for="pmUnitAvailability">Availability</label><select id="pmUnitAvailability" class="form-control"><option value="unknown">Unknown</option><option value="available">Available</option><option value="limited">Limited</option><option value="sold_out">Sold out</option><option value="not_launched">Not launched</option><option value="on_hold">On hold</option></select></div>
+        </div>
+        <div class="pm-grid">
+          <div class="pm-field"><label for="pmUnitBuilding">Building</label><select id="pmUnitBuilding" class="form-control"><option value="">Not specified</option></select></div>
+          <div class="pm-field"><label for="pmUnitFloor">Floor</label><select id="pmUnitFloor" class="form-control"><option value="">Not specified</option></select></div>
+          <div class="pm-field"><label for="pmUnitPrice">Starting price (₹)</label><input id="pmUnitPrice" type="number" min="0" step="1" class="form-control"></div>
+        </div>
+        <div class="pm-field"><label for="pmUnitSource">Source / verification notes</label><textarea id="pmUnitSource" rows="2" class="form-control"></textarea></div>
+        <button type="submit" class="btn btn-primary btn-sm">Save Configuration</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/security.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/widgets.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/app-shell.js"></script>
+  <script src="/js/project-management.js?v=2026-11-21-01"></script>
+</body>
+</html>
