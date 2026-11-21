@@ -87,19 +87,19 @@ final class CrmLeadControllerTest extends TestCase
         $created = $controller->store($request, $tenant);
         $this->assertSame(201, $created->getStatusCode());
         $lead = $created->getData(true)['data'];
-        $this->assertSame(self::ORG_A, $lead['organization_id']);
+        $this->assertSame(self::ORG_A, DB::table('pfre_crm_leads')->where('id', $lead['id'])->value('organization_id'));
         $this->assertSame('Test Buyer', $lead['name']);
 
         [$updateRequest, $updateTenant] = $this->makeRequest('PATCH', '/api/website/v1/crm/leads/'.$lead['id'], ['stage' => 'contacted']);
-        $updated = $controller->update($updateRequest, $lead->id, $updateTenant);
+        $updated = $controller->update($updateRequest, $lead['id'], $updateTenant);
         $this->assertSame(200, $updated->getStatusCode());
         $this->assertSame('contacted', $updated->getData(true)['data']['stage']);
 
         [$deleteRequest, $deleteTenant] = $this->makeRequest('DELETE', '/api/website/v1/crm/leads/'.$lead->id);
-        $deleted = $controller->destroy($deleteRequest, $lead->id, $deleteTenant);
+        $deleted = $controller->destroy($deleteRequest, $lead['id'], $deleteTenant);
         $this->assertSame(200, $deleted->getStatusCode());
         $this->assertNotNull(DB::table('pfre_crm_leads')->where('id', $lead->id)->value('deleted_at'));
-        $this->assertSame(3, DB::table('pfre_crm_lead_activity')->where('lead_id', $lead->id)->count());
+        $this->assertSame(3, DB::table('pfre_crm_lead_activity')->where('lead_id', $lead['id'])->count());
     }
 
     public function test_a_different_organization_cannot_update_or_delete_a_lead(): void
