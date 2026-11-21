@@ -146,7 +146,7 @@ class ResolveWebsiteTenantTest extends TestCase
 
         $request = Request::create('/api/v1/test', 'GET');
         $request->cookies->set(ResolveWebsiteTenant::COOKIE_NAME, $this->signedCookie([
-            'email' => 'OWNER@example.com', 'role' => 'owner', 'exp' => time() + 300,
+            'email' => 'OWNER@example.com', 'role' => 'super_admin', 'exp' => time() + 300,
         ]));
         $response = (new ResolveWebsiteTenant())->handle(
             $request,
