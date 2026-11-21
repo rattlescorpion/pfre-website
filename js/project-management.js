@@ -181,6 +181,7 @@
         building_code: el('pmBuildingCode').value.trim() || null,
         building_type: el('pmBuildingType').value,
         construction_status: el('pmBuildingStatus').value,
+        verification_status: el('pmBuildingVerification').value,
         total_floor_count: el('pmBuildingFloors').value === '' ? null : Number(el('pmBuildingFloors').value)
       };
       const editId = form.dataset.editId;
@@ -234,6 +235,7 @@
         price_max: price,
         price_currency: 'INR',
         availability_status: el('pmUnitAvailability').value,
+        verification_status: el('pmUnitVerification').value,
         building_id: el('pmUnitBuilding').value ? Number(el('pmUnitBuilding').value) : null,
         floor_id: el('pmUnitFloor').value ? Number(el('pmUnitFloor').value) : null,
         source_text: el('pmUnitSource').value.trim() || null
@@ -275,6 +277,7 @@
         el('pmBuildingType').value = item.building_type || 'tower';
         el('pmBuildingFloors').value = item.total_floor_count == null ? '' : item.total_floor_count;
         el('pmBuildingStatus').value = item.construction_status || 'unknown';
+        el('pmBuildingVerification').value = item.verification_status || 'unverified';
         showModal('pmBuildingModal');
         return;
       }
@@ -305,6 +308,7 @@
         el('pmUnitArea').value = item.carpet_area_min == null ? '' : item.carpet_area_min;
         el('pmUnitPrice').value = item.price_min == null ? '' : item.price_min;
         el('pmUnitAvailability').value = item.availability_status || 'unknown';
+        el('pmUnitVerification').value = item.verification_status || 'unverified';
         el('pmUnitBuilding').value = item.building_id || '';
         populateUnitFloors();
         el('pmUnitFloor').value = item.floor_id || '';
