@@ -151,3 +151,17 @@ Files added/changed:
 - `backend/laravel/tests/Feature/ProjectStructureApiRouteTest.php`
 
 The route test asserts that each write route requires tenant middleware and the project-management permission. No automated workflow run was returned for the latest commit during this session, so PHP test execution and runtime behavior are not yet independently confirmed. Vercel Preview build status is being checked separately. Production has not been merged or modified.
+
+## Tenant audit implementation update (2026-11-21)
+
+The project-structure write API now uses a tenant-aware audit event store.
+
+- Added idempotent Preview-only SQL at `database/neon/preview-only/002_website_audit_events.sql`.
+- Applied the additive table and three indexes to Neon Preview branch `br-jolly-morning-bev7eorj`, database `neondb`, schema `public`.
+- Read-only verification confirms the table, indexes and organization/user/membership foreign keys exist. The table currently contains **0 rows**; no audit test or business rows were inserted into Neon Preview.
+- `AuditMiddleware` wraps website-session API mutations in a database transaction. The business mutation and its audit event commit or roll back together.
+- Audit metadata intentionally excludes request bodies and query strings. It records tenant/user/membership attribution, method, path, route, status, request correlation ID, IP and user-agent metadata.
+- Legacy Laravel audit calls remain compatible; if the legacy `audit_logs` table is absent from the canonical Neon schema, the legacy audit call writes a warning rather than breaking the request.
+- CI now validates the new SQL twice against an isolated PostgreSQL fixture and tests audit-event tenant attribution. The latest source test run passed **45 tests (188 assertions; 2 existing warnings)**. Render container build and the complete workflow are still being checked.
+
+The Render service has auto-deploy disabled. This code is not yet running on Render; manually redeploy the Preview service only after the latest CI run is fully successful. No Production branch, Production deployment, or Production data was modified.
