@@ -101,7 +101,7 @@ final class ProjectStructureController extends BaseApiController
             'is_habitable' => ['sometimes', 'boolean'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:10000'],
         ]);
-        return $this->updateScoped('project_floors', $floorId, $data, 'Floor', $tenant->organizationId());
+        return $this->updateScoped('project_floors', $floorId, $data, 'Floor', $tenant->organizationId(), false);
     }
 
     public function storeUnitConfiguration(Request $request, string $projectId, TenantContext $tenant): JsonResponse
@@ -171,21 +171,23 @@ final class ProjectStructureController extends BaseApiController
         if (! $this->validUnitParents((string) $current->project_id, $buildingId, $floorId, $tenant->organizationId())) {
             return $this->sendError('The selected building or floor does not belong to this project and organization.', [], 422);
         }
-        $areaMin = $data['carpet_area_min'] ?? $current->carpet_area_min;
-        $areaMax = $data['carpet_area_max'] ?? $current->carpet_area_max;
-        $priceMin = $data['price_min'] ?? $current->price_min;
-        $priceMax = $data['price_max'] ?? $current->price_max;
+        $areaMin = array_key_exists('carpet_area_min', $data) ? $data['carpet_area_min'] : $current->carpet_area_min;
+        $areaMax = array_key_exists('carpet_area_max', $data) ? $data['carpet_area_max'] : $current->carpet_area_max;
+        $priceMin = array_key_exists('price_min', $data) ? $data['price_min'] : $current->price_min;
+        $priceMax = array_key_exists('price_max', $data) ? $data['price_max'] : $current->price_max;
         if ($areaMin !== null && $areaMax !== null && $areaMin > $areaMax) return $this->sendError('Minimum carpet area cannot exceed maximum carpet area.', [], 422);
         if ($priceMin !== null && $priceMax !== null && $priceMin > $priceMax) return $this->sendError('Minimum price cannot exceed maximum price.', [], 422);
         return $this->updateScoped('project_unit_configurations', $configurationId, $data, 'Unit configuration', $tenant->organizationId());
     }
 
-    private function updateScoped(string $table, int $id, array $data, string $label, string $organizationId): JsonResponse
+    private function updateScoped(string $table, int $id, array $data, string $label, string $organizationId, bool $hasUpdatedAt = true): JsonResponse
     {
         $query = $this->scoped($table, $organizationId)->where('id', $id);
         if (! $query->exists()) return $this->sendError($label.' not found.', [], 404);
         if ($data === []) return $this->sendError('At least one editable field must be supplied.', [], 422);
-        $data['updated_at'] = now();
+        if ($hasUpdatedAt) {
+            $data['updated_at'] = now();
+        }
         $this->scoped($table, $organizationId)->where('id', $id)->update($data);
         return $this->sendResponse($this->scoped($table, $organizationId)->where('id', $id)->first(), $label.' updated.');
     }
