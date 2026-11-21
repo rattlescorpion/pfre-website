@@ -19,6 +19,7 @@
     'admin.html': ['super_admin', 'admin'],
     'crm.html': ['super_admin', 'admin', 'agent'],
     'project-management.html': ['super_admin', 'admin', 'agent'],
+    'property-ownership.html': ['super_admin', 'admin', 'agent'],
     'contacts.html': ['super_admin', 'admin', 'agent'],
     'finance.html': ['super_admin'],
     'hrms.html': ['super_admin', 'admin'],
@@ -36,7 +37,8 @@
 
   const ROUTE_PERMISSION_KEYS = {
     'team-directory.html': 'employees.view',
-    'project-management.html': 'real_estate_projects.view'
+    'project-management.html': 'real_estate_projects.view',
+    'property-ownership.html': ['sales.view', 'contacts.view']
   };
 
   function getPageName() {
@@ -179,7 +181,7 @@
       const session = saveDisplayMetadata(user);
 
       if ((requiredRoles && !requiredRoles.includes(session.role)) ||
-          (requiredPermission && !session.permissions.includes(requiredPermission) && !session.permissions.includes('*'))) {
+          (requiredPermission && !(Array.isArray(requiredPermission) ? requiredPermission.every(function (permission) { return session.permissions.includes(permission) || session.permissions.includes('*'); }) : (session.permissions.includes(requiredPermission) || session.permissions.includes('*'))))) {
         clearLocalSession();
 
         if (session.role === 'agent') {
