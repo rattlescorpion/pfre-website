@@ -8,8 +8,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
-final class AuditService
+class AuditService
 {
     /**
      * Persist a tenant-scoped audit event inside the current request transaction.
@@ -90,4 +92,42 @@ final class AuditService
             'created_at' => now(),
         ]);
     }
+    /**
+     * Compatibility path for legacy Laravel modules that still use numeric
+     * audit_logs records. The canonical Neon schema does not include that
+     * legacy table, so its absence must never break a business request.
+     */
+    public function log(
+        string $action,
+        string $entityType,
+        $entityId,
+        array $oldValues = [],
+        array $newValues = [],
+        ?int $userId = null
+    ): void {
+        if (! Schema::hasTable('audit_logs')) {
+            Log::warning('Legacy audit event not persisted because audit_logs is unavailable.', [
+                'action' => $action,
+                'entity_type' => $entityType,
+            ]);
+            return;
+        }
+
+        $actualId = is_array($entityId) ? ($entityId['id'] ?? null) : $entityId;
+        $actualId = is_numeric($actualId) ? (int) $actualId : null;
+
+        DB::table('audit_logs')->insert([
+            'user_id' => $userId,
+            'event' => $action,
+            'auditable_type' => $entityType,
+            'auditable_id' => $actualId,
+            'old_values' => $oldValues === [] ? null : json_encode($oldValues, JSON_THROW_ON_ERROR),
+            'new_values' => $newValues === [] ? null : json_encode($newValues, JSON_THROW_ON_ERROR),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
 }
