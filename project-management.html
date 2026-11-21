@@ -15,9 +15,9 @@
   <link rel="stylesheet" href="/css/utils.css">
   <style>
     .pm-layout{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:20px}
-    .pm-project-button{display:block;width:100%;text-align:left;padding:14px;border:1px solid var(--border-color,#e2e8f0);border-radius:10px;background:var(--card-bg,#fff);margin-bottom:8px;cursor:pointer}
+    .pm-project-button{display:block;width:100%;text-align:left;padding:14px;border:1px solid var(--border-color,var(--border,#e2e8f0));border-radius:10px;background:var(--card-bg,#fff);color:var(--text,#111827);margin-bottom:8px;cursor:pointer}.pm-project-button strong{color:var(--text,#111827)}.pm-project-button:hover{background:var(--card-hover,var(--bg-secondary,#f8fafc))}.pm-project-button.active,.pm-project-button.active strong{color:var(--text,#111827)}
     .pm-project-button.active{border-color:#1155CC;background:rgba(17,85,204,.06)}
-    .pm-muted{color:var(--text-muted,#64748b);font-size:12px}
+    .pm-muted{color:var(--text-muted,#64748b);font-size:12px}.pm-card,.pm-card strong,.pm-card h3{color:var(--text,#111827)}
     .pm-card{border:1px solid var(--border-color,#e2e8f0);border-radius:12px;padding:16px;margin:12px 0;background:var(--card-bg,#fff)}
     .pm-card h3{font-size:15px;margin:0 0 8px}
     .pm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -142,6 +142,6 @@
   <script src="/js/widgets.js"></script>
   <script src="/js/app.js"></script>
   <script src="/js/app-shell.js"></script>
-  <script src="/js/project-management.js?v=2026-11-22-01"></script>
+  <script src="/js/project-management.js?v=2026-11-22-02"></script>
 </body>
 </html>
