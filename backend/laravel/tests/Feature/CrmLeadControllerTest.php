@@ -95,10 +95,10 @@ final class CrmLeadControllerTest extends TestCase
         $this->assertSame(200, $updated->getStatusCode());
         $this->assertSame('contacted', $updated->getData(true)['data']['stage']);
 
-        [$deleteRequest, $deleteTenant] = $this->makeRequest('DELETE', '/api/website/v1/crm/leads/'.$lead->id);
+        [$deleteRequest, $deleteTenant] = $this->makeRequest('DELETE', '/api/website/v1/crm/leads/'.$lead['id']);
         $deleted = $controller->destroy($deleteRequest, $lead['id'], $deleteTenant);
         $this->assertSame(200, $deleted->getStatusCode());
-        $this->assertNotNull(DB::table('pfre_crm_leads')->where('id', $lead->id)->value('deleted_at'));
+        $this->assertNotNull(DB::table('pfre_crm_leads')->where('id', $lead['id'])->value('deleted_at'));
         $this->assertSame(3, DB::table('pfre_crm_lead_activity')->where('lead_id', $lead['id'])->count());
     }
 
