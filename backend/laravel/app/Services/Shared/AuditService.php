@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Shared;
 
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +15,7 @@ final class AuditService
      * Request bodies and query strings are deliberately excluded to avoid storing
      * credentials, identity documents, contact details, or other sensitive data.
      */
-    public function logWebsiteRequest(Request $request, Response|JsonResponse $response): void
+    public function logWebsiteRequest(Request $request, Response $response): void
     {
         $context = $request->attributes->get('website_tenant');
         if (! is_array($context)) {
