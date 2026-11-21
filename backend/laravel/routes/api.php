@@ -58,7 +58,11 @@ Route::prefix('website/v1')
             Route::get('/projects/{projectId}/unit-configurations', [TenantReadController::class, 'unitConfigurations']);
         });
 
-        Route::middleware('website.permission:sales.manage')->group(function () {\n            Route::patch('/properties/{propertyId}/structure', [PropertyStructureController::class, 'update'])->name('api.website.properties.structure.update');\n        });\n\n        Route::middleware('website.permission:sales.view')->group(function () {
+        Route::middleware('website.permission:sales.manage')->group(function () {
+            Route::patch('/properties/{propertyId}/structure', [PropertyStructureController::class, 'update'])->name('api.website.properties.structure.update');
+        });
+
+        Route::middleware('website.permission:sales.view')->group(function () {
             Route::get('/properties', [TenantReadController::class, 'properties']);
             Route::get('/properties/{propertyId}', [TenantReadController::class, 'property']);
         });
