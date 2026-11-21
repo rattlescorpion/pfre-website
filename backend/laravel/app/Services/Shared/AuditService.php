@@ -50,20 +50,22 @@ class AuditService
         };
 
         $entityId = null;
-        foreach (['configurationId', 'floorId', 'buildingId', 'linkId', 'propertyId', 'contactId', 'projectId'] as $key) {
-            if (isset($routeParameters[$key]) && is_scalar($routeParameters[$key])) {
-                $entityId = (string) $routeParameters[$key];
-                break;
-            }
-        }
-
-        if ($entityId === null && $response instanceof JsonResponse) {
+        if ($response instanceof JsonResponse) {
             $payload = $response->getData(true);
             $responseId = is_array($payload) && is_array($payload['data'] ?? null)
                 ? ($payload['data']['id'] ?? null)
                 : null;
             if (is_string($responseId) || is_int($responseId)) {
                 $entityId = (string) $responseId;
+            }
+        }
+
+        if ($entityId === null) {
+            foreach (['configurationId', 'floorId', 'buildingId', 'linkId', 'propertyId', 'contactId', 'projectId'] as $key) {
+                if (isset($routeParameters[$key]) && is_scalar($routeParameters[$key])) {
+                    $entityId = (string) $routeParameters[$key];
+                    break;
+                }
             }
         }
 
@@ -79,7 +81,7 @@ class AuditService
             'organization_id' => $organizationId,
             'user_id' => $userId,
             'membership_id' => $membershipId,
-            'action_key' => strtolower($request->method().':'.($routeName ?: $request->path())),
+            'action_key' => mb_substr(strtolower($request->method().':'.($routeName ?: $request->path())), 0, 160),
             'entity_type' => $entityType,
             'entity_id' => $entityId,
             'http_method' => strtoupper($request->method()),
