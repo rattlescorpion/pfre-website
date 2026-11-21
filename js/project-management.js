@@ -35,8 +35,17 @@
     if (typeof window.showToast === 'function') window.showToast(message, type || 'info');
     else window.alert(message);
   };
-  const showModal = function (id) { el(id).classList.add('open'); };
-  const closeModal = function (id) { el(id).classList.remove('open'); };
+  const showModal = function (id) {
+    const modal = el(id);
+    modal.classList.add('open');
+    document.body.classList.add('pm-modal-open');
+    const firstField = modal.querySelector('input:not([type="hidden"]), select, textarea, button');
+    if (firstField) window.setTimeout(function () { firstField.focus(); }, 30);
+  };
+  const closeModal = function (id) {
+    el(id).classList.remove('open');
+    if (!document.querySelector('.pm-modal.open')) document.body.classList.remove('pm-modal-open');
+  };
   const locationText = function (project) {
     return [project.locality, project.area_name, project.city, project.state].filter(Boolean).join(', ');
   };
@@ -323,6 +332,17 @@
     el('pmBuildingForm').addEventListener('submit', submitBuilding);
     el('pmFloorForm').addEventListener('submit', submitFloor);
     el('pmUnitForm').addEventListener('submit', submitUnit);
+    document.querySelectorAll('.pm-modal').forEach(function (modal) {
+      modal.addEventListener('click', function (event) {
+        if (event.target === modal) closeModal(modal.id);
+      });
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        const open = document.querySelector('.pm-modal.open');
+        if (open) closeModal(open.id);
+      }
+    });
     el('refreshProjectsBtn').addEventListener('click', loadProjects);
     loadProjects();
   });
