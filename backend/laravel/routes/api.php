@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\Crm\ERegistrationApiController;
 use App\Http\Controllers\Api\Website\PropertyOwnershipController;
+use App\Http\Controllers\Api\Website\PropertyStructureController;
 use App\Http\Controllers\Api\Website\ProjectStructureController;
 use App\Http\Controllers\Api\Website\TenantReadController;
 use App\Http\Controllers\Api\Website\CrmLeadController;
