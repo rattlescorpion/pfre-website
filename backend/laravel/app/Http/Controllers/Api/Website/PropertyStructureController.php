@@ -36,9 +36,11 @@ final class PropertyStructureController extends BaseApiController
         }
 
         $projectId = array_key_exists('project_id', $data) ? $data['project_id'] : $property->project_id;
-        $buildingId = array_key_exists('building_id', $data) ? $data['building_id'] : $property->building_id;
-        $floorId = array_key_exists('floor_id', $data) ? $data['floor_id'] : $property->floor_id;
-        $configurationId = array_key_exists('unit_configuration_id', $data) ? $data['unit_configuration_id'] : $property->unit_configuration_id;
+        $projectChanged = array_key_exists('project_id', $data) && (string) $projectId !== (string) $property->project_id;
+        $buildingId = array_key_exists('building_id', $data) ? $data['building_id'] : ($projectChanged ? null : $property->building_id);
+        $buildingChanged = array_key_exists('building_id', $data) && (string) $buildingId !== (string) $property->building_id;
+        $floorId = array_key_exists('floor_id', $data) ? $data['floor_id'] : (($projectChanged || $buildingChanged) ? null : $property->floor_id);
+        $configurationId = array_key_exists('unit_configuration_id', $data) ? $data['unit_configuration_id'] : (($projectChanged || $buildingChanged) ? null : $property->unit_configuration_id);
 
         if ($projectId === null && ($buildingId !== null || $floorId !== null || $configurationId !== null)) {
             return $this->sendError('A project must be selected before linking a building, floor or unit configuration.', [], 422);
@@ -72,6 +74,14 @@ final class PropertyStructureController extends BaseApiController
         }
 
         $changes = array_intersect_key($data, array_flip(['project_id', 'building_id', 'floor_id', 'unit_configuration_id']));
+        if ($projectChanged) {
+            $changes['building_id'] = $buildingId;
+            $changes['floor_id'] = $floorId;
+            $changes['unit_configuration_id'] = $configurationId;
+        } elseif ($buildingChanged) {
+            $changes['floor_id'] = $floorId;
+            $changes['unit_configuration_id'] = $configurationId;
+        }
         $changes['updated_at'] = now();
         DB::table('properties')->where('organization_id', $organizationId)->where('id', $propertyId)->update($changes);
 
