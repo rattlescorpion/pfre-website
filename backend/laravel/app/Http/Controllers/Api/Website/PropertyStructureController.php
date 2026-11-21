@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Website;
 
 use App\Http\Controllers\Api\BaseApiController;
 use App\Tenancy\TenantContext;
-use Illuminate\Database\Facades\DB;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
