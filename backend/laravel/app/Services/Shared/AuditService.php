@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Shared;
 
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Support\Facades\DB;
 
