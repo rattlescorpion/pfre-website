@@ -38,7 +38,7 @@
   const ROUTE_PERMISSION_KEYS = {
     'team-directory.html': 'employees.view',
     'project-management.html': 'real_estate_projects.view',
-    'property-ownership.html': ['sales.view', 'contacts.view']
+    'property-ownership.html': ['sales.view', 'contacts.view', 'real_estate_projects.view']
   };
 
   function getPageName() {
