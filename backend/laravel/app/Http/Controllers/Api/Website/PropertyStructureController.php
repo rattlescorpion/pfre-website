@@ -40,7 +40,8 @@ final class PropertyStructureController extends BaseApiController
         $buildingId = array_key_exists('building_id', $data) ? $data['building_id'] : ($projectChanged ? null : $property->building_id);
         $buildingChanged = array_key_exists('building_id', $data) && (string) $buildingId !== (string) $property->building_id;
         $floorId = array_key_exists('floor_id', $data) ? $data['floor_id'] : (($projectChanged || $buildingChanged) ? null : $property->floor_id);
-        $configurationId = array_key_exists('unit_configuration_id', $data) ? $data['unit_configuration_id'] : (($projectChanged || $buildingChanged) ? null : $property->unit_configuration_id);
+        $floorChanged = array_key_exists('floor_id', $data) && (string) $floorId !== (string) $property->floor_id;
+        $configurationId = array_key_exists('unit_configuration_id', $data) ? $data['unit_configuration_id'] : (($projectChanged || $buildingChanged || $floorChanged) ? null : $property->unit_configuration_id);
 
         if ($projectId === null && ($buildingId !== null || $floorId !== null || $configurationId !== null)) {
             return $this->sendError('A project must be selected before linking a building, floor or unit configuration.', [], 422);
@@ -80,6 +81,8 @@ final class PropertyStructureController extends BaseApiController
             $changes['unit_configuration_id'] = $configurationId;
         } elseif ($buildingChanged) {
             $changes['floor_id'] = $floorId;
+            $changes['unit_configuration_id'] = $configurationId;
+        } elseif ($floorChanged) {
             $changes['unit_configuration_id'] = $configurationId;
         }
         $changes['updated_at'] = now();
