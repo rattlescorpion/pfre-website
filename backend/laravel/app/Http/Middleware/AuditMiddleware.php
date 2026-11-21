@@ -1,39 +1,40 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Services\Shared\AuditService;
 use Closure;
 use Illuminate\Http\Request;
-use App\Services\Shared\AuditService;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
-class AuditMiddleware {
-    public function __construct(protected AuditService $audit) {}
+final class AuditMiddleware
+{
+    public function __construct(private readonly AuditService $audit) {}
 
-    public function handle(Request $request, Closure $next) {
-        // Only track data-changing actions
-        if (in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'])) {
-            $response = $next($request);
-            
-            // Log the request for security auditing
-            $this->audit->log(
-                action: 'http_request',
-                entityType: 'http_request',
-                entityId: uniqid('req_', true),
-                oldValues: [],
-                newValues: [
-                    'method' => $request->method(),
-                    'url' => $request->fullUrl(),
-                    'ip' => $request->ip(),
-                    'user_agent' => $request->userAgent(),
-                    'status_code' => $response->getStatusCode(),
-                    'user_id' => auth()->id(),
-                ],
-                userId: auth()->id()
-            );
-            
-            return $response;
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (! in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+            return $next($request);
         }
-        
-        return $next($request);
+
+        // The canonical shared audit table belongs to the website-session tenant
+        // contract. Do not send legacy Sanctum endpoints to the old audit_logs table.
+        if (! $request->is('api/website/*')) {
+            return $next($request);
+        }
+
+        // Business mutation and its audit record commit or roll back together.
+        return DB::transaction(function () use ($request, $next): Response {
+            $response = $next($request);
+
+            if (is_array($request->attributes->get('website_tenant'))) {
+                $this->audit->logWebsiteRequest($request, $response);
+            }
+
+            return $response;
+        });
     }
 }
