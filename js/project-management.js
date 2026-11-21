@@ -133,11 +133,11 @@
         (building.total_floor_count != null ? ' · ' + esc(building.total_floor_count) + ' floors' : '') + ' · ' + esc(building.verification_status || 'unverified') + '</span>' + (building.possession_text ? '<div class="pm-muted">Possession: ' + esc(building.possession_text) + '</div>' : '') + '</div>' +
         (canManage() ? '<div class="pm-actions"><button type="button" class="btn btn-outline btn-sm" data-edit-building="' + esc(building.id) + '">Edit building</button><button type="button" class="btn btn-outline btn-sm" data-add-floor="' + esc(building.id) + '">+ Add floor</button></div>' : '') +
         '</div><div class="pm-floor-list">' + (floors.length ? floors.map(function (floor) {
-          return '<button type="button" class="pm-chip pm-floor-chip" data-edit-floor="' + esc(floor.id) + '" data-building-id="' + esc(building.id) + '">' + esc(floor.floor_label) + (canManage() ? ' · Edit' : '') + '</button>';
+          return canManage() ? '<button type="button" class="pm-chip pm-floor-chip" data-edit-floor="' + esc(floor.id) + '" data-building-id="' + esc(building.id) + '">' + esc(floor.floor_label) + ' · Edit</button>' : '<span class="pm-chip pm-floor-chip-readonly">' + esc(floor.floor_label) + '</span>';
         }).join('') : '<span class="pm-muted">No floors recorded yet.</span>') + '</div></article>';
     }).join('') : '<div class="pm-empty">No buildings or wings have been added yet.</div>';
 
-    const configsHtml = configurations.length ? '<div class="table-responsive"><table class="data-table w-100 text-xs"><thead><tr><th>Configuration</th><th>Bedrooms</th><th>Carpet Area</th><th>Availability</th><th>Verification</th>' + (canManage() ? '<th>Action</th>' : '') + '</tr></thead><tbody>' +
+    const configsHtml = configurations.length ? '<div class="pm-table-wrap"><table class="data-table w-100 text-xs"><thead><tr><th>Configuration</th><th>Bedrooms</th><th>Carpet Area</th><th>Availability</th><th>Verification</th>' + (canManage() ? '<th>Action</th>' : '') + '</tr></thead><tbody>' +
       configurations.map(function (item) {
         const area = item.carpet_area_min != null ? (item.carpet_area_min === item.carpet_area_max || item.carpet_area_max == null
           ? item.carpet_area_min : item.carpet_area_min + '–' + item.carpet_area_max) : 'Not specified';
@@ -275,6 +275,7 @@
         showModal('pmFloorModal');
         return;
       }
+      if (!canManage()) return;
       const editBuilding = event.target.closest('[data-edit-building]');
       if (editBuilding) {
         const item = buildings.find(function (b) { return String(b.id) === editBuilding.getAttribute('data-edit-building'); });
@@ -326,6 +327,17 @@
       }
     });
     el('pmUnitBuilding').addEventListener('change', populateUnitFloors);
+    document.querySelectorAll('.pm-modal').forEach(function (modal) {
+      modal.addEventListener('click', function (event) {
+        if (event.target === modal) closeModal(modal.id);
+      });
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        const open = document.querySelector('.pm-modal.open');
+        if (open) closeModal(open.id);
+      }
+    });
     document.querySelectorAll('[data-close-modal]').forEach(function (button) {
       button.addEventListener('click', function () { closeModal(button.getAttribute('data-close-modal')); });
     });
