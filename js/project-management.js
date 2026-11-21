@@ -145,9 +145,15 @@
       '<section class="mt-5"><div class="pm-row"><h3 class="text-md fw-bold">Buildings / Wings</h3><span class="pm-chip">' + buildings.length + '</span></div>' + buildingsHtml + '</section>' +
       '<section class="mt-5"><div class="pm-row"><h3 class="text-md fw-bold">Exact Unit Configurations</h3><span class="pm-chip">' + configurations.length + '</span></div>' + configsHtml + '</section>';
     const addBuilding = el('pmAddBuildingBtn');
-    if (addBuilding) addBuilding.addEventListener('click', function () { showModal('pmBuildingModal'); });
+    if (addBuilding) addBuilding.addEventListener('click', function () {
+      el('pmBuildingForm').reset(); el('pmBuildingForm').dataset.editId = '';
+      el('pmBuildingTitle').textContent = 'Add Building / Wing'; showModal('pmBuildingModal');
+    });
     const addUnit = el('pmAddUnitBtn');
-    if (addUnit) addUnit.addEventListener('click', function () { populateUnitParents(); showModal('pmUnitModal'); });
+    if (addUnit) addUnit.addEventListener('click', function () {
+      el('pmUnitForm').reset(); el('pmUnitForm').dataset.editId = '';
+      el('pmUnitTitle').textContent = 'Add Exact Unit Configuration'; populateUnitParents(); showModal('pmUnitModal');
+    });
   }
 
   function populateUnitParents() {
