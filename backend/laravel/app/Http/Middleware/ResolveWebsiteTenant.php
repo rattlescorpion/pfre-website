@@ -151,7 +151,7 @@ final class ResolveWebsiteTenant
             || (!is_int($session['exp'] ?? null) && !is_float($session['exp'] ?? null))
             || !is_finite((float) $session['exp'])
             || $session['exp'] <= time()
-            || !in_array($session['role'] ?? null, ['owner', 'admin'], true)
+            || !in_array($session['role'] ?? null, ['owner', 'admin', 'super_admin'], true)
         ) {
             return null;
         }
