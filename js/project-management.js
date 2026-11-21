@@ -121,19 +121,19 @@
       const floors = floorsByBuilding[building.id] || [];
       return '<article class="pm-card"><div class="pm-row"><div><h3>' + esc(building.building_name) + '</h3>' +
         '<span class="pm-muted">' + esc(building.building_type) + ' · ' + esc(building.construction_status) +
-        (building.total_floor_count != null ? ' · ' + esc(building.total_floor_count) + ' floors' : '') + '</span></div>' +
+        (building.total_floor_count != null ? ' · ' + esc(building.total_floor_count) + ' floors' : '') + ' · ' + esc(building.verification_status || 'unverified') + '</span>' + (building.possession_text ? '<div class="pm-muted">Possession: ' + esc(building.possession_text) + '</div>' : '') + '</div>' +
         (canManage() ? '<div class="pm-actions"><button type="button" class="btn btn-outline btn-sm" data-edit-building="' + esc(building.id) + '">Edit building</button><button type="button" class="btn btn-outline btn-sm" data-add-floor="' + esc(building.id) + '">+ Add floor</button></div>' : '') +
         '</div><div class="pm-floor-list">' + (floors.length ? floors.map(function (floor) {
           return '<button type="button" class="pm-chip pm-floor-chip" data-edit-floor="' + esc(floor.id) + '" data-building-id="' + esc(building.id) + '">' + esc(floor.floor_label) + (canManage() ? ' · Edit' : '') + '</button>';
         }).join('') : '<span class="pm-muted">No floors recorded yet.</span>') + '</div></article>';
     }).join('') : '<div class="pm-empty">No buildings or wings have been added yet.</div>';
 
-    const configsHtml = configurations.length ? '<div class="table-responsive"><table class="data-table w-100 text-xs"><thead><tr><th>Configuration</th><th>Bedrooms</th><th>Carpet Area</th><th>Availability</th>' + (canManage() ? '<th>Action</th>' : '') + '</tr></thead><tbody>' +
+    const configsHtml = configurations.length ? '<div class="table-responsive"><table class="data-table w-100 text-xs"><thead><tr><th>Configuration</th><th>Bedrooms</th><th>Carpet Area</th><th>Availability</th><th>Verification</th>' + (canManage() ? '<th>Action</th>' : '') + '</tr></thead><tbody>' +
       configurations.map(function (item) {
         const area = item.carpet_area_min != null ? (item.carpet_area_min === item.carpet_area_max || item.carpet_area_max == null
           ? item.carpet_area_min : item.carpet_area_min + '–' + item.carpet_area_max) : 'Not specified';
         return '<tr><td><strong>' + esc(item.configuration_name) + '</strong></td><td>' + esc(item.bedroom_count == null ? '—' : item.bedroom_count) +
-          '</td><td>' + esc(area) + ' ' + esc(item.area_unit || 'sq_ft') + '</td><td>' + esc(item.availability_status || 'unknown') + '</td>' + (canManage() ? '<td><button type="button" class="btn btn-outline btn-sm" data-edit-unit="' + esc(item.id) + '">Edit</button></td>' : '') + '</tr>';
+          '</td><td>' + esc(area) + ' ' + esc(item.area_unit || 'sq_ft') + '</td><td>' + esc(item.availability_status || 'unknown') + '</td><td><span class="pm-chip">' + esc(item.verification_status || 'unverified') + '</span></td>' + (canManage() ? '<td><button type="button" class="btn btn-outline btn-sm" data-edit-unit="' + esc(item.id) + '">Edit</button></td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>' : '<div class="pm-empty">No unit configurations have been added yet.</div>';
 
     el('pmProjectDetail').innerHTML =
