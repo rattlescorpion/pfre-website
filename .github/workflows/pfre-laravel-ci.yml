@@ -150,6 +150,22 @@ jobs:
         working-directory: .
         run: |
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE public.organizations (id uuid PRIMARY KEY);
+          CREATE TABLE public.app_users (id uuid PRIMARY KEY);
+          CREATE TABLE public.organization_memberships (
+            id uuid PRIMARY KEY,
+            organization_id uuid NOT NULL REFERENCES public.organizations(id),
+            user_id uuid NOT NULL REFERENCES public.app_users(id),
+            UNIQUE (organization_id, id)
+          );
+          INSERT INTO public.organizations (id)
+            VALUES ('00000000-0000-4000-8000-000000000001');
+          INSERT INTO public.app_users (id)
+            VALUES ('00000000-0000-4000-8000-000000000002');
+          INSERT INTO public.organization_memberships (id, organization_id, user_id)
+            VALUES ('00000000-0000-4000-8000-000000000003',
+                    '00000000-0000-4000-8000-000000000001',
+                    '00000000-0000-4000-8000-000000000002');
           CREATE TABLE public.projects (
             id varchar PRIMARY KEY,
             organization_id uuid NOT NULL
@@ -195,6 +211,10 @@ jobs:
           SQL
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f database/neon/preview-only/001_project_property_ownership.sql
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f database/neon/preview-only/001_project_property_ownership.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f database/neon/preview-only/002_website_audit_events.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f database/neon/preview-only/002_website_audit_events.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.website_audit_events (organization_id, user_id, membership_id, action_key, entity_type, http_method, request_path, status_code) VALUES ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', 'post:ci.test', 'test', 'POST', '/api/website/v1/test', 201);"
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM public.website_audit_events WHERE action_key = 'post:ci.test';")" = "1"
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.property_contact_links (organization_id, property_id, contact_id, relationship_type, ownership_percentage) VALUES ('00000000-0000-4000-8000-000000000001', 'ci-property', 'ci-contact', 'owner', 50.0000);"
           test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM public.property_contact_links WHERE deleted_at IS NULL;")" = "1"
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.contacts (id, organization_id) VALUES ('other-org-contact', '00000000-0000-4000-8000-000000000002');"
