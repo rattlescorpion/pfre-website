@@ -116,9 +116,10 @@
       }
     });
 
-    document.querySelectorAll('[data-permission]').forEach(function (el) {
-      const permission = el.getAttribute('data-permission');
-      if (!session.permissions.includes(permission) && !session.permissions.includes('*')) el.style.display = 'none';
+    document.querySelectorAll('[data-permission], [data-permissions]').forEach(function (el) {
+      const raw = el.getAttribute('data-permissions') || el.getAttribute('data-permission') || '';
+      const required = raw.split(',').map(function (permission) { return permission.trim(); }).filter(Boolean);
+      if (!required.every(function (permission) { return session.permissions.includes(permission) || session.permissions.includes('*'); })) el.style.display = 'none';
     });
 
     const avatarEls = document.querySelectorAll(
