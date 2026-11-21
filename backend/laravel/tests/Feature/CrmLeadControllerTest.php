@@ -87,13 +87,13 @@ final class CrmLeadControllerTest extends TestCase
         $created = $controller->store($request, $tenant);
         $this->assertSame(201, $created->getStatusCode());
         $lead = $created->getData(true)['data'];
-        $this->assertSame(self::ORG_A, $lead->organization_id);
-        $this->assertSame('Test Buyer', $lead->name);
+        $this->assertSame(self::ORG_A, $lead['organization_id']);
+        $this->assertSame('Test Buyer', $lead['name']);
 
-        [$updateRequest, $updateTenant] = $this->makeRequest('PATCH', '/api/website/v1/crm/leads/'.$lead->id, ['stage' => 'contacted']);
+        [$updateRequest, $updateTenant] = $this->makeRequest('PATCH', '/api/website/v1/crm/leads/'.$lead['id'], ['stage' => 'contacted']);
         $updated = $controller->update($updateRequest, $lead->id, $updateTenant);
         $this->assertSame(200, $updated->getStatusCode());
-        $this->assertSame('contacted', $updated->getData(true)['data']->stage);
+        $this->assertSame('contacted', $updated->getData(true)['data']['stage']);
 
         [$deleteRequest, $deleteTenant] = $this->makeRequest('DELETE', '/api/website/v1/crm/leads/'.$lead->id);
         $deleted = $controller->destroy($deleteRequest, $lead->id, $deleteTenant);
@@ -109,7 +109,7 @@ final class CrmLeadControllerTest extends TestCase
             'name' => 'Tenant A Lead',
             'phone' => '+919876543210',
         ]);
-        $leadId = $controller->store($request, $tenant)->getData(true)['data']->id;
+        $leadId = $controller->store($request, $tenant)->getData(true)['data']['id'];
 
         [$updateRequest, $otherTenant] = $this->makeRequest('PATCH', '/api/website/v1/crm/leads/'.$leadId, ['stage' => 'closed'], self::ORG_B);
         $this->assertSame(404, $controller->update($updateRequest, $leadId, $otherTenant)->getStatusCode());
