@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Crm\ERegistrationApiController;
 use App\Http\Controllers\Api\Website\PropertyOwnershipController;
 use App\Http\Controllers\Api\Website\ProjectStructureController;
 use App\Http\Controllers\Api\Website\TenantReadController;
+use App\Http\Controllers\Api\Website\CrmLeadController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -67,6 +68,19 @@ Route::prefix('website/v1')
         });
 
         Route::middleware('website.permission:crm.view')->group(function () {
+            Route::middleware('website.permission:crm.create')->group(function () {
+                Route::post('/crm/leads', [CrmLeadController::class, 'store'])->name('api.website.crm.leads.store');
+            });
+
+            Route::middleware('website.permission:crm.update')->group(function () {
+                Route::patch('/crm/leads/{leadId}', [CrmLeadController::class, 'update'])->name('api.website.crm.leads.update');
+            });
+
+            Route::middleware('website.permission:crm.delete')->group(function () {
+                Route::delete('/crm/leads/{leadId}', [CrmLeadController::class, 'destroy'])->name('api.website.crm.leads.destroy');
+            });
+
+
             Route::get('/crm/leads', [TenantReadController::class, 'leads']);
             Route::get('/crm/leads/{leadId}', [TenantReadController::class, 'lead']);
             Route::get('/crm/leads/{leadId}/activity', [TenantReadController::class, 'leadActivity']);
