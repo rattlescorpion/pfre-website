@@ -29,6 +29,9 @@ Integrated pages:
 - `contacts.html`
 - `project-management.html`
 - `property-ownership.html`
+- `admin.html` (legacy dashboard shell, brand tokens and typography)
+- `team-directory.html` (operations form/table page)
+- `login.html` (authentication typography and brand tokens)
 
 ## Implementation rules for future modules
 
@@ -42,7 +45,7 @@ Integrated pages:
 
 ## Remaining UI consistency work
 
-The first pass establishes shared styling on the eleven operations pages above. The standalone admin dashboard, login/registration screens, team directory, legal/e-registration, reminders, and any remaining module-specific pages still require an inventory and controlled migration. Page-specific CSS and inline styles may still override shared primitives; each page must be visually regression-checked before removing legacy rules.
+The shared foundation now covers the core operations modules, Property Owners, the legacy Admin dashboard, Team Directory and Login. Public marketing pages remain outside this authenticated-operations system. The standalone admin dashboard, login/registration screens, team directory, legal/e-registration, reminders, and any remaining module-specific pages still require an inventory and controlled migration. Page-specific CSS and inline styles may still override shared primitives; each page must be visually regression-checked before removing legacy rules.
 
 ## Acceptance checklist
 
