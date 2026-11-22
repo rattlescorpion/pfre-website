@@ -104,6 +104,7 @@
         '<td><span class="text-muted text-xxs text-uppercase">' + escapeHtml(String(lead.source || 'manual').replace(/_/g, ' ')) + '</span></td>' +
         '<td class="text-muted">' + formatDate(lead.created_at || lead.createdAt) + '</td>' +
         '<td class="text-right"><div class="d-flex justify-end gap-1">' +
+        (lead.shareable_listing_text ? '<button type="button" class="btn btn-outline btn-sm py-1 px-2" data-copy-listing="' + escapeHtml(lead.id) + '" title="Copy approved property details">Copy details</button>' : '') +
         '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer" class="btn btn-green-inline btn-sm py-1 px-2" title="WhatsApp Chat">&#128172;</a>' +
         '<a href="tel:' + escapeHtml(phone) + '" class="btn btn-outline btn-sm py-1 px-2" title="Call Client">&#128222;</a>' +
         '<button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-lead="' + escapeHtml(lead.id) + '" title="Archive Lead">&times;</button>' +
@@ -166,7 +167,35 @@
       submit.disabled = false;
     }
   }
-  async function updateStage(id, stage) {
+
+  async function copyListingDetails(id) {
+    const lead = leads.find(function (item) { return item.id === id; });
+    const text = lead && typeof lead.shareable_listing_text === 'string' ? lead.shareable_listing_text : '';
+    if (!text) {
+      showMessage('No approved shareable property details are attached to this lead.', 'warning');
+      return;
+    }
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const field = document.createElement('textarea');
+        field.value = text;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('Clipboard access is unavailable.');
+      }
+      showMessage('Approved property details copied. Owner and unit identifiers are excluded.', 'success');
+    } catch (error) {
+      showMessage('Could not copy property details: ' + error.message, 'error');
+    }
+  }
+\n  async function updateStage(id, stage) {
     try {
       const result = await apiRequest(API + '/' + encodeURIComponent(id), {
         method: 'PATCH',
@@ -231,6 +260,11 @@
       });
     });
     byId('leadsTableBody').addEventListener('click', function (event) {
+      const copyButton = event.target.closest('[data-copy-listing]');
+      if (copyButton) {
+        copyListingDetails(copyButton.getAttribute('data-copy-listing'));
+        return;
+      }
       const button = event.target.closest('[data-delete-lead]');
       if (button) archiveLead(button.getAttribute('data-delete-lead'));
     });
