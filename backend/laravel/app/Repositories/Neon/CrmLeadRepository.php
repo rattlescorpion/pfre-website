@@ -14,7 +14,7 @@ final class CrmLeadRepository extends TenantScopedReadRepository
     protected ?string $softDeleteColumn = 'deleted_at';
 
     /**
-     * Do not expose the legacy payload through ordinary CRM reads.
+     * Expose only the pre-approved shareable text; never select private legacy payload fields.
      */
     protected function query(): Builder
     {
