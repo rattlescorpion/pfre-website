@@ -53,6 +53,77 @@ final class PropertyContactLinkRepository
         return $this->activeQuery()->where('contact_id', $contactId)->orderBy('id')->limit($limit)->get();
     }
 
+    /** @return Collection<int, object> */
+    public function ownershipExportRows(int $limit = 5000): Collection
+    {
+        $this->assertExportLimit($limit);
+
+        $organizationId = $this->tenant->organizationId();
+
+        return DB::table('property_contact_links as l')
+            ->join('properties as p', function ($join) use ($organizationId): void {
+                $join->on('p.id', '=', 'l.property_id')
+                    ->where('p.organization_id', '=', $organizationId)
+                    ->where('p.is_deleted', '=', false);
+            })
+            ->join('contacts as c', function ($join) use ($organizationId): void {
+                $join->on('c.id', '=', 'l.contact_id')
+                    ->where('c.organization_id', '=', $organizationId);
+            })
+            ->leftJoin('projects as pr', function ($join) use ($organizationId): void {
+                $join->on('pr.id', '=', 'p.project_id')
+                    ->where('pr.organization_id', '=', $organizationId);
+            })
+            ->leftJoin('project_buildings as b', function ($join) use ($organizationId): void {
+                $join->on('b.id', '=', 'p.building_id')
+                    ->where('b.organization_id', '=', $organizationId);
+            })
+            ->leftJoin('project_floors as f', function ($join) use ($organizationId): void {
+                $join->on('f.id', '=', 'p.floor_id')
+                    ->where('f.organization_id', '=', $organizationId);
+            })
+            ->leftJoin('project_unit_configurations as u', function ($join) use ($organizationId): void {
+                $join->on('u.id', '=', 'p.unit_configuration_id')
+                    ->where('u.organization_id', '=', $organizationId);
+            })
+            ->where('l.organization_id', $organizationId)
+            ->whereNull('l.deleted_at')
+            ->select([
+                'pr.name as project_name',
+                'pr.society_name',
+                'b.building_name',
+                'b.building_code',
+                'f.floor_label',
+                'f.floor_number',
+                'p.floor as property_floor',
+                'p.flat_number',
+                'p.address as property_address',
+                'p.locality',
+                'p.carpet_area',
+                'p.built_up_area',
+                'p.area_type',
+                'u.configuration_name',
+                'p.rera_id as property_rera_id',
+                'b.rera_registration_no as building_rera_id',
+                'pr.project_rera_id',
+                'c.display_name as contact_name',
+                'c.primary_phone as mobile_number',
+                'c.email as email_address',
+                'l.relationship_type',
+                'l.ownership_percentage',
+                'l.is_primary',
+                'l.verification_status',
+                'l.valid_from',
+                'l.valid_to',
+            ])
+            ->orderBy('pr.name')
+            ->orderBy('b.building_name')
+            ->orderBy('p.flat_number')
+            ->orderBy('c.display_name')
+            ->limit($limit)
+            ->get();
+    }
+
     /** @param array<string, mixed> $attributes */
     public function create(array $attributes): object
     {
@@ -237,6 +308,13 @@ final class PropertyContactLinkRepository
     {
         if ($limit < 1 || $limit > 200) {
             throw new InvalidArgumentException('The result limit must be between 1 and 200.');
+        }
+    }
+
+    private function assertExportLimit(int $limit): void
+    {
+        if ($limit < 1 || $limit > 5000) {
+            throw new InvalidArgumentException('The export limit must be between 1 and 5000 rows.');
         }
     }
 }
