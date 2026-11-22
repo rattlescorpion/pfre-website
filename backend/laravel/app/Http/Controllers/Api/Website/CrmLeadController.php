@@ -153,6 +153,7 @@ final class CrmLeadController extends BaseApiController
                 'id', 'name', 'phone', 'email', 'intent', 'locality', 'budget',
                 'stage', 'source', 'follow_up_at', 'notes', 'assigned_team_member_id',
                 'created_by', 'updated_by', 'created_at', 'updated_at',
+                DB::raw("legacy_payload->'shareable_listing'->>'text' AS shareable_listing_text"),
             ])
             ->where('organization_id', $organizationId)
             ->where('id', $leadId)
