@@ -4,7 +4,7 @@
 @section('title', 'Add New Lead')
 
 @section('content')
-<div x-data="{ step: 1 }">
+<div x-data="{ step: 1, nextStep() { const panel = this.$root.querySelector('[data-step="' + this.step + '"]'); if (!panel) return; const invalid = Array.from(panel.querySelectorAll('input, select, textarea')).find((field) => !field.checkValidity()); if (invalid) { invalid.reportValidity(); return; } this.step = Math.min(3, this.step + 1); } }">
     {{-- Breadcrumb --}}
     <nav class="flex mb-6" aria-label="Breadcrumb">
         <ol class="inline-flex items-center space-x-1 md:space-x-3">
@@ -16,9 +16,9 @@
         </ol>
     </nav>
 
-    <div class="max-w-3xl mx-auto">
-        <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-            <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Add New Lead</h1>
+    <div class="mx-auto w-full max-w-3xl space-y-6">
+        <div class="pfre-card p-5 sm:p-7">
+            <x-page-header eyebrow="CRM" title="Add New Lead" description="Capture the contact and their property requirements." />
 
             {{-- Step Progress --}}
             <div class="flex mb-8">
@@ -49,11 +49,11 @@
                 @csrf
 
                 {{-- Step 1: Basic Information --}}
-                <div x-show="step === 1">
+                <div x-show="step === 1" data-step="1">
                     <div class="space-y-6">
                         <div>
                             <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Full Name *</label>
-                            <input type="text" name="name" id="name"
+                            <input type="text" name="name" id="name" x-ref="leadName" :required="step === 1"
                                    class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500"
                                    required>
                         </div>
@@ -61,7 +61,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <label for="phone" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Phone Number *</label>
-                                <input type="tel" name="phone" id="phone"
+                                <input type="tel" name="phone" id="phone" x-ref="leadPhone" :required="step === 1"
                                        class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500"
                                        required>
                             </div>
@@ -99,11 +99,11 @@
                 </div>
 
                 {{-- Step 2: Requirements --}}
-                <div x-show="step === 2">
+                <div x-show="step === 2" data-step="2">
                     <div class="space-y-6">
                         <div>
                             <label for="intent" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Intent *</label>
-                            <select name="intent" id="intent"
+                            <select name="intent" id="intent" x-ref="leadIntent" :required="step === 2"
                                     class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500"
                                     required>
                                 <option value="">Select Intent</option>
@@ -139,20 +139,24 @@
 
                 {{-- Step 3: Confirmation --}}
                 <div x-show="step === 3">
-                    <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-6">
-                        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Confirm Details</h3>
-                        <p class="text-gray-600 dark:text-gray-400">Please review the information before saving the lead.</p>
-                        {{-- A real summary could be added here using Alpine bindings --}}
+                    <div class="rounded-lg bg-gray-50 p-5 dark:bg-gray-700/50">
+                        <h3 class="mb-4 text-lg font-semibold text-gray-900 dark:text-white">Review lead details</h3>
+                        <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div><dt class="text-xs font-semibold uppercase text-gray-500">Name</dt><dd class="mt-1 text-sm text-gray-900 dark:text-white" x-text="$refs.leadName.value || '—'"></dd></div>
+                            <div><dt class="text-xs font-semibold uppercase text-gray-500">Phone</dt><dd class="mt-1 text-sm text-gray-900 dark:text-white" x-text="$refs.leadPhone.value || '—'"></dd></div>
+                            <div><dt class="text-xs font-semibold uppercase text-gray-500">Intent</dt><dd class="mt-1 text-sm capitalize text-gray-900 dark:text-white" x-text="$refs.leadIntent.options[$refs.leadIntent.selectedIndex]?.text || '—'"></dd></div>
+                        </dl>
+                        <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">Review the details before saving this lead.</p>
                     </div>
                 </div>
 
                 {{-- Navigation Buttons --}}
-                <div class="flex justify-between mt-8">
+                <div class="mt-8 flex flex-col-reverse gap-3 border-t border-gray-200 pt-5 dark:border-gray-700 sm:flex-row sm:justify-between">
                     <button type="button" @click="step--" x-show="step > 1"
                             class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
                         Previous
                     </button>
-                    <button type="button" @click="step++" x-show="step < 3"
+                    <button type="button" @click="nextStep()" x-show="step < 3"
                             class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700">
                         Next
                     </button>
