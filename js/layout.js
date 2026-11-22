@@ -87,7 +87,7 @@
         </button>
       </div>
 
-      <div class="mobile-menu" id="mobileNavigation" aria-label="Mobile navigation">
+      <nav class="mobile-menu" id="mobileNavigation" aria-label="Mobile navigation">
         <div class="mob-section">Navigation</div>
         <a href="/">&#127968; Home</a>
         <a href="properties.html">&#127970; All Properties</a>
@@ -101,12 +101,13 @@
         <a href="tel:${BRAND.phone}">&#128222; Call ${BRAND.displayPhone}</a>
         <a href="https://wa.me/${BRAND.phone.replace('+', '')}?text=Hello%20Property%20Finder%20Real%20Estate,%20I%20am%20looking%20for%20property%20assistance.">&#128172; WhatsApp Us</a>
         <a href="post-property.html" class="btn btn-primary mob-cta">Post Free Listing</a>
-      </div>
+      </nav>
     `;
   }
 
   function markActiveNavigation() {
-    const currentPath = window.location.pathname.replace(/\\.html$/i, '').replace(/\\/+$/, '') || '/';
+    const rawCurrentPath = window.location.pathname.replace(/\.html$/i, '').replace(/\/+$/, '') || '/';
+    const currentPath = rawCurrentPath === '/index' ? '/' : rawCurrentPath;
     const links = document.querySelectorAll('.navbar .nav-link, .navbar .mobile-menu a');
 
     links.forEach(link => {
@@ -115,7 +116,7 @@
 
       let targetPath;
       try {
-        targetPath = new URL(rawHref, window.location.origin).pathname.replace(/\\.html$/i, '').replace(/\\/+$/, '') || '/';
+        targetPath = new URL(rawHref, window.location.origin).pathname.replace(/\.html$/i, '').replace(/\/+$/, '') || '/';
       } catch (error) {
         return;
       }
