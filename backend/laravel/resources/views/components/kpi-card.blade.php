@@ -1,25 +1,37 @@
-{{-- resources/views/components/kpi-card.blade.php --}}
-@props(['title' => '', 'value' => '', 'icon' => '', 'trend' => null, 'trendColor' => 'green'])
+{{-- Shared KPI card; trend colors are allowlisted to prevent arbitrary utility classes. --}}
+@props(['title' => '', 'value' => '', 'icon' => '', 'trend' => null, 'trendColor' => 'green', 'description' => null])
 
-<div class="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg hover:shadow-lg transition-shadow duration-200">
-    <div class="p-5">
-        <div class="flex items-center">
-            <div class="flex-shrink-0">
-                <svg class="h-10 w-10 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $icon }}" />
+@php
+    $trendClasses = [
+        'green' => 'text-green-700 dark:text-green-300',
+        'red' => 'text-red-700 dark:text-red-300',
+        'amber' => 'text-amber-700 dark:text-amber-300',
+        'blue' => 'text-primary-700 dark:text-primary-300',
+        'gray' => 'text-gray-600 dark:text-gray-300',
+    ];
+    $trendClass = $trendClasses[$trendColor] ?? $trendClasses['gray'];
+@endphp
+
+<article class="pfre-card p-5 transition-shadow duration-200 hover:shadow-md">
+    <div class="flex min-w-0 items-start gap-4">
+        @if ($icon)
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300" aria-hidden="true">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $icon }}"/>
                 </svg>
-            </div>
-            <div class="ml-5 w-0 flex-1">
-                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">{{ $title }}</dt>
-                <dd class="flex items-baseline">
-                    <div class="text-2xl font-semibold text-gray-900 dark:text-white">{{ $value }}</div>
-                    @if($trend)
-                        <span class="ml-2 text-sm font-semibold text-{{ $trendColor }}-600">
-                            {{ $trend }}
-                        </span>
-                    @endif
-                </dd>
-            </div>
-        </div>
+            </span>
+        @endif
+        <dl class="min-w-0 flex-1">
+            <dt class="truncate text-sm font-medium text-gray-500 dark:text-gray-400">{{ $title }}</dt>
+            <dd class="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span class="text-2xl font-bold tabular-nums tracking-tight text-gray-900 dark:text-white">{{ $value }}</span>
+                @if ($trend)
+                    <span class="text-xs font-semibold {{ $trendClass }}">{{ $trend }}</span>
+                @endif
+            </dd>
+            @if ($description)
+                <dd class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $description }}</dd>
+            @endif
+        </dl>
     </div>
-</div>
+</article>
