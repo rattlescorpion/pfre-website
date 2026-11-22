@@ -420,3 +420,60 @@ body.admin-body {
   .admin-body .own-form-grid { grid-template-columns: minmax(0, 1fr); }
   .admin-body .own-modal-card { max-height: calc(100dvh - 32px); }
 }
+
+
+/* Legacy admin dashboard and simple operations forms share the same brand tokens. */
+.admin-body .sidebar {
+  background: var(--sidebar, #0A0F1E);
+  color: var(--sidebar-text, #E2E8F0);
+  border-right-color: var(--sidebar-border, #1A2744);
+}
+.admin-body .topbar {
+  background: var(--card, #0F1729);
+  color: var(--text, #E2E8F0);
+  border-bottom-color: var(--border, #1A2744);
+}
+.admin-body .topbar-btn {
+  border-radius: 9px;
+  font-family: Montserrat, Inter, sans-serif;
+  font-weight: 700;
+}
+.admin-body .topbar-btn.primary {
+  background: var(--pfre-brand);
+  border-color: var(--pfre-brand);
+  color: #FFFFFF;
+}
+.admin-body .topbar-btn.primary:hover {
+  background: var(--pfre-brand-hover);
+  border-color: var(--pfre-brand-hover);
+}
+.admin-body .content {
+  max-width: var(--pfre-content-width);
+  margin-inline: auto;
+}
+.admin-body .card {
+  border-color: var(--border, #E2E8F0);
+  border-radius: var(--pfre-radius-md);
+  background: var(--card, #FFFFFF);
+  color: var(--text, #172033);
+  box-shadow: 0 2px 10px rgba(15,23,42,.035);
+}
+.admin-body .btn:not(.secondary):not(.btn-outline) {
+  background: var(--pfre-brand);
+  border-color: var(--pfre-brand);
+  color: #FFFFFF;
+}
+.admin-body .btn:not(.secondary):not(.btn-outline):hover {
+  background: var(--pfre-brand-hover);
+  border-color: var(--pfre-brand-hover);
+}
+.admin-body .btn.secondary {
+  background: var(--card, #FFFFFF);
+  border-color: var(--border, #D7DFEA);
+  color: var(--text, #334155);
+}
+.admin-body .btn.secondary:hover {
+  border-color: var(--pfre-brand);
+  color: var(--pfre-brand);
+  background: var(--pfre-brand-soft);
+}
