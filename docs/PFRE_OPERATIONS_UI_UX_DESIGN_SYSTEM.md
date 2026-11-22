@@ -3,6 +3,16 @@
 **Status:** Shared foundation added to the consolidation branch  
 **Scope:** Authenticated operations pages; public marketing pages are intentionally excluded.
 
+## Public-site brand token alignment (2026-11-22)
+
+The shared public stylesheet now uses the PFRE brand family as its source of truth:
+- Primary blue: `#1155CC`; hover: `#0D47A1`; soft surface: `#EAF1FF`.
+- Montserrat is the default body and display font, loaded through the shared stylesheet. This removes the DM Sans / Playfair Display / Plus Jakarta Sans split on pages using the shared base CSS.
+- Light-theme blue tokens use the PFRE primary; dark-theme interactive blue is adjusted to `#6EA0FF` for contrast while retaining the PFRE blue family.
+- Shared form focus, call action and other common interaction accents now resolve through the PFRE blue token rather than independent hard-coded blue values.
+
+This token-level pass intentionally does not replace the public-site navigation, page content, SEO metadata, or specialized property-card layouts. Those remain page-level review items; inline page styles and pages that do not load the shared base stylesheet still need separate audit.
+
 ## Design decisions
 
 - Brand primary: `#1155CC`; hover: `#0D47A1`.
