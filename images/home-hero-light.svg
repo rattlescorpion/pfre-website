@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 900">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e8f2ff"/><stop offset=".58" stop-color="#f5f8fd"/><stop offset="1" stop-color="#dce8f7"/></linearGradient>
+ <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#d6e7f6"/><stop offset=".5" stop-color="#a8c5df"/><stop offset="1" stop-color="#6d93b9"/></linearGradient>
+ <linearGradient id="tower" x2="1"><stop stop-color="#f4f7fb"/><stop offset=".48" stop-color="#c5d7e9"/><stop offset="1" stop-color="#8daac7"/></linearGradient>
+ <linearGradient id="warm" x2="0" y2="1"><stop stop-color="#fff1c8"/><stop offset="1" stop-color="#e7b77b"/></linearGradient>
+ <pattern id="win" width="30" height="42" patternUnits="userSpaceOnUse"><rect x="7" y="8" width="12" height="22" rx="2" fill="#fff2cf"/><path d="M22 8v22" stroke="#6d94b7" stroke-opacity=".25" stroke-width="2"/></pattern>
+ <linearGradient id="fade" x2="1"><stop stop-color="#f5f8fd" stop-opacity=".95"/><stop offset=".45" stop-color="#f5f8fd" stop-opacity=".58"/><stop offset="1" stop-color="#f5f8fd" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1800" height="900" fill="url(#sky)"/>
+<circle cx="1390" cy="175" r="110" fill="#fff4d7" opacity=".65"/>
+<path d="M0 680 Q330 640 620 680 T1200 660 T1800 650V900H0Z" fill="#c5d9e9"/>
+<g fill="#9eb8d0" opacity=".75">
+ <path d="M0 760V620h70v140h45V580h72v180h45V640h58v120h45V550h80v210h45V610h68v150h42V575h75v185h50V625h70v135h45V580h65v180h60V635h70v125h70V600h75v160h60V625h70v135h70V580h70v180h65V625h70v135h65V590h72v170h70V640h80v120h80v-95h70v95h60v140H0Z"/>
+</g>
+<!-- modern residential towers, concentrated on right half -->
+<g stroke="#7899b8" stroke-opacity=".6" stroke-width="3">
+ <path d="M920 900V430l65-62 160 20v512Z" fill="url(#tower)"/>
+ <path d="M980 368v532M1040 376v524M1100 384v516" fill="none" stroke="#fff" stroke-width="7" opacity=".6"/>
+ <path d="M936 470h190M936 545h190M936 620h190M936 695h190M936 770h190" fill="none"/>
+ <path d="M1190 900V260l80-70 190 42v668Z" fill="url(#glass)"/>
+ <path d="M1270 190v710M1340 205v695M1410 220v680" fill="none" stroke="#fff" stroke-width="8" opacity=".65"/>
+ <path d="M1208 330h235M1208 420h235M1208 510h235M1208 600h235M1208 690h235M1208 780h235" fill="none"/>
+ <path d="M1455 900V115l65-55 190 45v795Z" fill="url(#tower)"/>
+ <path d="M1520 60v840M1585 75v825M1650 90v810" fill="none" stroke="#fff" stroke-width="8" opacity=".72"/>
+ <path d="M1472 210h220M1472 310h220M1472 410h220M1472 510h220M1472 610h220M1472 710h220M1472 810h220" fill="none"/>
+</g>
+<g fill="url(#win)" opacity=".95">
+ <path d="M936 450h180v430H936z"/><path d="M1208 300h235v580h-235z"/><path d="M1472 150h220v730h-220z"/>
+</g>
+<!-- terrace and trees -->
+<path d="M720 840 Q1060 780 1400 835 T1800 810V900H720Z" fill="#789e83" opacity=".65"/>
+<g fill="#507e69"><circle cx="1120" cy="790" r="42"/><circle cx="1160" cy="770" r="50"/><circle cx="1210" cy="800" r="38"/><circle cx="1430" cy="790" r="44"/><circle cx="1480" cy="770" r="55"/><circle cx="1530" cy="800" r="38"/></g>
+<path d="M0 0h1800v900H0Z" fill="url(#fade)"/>
+</svg>
