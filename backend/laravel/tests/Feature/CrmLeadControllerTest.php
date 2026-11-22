@@ -41,6 +41,7 @@ final class CrmLeadControllerTest extends TestCase
             $table->string('updated_by')->nullable();
             $table->timestamps();
             $table->timestampTz('deleted_at')->nullable();
+            $table->json('legacy_payload')->default('{}');
         });
 
         Schema::create('pfre_crm_lead_activity', function (Blueprint $table): void {
@@ -100,6 +101,37 @@ final class CrmLeadControllerTest extends TestCase
         $this->assertSame(200, $deleted->getStatusCode());
         $this->assertNotNull(DB::table('pfre_crm_leads')->where('id', $lead['id'])->value('deleted_at'));
         $this->assertSame(3, DB::table('pfre_crm_lead_activity')->where('lead_id', $lead['id'])->count());
+    }
+
+
+    public function test_lead_reads_expose_only_the_allowlisted_shareable_listing_text_from_legacy_payload(): void
+    {
+        DB::table('pfre_crm_leads')->insert([
+            'id' => 'shareable-listing-lead',
+            'organization_id' => self::ORG_A,
+            'name' => 'Private Owner',
+            'phone' => '+919000000000',
+            'intent' => 'other',
+            'locality' => 'Malad West',
+            'stage' => 'new',
+            'source' => 'manual',
+            'legacy_payload' => json_encode([
+                'private_owner' => ['full_name' => 'Do Not Expose', 'mobile' => '+919999999999'],
+                'private_unit_details' => ['unit_internal' => ['flat_number' => '1602', 'floor' => '16th Floor', 'wing' => 'B Wing']],
+                'shareable_listing' => ['text' => 'MOVE-IN-MALAD | 2 BHK | 700 sq. ft. carpet'],
+            ], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        [$request, $tenant] = $this->makeRequest('GET', '/api/website/v1/crm/leads');
+        $repository = new CrmLeadRepository($tenant);
+        $lead = $repository->find('shareable-listing-lead');
+
+        $this->assertSame('MOVE-IN-MALAD | 2 BHK | 700 sq. ft. carpet', $lead['shareable_listing_text']);
+        $this->assertArrayNotHasKey('legacy_payload', $lead);
+        $this->assertArrayNotHasKey('private_owner', $lead);
+        $this->assertArrayNotHasKey('private_unit_details', $lead);
     }
 
     public function test_a_different_organization_cannot_update_or_delete_a_lead(): void
