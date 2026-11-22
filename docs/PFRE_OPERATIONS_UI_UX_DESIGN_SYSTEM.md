@@ -33,6 +33,12 @@ Integrated pages:
 - `team-directory.html` (operations form/table page)
 - `login.html` (authentication typography and brand tokens)
 
+## Recent project-structure cleanup
+
+- Removed a duplicate Property Owners navigation entry from Project Structure.
+- Removed duplicate modal backdrop/Escape-key event registration so each modal dismissal handler is attached once.
+- Preserved the existing tenant-scoped API calls, project/building/floor/configuration relationships and permission checks.
+
 ## Implementation rules for future modules
 
 1. Reuse the shared operations shell and existing CSS tokens; do not create another independent sidebar or button/form system.
