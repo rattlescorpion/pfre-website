@@ -315,6 +315,125 @@
         display: flex;
       }
     }
+  
+    /* ==========================================================
+       PFRE PROPERTIES — MODERN MARKETPLACE EDITION
+       Independent visual identity: white / soft grey / PFRE blue
+       ========================================================== */
+    body[data-page-theme="properties"] {
+      --blue:#1155CC;--blue-hover:#0D46AD;--blue-light:#EAF1FF;
+      --market-ink:#14233B;--market-muted:#68778D;
+      background:#F6F8FC !important;color:#14233B !important;
+      font-family:'Montserrat','DM Sans',sans-serif;
+    }
+    body[data-page-theme="properties"] main { background:#F6F8FC !important;color:#14233B !important; }
+    body[data-page-theme="properties"] .navbar {
+      background:#FFFFFF !important;border-bottom:1px solid #E6ECF4 !important;
+      box-shadow:0 5px 22px rgba(22,48,87,.06);
+    }
+    body[data-page-theme="properties"] .navbar .nav-link,
+    body[data-page-theme="properties"] .navbar .nav-phone { color:#1D2B43 !important; }
+    body[data-page-theme="properties"] .navbar .nav-link:hover,
+    body[data-page-theme="properties"] .navbar .nav-link.active { color:#1155CC !important; }
+    body[data-page-theme="properties"] .navbar .btn-primary { background:#1155CC !important;color:#fff !important; }
+    body[data-page-theme="properties"] .navbar .theme-toggle { background:#F1F5FB !important;color:#1155CC !important; }
+    body[data-page-theme="properties"] .page-hero {
+      padding:64px 5% 50px !important;text-align:center;
+      background:linear-gradient(135deg,#F5F8FF 0%,#EAF1FF 55%,#F8FAFD 100%) !important;
+      border-bottom:1px solid #E1E9F5 !important;
+    }
+    body[data-page-theme="properties"] .page-hero .section-label {
+      color:#1155CC !important;background:#E2ECFF !important;border:1px solid #D2E1FF;
+    }
+    body[data-page-theme="properties"] .page-hero h1 {
+      color:#14233B !important;font-family:'Montserrat',sans-serif !important;
+      font-weight:800;letter-spacing:-.04em;font-size:clamp(34px,4vw,50px) !important;
+    }
+    body[data-page-theme="properties"] .page-hero h1 em { color:#1155CC !important; }
+    body[data-page-theme="properties"] .page-hero p { color:#68778D !important; }
+    body[data-page-theme="properties"] .breadcrumb,
+    body[data-page-theme="properties"] .breadcrumb span:not(.breadcrumb-sep) { color:#53647C !important; }
+    body[data-page-theme="properties"] .breadcrumb a { color:#1155CC !important; }
+    body[data-page-theme="properties"] .catalog-wrapper {
+      max-width:1400px;padding:34px clamp(18px,4vw,56px) 80px;
+      background:#F6F8FC !important;
+    }
+    body[data-page-theme="properties"] .catalog-layout { grid-template-columns:280px minmax(0,1fr);gap:26px; }
+    body[data-page-theme="properties"] .filter-sidebar {
+      background:#FFFFFF !important;border:1px solid #E1E8F2 !important;
+      border-radius:16px;box-shadow:0 10px 30px rgba(18,45,85,.055);
+    }
+    body[data-page-theme="properties"] .filter-title { color:#33445D !important; }
+    body[data-page-theme="properties"] .filter-pill {
+      background:#F5F8FD;color:#42536B;border:1px solid #E1E8F2;
+    }
+    body[data-page-theme="properties"] .filter-pill.active,
+    body[data-page-theme="properties"] .filter-pill:hover {
+      background:#EAF1FF;color:#1155CC;border-color:#AFC9FF;
+    }
+    body[data-page-theme="properties"] .filter-select,
+    body[data-page-theme="properties"] .filter-input {
+      background:#FFFFFF !important;color:#14233B !important;border:1px solid #DCE4EF !important;
+      border-radius:10px;
+    }
+    body[data-page-theme="properties"] .filter-select:focus,
+    body[data-page-theme="properties"] .filter-input:focus {
+      border-color:#1155CC !important;box-shadow:0 0 0 3px rgba(17,85,204,.1);
+    }
+    body[data-page-theme="properties"] .catalog-toolbar {
+      border-bottom:1px solid #E0E7F1;
+    }
+    body[data-page-theme="properties"] .catalog-count { color:#263953; }
+    body[data-page-theme="properties"] .prop-card {
+      background:#FFFFFF !important;border:1px solid #E3EAF3 !important;
+      border-radius:15px;box-shadow:0 8px 24px rgba(20,45,80,.06);
+    }
+    body[data-page-theme="properties"] .prop-card:hover {
+      border-color:#AFC9FF !important;box-shadow:0 16px 34px rgba(17,85,204,.12);
+    }
+    body[data-page-theme="properties"] .prop-img { height:220px;background:#EAF0F8; }
+    body[data-page-theme="properties"] .prop-body { padding:18px; }
+    body[data-page-theme="properties"] .prop-price {
+      color:#1155CC !important;font-family:'Montserrat',sans-serif;font-size:22px;font-weight:800;
+    }
+    body[data-page-theme="properties"] .prop-title,
+    body[data-page-theme="properties"] .prop-title a { color:#172842 !important; }
+    body[data-page-theme="properties"] .prop-address { color:#718096 !important; }
+    body[data-page-theme="properties"] .prop-specs {
+      border-color:#E7EDF5 !important;background:#F8FAFD;
+      border-radius:10px;padding:12px 7px;
+    }
+    body[data-page-theme="properties"] .spec-item label { color:#8190A5 !important; }
+    body[data-page-theme="properties"] .spec-item span { color:#263953 !important; }
+    body[data-page-theme="properties"] .prop-card-actions .btn-primary {
+      background:#1155CC !important;color:#FFFFFF !important;border-color:#1155CC !important;
+    }
+    body[data-page-theme="properties"] .mobile-filter-trigger {
+      background:#1155CC;box-shadow:0 8px 18px rgba(17,85,204,.18);
+    }
+    body[data-page-theme="properties"] #noResults {
+      background:#FFFFFF !important;border-color:#E1E8F2 !important;
+    }
+    body[data-page-theme="properties"] #noResults h3 { color:#14233B !important; }
+    body[data-page-theme="properties"] .cta-section {
+      background:linear-gradient(120deg,#0C3478,#1155CC) !important;
+    }
+    body[data-page-theme="properties"] .footer { background:#081B3A !important; }
+    body[data-page-theme="properties"] .dropdown,
+    body[data-page-theme="properties"] .mobile-menu {
+      background:#FFFFFF !important;border-color:#E1E8F2 !important;
+    }
+    body[data-page-theme="properties"] .dropdown a,
+    body[data-page-theme="properties"] .mobile-menu a { color:#243650 !important; }
+    @media(max-width:960px) {
+      body[data-page-theme="properties"] .catalog-layout { grid-template-columns:minmax(0,1fr); }
+    }
+    @media(max-width:600px) {
+      body[data-page-theme="properties"] .page-hero { padding:46px 18px 38px !important; }
+      body[data-page-theme="properties"] .catalog-wrapper { padding:22px 14px 56px; }
+      body[data-page-theme="properties"] .prop-grid-4 { grid-template-columns:minmax(0,1fr); }
+    }
+
   </style>
 
   <!-- Schema Structured Data -->
@@ -328,7 +447,7 @@
   }
   </script>
 </head>
-<body>
+<body data-page-theme="properties">
 
   <!-- MASTER NAVBAR (Controlled from js/layout.js) -->
   <site-navbar></site-navbar>
