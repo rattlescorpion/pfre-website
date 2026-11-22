@@ -435,6 +435,189 @@
         grid-template-columns: 1fr;
       }
     }
+  
+    /* ==========================================================
+       PFRE PROJECTS — SIGNATURE PREMIUM EDITION
+       Independent visual identity: midnight / champagne / ivory
+       ========================================================== */
+    body[data-page-theme="projects"] {
+      --project-ink:#F4F0E8;
+      --project-muted:#A9B5C6;
+      --project-gold:#D8B978;
+      --project-gold-light:#F0D9A6;
+      --project-night:#071426;
+      --project-panel:#101F34;
+      --project-line:rgba(216,185,120,.22);
+      background:#071426 !important;
+      color:var(--project-ink) !important;
+      font-family:'DM Sans',sans-serif;
+    }
+    body[data-page-theme="projects"] main,
+    body[data-page-theme="projects"] .projects-container {
+      background:#071426 !important;
+      color:var(--project-ink) !important;
+    }
+    body[data-page-theme="projects"] .navbar {
+      background:#081629 !important;
+      border-bottom:1px solid var(--project-line) !important;
+      box-shadow:0 8px 30px rgba(0,0,0,.22);
+    }
+    body[data-page-theme="projects"] .navbar .nav-link,
+    body[data-page-theme="projects"] .navbar .nav-phone { color:#F4F0E8 !important; }
+    body[data-page-theme="projects"] .navbar .nav-link:hover,
+    body[data-page-theme="projects"] .navbar .nav-link.active { color:var(--project-gold-light) !important; }
+    body[data-page-theme="projects"] .navbar .btn-primary {
+      background:linear-gradient(135deg,#E7CE98,#C29B55) !important;
+      color:#101827 !important;border-color:#D8B978 !important;
+    }
+    body[data-page-theme="projects"] .navbar .theme-toggle {
+      background:#14253B !important;color:#E9D3A4 !important;border-color:var(--project-line) !important;
+    }
+    body[data-page-theme="projects"] .page-hero {
+      position:relative;isolation:isolate;overflow:hidden;
+      padding:100px 5% 82px !important;
+      text-align:left !important;
+      background:
+        radial-gradient(ellipse at 78% 18%,rgba(184,143,75,.18),transparent 36%),
+        radial-gradient(ellipse at 8% 100%,rgba(34,76,119,.34),transparent 45%),
+        linear-gradient(115deg,#071426 0%,#10243C 58%,#172B42 100%) !important;
+      border-bottom:1px solid var(--project-line) !important;
+    }
+    body[data-page-theme="projects"] .page-hero::after {
+      content:"";position:absolute;z-index:-1;right:-90px;top:-170px;width:560px;height:560px;
+      border:1px solid rgba(216,185,120,.16);border-radius:50%;
+      box-shadow:0 0 0 45px rgba(216,185,120,.025),0 0 0 90px rgba(216,185,120,.02);
+      pointer-events:none;
+    }
+    body[data-page-theme="projects"] .page-hero .section-label {
+      color:#E8D2A4 !important;background:rgba(216,185,120,.10) !important;
+      border:1px solid rgba(216,185,120,.32);letter-spacing:.15em;
+    }
+    body[data-page-theme="projects"] .page-hero h1 {
+      max-width:900px;color:#F7F2E8 !important;
+      font-family:'Playfair Display',serif !important;
+      font-size:clamp(38px,5.4vw,68px) !important;line-height:1.08;letter-spacing:-.035em;
+    }
+    body[data-page-theme="projects"] .page-hero h1 em { color:#D8B978 !important; }
+    body[data-page-theme="projects"] .page-hero p {
+      max-width:690px;margin:18px 0 20px !important;
+      color:#B8C3D1 !important;font-size:16px;line-height:1.8;
+    }
+    body[data-page-theme="projects"] .breadcrumb,
+    body[data-page-theme="projects"] .breadcrumb span:not(.breadcrumb-sep) { color:#D6DFEA !important; }
+    body[data-page-theme="projects"] .breadcrumb a { color:#E5C98D !important; }
+    body[data-page-theme="projects"] .projects-container { max-width:1380px;padding-top:42px; }
+    body[data-page-theme="projects"] .filter-panel {
+      background:linear-gradient(145deg,#12243A,#0D1B2E) !important;
+      border:1px solid var(--project-line) !important;border-radius:18px;
+      box-shadow:0 18px 55px rgba(0,0,0,.22);padding:26px;
+    }
+    body[data-page-theme="projects"] .filter-panel,
+    body[data-page-theme="projects"] .filter-panel span { color:#E9EDF3; }
+    body[data-page-theme="projects"] .filter-field {
+      background:#09172A !important;color:#F4F0E8 !important;
+      border:1px solid rgba(216,185,120,.25) !important;border-radius:10px;
+    }
+    body[data-page-theme="projects"] .filter-field::placeholder { color:#91A0B4; }
+    body[data-page-theme="projects"] .status-pill {
+      color:#C4CEDA;background:#0A192B;border-color:#2A3A50;
+    }
+    body[data-page-theme="projects"] .status-pill.active,
+    body[data-page-theme="projects"] .status-pill:hover {
+      color:#111827;background:linear-gradient(135deg,#E8D3A4,#C49D5D);
+      border-color:#D8B978;
+    }
+    body[data-page-theme="projects"] .reset-btn {
+      color:#E7D3A7;border-color:var(--project-line);
+    }
+    body[data-page-theme="projects"] .premium-project-card,
+    body[data-page-theme="projects"] .project-card-lg {
+      background:linear-gradient(145deg,#14253A,#0D1A2B) !important;
+      border:1px solid rgba(216,185,120,.22) !important;border-radius:20px;
+      box-shadow:0 18px 48px rgba(0,0,0,.25);overflow:hidden;
+    }
+    body[data-page-theme="projects"] .premium-project-card:hover,
+    body[data-page-theme="projects"] .project-card-lg:hover {
+      border-color:#D8B978 !important;box-shadow:0 24px 60px rgba(0,0,0,.34);
+    }
+    body[data-page-theme="projects"] .project-media-wrap,
+    body[data-page-theme="projects"] .project-img-lg { background:#0A1728; }
+    body[data-page-theme="projects"] .project-details-body,
+    body[data-page-theme="projects"] .project-content-lg { color:#F4F0E8;padding:30px; }
+    body[data-page-theme="projects"] .project-title-lg,
+    body[data-page-theme="projects"] .project-title-lg a,
+    body[data-page-theme="projects"] .project-header-top h3 {
+      color:#F5F0E6 !important;font-family:'Playfair Display',serif !important;
+    }
+    body[data-page-theme="projects"] .project-location,
+    body[data-page-theme="projects"] .project-location-lg,
+    body[data-page-theme="projects"] .project-summary,
+    body[data-page-theme="projects"] .project-desc-line { color:#AEBBCD !important; }
+    body[data-page-theme="projects"] .price-value,
+    body[data-page-theme="projects"] .project-price,
+    body[data-page-theme="projects"] .text-blue { color:#E4C27F !important; }
+    body[data-page-theme="projects"] .spec-matrix,
+    body[data-page-theme="projects"] .project-details-grid {
+      background:rgba(4,14,27,.52) !important;border:1px solid rgba(216,185,120,.18) !important;
+      border-radius:12px;
+    }
+    body[data-page-theme="projects"] .spec-node label,
+    body[data-page-theme="projects"] .p-detail-item label { color:#9BAABD !important; }
+    body[data-page-theme="projects"] .spec-node span,
+    body[data-page-theme="projects"] .p-detail-item strong { color:#F0E9DC !important; }
+    body[data-page-theme="projects"] .amenity-pill {
+      color:#E6D2A6;background:rgba(216,185,120,.08);
+      border-color:rgba(216,185,120,.2);
+    }
+    body[data-page-theme="projects"] .project-actions-row,
+    body[data-page-theme="projects"] .project-card-actions { border-color:rgba(216,185,120,.18); }
+    body[data-page-theme="projects"] .project-actions-row .btn-primary,
+    body[data-page-theme="projects"] .project-card-actions .btn-primary {
+      color:#101827 !important;background:linear-gradient(135deg,#E8D3A4,#C49D5D) !important;
+      border-color:#D8B978 !important;
+    }
+    body[data-page-theme="projects"] .project-actions-row .btn-outline,
+    body[data-page-theme="projects"] .project-card-actions .btn-outline {
+      color:#E8D3A4 !important;border-color:rgba(216,185,120,.42) !important;background:transparent !important;
+    }
+    body[data-page-theme="projects"] #emptyProjectsState {
+      background:#101F34 !important;border-color:var(--project-line) !important;
+    }
+    body[data-page-theme="projects"] #emptyProjectsState h3,
+    body[data-page-theme="projects"] #emptyProjectsState p { color:#E8EDF4 !important; }
+    body[data-page-theme="projects"] .section-alt,
+    body[data-page-theme="projects"] .section.section-alt {
+      background:#0B192B !important;color:#F4F0E8 !important;
+      border-top:1px solid rgba(216,185,120,.12);
+    }
+    body[data-page-theme="projects"] .section-label { color:#E1C58C;background:rgba(216,185,120,.1); }
+    body[data-page-theme="projects"] .section-title,
+    body[data-page-theme="projects"] .section-alt h2,
+    body[data-page-theme="projects"] .section-alt h4 { color:#F4F0E8 !important; }
+    body[data-page-theme="projects"] .section-alt p { color:#AEBBCD !important; }
+    body[data-page-theme="projects"] .section-alt > div > div > div {
+      background:#12243A !important;border-color:rgba(216,185,120,.18) !important;
+    }
+    body[data-page-theme="projects"] .cta-section {
+      background:radial-gradient(ellipse at 80% 0%,rgba(216,185,120,.18),transparent 42%),linear-gradient(120deg,#081629,#172C45) !important;
+      border-top:1px solid var(--project-line);
+    }
+    body[data-page-theme="projects"] .footer {
+      background:#050D19 !important;border-top:1px solid var(--project-line);
+    }
+    body[data-page-theme="projects"] .dropdown,
+    body[data-page-theme="projects"] .mobile-menu {
+      background:#0D1B2E !important;border-color:var(--project-line) !important;
+    }
+    body[data-page-theme="projects"] .dropdown a,
+    body[data-page-theme="projects"] .mobile-menu a { color:#E9EDF3 !important; }
+    @media(max-width:768px) {
+      body[data-page-theme="projects"] .page-hero { padding:66px 22px 54px !important; }
+      body[data-page-theme="projects"] .project-details-body,
+      body[data-page-theme="projects"] .project-content-lg { padding:22px 18px; }
+      body[data-page-theme="projects"] .filter-panel { padding:18px; }
+    }
+
   </style>
 
   <!-- Schema: ItemList for Apartment Complexes -->
@@ -448,7 +631,7 @@
   }
   </script>
 </head>
-<body>
+<body data-page-theme="projects">
 
   <!-- MASTER NAVBAR (Single Source from /js/layout.js) -->
   <site-navbar></site-navbar>
