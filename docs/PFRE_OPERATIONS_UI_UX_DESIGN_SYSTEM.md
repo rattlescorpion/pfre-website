@@ -60,6 +60,18 @@ Keep the Tailwind palette and CSS custom properties synchronized when changing b
 6. Never hide data or actions solely through CSS; permissions must be enforced by the backend and navigation visibility must reflect the effective permission set.
 7. Do not change public marketing-page typography or layout as part of operations UI work.
 
+## Laravel shared component rollout (2026-11-22)
+
+A reusable Blade page header and Tailwind component layer now provide a common baseline for Laravel screens:
+
+- `<x-page-header>` standardizes eyebrow, title, description and right-aligned page actions.
+- `pfre-page`, `pfre-card`, `pfre-card-header`, `pfre-section-title`, `pfre-btn-primary`, `pfre-btn-secondary`, `pfre-form-label`, `pfre-form-control`, `pfre-table`, `pfre-table-heading`, `pfre-table-cell`, `pfre-table-row` and `pfre-empty-state` are shared utility components in `resources/css/app.css`.
+- Dashboard, Leads create, HRMS Employee Directory, Property Inventory and Add Property have been migrated to the shared page/header/card/table/form patterns.
+- The Laravel theme preference is stored as `pfre-theme` and restored before the page stylesheet is applied, with a safe light-theme fallback when browser storage is unavailable.
+- The Leads wizard now validates the visible step before advancing and shows a review summary on the confirmation step. Required-field constraints are scoped to the relevant step so hidden fields do not block final submission.
+
+This is a first controlled migration, not a claim that every Laravel view is now visually identical. The login page, e-Registration view, welcome page, PDF export and shared shell partials remain separate audit targets. The PDF export is a print document and should use its own print-specific layout while retaining PFRE typography and colors.
+
 ## Remaining UI consistency work
 
 The shared foundation now covers the core operations modules, Property Owners, the legacy Admin dashboard, Team Directory and Login. Public marketing pages remain outside this authenticated-operations system. The standalone admin dashboard, login/registration screens, team directory, legal/e-registration, reminders, and any remaining module-specific pages still require an inventory and controlled migration. Page-specific CSS and inline styles may still override shared primitives; each page must be visually regression-checked before removing legacy rules.
