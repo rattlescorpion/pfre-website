@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Mumbai luxury residential skyline at twilight</title>
+<desc id="desc">A cinematic twilight skyline with modern residential towers, glowing windows, the Arabian Sea and distant city lights.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#07152f"/><stop offset=".58" stop-color="#163d70"/><stop offset="1" stop-color="#d58b87"/></linearGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#193d66"/><stop offset="1" stop-color="#07172f"/></linearGradient>
+ <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#142c4d"/><stop offset=".5" stop-color="#244e77"/><stop offset="1" stop-color="#0b1d38"/></linearGradient>
+ <linearGradient id="glow" x2="0" y2="1"><stop stop-color="#f7d79a" stop-opacity=".95"/><stop offset="1" stop-color="#e9a66b" stop-opacity=".25"/></linearGradient>
+ <pattern id="windows" width="34" height="42" patternUnits="userSpaceOnUse"><rect x="8" y="8" width="12" height="19" rx="1" fill="#f3c989" opacity=".8"/><rect x="23" y="8" width="5" height="19" fill="#83b5d8" opacity=".22"/></pattern>
+ <pattern id="windows2" width="28" height="36" patternUnits="userSpaceOnUse"><rect x="6" y="7" width="9" height="15" fill="#f7d79a" opacity=".7"/><rect x="18" y="7" width="5" height="15" fill="#a9c7e2" opacity=".28"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="1040" cy="575" r="180" fill="#edaa9b" opacity=".12"/>
+<path d="M0 610 Q260 570 520 615 T1040 600 T1600 590 V900 H0Z" fill="url(#sea)"/>
+<g fill="#132b4a" opacity=".8">
+ <path d="M0 580h75v-70h45v70h45v-95h55v95h48v-48h44v48h48v-120h58v120h50v-76h42v76h45v-100h50v100h60v-66h40v66h60v-120h56v120h50v-82h52v82h70v-60h42v60h80v-98h60v98h72v-64h48v64h72v-90h55v90h70v-62h50v62h65v-82h52v82h65v-55h60v55h45v320H0Z"/>
+</g>
+<g opacity=".7" fill="#f1bd7d">
+ <circle cx="76" cy="650" r="3"/><circle cx="135" cy="680" r="2"/><circle cx="220" cy="635" r="3"/><circle cx="310" cy="695" r="2"/><circle cx="402" cy="655" r="3"/><circle cx="500" cy="690" r="2"/><circle cx="620" cy="642" r="3"/><circle cx="735" cy="685" r="2"/><circle cx="845" cy="650" r="3"/><circle cx="960" cy="688" r="2"/><circle cx="1080" cy="642" r="3"/><circle cx="1190" cy="680" r="2"/><circle cx="1320" cy="635" r="3"/><circle cx="1450" cy="680" r="2"/><circle cx="1540" cy="640" r="3"/>
+</g>
+<!-- left residential tower -->
+<g>
+ <path d="M0 900V125l70-55 135 35v795Z" fill="url(#glass)" stroke="#456889" stroke-width="3"/>
+ <path d="M70 70v830" stroke="#8db2cc" stroke-opacity=".45" stroke-width="5"/>
+ <path d="M0 170h205M0 270h205M0 370h205M0 470h205M0 570h205M0 670h205M0 770h205" stroke="#7ba4c5" stroke-opacity=".45" stroke-width="4"/>
+ <path d="M12 185h180v690H12Z" fill="url(#windows)" opacity=".56"/>
+ <path d="M0 155h210" stroke="#f0c47e" stroke-width="6"/>
+ <path d="M0 270h210" stroke="#f0c47e" stroke-width="4" opacity=".5"/>
+</g>
+<!-- right tower cluster -->
+<g>
+ <path d="M1280 900V300l60-52 160 30v622Z" fill="url(#glass)" stroke="#52799c" stroke-width="3"/>
+ <path d="M1340 248v652M1410 263v637M1480 276v624" stroke="#8fb5d1" stroke-opacity=".45" stroke-width="4"/>
+ <path d="M1292 330h196v550h-196Z" fill="url(#windows2)" opacity=".72"/>
+ <path d="M1300 315h300M1300 420h300M1300 525h300M1300 630h300M1300 735h300" stroke="#8fb5d1" stroke-opacity=".32" stroke-width="4"/>
+ <path d="M1350 247h160" stroke="#f4c987" stroke-width="6"/>
+ <path d="M1480 900V170l44-40 76 26v744Z" fill="#102641" stroke="#4e7595" stroke-width="3"/>
+ <path d="M1530 130v770M1570 148v752" stroke="#87acc8" stroke-opacity=".4" stroke-width="3"/>
+ <path d="M1488 210h112M1488 300h112M1488 390h112M1488 480h112M1488 570h112M1488 660h112M1488 750h112" stroke="#7fa6c7" stroke-opacity=".38" stroke-width="3"/>
+ <path d="M1490 220h104v650h-104Z" fill="url(#windows2)" opacity=".72"/>
+</g>
+<!-- mid-distance towers -->
+<g fill="#0d2440" stroke="#52789b" stroke-opacity=".5" stroke-width="2">
+ <path d="M270 900V580l45-38 70 16v342Z"/><path d="M390 900V650l35-28 72 10v268Z"/>
+ <path d="M510 900V540l52-35 86 20v375Z"/><path d="M670 900V620l44-30 80 15v295Z"/>
+ <path d="M820 900V565l55-40 92 20v355Z"/><path d="M1000 900V635l42-28 78 14v279Z"/>
+ <path d="M1140 900V520l48-34 74 16v398Z"/>
+</g>
+<g fill="url(#glow)" opacity=".8">
+ <path d="M286 610h8v18h-8zm25 0h8v18h-8zm25 0h8v18h-8zm-50 44h8v18h-8zm25 0h8v18h-8zm25 0h8v18h-8z"/>
+ <path d="M526 570h9v20h-9zm28 0h9v20h-9zm28 0h9v20h-9zm-56 48h9v20h-9zm28 0h9v20h-9zm28 0h9v20h-9z"/>
+ <path d="M838 600h9v20h-9zm28 0h9v20h-9zm28 0h9v20h-9zm-56 48h9v20h-9zm28 0h9v20h-9zm28 0h9v20h-9z"/>
+ <path d="M1156 555h8v18h-8zm24 0h8v18h-8zm24 0h8v18h-8zm-48 44h8v18h-8zm24 0h8v18h-8zm24 0h8v18h-8z"/>
+</g>
+<!-- subtle sea reflections -->
+<g stroke="#e6b78e" stroke-opacity=".3" stroke-width="3"><path d="M360 810h120m-70 22h180m220-28h160m-100 25h240m80-35h120"/></g>
+<rect width="1600" height="900" fill="#07152f" opacity=".08"/>
+</svg>
