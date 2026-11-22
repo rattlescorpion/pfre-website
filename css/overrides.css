@@ -60,7 +60,7 @@ body, main, article, aside {
 }
 
 .breadcrumb a {
-  color: var(--blue, #2563EB);
+  color: var(--blue, var(--blue, #1155CC));
   text-decoration: none;
   transition: color 0.2s ease, opacity 0.2s ease;
   border-bottom: 1px solid transparent;
@@ -223,7 +223,7 @@ textarea:focus,
 .form-control:focus {
   border-color: var(--border-focus, var(--blue, #2563EB)) !important;
   background: var(--input-bg-focus, var(--card, var(--white, #FFFFFF))) !important;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+  box-shadow: 0 0 0 3px rgba(17, 85, 204, 0.12) !important;
 }
 
 /* ── 5. Floating Contact Actions - Bottom-Right ── */
@@ -273,7 +273,7 @@ textarea:focus,
 }
 
 .fab-call {
-  background: #2563EB !important;
+  background: var(--blue, #1155CC) !important;
   color: #FFFFFF !important;
 }
 
