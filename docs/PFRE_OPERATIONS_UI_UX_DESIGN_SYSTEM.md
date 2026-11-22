@@ -39,6 +39,17 @@ Integrated pages:
 - Removed duplicate modal backdrop/Escape-key event registration so each modal dismissal handler is attached once.
 - Preserved the existing tenant-scoped API calls, project/building/floor/configuration relationships and permission checks.
 
+## Laravel application shell alignment
+
+The authenticated Laravel application now uses the same PFRE primary palette and Montserrat typography as the static operations pages:
+
+- Tailwind `primary-500`: `#1155CC`; `primary-600`: `#0D47A1`.
+- The remaining primary scale is derived from the PFRE blue family in both `tailwind.config.js` and `resources/css/design-tokens.css`.
+- The shared sans-serif stack begins with Montserrat, then Inter and system fallbacks.
+- The Laravel application layout loads Montserrat weights 400–800.
+
+Keep the Tailwind palette and CSS custom properties synchronized when changing brand tokens. This aligns the backend application shell's brand foundation; it does not replace a page-by-page visual regression review of every Blade view.
+
 ## Implementation rules for future modules
 
 1. Reuse the shared operations shell and existing CSS tokens; do not create another independent sidebar or button/form system.
