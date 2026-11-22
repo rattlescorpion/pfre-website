@@ -1,6 +1,6 @@
 {{-- resources/views/layouts/app.blade.php --}}
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" x-data="{ sidebarOpen: true, darkMode: false }" :class="{ 'dark': darkMode }">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" x-data="{ sidebarOpen: false, darkMode: false }" :class="{ 'dark': darkMode }">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,11 +20,14 @@
 </head>
 <body class="font-sans antialiased bg-gray-50 dark:bg-gray-900">
 
+    {{-- Mobile navigation backdrop --}}
+    <button type="button" x-cloak x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 z-40 bg-gray-900/50 lg:hidden" aria-label="Close navigation"></button>
+
     {{-- Sidebar --}}
     @include('layouts.partials.sidebar')
 
     {{-- Main Content Wrapper --}}
-    <div class="lg:pl-64 flex flex-col min-h-screen" :class="{ 'lg:pl-64': sidebarOpen, 'lg:pl-20': !sidebarOpen }">
+    <div class="flex min-h-screen flex-col lg:pl-64">
         {{-- Top Navigation --}}
         @include('layouts.partials.topnav')
 
