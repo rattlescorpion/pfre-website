@@ -1,0 +1,49 @@
+/* PFRE Unified Design System — shared visual language across all pages */
+:root {
+  --pfre-brand:#1155CC; --pfre-brand-hover:#0D45A8; --pfre-brand-soft:#EAF1FF;
+  --pfre-ink:#14213D; --pfre-muted:#64748B; --pfre-border:#DCE4F0;
+  --pfre-surface:#FFFFFF; --pfre-canvas:#F6F8FC;
+  --pfre-radius-sm:8px; --pfre-radius-md:12px; --pfre-radius-lg:18px;
+  --pfre-shadow-sm:0 2px 8px rgba(15,35,75,.06);
+  --pfre-shadow-md:0 8px 24px rgba(15,35,75,.09);
+  --blue:#1155CC; --blue-dark:#0D45A8; --blue-hover:#0D45A8;
+  --blue-light:#EAF1FF; --border-focus:#1155CC;
+  --font-body:'Montserrat',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+html { -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+body { font-family:'Montserrat',system-ui,-apple-system,'Segoe UI',sans-serif !important; }
+button,input,select,textarea { font-family:'Montserrat',system-ui,-apple-system,'Segoe UI',sans-serif; }
+h1,h2,h3,h4,h5,h6,.page-title,.section-title { font-family:'Montserrat',system-ui,sans-serif; letter-spacing:-.025em; }
+a { text-underline-offset:3px; }
+:focus-visible { outline:3px solid rgba(17,85,204,.32); outline-offset:2px; }
+.btn,.button,.btn-primary,.btn-secondary,.btn-outline,.btn-gold,.btn-submit,
+button.btn, a.btn, input[type=submit],input[type=button] {
+  border-radius:10px; font-family:'Montserrat',system-ui,sans-serif;
+  font-weight:700; letter-spacing:.005em; transition:background-color .18s ease,
+  border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.btn-primary,.btn-primary:visited,.btn-submit,input[type=submit] {
+  background:#1155CC; border-color:#1155CC; color:#fff;
+}
+.btn-primary:hover,.btn-submit:hover,input[type=submit]:hover {
+  background:#0D45A8; border-color:#0D45A8; box-shadow:0 5px 14px rgba(17,85,204,.22);
+}
+.btn-outline { border:1px solid #C9D5E7; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=submit]):not([type=button]),
+select,textarea {
+  border-radius:9px; border-color:var(--pfre-border); font-family:'Montserrat',system-ui,sans-serif;
+}
+input:focus,select:focus,textarea:focus {
+  border-color:#1155CC !important; box-shadow:0 0 0 3px rgba(17,85,204,.12) !important; outline:none;
+}
+.card,.listing-card,.service-card,.property-card,.project-card,.testimonial-card,.form-card,.content-card {
+  border-radius:14px; box-shadow:var(--pfre-shadow-sm);
+}
+.card:hover,.listing-card:hover,.service-card:hover,.property-card:hover,.project-card:hover {
+  box-shadow:var(--pfre-shadow-md);
+}
+.section-label,.section-eyebrow,.eyebrow { color:#1155CC; }
+@media (max-width:768px) {
+  .btn,.button,.btn-primary,.btn-secondary,.btn-outline,.btn-submit,
+  button.btn,a.btn,input[type=submit],input[type=button] { min-height:44px; }
+}
