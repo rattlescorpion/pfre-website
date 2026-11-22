@@ -344,17 +344,6 @@
     el('pmBuildingForm').addEventListener('submit', submitBuilding);
     el('pmFloorForm').addEventListener('submit', submitFloor);
     el('pmUnitForm').addEventListener('submit', submitUnit);
-    document.querySelectorAll('.pm-modal').forEach(function (modal) {
-      modal.addEventListener('click', function (event) {
-        if (event.target === modal) closeModal(modal.id);
-      });
-    });
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') {
-        const open = document.querySelector('.pm-modal.open');
-        if (open) closeModal(open.id);
-      }
-    });
     el('refreshProjectsBtn').addEventListener('click', loadProjects);
     loadProjects();
   });
