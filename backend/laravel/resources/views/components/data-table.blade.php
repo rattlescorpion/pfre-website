@@ -60,6 +60,6 @@
     </div>
     <div class="flex items-center justify-between border-t border-gray-200 px-5 py-3 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400" aria-live="polite">
         <span>{{ count($rows) }} record(s) loaded</span>
-        <span x-show="search.trim() !== ''">{{ count($rows) }} searchable record(s)</span>
+        <span x-show="search.trim() !== ''">Filtering loaded records</span>
     </div>
 </section>
