@@ -25,7 +25,6 @@ body.admin-body {
   --blue: var(--pfre-brand);
   --blue-hover: var(--pfre-brand-hover);
   --blue-light: var(--pfre-brand-soft);
-  --border: var(--border, #E2E8F0);
 }
 .admin-body .admin-shell {
   min-height: 100vh;
