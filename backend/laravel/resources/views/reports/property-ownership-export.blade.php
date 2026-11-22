@@ -42,7 +42,7 @@ tr:nth-child(even) td { background: #f8fafc; }
 <td>{{ $row->mobile_number ?: '—' }}</td>
 <td>{{ $row->email_address ?: '—' }}</td>
 <td>{{ $row->ownership_percentage === null ? '—' : rtrim(rtrim(number_format((float) $row->ownership_percentage, 4, '.', ''), '0'), '.') . '%' }}</td>
-<td>{{ $row->carpet_area ? $row->carpet_area . ' ' . ($row->area_unit ?: $row->area_type ?: 'sq. ft.') : ($row->built_up_area ? $row->built_up_area . ' ' . ($row->area_type ?: 'sq. ft.') : '—') }}</td>
+<td>{{ $row->carpet_area ? $row->carpet_area . ' ' . ($row->configuration_area_unit ?: $row->area_type ?: 'sq. ft.') : ($row->built_up_area ? $row->built_up_area . ' ' . ($row->area_type ?: 'sq. ft.') : '—') }}</td>
 <td>{{ $row->building_rera_id ?: ($row->project_rera_id ?: ($row->property_rera_id ?: '—')) }}</td>
 </tr>
 @endforeach
