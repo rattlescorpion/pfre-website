@@ -47,7 +47,7 @@
 .calc-field-value {
   font-family: var(--font-mono, monospace);
   font-weight: 700;
-  color: var(--blue, #2563EB);
+  color: var(--blue, #1155CC);
   font-size: 14px;
 }
 
@@ -60,7 +60,7 @@
   -webkit-appearance: none;
   appearance: none;
   cursor: pointer;
-  accent-color: var(--blue, #2563EB);
+  accent-color: var(--blue, #1155CC);
 }
 
 .calc-range-slider::-webkit-slider-thumb {
@@ -69,7 +69,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--blue, #2563EB);
+  background: var(--blue, #1155CC);
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
   transition: transform 0.15s ease;
@@ -101,7 +101,7 @@
   font-family: var(--font-display, serif);
   font-size: 26px;
   font-weight: 900;
-  color: var(--blue, #2563EB);
+  color: var(--blue, #1155CC);
   line-height: 1.2;
 }
 
@@ -153,9 +153,9 @@
 }
 
 .stamp-gender-pill.active {
-  background: var(--blue-light, #EFF6FF);
-  border-color: var(--blue, #2563EB);
-  color: var(--blue, #2563EB);
+  background: var(--blue-light, #EAF1FF);
+  border-color: var(--blue, #1155CC);
+  color: var(--blue, #1155CC);
 }
 
 .stamp-fee-row {
@@ -171,7 +171,7 @@
   border-bottom: none;
   font-weight: 700;
   font-size: 14.5px;
-  color: var(--blue, #2563EB);
+  color: var(--blue, #1155CC);
 }
 
 /* ── 3. sticky mobile enquiry action bar ── */
@@ -200,7 +200,7 @@
   font-family: var(--font-display, serif);
   font-size: 17px;
   font-weight: 900;
-  color: var(--blue, #2563EB);
+  color: var(--blue, #1155CC);
   line-height: 1.1;
 }
 
@@ -252,9 +252,9 @@
 }
 
 .converter-switch-btn:hover {
-  background: var(--blue, #2563EB);
+  background: var(--blue, #1155CC);
   color: #FFFFFF;
-  border-color: var(--blue, #2563EB);
+  border-color: var(--blue, #1155CC);
 }
 
 /* ── 5. toast alert notifications ── */
@@ -301,7 +301,7 @@
 }
 
 .toast-info {
-  border-left: 4px solid var(--blue, #2563EB);
+  border-left: 4px solid var(--blue, #1155CC);
 }
 
 /* ── 6. accordion widget ── */
@@ -338,7 +338,7 @@
 
 .accordion-item.open .accordion-icon {
   transform: rotate(180deg);
-  color: var(--blue, #2563EB);
+  color: var(--blue, #1155CC);
 }
 
 .accordion-content {
