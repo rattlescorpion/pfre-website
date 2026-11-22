@@ -754,3 +754,21 @@ img {
   gap: 16px;
   flex-wrap: wrap;
 }
+
+/* Public navigation: support keyboard focus and visible active destinations. */
+.nav-item:hover .dropdown,
+.nav-item:focus-within .dropdown {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.nav-link:focus-visible,
+.mobile-menu a:focus-visible,
+.hamburger:focus-visible {
+  outline: 2px solid var(--blue, #1155CC);
+  outline-offset: 3px;
+}
+.mobile-menu a.active {
+  background: var(--blue-light, #EAF1FF);
+  color: var(--blue, #1155CC);
+}
