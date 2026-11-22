@@ -66,11 +66,13 @@ final class PropertyStructureControllerTest extends TestCase
         ]);
         DB::table('project_buildings')->insert([
             ['id' => 10, 'project_id' => 'project-a', 'organization_id' => self::ORG_A],
+            ['id' => 12, 'project_id' => 'project-a', 'organization_id' => self::ORG_A],
             ['id' => 11, 'project_id' => 'project-b', 'organization_id' => self::ORG_A],
             ['id' => 20, 'project_id' => 'project-a', 'organization_id' => self::ORG_B],
         ]);
         DB::table('project_floors')->insert([
             ['id' => 100, 'building_id' => 10, 'organization_id' => self::ORG_A],
+            ['id' => 120, 'building_id' => 12, 'organization_id' => self::ORG_A],
             ['id' => 110, 'building_id' => 11, 'organization_id' => self::ORG_A],
             ['id' => 200, 'building_id' => 20, 'organization_id' => self::ORG_B],
         ]);
@@ -129,8 +131,8 @@ final class PropertyStructureControllerTest extends TestCase
         $this->assertSame(1000, (int) DB::table('properties')->where('id', 'property-a')->value('unit_configuration_id'));
 
         $invalidRequest = Request::create('/api/website/v1/properties/property-a/structure', 'PATCH', [
-            'building_id' => 11,
-            'floor_id' => 110,
+            'building_id' => 12,
+            'floor_id' => 120,
             'unit_configuration_id' => 1000,
         ]);
         $invalidRequest->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
