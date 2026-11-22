@@ -1145,6 +1145,174 @@
         display: none;
       }
     }
+  
+    /* PFRE premium homepage refresh — reference-led, responsive and brand aligned */
+    :root {
+      --pf-blue: #1155CC;
+      --pf-blue-hover: #0D46AD;
+      --pf-font-sans: 'Montserrat', 'Plus Jakarta Sans', Arial, sans-serif;
+    }
+    body { font-family: var(--pf-font-sans); }
+    .pfre-contact-strip {
+      min-height: 88px; padding: 12px clamp(18px,5.5vw,84px);
+      display:flex; align-items:center; justify-content:space-between; gap:22px;
+      background:#fff; color:#10213F; border-bottom:1px solid #E8EEF7;
+    }
+    .pfre-strip-logo { flex:0 0 245px; display:flex; align-items:center; }
+    .pfre-strip-logo img { width:235px; max-height:70px; object-fit:contain; }
+    .pfre-contact-strip > a:not(.pfre-strip-logo), .pfre-strip-location {
+      display:grid; grid-template-columns:30px minmax(0,1fr); column-gap:8px;
+      align-items:center; min-width:0; color:#10213F;
+    }
+    .pfre-contact-strip > a:not(.pfre-strip-logo) > span, .pfre-strip-location > span {
+      grid-row:span 2; color:#1155CC; font-size:25px; text-align:center;
+    }
+    .pfre-contact-strip strong { font-size:13px; line-height:1.35; overflow-wrap:anywhere; }
+    .pfre-contact-strip small { color:#64748B; font-size:11px; }
+    .pfre-strip-social { display:flex; gap:9px; align-items:center; }
+    .pfre-strip-social a {
+      width:31px;height:31px;border-radius:50%;display:grid;place-items:center;
+      background:#EAF1FF;color:#1155CC;font-weight:800;font-size:13px;
+    }
+    .navbar {
+      height:66px; padding:0 clamp(18px,5.5vw,84px); gap:16px;
+      background:#1155CC; border:0; color:#fff; box-shadow:0 8px 24px rgba(17,85,204,.16);
+    }
+    .navbar .nav-logo { display:none; }
+    .navbar .nav-menu { gap:clamp(8px,1.4vw,22px); }
+    .navbar .nav-link { color:#fff; font-size:13px; padding:10px 8px; border-radius:7px; }
+    .navbar .nav-link:hover,.navbar .nav-link.active { color:#fff; background:rgba(255,255,255,.15); }
+    .navbar .nav-actions { gap:9px; }
+    .navbar .nav-phone { color:#fff; background:transparent; padding:8px; }
+    .navbar .btn-outline { color:#fff; border-color:rgba(255,255,255,.65); }
+    .navbar .btn-primary { background:#fff; color:#1155CC; border-color:#fff; }
+    .navbar .theme-toggle { color:#1155CC; border:0; background:#fff; }
+    .navbar .hamburger { color:#fff; border-color:rgba(255,255,255,.45); background:transparent; }
+    .mobile-menu { top:66px; }
+    .hero-section {
+      min-height:510px; padding:76px clamp(22px,5.5vw,84px) 118px;
+      text-align:left; display:flex; flex-direction:column; align-items:flex-start;
+      justify-content:center; isolation:isolate;
+      background:
+        linear-gradient(90deg,rgba(4,31,76,.94) 0%,rgba(7,50,111,.86) 43%,rgba(7,50,111,.22) 100%),
+        url('/images/og-banner.jpg') center 43%/cover no-repeat,
+        linear-gradient(120deg,#06295D,#1155CC);
+    }
+    .hero-section::before {
+      content:"";position:absolute;inset:0;z-index:-1;
+      background:linear-gradient(0deg,rgba(3,25,61,.25),transparent 55%);
+    }
+    .hero-badge { background:rgba(255,255,255,.10); border-color:rgba(255,255,255,.42); color:#fff; margin-bottom:20px; }
+    .hero-badge span { background:#31D49A; }
+    .hero-section h1 {
+      max-width:720px; margin:0 0 18px; font-family:var(--pf-font-sans);
+      font-size:clamp(2.35rem,5vw,4.25rem); line-height:1.12; letter-spacing:-.045em;
+      font-weight:800; text-wrap:balance;
+    }
+    .hero-section h1 em { color:#8FC1FF; font-style:normal; }
+    .hero-section > p { max-width:620px; margin:0 0 26px; color:#E5EEFF; font-size:clamp(1rem,1.5vw,1.18rem); }
+    .hero-search-card {
+      position:relative; z-index:3; width:min(100%,1320px); max-width:1320px;
+      margin:0 auto -168px; align-self:center; padding:18px 22px 22px;
+      border:1px solid rgba(17,85,204,.10); border-radius:20px;
+      box-shadow:0 20px 55px rgba(9,36,82,.18); background:#fff;
+    }
+    .search-tabs { border:0; padding:0 0 13px; margin:0 0 12px; }
+    .search-tab { border-radius:999px; padding:10px 21px; background:#F0F4FC; color:#334155; }
+    .search-tab.active { background:#1155CC; }
+    .search-grid { grid-template-columns:1.25fr 1fr 1fr auto; gap:12px; }
+    .search-field label { font-size:11px; text-transform:none; letter-spacing:.01em; color:#334155; }
+    .search-field select,.search-field input { min-height:48px; border:1px solid #D7E0ED; border-radius:10px; font-size:13px; }
+    .search-submit-btn { margin-top:18px; min-height:48px; border-radius:10px; background:#1155CC; }
+    .hero-stats {
+      width:min(100%,900px); margin:192px auto 0; align-self:center;
+      border:0; padding:0; gap:24px; text-align:center;
+    }
+    .hero-stat-num { color:#fff; font-size:clamp(1.35rem,2.5vw,2rem); }
+    .hero-stat-label { color:#E0EAFA; font-size:11px; text-transform:uppercase; letter-spacing:.06em; font-weight:700; }
+    .pfre-category-section {
+      max-width:1320px; margin:0 auto; padding:38px 22px 42px;
+      display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:16px;
+    }
+    .pfre-category {
+      min-width:0; display:flex; flex-direction:column; align-items:center; text-align:center;
+      gap:5px; padding:14px 8px; color:#10213F; border-radius:14px;
+      transition:background .2s ease,transform .2s ease;
+    }
+    .pfre-category:hover { background:#F0F5FF; color:#1155CC; transform:translateY(-3px); }
+    .pfre-category span { font-size:31px; color:#1155CC; line-height:1.3; }
+    .pfre-category strong { font-size:13px; line-height:1.35; }
+    .pfre-category small { color:#64748B; font-size:11px; line-height:1.4; }
+    .section-wrap { max-width:1320px; padding:70px 24px; }
+    .section-header { margin-bottom:30px; }
+    .section-header h2 { font-family:var(--pf-font-sans); font-weight:800; letter-spacing:-.035em; }
+    .section-eyebrow { color:#1155CC; letter-spacing:.12em; }
+    .listing-card,.service-card,.testimonial-card { border-radius:16px; box-shadow:0 8px 28px rgba(15,35,70,.07); }
+    .listing-thumb { background:linear-gradient(135deg,#0B3473,#3B82F6); }
+    .listing-body { padding:20px; }
+    .listing-price { color:#1155CC; }
+    .service-icon { background:#EAF1FF; color:#1155CC; }
+    .why-visual-card { background:linear-gradient(135deg,#082B62,#1155CC); }
+    .cta-banner { background:linear-gradient(120deg,#06295D,#1155CC); }
+    .btn-primary { background:#1155CC; }
+    .section-link { color:#1155CC; }
+    .footer { background:#071B3B; }
+    .floating-actions { right:18px; bottom:22px; }
+    .fab-btn { width:48px;height:48px; }
+    @media(max-width:1100px) {
+      .pfre-contact-strip { padding-inline:22px; gap:14px; }
+      .pfre-strip-logo { flex-basis:190px; }
+      .pfre-strip-logo img { width:185px; }
+      .pfre-contact-strip strong { font-size:11px; }
+      .navbar { padding-inline:20px; }
+      .navbar .nav-menu { gap:5px; }
+      .navbar .nav-link { font-size:12px; }
+    }
+    @media(max-width:768px) {
+      .pfre-contact-strip { min-height:0; padding:8px 14px; justify-content:center; }
+      .pfre-strip-logo { flex:0 1 155px; }
+      .pfre-strip-logo img { width:150px; max-height:48px; }
+      .pfre-contact-strip > a:not(.pfre-strip-logo),.pfre-strip-location,.pfre-strip-social { display:none; }
+      .navbar { height:60px; padding:0 14px; }
+      .navbar .nav-logo { display:flex; }
+      .navbar .nav-logo img { height:38px; }
+      .navbar .nav-actions { gap:8px; }
+      .navbar .nav-phone,.navbar .nav-actions > .btn { display:none; }
+      .navbar .hamburger { display:inline-flex; width:40px;height:40px; }
+      .mobile-menu { top:60px; width:100%; max-width:100%; }
+      .hero-section { min-height:0; padding:54px 20px 40px; background-position:60% center; }
+      .hero-section h1 { font-size:clamp(2.2rem,10vw,3.1rem); }
+      .hero-section > p { font-size:14px; }
+      .hero-search-card { margin:24px 0 0; padding:15px; border-radius:15px; }
+      .search-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+      .search-tab { padding:9px 8px; font-size:12px; }
+      .search-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
+      .search-submit-btn { margin-top:0; width:100%; }
+      .hero-stats { margin:30px auto 0; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 10px; }
+      .hero-stat-num { font-size:1.35rem; }
+      .hero-stat-label { font-size:9px; }
+      .pfre-category-section { grid-template-columns:repeat(2,minmax(0,1fr)); padding:22px 14px 28px; gap:8px; }
+      .pfre-category { padding:13px 6px; background:#F8FAFF; }
+      .cards-grid-3 { grid-template-columns:minmax(0,1fr); gap:18px; }
+      .section-wrap { padding:48px 18px; }
+      .section-header { align-items:flex-start; margin-bottom:24px; }
+      .why-grid { grid-template-columns:minmax(0,1fr); gap:28px; }
+      .footer-grid { grid-template-columns:minmax(0,1fr); gap:28px; }
+      .footer-bottom { flex-direction:column; align-items:flex-start; }
+      .floating-actions { right:12px; bottom:calc(14px + env(safe-area-inset-bottom)); }
+      .fab-btn { width:44px;height:44px; }
+      .footer { padding-bottom:calc(190px + env(safe-area-inset-bottom)); }
+    }
+    @media(min-width:769px) and (max-width:1024px) {
+      .pfre-category-section { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .search-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .hero-section { padding-bottom:100px; }
+      .hero-stats { margin-top:180px; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      .pfre-category,.listing-card,.service-card { transition:none; }
+    }
+
   </style>
 </head>
 <body>
@@ -1156,6 +1324,18 @@
   <div id="scrollProgress" role="presentation"></div>
 
   <!-- Main Navigation -->
+  <div class="pfre-contact-strip">
+    <a class="pfre-strip-logo" href="/" aria-label="Property Finder Real Estate home"><img src="/images/logo.png" alt="Property Finder Real Estate"></a>
+    <a href="tel:+919326990050"><span aria-hidden="true">☎</span><strong>+919326990050</strong><small>Call / WhatsApp</small></a>
+    <a href="mailto:propertyfinderre@gmail.com"><span aria-hidden="true">✉</span><strong>propertyfinderre@gmail.com</strong><small>Email us</small></a>
+    <span class="pfre-strip-location"><span aria-hidden="true">⌖</span><strong>Malad West, Mumbai</strong><small>Our office</small></span>
+    <div class="pfre-strip-social" aria-label="Social media">
+      <a href="https://www.facebook.com/PropertyFinderRealEstate" aria-label="Facebook" target="_blank" rel="noopener noreferrer">f</a>
+      <a href="https://www.instagram.com/propertyfinderrealestate" aria-label="Instagram" target="_blank" rel="noopener noreferrer">◎</a>
+      <a href="https://www.linkedin.com/company/propertyfinderrealestate" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">in</a>
+      <a href="https://www.youtube.com/@PropertyFinderRealEstate" aria-label="YouTube" target="_blank" rel="noopener noreferrer">▶</a>
+    </div>
+  </div>
   <nav class="navbar" aria-label="Main navigation" role="navigation">
     <a class="nav-logo" href="/">
       <img src="images/logo.png" alt="Property Finder Real Estate" loading="eager">
@@ -1171,6 +1351,7 @@
           <a href="neighbourhoods.html"><span>📍</span> Neighbourhoods</a>
         </div>
       </li>
+      <li class="nav-item"><a class="nav-link" href="projects.html">New Projects</a></li>
       <li class="nav-item"><a class="nav-link" href="services.html">Services</a></li>
       <li class="nav-item">
         <a class="nav-link" href="about.html">About ▾</a>
@@ -1196,6 +1377,7 @@
           <a href="reminders.html"><span>🔔</span> Reminders</a>
         </div>
       </li>
+      <li class="nav-item"><a class="nav-link" href="crm.html">CRM</a></li>
       <li class="nav-item"><a class="nav-link" href="blog.html">Blog</a></li>
       <li class="nav-item"><a class="nav-link" href="contact.html">Contact</a></li>
     </ul>
@@ -1286,43 +1468,33 @@
       <!-- Hero Stats -->
       <div class="hero-stats">
         <div>
-          <div class="hero-stat-num">2,400+</div>
-          <div class="hero-stat-label">Properties Listed</div>
+          <div class="hero-stat-num">7+</div>
+          <div class="hero-stat-label">Years of Experience</div>
         </div>
         <div>
           <div class="hero-stat-num">1,800+</div>
-          <div class="hero-stat-label">Happy Clients</div>
+          <div class="hero-stat-label">Clients Served</div>
         </div>
         <div>
-          <div class="hero-stat-num">7+</div>
-          <div class="hero-stat-label">Years Experience</div>
+          <div class="hero-stat-num">Mumbai</div>
+          <div class="hero-stat-label">Western Suburbs Expertise</div>
         </div>
         <div>
-          <div class="hero-stat-num">50+</div>
-          <div class="hero-stat-label">Expert Agents</div>
+          <div class="hero-stat-num">360°</div>
+          <div class="hero-stat-label">End-to-End Assistance</div>
         </div>
       </div>
     </section>
 
-    <!-- Trust Metrics Ribbon -->
-    <div class="stats-ribbon">
-      <div>
-        <div class="stats-ribbon-num">₹800 Cr+</div>
-        <div class="stats-ribbon-label">Properties Transacted</div>
-      </div>
-      <div>
-        <div class="stats-ribbon-num">500+</div>
-        <div class="stats-ribbon-label">Deals Closed</div>
-      </div>
-      <div>
-        <div class="stats-ribbon-num">15+</div>
-        <div class="stats-ribbon-label">Property Types</div>
-      </div>
-      <div>
-        <div class="stats-ribbon-num">100%</div>
-        <div class="stats-ribbon-label">Client Satisfaction</div>
-      </div>
-    </div>
+    <!-- Quick service discovery -->
+    <section class="pfre-category-section" aria-label="Explore our real estate services">
+      <a class="pfre-category" href="properties.html"><span>⌂</span><strong>Residential</strong><small>Flats &amp; Apartments</small></a>
+      <a class="pfre-category" href="properties.html?intent=commercial"><span>▦</span><strong>Commercial</strong><small>Shops, Offices &amp; Spaces</small></a>
+      <a class="pfre-category" href="properties.html?intent=rent"><span>⚿</span><strong>Rental Solutions</strong><small>Homes &amp; Commercial</small></a>
+      <a class="pfre-category" href="projects.html"><span>▤</span><strong>New Projects</strong><small>Developer Projects</small></a>
+      <a class="pfre-category" href="agreement-registration.html"><span>▧</span><strong>Legal &amp; Documentation</strong><small>Agreement &amp; Registration</small></a>
+      <a class="pfre-category" href="services.html"><span>♧</span><strong>Consultancy</strong><small>End-to-End Guidance</small></a>
+    </section>
 
     <!-- Featured Properties Section -->
     <section class="section-wrap">
