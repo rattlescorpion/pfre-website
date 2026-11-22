@@ -103,6 +103,7 @@ final class PropertyContactLinkRepository
                 'p.built_up_area',
                 'p.area_type',
                 'u.configuration_name',
+                'u.area_unit as configuration_area_unit',
                 'p.rera_id as property_rera_id',
                 'b.rera_registration_no as building_rera_id',
                 'pr.project_rera_id',
