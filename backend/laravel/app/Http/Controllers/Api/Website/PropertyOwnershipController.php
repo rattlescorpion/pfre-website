@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Website;
 
 use App\Http\Controllers\Api\BaseApiController;
 use App\Repositories\Neon\PropertyContactLinkRepository;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
