@@ -60,7 +60,7 @@ body, main, article, aside {
 }
 
 .breadcrumb a {
-  color: var(--blue, #2563EB);
+  color: var(--blue, #1155CC);
   text-decoration: none;
   transition: color 0.2s ease, opacity 0.2s ease;
   border-bottom: 1px solid transparent;
@@ -68,11 +68,11 @@ body, main, article, aside {
 
 .breadcrumb a:hover {
   opacity: 0.85;
-  border-bottom-color: var(--blue, #2563EB);
+  border-bottom-color: var(--blue, var(--blue, #1155CC));
 }
 
 .breadcrumb a:focus-visible {
-  outline: 2px solid var(--blue, #2563EB);
+  outline: 2px solid var(--blue, var(--blue, #1155CC));
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -136,13 +136,13 @@ body, main, article, aside {
 }
 
 .theme-toggle:hover {
-  border-color: var(--blue, #2563EB);
+  border-color: var(--blue, var(--blue, #1155CC));
   background: var(--blue-light, rgba(37, 99, 235, 0.15));
   transform: scale(1.08);
 }
 
 .theme-toggle:focus-visible {
-  outline: 2px solid var(--blue, #2563EB);
+  outline: 2px solid var(--blue, var(--blue, #1155CC));
   outline-offset: 2px;
 }
 
@@ -221,9 +221,9 @@ input:focus,
 select:focus,
 textarea:focus,
 .form-control:focus {
-  border-color: var(--border-focus, var(--blue, #2563EB)) !important;
+  border-color: var(--border-focus, var(--blue, var(--blue, #1155CC))) !important;
   background: var(--input-bg-focus, var(--card, var(--white, #FFFFFF))) !important;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+  box-shadow: 0 0 0 3px rgba(17, 85, 204, 0.12) !important;
 }
 
 /* ── 5. Floating Contact Actions - Bottom-Right ── */
@@ -273,7 +273,7 @@ textarea:focus,
 }
 
 .fab-call {
-  background: #2563EB !important;
+  background: var(--blue, #1155CC) !important;
   color: #FFFFFF !important;
 }
 
@@ -294,7 +294,7 @@ textarea:focus,
   height: 46px !important;
   border-radius: 50% !important;
   background: var(--card, #FFFFFF) !important;
-  color: var(--blue, #2563EB) !important;
+  color: var(--blue, var(--blue, #1155CC)) !important;
   border: 1.5px solid var(--border, #E2E8F0) !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
   cursor: pointer !important;
@@ -317,9 +317,9 @@ textarea:focus,
 }
 
 #backToTop:hover {
-  background: var(--blue, #2563EB) !important;
+  background: var(--blue, var(--blue, #1155CC)) !important;
   color: #FFFFFF !important;
-  border-color: var(--blue, #2563EB) !important;
+  border-color: var(--blue, var(--blue, #1155CC)) !important;
   transform: translateY(-3px) scale(1.05) !important;
   box-shadow: 0 6px 20px rgba(37, 99, 235, 0.25) !important;
 }
@@ -362,7 +362,7 @@ textarea:focus,
 
 .cookie-accept {
   flex: 1;
-  background: var(--blue, #2563EB) !important;
+  background: var(--blue, var(--blue, #1155CC)) !important;
   color: #FFFFFF !important;
   border: none !important;
   padding: 10px 16px;
@@ -474,7 +474,7 @@ textarea:focus,
 }
 
 :focus-visible {
-  outline: 2px solid var(--blue, #2563EB) !important;
+  outline: 2px solid var(--blue, var(--blue, #1155CC)) !important;
   outline-offset: 2px;
   border-radius: 4px;
 }

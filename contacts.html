@@ -277,6 +277,10 @@
     }
   </style>
 
+  <link rel="stylesheet" href="/css/pfre-design-system.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body class="admin-body">
   <a href="#contactsMain" class="skip-link">skip to main content</a>
@@ -764,6 +768,7 @@
                   ${item.phonePrimary ? '<a href="tel:' + escapeHTML(item.phonePrimary) + '" class="btn btn-outline btn-sm py-1 px-2" title="Dial Phone">&#128222;</a>' : ''}
                 </div>
                 <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-outline btn-sm py-1 px-2" data-contact-properties="${escapeHTML(item.id)}" title="View linked properties">properties</button>
                   <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-blue" data-edit-contact="${escapeHTML(item.id)}" title="Edit Record">&#9998;</button>
                   <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-contact="${escapeHTML(item.id)}" title="Delete Record">&times;</button>
                 </div>
@@ -771,8 +776,84 @@
             </div>`;
         }).join('');
 
+        grid.querySelectorAll('[data-contact-properties]').forEach(btn => btn.addEventListener('click', () => openContactProperties(btn.getAttribute('data-contact-properties'))));
         grid.querySelectorAll('[data-edit-contact]').forEach(btn => btn.addEventListener('click', () => openEditModal(btn.getAttribute('data-edit-contact'))));
         grid.querySelectorAll('[data-delete-contact]').forEach(btn => btn.addEventListener('click', () => deleteContact(btn.getAttribute('data-delete-contact'))));
+      }
+
+      let contactPropertiesDialog;
+      function ensureContactPropertiesDialog() {
+        if (contactPropertiesDialog) return contactPropertiesDialog;
+        contactPropertiesDialog = document.createElement('div');
+        contactPropertiesDialog.id = 'contactPropertiesDialog';
+        contactPropertiesDialog.className = 'modal-backdrop';
+        contactPropertiesDialog.setAttribute('role', 'presentation');
+        contactPropertiesDialog.innerHTML = `
+          <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="contactPropertiesTitle">
+            <div class="d-flex justify-between items-center gap-2 mb-3">
+              <div><h2 id="contactPropertiesTitle" class="text-sm fw-bold mb-0">Properties &amp; ownership</h2><p id="contactPropertiesSubtitle" class="text-xs text-muted mb-0"></p></div>
+              <button type="button" class="btn btn-outline" data-close-contact-properties aria-label="Close">Close</button>
+            </div>
+            <div id="contactPropertiesBody" aria-live="polite" class="text-sm">Loading linked properties…</div>
+          </section>`;
+        contactPropertiesDialog.addEventListener('click', event => {
+          if (event.target === contactPropertiesDialog || event.target.closest('[data-close-contact-properties]')) contactPropertiesDialog.style.display = 'none';
+        });
+        document.body.appendChild(contactPropertiesDialog);
+        return contactPropertiesDialog;
+      }
+
+      async function openContactProperties(contactId) {
+        const contact = contacts.find(item => String(item.id) === String(contactId));
+        if (!contact) return;
+        const dialog = ensureContactPropertiesDialog();
+        const body = dialog.querySelector('#contactPropertiesBody');
+        const subtitle = dialog.querySelector('#contactPropertiesSubtitle');
+        subtitle.textContent = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
+        body.textContent = 'Loading linked properties…';
+        dialog.style.display = 'flex';
+        try {
+          const response = await fetch('/api/website/v1/contacts/' + encodeURIComponent(contactId) + '/properties?limit=100', {
+            method: 'GET', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Accept': 'application/json' }
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true || !Array.isArray(result.data)) {
+            if (response.status === 401) throw new Error('Your session has expired. Please sign in again.');
+            if (response.status === 403) throw new Error('Your account does not have permission to view property ownership.');
+            throw new Error(result.message || 'Could not load property relationships.');
+          }
+          if (!result.data.length) {
+            body.innerHTML = '<p class="text-muted">No property relationships are linked to this contact yet.</p><p class="text-xs text-muted">Add verified relationships from the Property Owners page. This view does not create or change records.</p>';
+            return;
+          }
+          const properties = await Promise.all(result.data.map(async link => {
+            try {
+              const propertyResponse = await fetch('/api/website/v1/properties/' + encodeURIComponent(link.property_id), {
+                credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' }
+              });
+              const propertyResult = await propertyResponse.json().catch(() => ({}));
+              return propertyResponse.ok && propertyResult.success === true ? propertyResult.data : null;
+            } catch (_) { return null; }
+          }));
+          body.innerHTML = result.data.map((link, index) => {
+            const property = properties[index] || {};
+            const propertyName = property.title || property.flat_number || property.address || ('Property ' + link.property_id);
+            const address = [property.address, property.locality].filter(Boolean).join(', ');
+            const percentage = link.ownership_percentage === null || link.ownership_percentage === undefined ? 'Not specified' : Number(link.ownership_percentage).toLocaleString() + '%';
+            const dates = [link.valid_from, link.valid_to].filter(Boolean).join(' – ') || 'Not specified';
+            return '<article class="p-4 mb-3 rounded" style="border:1px solid var(--border);background:var(--bg-secondary);">' +
+              '<h3 class="fw-bold mb-1">' + escapeHTML(propertyName) + '</h3>' +
+              (address ? '<p class="text-xs text-muted mb-2">' + escapeHTML(address) + '</p>' : '') +
+              '<div class="text-xs"><div class="py-1"><strong>Relationship:</strong> ' + escapeHTML(link.relationship_type || 'Not specified') + '</div>' +
+              '<div class="py-1"><strong>Ownership:</strong> ' + escapeHTML(percentage) + '</div>' +
+              '<div class="py-1"><strong>Verification:</strong> ' + escapeHTML(link.verification_status || 'unverified') + '</div>' +
+              '<div class="py-1"><strong>Validity:</strong> ' + escapeHTML(dates) + '</div>' +
+              '<div class="py-1"><strong>Primary contact:</strong> ' + (link.is_primary ? 'Yes' : 'No') + '</div></div></article>';
+          }).join('');
+        } catch (error) {
+          body.innerHTML = '<p role="alert" class="text-red">' + escapeHTML(error.message) + '</p>';
+        }
       }
 
       async function loadContacts() {

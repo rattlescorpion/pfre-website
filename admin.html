@@ -851,9 +851,13 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/css/pfre-design-system.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
-<body>
+<body class="admin-body">
   <!-- Authentication gate -->
   <div id="loginGate">
     <div class="login-card">
@@ -900,6 +904,12 @@
         <a href="#" class="sb-item" id="nav-dropdown-master"
            onclick="switchView('dropdown-master');return false;">
           <span class="sb-icon">🧩</span><span>Dropdown Master</span>
+        </a>
+        <a href="/project-management.html" class="sb-item" data-permission="real_estate_projects.view">
+          <span class="sb-icon">🏗️</span><span>Project Structure</span>
+        </a>
+        <a href="/property-ownership.html" class="sb-item" data-permissions="sales.view,contacts.view,real_estate_projects.view">
+          <span class="sb-icon">👥</span><span>Property Owners</span>
         </a>
         <a href="crm.html" class="sb-item">
           <span class="sb-icon">👥</span><span>CRM / Leads</span>

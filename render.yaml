@@ -1,0 +1,53 @@
+# PFRE Laravel preview service. Create/import this Blueprint manually in Render.
+# No production domain, Vercel rewrite, database migration, or deploy hook is configured.
+services:
+  - type: web
+    name: pfre-laravel-preview
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./backend/laravel/.docker/Dockerfile.render
+    dockerContext: ./backend/laravel
+    healthCheckPath: /healthz
+    autoDeployTrigger: off
+    envVars:
+      - key: APP_NAME
+        value: PFRE Preview
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: APP_KEY
+        generateValue: true
+      - key: SESSION_SECRET
+        sync: false
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_SCHEMA
+        value: public
+      - key: DB_SSLMODE
+        value: require
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_HOST
+        sync: false
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: CACHE_DRIVER
+        value: file
+      - key: SESSION_DRIVER
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: REDIS_CLIENT
+        value: predis

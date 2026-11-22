@@ -45,7 +45,7 @@
         </div>
       </a>
 
-      <ul class="nav-menu">
+      <nav aria-label="Primary navigation"><ul class="nav-menu">
         <li class="nav-item"><a href="/" class="nav-link" data-i18n="nav.home">Home</a></li>
         <li class="nav-item">
           <a href="/properties.html" class="nav-link" data-i18n="nav.properties">Properties &#9662;</a>
@@ -71,7 +71,7 @@
         </li>
         <li class="nav-item"><a href="/about.html" class="nav-link" data-i18n="nav.about">About</a></li>
         <li class="nav-item"><a href="/contact.html" class="nav-link" data-i18n="nav.contact">Contact</a></li>
-      </ul>
+      </ul></nav>
 
       <div class="nav-actions">
         <button id="themeToggle" class="theme-toggle" aria-label="Toggle visual appearance">
@@ -80,14 +80,14 @@
         </button>
         <a href="tel:${BRAND.phone}" class="nav-phone">&#128222; ${BRAND.displayPhone}</a>
         <a href="/post-property.html" class="btn btn-primary btn-sm">Post Property</a>
-        <button class="hamburger" aria-label="Open mobile menu" aria-expanded="false">
+        <button class="hamburger" type="button" aria-label="Open mobile menu" aria-controls="mobileNavigation" aria-expanded="false">
           <span></span>
           <span></span>
           <span></span>
         </button>
       </div>
 
-      <div class="mobile-menu">
+      <nav class="mobile-menu" id="mobileNavigation" aria-label="Mobile navigation">
         <div class="mob-section">Navigation</div>
         <a href="/">&#127968; Home</a>
         <a href="properties.html">&#127970; All Properties</a>
@@ -101,10 +101,35 @@
         <a href="tel:${BRAND.phone}">&#128222; Call ${BRAND.displayPhone}</a>
         <a href="https://wa.me/${BRAND.phone.replace('+', '')}?text=Hello%20Property%20Finder%20Real%20Estate,%20I%20am%20looking%20for%20property%20assistance.">&#128172; WhatsApp Us</a>
         <a href="post-property.html" class="btn btn-primary mob-cta">Post Free Listing</a>
-      </div>
+      </nav>
     `;
   }
 
+  function markActiveNavigation() {
+    const rawCurrentPath = window.location.pathname.replace(/\.html$/i, '').replace(/\/+$/, '') || '/';
+    const currentPath = rawCurrentPath === '/index' ? '/' : rawCurrentPath;
+    const links = document.querySelectorAll('.navbar .nav-link, .navbar .mobile-menu a');
+
+    links.forEach(link => {
+      const rawHref = link.getAttribute('href');
+      if (!rawHref || /^(?:https?:|tel:|mailto:)/i.test(rawHref)) return;
+
+      let targetPath;
+      try {
+        targetPath = new URL(rawHref, window.location.origin).pathname.replace(/\.html$/i, '').replace(/\/+$/, '') || '/';
+      } catch (error) {
+        return;
+      }
+
+      const isHome = targetPath === '/' && currentPath === '/';
+      const isExact = targetPath !== '/' && currentPath === targetPath;
+      const isParent = targetPath !== '/' && currentPath.startsWith(targetPath + '/');
+      const active = isHome || isExact || isParent;
+      link.classList.toggle('active', active);
+      if (active && (isHome || isExact)) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+  }
   function renderFooter() {
     let footerMount = document.querySelector('site-footer');
     if (!footerMount) {
@@ -253,6 +278,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     renderNavbar();
+    markActiveNavigation();
     renderFooter();
     renderFloatingWidgets();
     bindMobileNavigation();

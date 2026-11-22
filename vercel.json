@@ -19,7 +19,55 @@
       "permanent": true
     }
   ],
+  "rewrites": [
+    {
+      "source": "/api/website/v1",
+      "has": [
+        {
+          "type": "host",
+          "value": "^pfre-website-.*-rattlescorpion\\.vercel\\.app$"
+        }
+      ],
+      "destination": "https://pfre-laravel-preview.onrender.com/api/website/v1"
+    },
+    {
+      "source": "/api/website/v1/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "^pfre-website-.*-rattlescorpion\\.vercel\\.app$"
+        }
+      ],
+      "destination": "https://pfre-laravel-preview.onrender.com/api/website/v1/:path*"
+    }
+  ],
   "headers": [
+    {
+      "source": "/api/website/v1",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store, max-age=0"
+        },
+        {
+          "key": "Vary",
+          "value": "Cookie"
+        }
+      ]
+    },
+    {
+      "source": "/api/website/v1/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store, max-age=0"
+        },
+        {
+          "key": "Vary",
+          "value": "Cookie"
+        }
+      ]
+    },
     {
       "source": "/data/(.*)",
       "headers": [
