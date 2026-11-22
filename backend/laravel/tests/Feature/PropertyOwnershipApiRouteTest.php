@@ -42,6 +42,17 @@ final class PropertyOwnershipApiRouteTest extends TestCase
         $this->assertContains('DELETE', $delete->methods());
     }
 
+    public function test_ownership_pdf_export_requires_sales_and_contacts_view_permissions(): void
+    {
+        $route = Route::getRoutes()->getByName('api.website.ownership.export');
+
+        $this->assertNotNull($route);
+        $this->assertContains('GET', $route->methods());
+        $this->assertContains('website.tenant', $route->gatherMiddleware());
+        $this->assertContains('website.permission:sales.view', $route->gatherMiddleware());
+        $this->assertContains('website.permission:contacts.view', $route->gatherMiddleware());
+    }
+
     public function test_ownership_write_routes_do_not_use_the_legacy_sanctum_identity(): void
     {
         $route = Route::getRoutes()->getByName('api.website.ownership.store');
