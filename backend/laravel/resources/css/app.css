@@ -1,7 +1,24 @@
 @import './design-tokens.css';
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Additional global styles can go here */
+@layer components {
+    .pfre-page { @apply mx-auto w-full max-w-7xl space-y-6; }
+    .pfre-page-header { @apply flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between; }
+    .pfre-page-eyebrow { @apply text-sm font-semibold text-primary-600 dark:text-primary-400; }
+    .pfre-page-title { @apply mt-1 text-2xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-3xl; }
+    .pfre-page-description { @apply mt-2 text-sm text-gray-500 dark:text-gray-400; }
+    .pfre-card { @apply overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800; }
+    .pfre-card-header { @apply border-b border-gray-200 px-5 py-4 dark:border-gray-700; }
+    .pfre-section-title { @apply border-b border-gray-200 pb-3 text-base font-semibold text-gray-900 dark:border-gray-700 dark:text-white; }
+    .pfre-btn-primary { @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2; }
+    .pfre-btn-secondary { @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700; }
+    .pfre-form-label { @apply mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300; }
+    .pfre-form-control { @apply block w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-sm transition placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:ring-primary-900; }
+    .pfre-table { @apply min-w-full divide-y divide-gray-200 dark:divide-gray-700; }
+    .pfre-table-heading { @apply bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:bg-gray-700/60 dark:text-gray-300; }
+    .pfre-table-cell { @apply px-5 py-3 text-left; }
+    .pfre-table-row { @apply divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800; }
+    .pfre-empty-state { @apply px-5 py-14 text-center text-sm text-gray-500 dark:text-gray-400; }
+}
