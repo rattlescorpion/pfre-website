@@ -53,3 +53,27 @@ Update accepts the mutable fields above except \`contact_id\` and \`property_id\
 ## Verification boundary
 
 The SQL migration has been applied and its constraints/indexes verified on Neon Preview branch \`pfre-unified-preview-2026-11-19\` (\`br-jolly-morning-bev7eorj\`) only. The new Laravel route/controller code is in the consolidation PR and requires CI validation before use. Do not merge or deploy this API to production until CI passes and the deployment/runtime uses the migrated schema. Production database and production routes remain untouched.
+
+
+## Project and unit structure linkage (2026-11-22)
+
+The Property Owners page also consumes the tenant-scoped Project Structure read API and saves property links through `PATCH /api/website/v1/properties/{propertyId}/structure`. The update validates that the selected project, building, floor and unit configuration form one organization-owned parent chain. Changing a parent clears dependent child references; invalid or cross-tenant combinations are rejected.
+
+The selector now filters unit configurations by the selected building and floor before offering them to the user. Configurations with no building/floor assignment remain available as project-level options. Stale responses from previous project/building selections are ignored.
+
+### Disposable Neon Preview data check
+
+Read-only inspection of `pfre-unified-preview-2026-11-19` (`br-jolly-morning-bev7eorj`) on 2026-11-22 found:
+
+- 6 projects, 2 project buildings, 0 project floors and 4 unit configurations.
+- The populated hierarchy rows belong to **ORCA HEIGHTS**: A Wing and B Wing.
+- A Wing configurations: `1BHK 400 sq. ft.`, `2BHK 597 sq. ft.`.
+- B Wing configurations: `1BHK 334 sq. ft.`, `1BHK 362 sq. ft.`.
+- 2 properties remain unlinked to a project/building/floor/configuration; 0 property/contact ownership links exist.
+- Nine parent-integrity checks covering building/project, floor/building, configuration/project/building/floor and property/project/building/floor/configuration all returned zero failures.
+
+No floor records are present, so the current sample supports Project → Building/Wing → exact Unit Configuration, but not floor selection. The two properties were deliberately left unlinked: no source record established which property belongs to ORCA HEIGHTS or either wing, so no mapping was inferred or backfilled.
+
+### Added regression coverage
+
+`PropertyStructureControllerTest.php` covers consistent hierarchy saves, rejection of a configuration from a different building, clearing dependent references when changing projects, and cross-organization property isolation. GitHub Actions and Vercel validation for the current commit are still pending; this documentation and the code changes are not a claim of a passing build or deployment.
