@@ -34,6 +34,21 @@ final class PropertyOwnershipController extends BaseApiController
         );
     }
 
+    public function export(Request $request, PropertyContactLinkRepository $links)
+    {
+        $data = $request->validate(['limit' => ['sometimes', 'integer', 'min:1', 'max:5000']]);
+        $rows = $links->ownershipExportRows((int) ($data['limit'] ?? 5000));
+        $generatedAt = now();
+
+        $pdf = Pdf::loadView('reports.property-ownership-export', [
+            'rows' => $rows,
+            'generatedAt' => $generatedAt,
+            'truncated' => $rows->count() >= (int) ($data['limit'] ?? 5000),
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download('pfre-property-ownership-' . $generatedAt->format('Y-m-d-His') . '.pdf');
+    }
+
     public function storeForProperty(Request $request, string $propertyId, PropertyContactLinkRepository $links): JsonResponse
     {
         $data = $request->validate([
