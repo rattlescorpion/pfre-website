@@ -8,18 +8,21 @@ export default {
     darkMode: 'class',   // to work with the Alpine dark mode toggle
     theme: {
         extend: {
+            fontFamily: {
+                sans: ['Montserrat', 'Inter', 'system-ui', 'sans-serif'],
+            },
             colors: {
                 primary: {
-                    50: '#eff6ff',
-                    100: '#dbeafe',
-                    200: '#bfdbfe',
-                    300: '#93c5fd',
-                    400: '#60a5fa',
-                    500: '#3b82f6',
-                    600: '#2563eb',
-                    700: '#1d4ed8',
-                    800: '#1e40af',
-                    900: '#1e2a4a',
+                    50: '#eef4ff',
+                    100: '#dce8ff',
+                    200: '#b8d0ff',
+                    300: '#8bb1ff',
+                    400: '#4d82ea',
+                    500: '#1155cc',
+                    600: '#0d47a1',
+                    700: '#0b3b88',
+                    800: '#082f6b',
+                    900: '#061f45',
                 },
                 accent: {
                     50: '#fff7ed',
