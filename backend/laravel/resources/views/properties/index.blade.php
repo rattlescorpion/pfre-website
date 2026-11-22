@@ -1,31 +1,45 @@
-<body class="bg-slate-100 p-10">
-    <div class="max-w-6xl mx-auto">
-        <div class="flex justify-between items-center mb-6">
-            <h1 class="text-3xl font-bold">Property Inventory</h1>
-            <a href="/properties/create" class="bg-green-600 text-white px-4 py-2 rounded">+ Add Property</a>
-        </div>
+@extends('layouts.app')
 
-        <div class="bg-white rounded-lg shadow overflow-hidden">
-            <table class="w-full text-left">
-                <thead class="bg-slate-50 border-b">
-                    <tr>
-                        <th class="p-4">Title</th>
-                        <th class="p-4">Type</th>
-                        <th class="p-4">Price</th>
-                        <th class="p-4">Status</th>
+@section('title', 'Property Inventory')
+@section('page-title', 'Inventory / Properties')
+
+@section('content')
+<div class="mx-auto max-w-7xl space-y-6">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-sm font-medium text-primary-600">Inventory</p>
+            <h1 class="mt-1 text-2xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-3xl">Property Inventory</h1>
+            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">View and manage property listings in your workspace.</p>
+        </div>
+        <a href="{{ route('inventory.properties.create') }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500">+ Add Property</a>
+    </div>
+    <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+            <h2 class="text-base font-semibold text-gray-900 dark:text-white">All properties</h2>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $properties->count() }} records in this view</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <thead class="bg-gray-50 dark:bg-gray-700/60"><tr>
+                    <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-300">Property</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-300">Type</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-300">Price</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-300">Status</th>
+                </tr></thead>
+                <tbody class="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                @forelse($properties as $property)
+                    <tr class="transition hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                        <td class="px-5 py-4"><div class="font-semibold text-gray-900 dark:text-white">{{ $property->name }}</div><div class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $property->locality }}</div></td>
+                        <td class="whitespace-nowrap px-5 py-4 text-sm capitalize text-gray-600 dark:text-gray-300">{{ str_replace('_', ' ', $property->type) }}</td>
+                        <td class="whitespace-nowrap px-5 py-4 text-sm font-medium tabular-nums text-gray-900 dark:text-white">{{ $property->price !== null ? '₹'.number_format((float) $property->price) : 'Not specified' }}</td>
+                        <td class="whitespace-nowrap px-5 py-4"><span class="inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-300">{{ ucfirst(str_replace('_', ' ', $property->status ?? 'available')) }}</span></td>
                     </tr>
-                </thead>
-                <tbody>
-                    @foreach($properties as $property)
-                    <tr class="border-b">
-                        <td class="p-4">{{ $property->title }}</td>
-                        <td class="p-4">{{ ucfirst($property->type) }}</td>
-                        <td class="p-4">₹{{ number_format($property->price) }}</td>
-                        <td class="p-4"><span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">Available</span></td>
-                    </tr>
-                    @endforeach
+                @empty
+                    <tr><td colspan="4" class="px-5 py-14 text-center"><p class="text-sm font-semibold text-gray-900 dark:text-white">No properties added yet</p><p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Create your first property listing to start building your inventory.</p><a href="{{ route('inventory.properties.create') }}" class="mt-4 inline-flex text-sm font-semibold text-primary-600 hover:text-primary-700">Add your first property</a></td></tr>
+                @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
-</body>
+    </section>
+</div>
+@endsection
