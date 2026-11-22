@@ -28,6 +28,7 @@ Integrated pages:
 - `email-templates.html`
 - `contacts.html`
 - `project-management.html`
+- `property-ownership.html`
 
 ## Implementation rules for future modules
 
