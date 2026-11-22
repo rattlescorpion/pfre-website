@@ -35,6 +35,7 @@ final class CrmLeadRepository extends TenantScopedReadRepository
             'updated_by',
             'created_at',
             'updated_at',
+            DB::raw("legacy_payload->'shareable_listing'->>'text' AS shareable_listing_text"),
         ]);
     }
 
