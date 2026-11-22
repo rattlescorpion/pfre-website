@@ -4,7 +4,8 @@
  const $=id=>document.getElementById(id);
  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const user=()=>window.pfreAuth&&window.pfreAuth.getUser();
- const canManage=()=>{const u=user();return !!(u&&Array.isArray(u.permissions)&&(u.permissions.includes('sales.manage')||u.permissions.includes('*'))&&(u.permissions.includes('contacts.manage')||u.permissions.includes('*')));};\n const canManageStructure=()=>{const u=user();return !!(u&&Array.isArray(u.permissions)&&(u.permissions.includes('sales.manage')||u.permissions.includes('*')));};
+ const canManage=()=>{const u=user();return !!(u&&Array.isArray(u.permissions)&&(u.permissions.includes('sales.manage')||u.permissions.includes('*'))&&(u.permissions.includes('contacts.manage')||u.permissions.includes('*')));};
+ const canManageStructure=()=>{const u=user();return !!(u&&Array.isArray(u.permissions)&&(u.permissions.includes('sales.manage')||u.permissions.includes('*')));};
  async function api(path,options){const r=await fetch(API+path,Object.assign({credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}},options||{}));const b=await r.json().catch(()=>({}));if(!r.ok||b.success!==true){const e=new Error(b.message||'Request failed ('+r.status+')');e.status=r.status;throw e;}return b.data;}
  function propertyLabel(p){return [p.title||p.id,p.flat_number?'Flat '+p.flat_number:null,p.locality].filter(Boolean).join(' · ');}
  function contactName(id){const c=contacts.find(x=>String(x.id)===String(id));return c?(c.display_name||[c.first_name,c.last_name].filter(Boolean).join(' ')):('Contact '+id);}
