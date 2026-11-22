@@ -22,3 +22,6 @@
     .pfre-table-row { @apply divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800; }
     .pfre-empty-state { @apply px-5 py-14 text-center text-sm text-gray-500 dark:text-gray-400; }
 }
+
+/* Prevent Alpine-controlled content from flashing before initialization. */
+[x-cloak] { display: none !important; }
