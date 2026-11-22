@@ -70,7 +70,7 @@ A reusable Blade page header and Tailwind component layer now provide a common b
 - The Laravel theme preference is stored as `pfre-theme` and restored before the page stylesheet is applied, with a safe light-theme fallback when browser storage is unavailable.
 - The Leads wizard now validates the visible step before advancing and shows a review summary on the confirmation step. Required-field constraints are scoped to the relevant step so hidden fields do not block final submission.
 
-This is a first controlled migration, not a claim that every Laravel view is now visually identical. The login page, e-Registration view, welcome page, PDF export and shared shell partials remain separate audit targets. The PDF export is a print document and should use its own print-specific layout while retaining PFRE typography and colors.
+This is a controlled migration, not a claim that every Laravel view is now visually identical. The login page now uses the same Montserrat, PFRE palette, card, form and button primitives. The authenticated top navigation and footer have been aligned to the shared shell. The e-Registration template has been reduced to a safe unavailable-state placeholder: its earlier draft rendered PAN/Aadhaar values directly, hard-coded a Verified status and referenced unregistered actions. Do not reconnect it until tenant-scoped authorization, masked KYC presentation, encrypted storage and valid routes/controllers are implemented. The welcome page and PDF export remain separate audit targets. The PDF export is a print document and should use its own print-specific layout while retaining PFRE typography and colors.
 
 ## Remaining UI consistency work
 
