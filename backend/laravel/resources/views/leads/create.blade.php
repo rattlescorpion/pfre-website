@@ -10,7 +10,7 @@
         <ol class="inline-flex items-center space-x-1 md:space-x-3">
             <li><a href="{{ route('dashboard') }}" class="text-gray-500 hover:text-gray-700">Dashboard</a></li>
             <li><span class="mx-2 text-gray-400">/</span></li>
-            <li><a href="{{ route('leads.index') }}" class="text-gray-500 hover:text-gray-700">Leads</a></li>
+            <li><a href="{{ route('crm.leads.create') }}" class="text-gray-500 hover:text-gray-700">Leads</a></li>
             <li><span class="mx-2 text-gray-400">/</span></li>
             <li class="text-primary-600 font-medium">Add New Lead</li>
         </ol>
@@ -45,7 +45,7 @@
                 </div>
             </div>
 
-            <form action="{{ route('leads.store') }}" method="POST">
+            <form action="{{ route('crm.leads.store') }}" method="POST">
                 @csrf
 
                 {{-- Step 1: Basic Information --}}
