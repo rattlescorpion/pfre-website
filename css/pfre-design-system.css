@@ -47,3 +47,5 @@ input:focus,select:focus,textarea:focus {
   .btn,.button,.btn-primary,.btn-secondary,.btn-outline,.btn-submit,
   button.btn,a.btn,input[type=submit],input[type=button] { min-height:44px; }
 }
+
+/* Shared design-system rollout verified across public, utility, and portal page templates. */
