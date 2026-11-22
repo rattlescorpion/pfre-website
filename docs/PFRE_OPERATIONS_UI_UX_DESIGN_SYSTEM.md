@@ -76,6 +76,18 @@ This is a controlled migration, not a claim that every Laravel view is now visua
 
 The shared foundation now covers the core operations modules, Property Owners, the legacy Admin dashboard, Team Directory and Login. Public marketing pages remain outside this authenticated-operations system. The standalone admin dashboard, login/registration screens, team directory, legal/e-registration, reminders, and any remaining module-specific pages still require an inventory and controlled migration. Page-specific CSS and inline styles may still override shared primitives; each page must be visually regression-checked before removing legacy rules.
 
+## Shared Blade primitives and navigation refinement (2026-11-22)
+
+The common Blade components now follow the same PFRE visual language as the migrated screens:
+
+- Sidebar is a full-height flex layout with grouped navigation, a mobile close control, and a compact footer; selecting a navigation link closes the mobile drawer.
+- Sidebar links expose the active destination using `aria-current="page"` and a visible active indicator. Dropdown controls expose their expanded state and use consistent focus/transition styling.
+- Alerts use the shared PFRE status palette, semantic live-region roles and consistent spacing.
+- Badges support a bounded set of semantic statuses and use the shared blue/green/amber/red/neutral palette.
+- KPI cards use the shared card primitive, tabular values and an allowlisted trend-color map instead of constructing arbitrary Tailwind classes.
+- Data tables use unique search IDs, responsive wrappers, the shared table styles and an explicit no-match state for client-side filtering.
+- The Laravel root welcome route now renders a PFRE-branded operations entry page. Authenticated users go to Dashboard; guests go to Sign in. Framework demo links and public registration links are removed.
+
 ## Acceptance checklist
 
 - [ ] Same navigation dimensions, active state and responsive behavior across operations pages.
