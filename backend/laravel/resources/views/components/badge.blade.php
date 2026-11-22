@@ -2,13 +2,16 @@
 
 @php
     $classes = match ($type) {
-        'buy'    => 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-        'rent'   => 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
-        'sell'   => 'bg-accent-100 text-accent-800 dark:bg-accent-900/30 dark:text-accent-300',
-        default  => 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+        'buy' => 'bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300',
+        'rent' => 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300',
+        'sell' => 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+        'success', 'active', 'verified' => 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300',
+        'warning', 'pending' => 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+        'danger', 'error', 'inactive' => 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300',
+        default => 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
     };
 @endphp
 
-<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $classes }}">
+<span {{ $attributes->class(['inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold leading-4', $classes]) }}>
     {{ $slot }}
 </span>
