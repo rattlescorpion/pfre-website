@@ -95,6 +95,8 @@ Route::prefix('website/v1')
             'website.permission:sales.view',
             'website.permission:contacts.view',
         ])->group(function () {
+            Route::get('/ownership/export.pdf', [PropertyOwnershipController::class, 'export'])
+                ->name('api.website.ownership.export');
             Route::get('/properties/{propertyId}/contacts', [PropertyOwnershipController::class, 'forProperty'])
                 ->name('api.website.ownership.property.index');
             Route::get('/contacts/{contactId}/properties', [PropertyOwnershipController::class, 'forContact'])
