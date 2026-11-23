@@ -45,7 +45,7 @@
   <link rel="stylesheet" href="css/utils.css">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <meta name="theme-color" content="#2563EB">
+  <meta name="theme-color" content="#1155CC">
 
   <script>
     !function(){var t=localStorage.getItem("pfre_theme")||(window.matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);document.documentElement.classList.add("theme-"+t)}();
@@ -53,7 +53,7 @@
 
   <style>
     .tds-layout { padding: 48px 5%; max-width: 1400px; margin: 0 auto; }
-    .tds-intro { background: linear-gradient(135deg,#1D4ED8,#3B82F6); border-radius: 20px; padding: 36px 44px; color: white; margin-bottom: 36px; display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; }
+    .tds-intro { background: linear-gradient(135deg,var(--blue-dark, #0D47A1),var(--blue, #1155CC)); border-radius: 20px; padding: 36px 44px; color: white; margin-bottom: 36px; display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; }
     .tds-intro h2 { font-family:'Playfair Display',serif; font-size: 28px; font-weight: 900; margin-bottom: 10px; color:#FFFFFF; }
     .tds-intro p { font-size: 15px; opacity: .9; line-height: 1.7; margin-bottom: 0; }
     .tds-intro-stats { display: flex; gap: 20px; flex-wrap: wrap; }
@@ -66,7 +66,7 @@
     [data-theme="dark"] .regime-banner { background: #1E293B; border-color: #334155; }
     .regime-btns { display: flex; gap: 10px; flex-wrap: wrap; }
     .regime-pill { padding: 10px 22px; border-radius: 100px; font-size: 13.5px; font-weight: 700; border: 2px solid var(--border, #CBD5E1); background: white; color: var(--text-muted, #64748B); cursor: pointer; transition: all .2s; }
-    .regime-pill.active { background: var(--blue, #2563EB); color: white; border-color: var(--blue, #2563EB); box-shadow: 0 4px 12px rgba(37,99,235,0.25); }
+    .regime-pill.active { background: var(--blue, #2563EB); color: white; border-color: var(--blue, #2563EB); box-shadow: 0 4px 12px rgba(17,85,204,0.25); }
     [data-theme="dark"] .regime-pill { background: #0F172A; border-color: #334155; }
 
     .tds-section-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 32px; }
@@ -83,7 +83,7 @@
     .tds-form-card .desc { font-size: 14px; color: var(--text-muted, #64748B); line-height: 1.7; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border, #E2E8F0); }
     [data-theme="dark"] .tds-form-card .desc { border-bottom-color: #334155; }
 
-    .regime-info-notice { background: rgba(37,99,235,0.08); border-left: 4px solid var(--blue, #2563EB); border-radius: 8px; padding: 14px 18px; margin-bottom: 24px; font-size: 13px; line-height: 1.6; }
+    .regime-info-notice { background: rgba(17,85,204,0.08); border-left: 4px solid var(--blue, #2563EB); border-radius: 8px; padding: 14px 18px; margin-bottom: 24px; font-size: 13px; line-height: 1.6; }
     [data-theme="dark"] .regime-info-notice { background: rgba(37,99,235,0.18); color: #E2E8F0; }
 
     .tds-field { margin-bottom: 18px; }
@@ -96,7 +96,7 @@
     .tds-input-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
 
     .tds-calc-btn { width: 100%; padding: 14px; background: var(--blue, #2563EB); color: white; border: none; border-radius: 11px; font-size: 15px; font-weight: 700; cursor: pointer; transition: all .2s; margin-top: 8px; font-family: 'DM Sans',sans-serif; }
-    .tds-calc-btn:hover { background: #1D4ED8; transform: translateY(-1px); }
+    .tds-calc-btn:hover { background: var(--blue-dark, #0D47A1); transform: translateY(-1px); }
 
     .tds-result { background: linear-gradient(135deg,#1D4ED8,#3B82F6); border-radius: 16px; padding: 24px; color: white; margin-top: 24px; display: none; }
     .tds-result.show { display: block; animation: fadeIn .3s ease-in; }
