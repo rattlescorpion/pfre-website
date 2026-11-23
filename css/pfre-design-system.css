@@ -54,8 +54,8 @@ input:focus,select:focus,textarea:focus {
 /* PFRE capitalization standard
    Sentence case for supporting content and controls; title-style headings for hierarchy.
    Use visual casing only so stored content, SEO metadata, names and acronyms remain unchanged. */
-body :is(p, label, button, .btn, .button, input[type="submit"], input[type="button"],
-  .breadcrumb, .breadcrumb a, .breadcrumb span, .form-text, .form-help, .helper-text,
+body :is(p, label, button, a, li, span, td, th, option, .btn, .button, input[type="submit"], input[type="button"],
+  .breadcrumb, .form-text, .form-help, .helper-text,
   .section-label, .section-eyebrow, .eyebrow, .nav-link, .menu-link, .sidebar-link,
   .tab-button, .badge, .alert, .notification, .toast, summary)::first-letter {
   text-transform: uppercase;
