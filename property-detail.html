@@ -43,7 +43,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#2563EB">
+  <meta name="theme-color" content="#1155CC">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Property Finder RE">
@@ -128,7 +128,7 @@
     .enq-alt-btn.call { background: var(--bg-secondary); color: var(--text); border: 1.5px solid var(--border); }
 
     .agent-row { display: flex; align-items: center; gap: 12px; padding: 16px 0; border-top: 1px solid var(--border); margin-top: 16px; }
-    .agent-avatar { width: 44px; height: 44px; background: linear-gradient(135deg, var(--blue), #60A5FA); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; flex-shrink: 0; }
+    .agent-avatar { width: 44px; height: 44px; background: linear-gradient(135deg, var(--blue-dark, #0D47A1), var(--blue, #1155CC)); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; flex-shrink: 0; }
     .agent-name { font-size: 14px; font-weight: 700; color: var(--text); }
     .agent-role { font-size: 12px; color: var(--text-muted); }
 
@@ -511,7 +511,7 @@
           </div>
         </div>
 
-        <div style="background:linear-gradient(135deg,#1D4ED8,#3B82F6);border-radius:12px;padding:22px;color:white;display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:16px;text-align:center">
+        <div style="background:linear-gradient(135deg,var(--blue-dark, #0D47A1),var(--blue, #1155CC));border-radius:12px;padding:22px;color:white;display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:16px;text-align:center">
           <div>
             <div style="font-size:11px;opacity:.85;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px">Monthly EMI</div>
             <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:900" id="dtEMI">₹1,28,476</div>
@@ -671,7 +671,7 @@
   <div class="footer-grid">
     <div class="footer-brand">
       <div class="footer-logo">
-        <svg width="36" height="36" viewBox="0 0 40 40" fill="none"><circle cx="17" cy="17" r="13" stroke="#2563EB" stroke-width="2.8"/><path d="M17 22V18" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/><rect x="14" y="18" width="6" height="4" rx="0.5" stroke="#2563EB" stroke-width="2.2"/><path d="M12 18L17 13L22 18" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 27L33 33" stroke="#2563EB" stroke-width="2.8" stroke-linecap="round"/></svg>
+        <svg width="36" height="36" viewBox="0 0 40 40" fill="none"><circle cx="17" cy="17" r="13" stroke="var(--blue, #1155CC)" stroke-width="2.8"/><path d="M17 22V18" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/><rect x="14" y="18" width="6" height="4" rx="0.5" stroke="#2563EB" stroke-width="2.2"/><path d="M12 18L17 13L22 18" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 27L33 33" stroke="#2563EB" stroke-width="2.8" stroke-linecap="round"/></svg>
         <div class="footer-logo-text"><div class="brand">Property Finder Real Estate</div><div class="sub">Mumbai, Maharashtra</div></div>
       </div>
       <p class="tagline">"Your Search Ends Here."</p>
