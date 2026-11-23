@@ -39,7 +39,7 @@
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/widgets.css">
 <link rel="stylesheet" href="css/mobile.css">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2563EB">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1155CC">
 <script>!function(){var t=localStorage.getItem("pfre_theme")||(window.matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);document.documentElement.classList.add("theme-"+t)}();</script>
 <style>
 .loan-banks-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:40px}
@@ -48,11 +48,11 @@
 .bank-card:hover{border-color:var(--blue);transform:translateY(-3px);box-shadow:var(--shadow-md)}
 .bank-logo{font-size:32px;margin-bottom:10px}
 .bank-name{font-size:14px;font-weight:700;margin-bottom:4px}
-.bank-rate{font-family:'Playfair Display',serif;font-size:22px;font-weight:900;color:var(--blue)}
+.bank-rate{font-family:'Montserrat',serif;font-size:22px;font-weight:900;color:var(--blue)}
 .bank-rate-label{font-size:11px;color:var(--text-muted);margin-top:2px}
 .bank-best{background:#D1FAE5;color:#065F46;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;margin-top:6px;display:inline-block}
 .loan-calc-grid{display:grid;grid-template-columns:1fr 380px;gap:32px}
-.loan-result-card{background:linear-gradient(135deg,#1D4ED8,#3B82F6);border-radius:16px;padding:24px;color:white;position:sticky;top:90px}
+.loan-result-card{background:linear-gradient(135deg,#0D45A8,#3B82F6);border-radius:16px;padding:24px;color:white;position:sticky;top:90px}
 .loan-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative;margin-top:40px}
 .loan-steps::before{content:'';position:absolute;top:28px;left:12%;right:12%;height:2px;background:var(--blue-light)}
 .loan-step{text-align:center;padding:0 10px;position:relative;z-index:1}
@@ -191,8 +191,8 @@
         </div>
         <div id="emiResult" style="background:var(--blue-light);border-radius:12px;padding:16px;margin-top:4px">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-            <div><div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.8px">Monthly EMI</div><div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:900;color:var(--blue)" id="emi_monthly">₹43,391</div></div>
-            <div><div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.8px">Total Interest</div><div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:900;color:var(--blue)" id="emi_interest">₹54,13,800</div></div>
+            <div><div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.8px">Monthly EMI</div><div style="font-family:'Montserrat',serif;font-size:26px;font-weight:900;color:var(--blue)" id="emi_monthly">₹43,391</div></div>
+            <div><div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.8px">Total Interest</div><div style="font-family:'Montserrat',serif;font-size:22px;font-weight:900;color:var(--blue)" id="emi_interest">₹54,13,800</div></div>
           </div>
           <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:13px;font-weight:600">
             <span>Total Payable</span><span id="emi_total" style="color:var(--blue);font-weight:700">₹1,04,13,800</span>
@@ -210,7 +210,7 @@
         </div>
         <div id="eligResult" style="background:var(--green-light,#D1FAE5);border-radius:12px;padding:16px;margin-top:4px">
           <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#065F46;margin-bottom:6px">Maximum Loan Eligibility</div>
-          <div style="font-family:'Playfair Display',serif;font-size:28px;font-weight:900;color:#065F46" id="elig_amount">₹52,50,000</div>
+          <div style="font-family:'Montserrat',serif;font-size:28px;font-weight:900;color:#065F46" id="elig_amount">₹52,50,000</div>
           <div style="font-size:12px;color:#065F46;margin-top:4px" id="elig_prop">≈ Property value up to <strong id="elig_prop_val">₹65,62,500</strong> (80% LTV)</div>
         </div>
       </div>
@@ -279,7 +279,7 @@
 
 <footer class="footer">
   <div class="footer-grid">
-    <div class="footer-brand"><div class="footer-logo"><svg width="36" height="36" viewBox="0 0 40 40" fill="none"><circle cx="17" cy="17" r="13" stroke="#2563EB" stroke-width="2.8"/><path d="M17 22V18" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/><rect x="14" y="18" width="6" height="4" rx="0.5" stroke="#2563EB" stroke-width="2.2"/><path d="M12 18L17 13L22 18" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 27L33 33" stroke="#2563EB" stroke-width="2.8" stroke-linecap="round"/></svg><div class="footer-logo-text"><div class="brand">Property Finder Real Estate</div><div class="sub">Mumbai, Maharashtra</div></div></div>
+    <div class="footer-brand"><div class="footer-logo"><svg width="36" height="36" viewBox="0 0 40 40" fill="none"><circle cx="17" cy="17" r="13" stroke="#1155CC" stroke-width="2.8"/><path d="M17 22V18" stroke="#1155CC" stroke-width="2.2" stroke-linecap="round"/><rect x="14" y="18" width="6" height="4" rx="0.5" stroke="#1155CC" stroke-width="2.2"/><path d="M12 18L17 13L22 18" stroke="#1155CC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 27L33 33" stroke="#1155CC" stroke-width="2.8" stroke-linecap="round"/></svg><div class="footer-logo-text"><div class="brand">Property Finder Real Estate</div><div class="sub">Mumbai, Maharashtra</div></div></div>
       <p class="tagline">"Your Search Ends Here."</p>
       <div class="social-row">
         <a href="https://www.instagram.com/propertyfinderrealestate" class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg width="16" height="16" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></a>
