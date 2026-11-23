@@ -49,14 +49,14 @@
 .area-header { display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:start; margin-bottom:48px; }
 .area-visual { border-radius:20px; overflow:hidden; height:340px; display:flex; align-items:center; justify-content:center; font-size:96px; position:relative; }
 .area-badge-row { position:absolute; top:20px; left:20px; display:flex; gap:8px; flex-wrap:wrap; }
-.area-content h2 { font-family:'Playfair Display',serif; font-size:36px; font-weight:900; margin-bottom:6px; }
+.area-content h2 { font-family:'Montserrat',serif; font-size:36px; font-weight:900; margin-bottom:6px; }
 .area-content h2 em { color:var(--blue); font-style:italic; }
 .area-tagline { font-size:14px; font-weight:600; color:var(--blue); letter-spacing:0.5px; text-transform:uppercase; margin-bottom:16px; }
 .area-desc { font-size:15px; color:var(--text-muted); line-height:1.85; margin-bottom:24px; }
 .area-rating { display:flex; gap:20px; flex-wrap:wrap; }
 .rating-pill { background:var(--off-white); border-radius:10px; padding:10px 16px; text-align:center; }
 [data-theme="dark"] .rating-pill { background:#1E293B; }
-.rating-pill .r-val { font-size:20px; font-weight:900; color:var(--blue); font-family:'Playfair Display',serif; line-height:1; }
+.rating-pill .r-val { font-size:20px; font-weight:900; color:var(--blue); font-family:'Montserrat',serif; line-height:1; }
 .rating-pill .r-lbl { font-size:10px; color:var(--text-muted); margin-top:3px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; }
 .price-table { background:white; border-radius:16px; border:1.5px solid var(--border); overflow:hidden; margin-bottom:28px; }
 [data-theme="dark"] .price-table { background:#1E293B; }
@@ -82,13 +82,13 @@
 [data-theme="dark"] .amenity-tag { background:#0F172A; border-color:#334155; }
 .invest-meter { height:8px; background:var(--off-white); border-radius:100px; overflow:hidden; margin-top:8px; }
 [data-theme="dark"] .invest-meter { background:#0F172A; }
-.invest-fill { height:100%; background:linear-gradient(90deg,#2563EB,#60A5FA); border-radius:100px; }
+.invest-fill { height:100%; background:linear-gradient(90deg,#1155CC,#60A5FA); border-radius:100px; }
 @media(max-width:960px){ .area-header{grid-template-columns:1fr;} .area-grid{grid-template-columns:1fr 1fr;} }
 @media(max-width:600px){ .area-grid{grid-template-columns:1fr;} .price-row{font-size:13px;} }
 </style>
 <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="theme-color" content="#2563EB">
+<meta name="theme-color" content="#1155CC">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Property Finder RE">
@@ -367,7 +367,7 @@
 
 <footer class="footer">
   <div class="footer-grid">
-    <div class="footer-brand"><div class="footer-logo"><svg width="36" height="36" viewBox="0 0 40 40" fill="none"><circle cx="17" cy="17" r="13" stroke="#2563EB" stroke-width="2.8"/><path d="M17 22V18" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/><rect x="14" y="18" width="6" height="4" rx="0.5" stroke="#2563EB" stroke-width="2.2"/><path d="M12 18L17 13L22 18" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 27L33 33" stroke="#2563EB" stroke-width="2.8" stroke-linecap="round"/></svg><div class="footer-logo-text"><div class="brand">Property Finder Real Estate</div><div class="sub">Mumbai, Maharashtra</div></div></div><p class="tagline">"Your Search Ends Here."</p><p>Trusted real estate consultants since 2018.</p><div class="social-row">
+    <div class="footer-brand"><div class="footer-logo"><svg width="36" height="36" viewBox="0 0 40 40" fill="none"><circle cx="17" cy="17" r="13" stroke="#1155CC" stroke-width="2.8"/><path d="M17 22V18" stroke="#1155CC" stroke-width="2.2" stroke-linecap="round"/><rect x="14" y="18" width="6" height="4" rx="0.5" stroke="#1155CC" stroke-width="2.2"/><path d="M12 18L17 13L22 18" stroke="#1155CC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 27L33 33" stroke="#1155CC" stroke-width="2.8" stroke-linecap="round"/></svg><div class="footer-logo-text"><div class="brand">Property Finder Real Estate</div><div class="sub">Mumbai, Maharashtra</div></div></div><p class="tagline">"Your Search Ends Here."</p><p>Trusted real estate consultants since 2018.</p><div class="social-row">
         <a href="https://www.instagram.com/propertyfinderrealestate" class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg width="16" height="16" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></a>
         <a href="https://www.facebook.com/PropertyFinderRealEstate/reviews" class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="Facebook Reviews"><svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg></a>
         <a href="https://www.linkedin.com/company/propertyfinderrealestate" class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg></a>
