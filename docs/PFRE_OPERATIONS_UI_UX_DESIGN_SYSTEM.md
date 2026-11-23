@@ -122,3 +122,14 @@ The legacy noindex Legal Agreement Center remains a standalone workspace rather 
 - Kept the Legal Center's dark specialist workspace, tabbed workflow and legal-document functionality intact; no data model, API or legal workflow was changed.
 
 The Legal Center is still a legacy static tool and is not represented as a secure replacement for a role-protected legal module. Its existing noindex metadata is preserved.
+
+
+## Public-site typography and control normalization (2026-11-23)
+
+A final shared override layer now normalizes the public marketing pages that load the common CSS bundle:
+- Montserrat is enforced as the shared text family, including page headings that previously declared Playfair Display or DM Sans locally.
+- Shared button and form-control minimum sizing, border radii, weights and focus-visible outlines are consistent across those pages.
+- Primary action buttons resolve to the PFRE blue token and its darker hover token.
+- Authenticated static admin screens are excluded by the `.admin-body` scope, and the standalone Legal Center remains independently scoped.
+
+This layer deliberately preserves each page's layout, hero media, SEO metadata, content hierarchy and page-specific responsive grid rules. A visual review at phone/tablet/desktop widths remains required before declaring the complete site visually verified.
