@@ -5,7 +5,7 @@
    ERP/Admin Bypass · Offline Fallbacks · Push Notifications
    ===================================================== */
 
-const BUILD_ID   = '2026-10-28-01';
+const BUILD_ID   = '2026-11-23-01';
 const CACHE_NAME = `pfre-cache-${BUILD_ID}`;
 
 /* Core UI shell & fallback templates (Guaranteed precache) */
@@ -20,6 +20,7 @@ const CORE_ASSETS = [
   '/css/mobile.css',
   '/css/overrides.css',
   '/css/utils.css',
+  '/css/pfre-design-system.css',
   '/js/config.js',
   '/js/auth-guard.js',
   '/js/api.js',
@@ -36,6 +37,8 @@ const CORE_ASSETS = [
   '/data/projects.json',
   '/images/logo.png',
   '/images/og-banner.jpg',
+  '/images/home-hero-light.svg',
+  '/images/home-hero-dark.svg',
   '/icons/favicon.svg',
   '/icons/icon-192.png'
 ];
