@@ -49,3 +49,17 @@ input:focus,select:focus,textarea:focus {
 }
 
 /* Shared design-system rollout verified across public, utility, and portal page templates. */
+
+
+/* PFRE capitalization standard
+   Sentence case for supporting content and controls; title-style headings for hierarchy.
+   Use visual casing only so stored content, SEO metadata, names and acronyms remain unchanged. */
+body :is(p, label, button, .btn, .button, input[type="submit"], input[type="button"],
+  .breadcrumb, .breadcrumb a, .breadcrumb span, .form-text, .form-help, .helper-text,
+  .section-label, .section-eyebrow, .eyebrow, .nav-link, .menu-link, .sidebar-link,
+  .tab-button, .badge, .alert, .notification, .toast, summary)::first-letter {
+  text-transform: uppercase;
+}
+body :is(h1, h2, h3, h4, h5, h6, .page-title, .section-title, .card-title, .modal-title) {
+  text-transform: capitalize;
+}
