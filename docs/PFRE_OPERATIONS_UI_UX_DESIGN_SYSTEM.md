@@ -108,3 +108,17 @@ The common Blade components now follow the same PFRE visual language as the migr
 - [ ] Light/dark theme parity and adequate contrast.
 - [ ] Keyboard focus and reduced-motion behavior.
 - [ ] No API, RBAC, tenant-scope or data contract regressions.
+
+
+## Standalone Legal Center responsive brand alignment (2026-11-23)
+
+The legacy noindex Legal Agreement Center remains a standalone workspace rather than being forced into the Laravel shell. Its visual identity and mobile behavior have nevertheless been aligned with PFRE:
+
+- Replaced Inter with Montserrat while retaining JetBrains Mono for technical/reference text.
+- Changed the primary interactive blue from the generic `#3B82F6` to PFRE `#1155CC` and normalized blue-tinted hover/selection surfaces.
+- Corrected the navigation landmark to be scoped to the sidebar, preventing the page navigation element from inheriting generic global navigation geometry.
+- Replaced the narrow icon-only mobile sidebar with an off-canvas drawer, backdrop, close-on-link, Escape dismissal and resize recovery.
+- Added an explicit mobile navigation toggle with `aria-controls`, `aria-expanded` and changing accessible labels, plus visible keyboard focus states.
+- Kept the Legal Center's dark specialist workspace, tabbed workflow and legal-document functionality intact; no data model, API or legal workflow was changed.
+
+The Legal Center is still a legacy static tool and is not represented as a secure replacement for a role-protected legal module. Its existing noindex metadata is preserved.
