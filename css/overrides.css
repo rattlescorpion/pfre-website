@@ -799,7 +799,7 @@ a:focus:not(:focus-visible) {
    Applies to marketing pages using the shared stylesheet bundle.
    Authenticated admin screens and the standalone Legal Center retain
    their own scoped workspace rules. */
-body:not(.admin-body) *:not(svg):not(path):not(i):not(code):not(pre) {
+body:not(.admin-body) *:not(svg):not(path):not(i):not(code):not(pre):not([class*="icon"]):not([class*="Icon"]):not(.fa):not(.material-icons):not(.material-symbols-outlined):not([aria-hidden="true"]) {
   font-family: 'Montserrat', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
 }
 body:not(.admin-body) h1,
