@@ -70,7 +70,7 @@
     /* Gallery */
     .gallery-main { border-radius: 16px; overflow: hidden; height: 420px; background: var(--off-white); display: flex; align-items: center; justify-content: center; font-size: 110px; cursor: pointer; position: relative; border: 1.5px solid var(--border); transition: border-color .2s; }
     .gallery-main img { width: 100%; height: 100%; object-fit: cover; }
-    .gallery-main:hover::after { content: '🔍 View Photos'; position: absolute; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; font-weight: 700; font-family: 'DM Sans', sans-serif; }
+    .gallery-main:hover::after { content: '🔍 View Photos'; position: absolute; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; font-weight: 700; font-family: 'Montserrat', sans-serif; }
     .gallery-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
     .gallery-thumb { height: 90px; border-radius: 10px; overflow: hidden; background: var(--off-white); display: flex; align-items: center; justify-content: center; font-size: 32px; cursor: pointer; border: 2px solid transparent; transition: all .2s; position: relative; }
     .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -79,15 +79,15 @@
 
     /* Property Header */
     .prop-detail-header { margin-top: 28px; }
-    .prop-detail-title { font-family: 'Playfair Display', serif; font-size: clamp(24px, 3.5vw, 34px); font-weight: 900; margin-bottom: 8px; line-height: 1.2; color: var(--text); }
-    .prop-detail-price { font-family: 'Playfair Display', serif; font-size: clamp(28px, 4vw, 36px); font-weight: 900; color: var(--blue); }
-    .prop-detail-price small { font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 400; color: var(--text-muted); }
+    .prop-detail-title { font-family: 'Montserrat', sans-serif; font-size: clamp(24px, 3.5vw, 34px); font-weight: 900; margin-bottom: 8px; line-height: 1.2; color: var(--text); }
+    .prop-detail-price { font-family: 'Montserrat', sans-serif; font-size: clamp(28px, 4vw, 36px); font-weight: 900; color: var(--blue); }
+    .prop-detail-price small { font-family: 'Montserrat', sans-serif; font-size: 14px; font-weight: 400; color: var(--text-muted); }
     .prop-detail-location { display: flex; align-items: center; gap: 6px; font-size: 14.5px; color: var(--text-muted); margin: 8px 0 16px; line-height: 1.5; }
     .prop-detail-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
 
     .prop-specs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 20px; background: var(--bg-secondary); border-radius: 14px; margin-bottom: 28px; border: 1px solid var(--border); }
     .spec-item { text-align: center; }
-    .spec-val { font-size: 20px; font-weight: 900; color: var(--text); font-family: 'Playfair Display', serif; line-height: 1.1; }
+    .spec-val { font-size: 20px; font-weight: 900; color: var(--text); font-family: 'Montserrat', sans-serif; line-height: 1.1; }
     .spec-lbl { font-size: 11px; color: var(--text-muted); margin-top: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
 
     /* Tabs */
@@ -115,14 +115,14 @@
     /* Sidebar Form */
     .enquiry-card { background: var(--card, white); border-radius: 18px; padding: 26px; border: 1.5px solid var(--border); box-shadow: var(--shadow-md, 0 10px 30px rgba(0,0,0,0.06)); position: sticky; top: 92px; }
     .enquiry-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
-    .enquiry-card .enq-price { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 900; color: var(--blue); margin-bottom: 18px; }
-    .enq-input { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 14px; outline: none; margin-bottom: 12px; transition: border-color .2s; background: var(--card, white); color: var(--text); font-family: 'DM Sans', sans-serif; }
+    .enquiry-card .enq-price { font-family: 'Montserrat', sans-serif; font-size: 26px; font-weight: 900; color: var(--blue); margin-bottom: 18px; }
+    .enq-input { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 14px; outline: none; margin-bottom: 12px; transition: border-color .2s; background: var(--card, white); color: var(--text); font-family: 'Montserrat', sans-serif; }
     .enq-input:focus { border-color: var(--blue); }
-    .enq-btn { width: 100%; padding: 13px; background: var(--blue); color: white; border: none; border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer; transition: all .2s; font-family: 'DM Sans', sans-serif; }
+    .enq-btn { width: 100%; padding: 13px; background: var(--blue); color: white; border: none; border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer; transition: all .2s; font-family: 'Montserrat', sans-serif; }
     .enq-btn:hover { background: var(--blue-dark); }
     .enq-divider { text-align: center; font-size: 12.5px; color: var(--text-muted); margin: 14px 0; }
     .enq-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .enq-alt-btn { padding: 11px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; transition: all .2s; font-family: 'DM Sans', sans-serif; text-decoration: none; text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px; }
+    .enq-alt-btn { padding: 11px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; transition: all .2s; font-family: 'Montserrat', sans-serif; text-decoration: none; text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px; }
     .enq-alt-btn.wa { background: #25D366; color: white; }
     .enq-alt-btn.wa:hover { background: #1da851; }
     .enq-alt-btn.call { background: var(--bg-secondary); color: var(--text); border: 1.5px solid var(--border); }
@@ -134,7 +134,7 @@
 
     .emi-mini { background: var(--blue-light, rgba(37,99,235,0.1)); border-radius: 12px; padding: 16px; margin-top: 16px; border: 1px solid rgba(37,99,235,0.2); }
     .emi-mini h4 { font-size: 12px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
-    .emi-mini .emi-val { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 900; color: var(--blue); }
+    .emi-mini .emi-val { font-family: 'Montserrat', sans-serif; font-size: 22px; font-weight: 900; color: var(--blue); }
     .emi-mini .emi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
 
     .map-box { border-radius: 14px; overflow: hidden; height: 320px; border: 1.5px solid var(--border); background: var(--bg-secondary); position: relative; margin-top: 16px; }
@@ -519,15 +519,15 @@
         <div style="background:linear-gradient(135deg,#1D4ED8,#3B82F6);border-radius:12px;padding:22px;color:white;display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:16px;text-align:center">
           <div>
             <div style="font-size:11px;opacity:.85;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px">Monthly EMI</div>
-            <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:900" id="dtEMI">₹1,28,476</div>
+            <div style="font-family:'Montserrat', sans-serif;font-size:26px;font-weight:900" id="dtEMI">₹1,28,476</div>
           </div>
           <div>
             <div style="font-size:11px;opacity:.85;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px">Total Repayment</div>
-            <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700" id="dtTotal">₹3.08 Cr</div>
+            <div style="font-family:'Montserrat', sans-serif;font-size:20px;font-weight:700" id="dtTotal">₹3.08 Cr</div>
           </div>
           <div>
             <div style="font-size:11px;opacity:.85;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px">Total Interest</div>
-            <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700" id="dtInterest">₹1.60 Cr</div>
+            <div style="font-family:'Montserrat', sans-serif;font-size:20px;font-weight:700" id="dtInterest">₹1.60 Cr</div>
           </div>
         </div>
 
@@ -542,7 +542,7 @@
   <aside class="detail-sidebar">
     <div class="enquiry-card">
       <h3>Book a Site Visit</h3>
-      <div class="enq-price" id="sidebarPrice">₹1.85 Cr <small style="font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text-muted)">onwards</small></div>
+      <div class="enq-price" id="sidebarPrice">₹1.85 Cr <small style="font-family:'Montserrat', sans-serif;font-size:13px;font-weight:400;color:var(--text-muted)">onwards</small></div>
 
       <form id="propertyEnquiryForm" onsubmit="event.preventDefault(); submitEnquiry();">
         <input class="enq-input" id="enq-name" type="text" placeholder="Your Full Name *" required autocomplete="name">
@@ -1031,7 +1031,7 @@ async function hydratePropertyDetail() {
     }
     if (propLocation) propLocation.textContent = `📍 ${prop.address}`;
     if (propPrice) propPrice.innerHTML = `${prop.priceDisplay} <small>${prop.intent === 'rent' ? '/ month' : 'onwards'}</small>`;
-    if (sidebarPrice) sidebarPrice.innerHTML = `${prop.priceDisplay} <small style="font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text-muted)">${prop.intent === 'rent' ? '/ month' : 'onwards'}</small>`;
+    if (sidebarPrice) sidebarPrice.innerHTML = `${prop.priceDisplay} <small style="font-family:'Montserrat', sans-serif;font-size:13px;font-weight:400;color:var(--text-muted)">${prop.intent === 'rent' ? '/ month' : 'onwards'}</small>`;
     if (stickyPropTitle) stickyPropTitle.textContent = prop.title;
     if (stickyPropPrice) stickyPropPrice.textContent = prop.priceDisplay;
 
