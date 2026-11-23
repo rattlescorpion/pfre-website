@@ -9,17 +9,17 @@
 <meta name="description" content="Legal Agreement Center — Property Finder Real Estate">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <title>Legal Agreement Center — Property Finder RE</title>
 <script>document.documentElement.setAttribute('data-theme','dark');</script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
   --bg:#070C14;--sidebar:#0A0F1E;--card:#0F1729;--card2:#111B2E;--border:#1A2744;
-  --blue:#3B82F6;--green:#10B981;--red:#EF4444;--amber:#F59E0B;--purple:#8B5CF6;
+  --blue:#1155CC;--green:#10B981;--red:#EF4444;--amber:#F59E0B;--purple:#8B5CF6;
   --text:#E2E8F0;--text-2:#94A3B8;--text-3:#475569;--mono:'JetBrains Mono',monospace;
 }
-body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;font-size:14px;line-height:1.5}
+body{font-family:'Montserrat',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;font-size:14px;line-height:1.5}
 .sidebar{width:220px;min-height:100vh;background:var(--sidebar);border-right:1px solid var(--border);position:fixed;left:0;top:0;bottom:0;z-index:100;overflow-y:auto}
 .sb-logo{padding:20px 18px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
 .sb-logo img{height:32px;filter:brightness(0) invert(1)}
@@ -27,8 +27,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 .sb-logo-sub{font-size:10px;color:var(--blue);font-weight:600;text-transform:uppercase}
 .sb-section{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-3);padding:16px 18px 6px}
 .sb-item{display:flex;align-items:center;gap:10px;padding:9px 18px;color:var(--text-2);font-size:13px;font-weight:500;cursor:pointer;border-left:2px solid transparent;text-decoration:none}
-.sb-item:hover{background:rgba(59,130,246,.06);color:var(--text)}
-.sb-item.active{background:rgba(59,130,246,.12);color:var(--blue);border-left-color:var(--blue);font-weight:600}
+.sb-item:hover{background:rgba(17,85,204,.08);color:var(--text)}
+.sb-item.active{background:rgba(17,85,204,.16);color:var(--blue);border-left-color:var(--blue);font-weight:600}
 .sb-icon{font-size:16px;width:20px;text-align:center}
 .main{margin-left:220px;flex:1;min-height:100vh}
 .content{padding:24px}
@@ -62,15 +62,43 @@ tr:hover td{background:rgba(59,130,246,.04)}
 .disclaimer-box{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:10px;padding:12px 14px;font-size:11.5px;color:#fbbf24;margin-bottom:14px;line-height:1.6}
 .tree-node{border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px;background:var(--card2)}
 .tree-node-title{font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;margin-bottom:6px}
-.tree-person{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);border-radius:100px;padding:4px 12px;margin:3px;font-size:12px}
+.tree-person{display:inline-flex;align-items:center;gap:6px;background:rgba(17,85,204,.10);border:1px solid rgba(17,85,204,.22);border-radius:100px;padding:4px 12px;margin:3px;font-size:12px}
 .tree-person.deceased{background:rgba(71,85,105,.15);border-color:var(--border);opacity:.7}
-@media(max-width:900px){.sidebar{width:54px}.sb-logo-text,.sb-logo-sub,.sb-section,.sb-item span:not(.sb-icon){display:none}.sb-item{padding:11px;justify-content:center}.main{margin-left:54px}.form-grid{grid-template-columns:1fr}}
+.legal-nav-toggle{display:none;position:fixed;top:12px;left:12px;z-index:1200;width:42px;height:42px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.legal-nav-toggle:focus-visible,.sb-item:focus-visible,.btn:focus-visible,.tab-btn:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.sidebar-backdrop{display:none;position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.58)}
+.sidebar-backdrop.open{display:block}
+.panel{min-width:0}
+.table-wrap{width:100%;overflow-x:auto}
+@media(max-width:900px){
+  .legal-nav-toggle{display:inline-flex;align-items:center;justify-content:center}
+  .sidebar{width:min(280px,86vw);transform:translateX(-100%);transition:transform .2s ease;box-shadow:12px 0 32px rgba(0,0,0,.28)}
+  .sidebar.open{transform:translateX(0)}
+  .sb-logo-text,.sb-logo-sub,.sb-section,.sb-item span:not(.sb-icon){display:initial}
+  .sb-section{display:block}
+  .sb-item{padding:11px 18px;justify-content:flex-start}
+  .main{margin-left:0;padding-top:58px}
+  .content{padding:18px}
+  .form-grid{grid-template-columns:1fr}
+  .page-head{align-items:flex-start}
+  .page-head>div:last-child{width:100%;flex-wrap:wrap}
+}
+@media(max-width:520px){
+  .content{padding:14px}
+  .page-title{font-size:18px}
+  .page-head>div:last-child .btn{flex:1}
+  .tab-row{gap:0}
+  .tab-btn{padding:10px 12px;font-size:12px}
+  .panel{padding:14px}
+}
 </style>
 </head>
 <body>
 <h1 class="sr-only" style="position:absolute;left:-9999px">Legal Agreement Center — Property Finder Real Estate</h1>
 
-<aside class="sidebar" role="navigation" aria-label="Legal navigation">
+<button type="button" class="legal-nav-toggle" id="legalNavToggle" aria-controls="legalSidebar" aria-expanded="false" aria-label="Open legal navigation">☰</button>
+<div class="sidebar-backdrop" id="legalSidebarBackdrop" aria-hidden="true"></div>
+<aside class="sidebar" id="legalSidebar" aria-label="Legal navigation">
   <div class="sb-logo"><img src="images/logo.png" alt="PFRE"><div><div class="sb-logo-text">Property Finder</div><div class="sb-logo-sub">Legal Center</div></div></div>
   <nav>
     <div class="sb-section">Overview</div>
@@ -697,6 +725,31 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') ['person','r
 document.addEventListener('DOMContentLoaded', async () => {
   await syncFromLiveApi();
   showTab('persons', document.querySelector('[data-tab="persons"]'));
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const sidebar = document.getElementById('legalSidebar');
+  const toggle = document.getElementById('legalNavToggle');
+  const backdrop = document.getElementById('legalSidebarBackdrop');
+  if (!sidebar || !toggle || !backdrop) return;
+  const closeNavigation = () => {
+    sidebar.classList.remove('open');
+    backdrop.classList.remove('open');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Open legal navigation');
+  };
+  toggle.addEventListener('click', () => {
+    const open = !sidebar.classList.contains('open');
+    sidebar.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close legal navigation' : 'Open legal navigation');
+  });
+  backdrop.addEventListener('click', closeNavigation);
+  sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', closeNavigation));
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeNavigation(); });
+  window.addEventListener('resize', () => { if (window.innerWidth > 900) closeNavigation(); });
 });
 </script>
 <script src="js/app-shell.js"></script>
