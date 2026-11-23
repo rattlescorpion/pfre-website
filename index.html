@@ -1560,46 +1560,12 @@
     }
 
   
-    /* Separate real hero artwork for each theme — never share one washed-out image. */
-    .hero-section {
-      background-color:#F4F7FC !important;
-      background-image:none !important;
-      background-repeat:no-repeat !important;
-      background-size:cover !important;
-      background-position:center center !important;
-    }
-    html[data-theme="light"] .hero-section {
-      background-color:#F4F7FC !important;
-      background-image:
-        linear-gradient(90deg,rgba(244,247,252,.96) 0%,rgba(244,247,252,.88) 34%,rgba(244,247,252,.42) 66%,rgba(244,247,252,.06) 100%),
-        url('/images/home-hero-light.svg') !important;
-    }
-    html[data-theme="dark"] .hero-section {
-      background-color:#07152F !important;
-      background-image:
-        linear-gradient(90deg,rgba(7,21,47,.97) 0%,rgba(7,21,47,.87) 34%,rgba(7,21,47,.48) 66%,rgba(7,21,47,.10) 100%),
-        url('/images/home-hero-dark.svg') !important;
-    }
-    .hero-section::before { display:none !important; }
-    @media(max-width:768px) {
-      html[data-theme="light"] .hero-section {
-        background-image:
-          linear-gradient(180deg,rgba(244,247,252,.92) 0%,rgba(244,247,252,.82) 52%,rgba(244,247,252,.34) 100%),
-          url('/images/home-hero-light.svg') !important;
-        background-position:58% center !important;
-      }
-      html[data-theme="dark"] .hero-section {
-        background-image:
-          linear-gradient(180deg,rgba(7,21,47,.92) 0%,rgba(7,21,47,.84) 52%,rgba(7,21,47,.30) 100%),
-          url('/images/home-hero-dark.svg') !important;
-        background-position:58% center !important;
-      }
-    }
 
   </style>
 
 <style id="pfre-hero-theme-final">
-/* Final override: keep the hero artwork above all legacy/responsive background rules. */
+/* Single source of truth for homepage hero theme artwork and responsive overlays. */
+.hero-section::before { display:none !important; }
 html[data-theme="light"] main#main-content > .hero-section {
   background: linear-gradient(90deg,rgba(248,250,255,.96) 0%,rgba(248,250,255,.86) 36%,rgba(248,250,255,.35) 72%,rgba(248,250,255,.08) 100%), url('/images/home-hero-light.svg') center 43% / cover no-repeat !important;
   background-color:#f4f7fc !important;
