@@ -39,7 +39,7 @@
 <link rel="stylesheet" href="css/widgets.css">
 <link rel="stylesheet" href="css/mobile.css">
 <link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="theme-color" content="#2563EB">
+<meta name="theme-color" content="#1155CC">
 <script>var t=localStorage.getItem("pfre_theme")||(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);
 function getTemplateUrl(r) {
   const typeMap = {
@@ -66,7 +66,7 @@ function getTemplateUrl(r) {
 [data-theme="dark"] .dash-card.urgent { background:rgba(239,68,68,.1); border-color:#EF4444; }
 .dash-card.today { border-color:#F59E0B; background:#FFFBEB; }
 [data-theme="dark"] .dash-card.today { background:rgba(245,158,11,.1); border-color:#F59E0B; }
-.dash-num { font-family:'Playfair Display',serif; font-size:32px; font-weight:900; line-height:1; }
+.dash-num { font-family:'Montserrat',serif; font-size:32px; font-weight:900; line-height:1; }
 .dash-num.red { color:#EF4444; }
 .dash-num.amber { color:#F59E0B; }
 .dash-num.blue { color:var(--blue); }
@@ -81,7 +81,7 @@ function getTemplateUrl(r) {
 .rem-tab.active { background:white; color:var(--blue); box-shadow:var(--shadow-sm); }
 [data-theme="dark"] .rem-filter-tabs { background:#0F172A; }
 [data-theme="dark"] .rem-tab.active { background:#1E293B; }
-.rem-search { flex:1; padding:9px 14px; border:1.5px solid var(--border); border-radius:9px; font-size:14px; outline:none; min-width:160px; background:var(--white); color:var(--text); font-family:'DM Sans',sans-serif; }
+.rem-search { flex:1; padding:9px 14px; border:1.5px solid var(--border); border-radius:9px; font-size:14px; outline:none; min-width:160px; background:var(--white); color:var(--text); font-family:'Montserrat',sans-serif; }
 [data-theme="dark"] .rem-search { background:#1E293B; border-color:#334155; color:#E2E8F0; }
 .rem-search:focus { border-color:var(--blue); }
 
@@ -99,13 +99,13 @@ function getTemplateUrl(r) {
 .rem-info .rem-sub { font-size:13px; color:var(--text-muted); display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .rem-info .rem-sub span { display:inline-flex; align-items:center; gap:4px; }
 .rem-countdown { text-align:right; }
-.rem-days-left { font-family:'Playfair Display',serif; font-size:24px; font-weight:900; line-height:1; }
+.rem-days-left { font-family:'Montserrat',serif; font-size:24px; font-weight:900; line-height:1; }
 .rem-days-left.red { color:#EF4444; }
 .rem-days-left.amber { color:#F59E0B; }
 .rem-days-left.green { color:#10B981; }
 .rem-days-label { font-size:11px; color:var(--text-muted); margin-top:2px; text-transform:uppercase; letter-spacing:.5px; }
 .rem-actions { display:flex; gap:8px; margin-top:12px; grid-column:1/-1; flex-wrap:wrap; }
-.rem-btn { padding:7px 14px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; border:none; transition:all .2s; display:inline-flex; align-items:center; gap:5px; font-family:'DM Sans',sans-serif; }
+.rem-btn { padding:7px 14px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; border:none; transition:all .2s; display:inline-flex; align-items:center; gap:5px; font-family:'Montserrat',sans-serif; }
 .rem-btn.wa { background:#25D366; color:white; }
 .rem-btn.wa:hover { background:#1da851; }
 .rem-btn.email { background:var(--blue); color:white; }
@@ -124,13 +124,13 @@ function getTemplateUrl(r) {
 .modal-overlay.open { display:flex; }
 .modal-box { background:white; border-radius:20px; padding:36px; width:100%; max-width:560px; max-height:90vh; overflow-y:auto; box-shadow:0 32px 80px rgba(0,0,0,.25); }
 [data-theme="dark"] .modal-box { background:#1E293B; }
-.modal-box h3 { font-family:'Playfair Display',serif; font-size:24px; font-weight:700; margin-bottom:20px; }
+.modal-box h3 { font-family:'Montserrat',serif; font-size:24px; font-weight:700; margin-bottom:20px; }
 .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
 .modal-close { background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-muted); }
 .modal-close:hover { color:var(--text); }
 .m-field { margin-bottom:16px; }
 .m-field label { display:block; font-size:13px; font-weight:600; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.5px; }
-.m-input { width:100%; padding:11px 14px; border:1.5px solid var(--border); border-radius:9px; font-size:14px; color:var(--text); background:var(--white); outline:none; transition:border-color .2s; font-family:'DM Sans',sans-serif; }
+.m-input { width:100%; padding:11px 14px; border:1.5px solid var(--border); border-radius:9px; font-size:14px; color:var(--text); background:var(--white); outline:none; transition:border-color .2s; font-family:'Montserrat',sans-serif; }
 .m-input:focus { border-color:var(--blue); }
 [data-theme="dark"] .m-input { background:#0F172A; border-color:#334155; color:#E2E8F0; }
 .m-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
@@ -139,7 +139,7 @@ function getTemplateUrl(r) {
 [data-theme="dark"] .type-btn { background:#0F172A; border-color:#334155; color:#E2E8F0; }
 .type-btn.active,.type-btn:hover { border-color:var(--blue); background:var(--blue-light); color:var(--blue); }
 .type-btn .t-icon { font-size:20px; display:block; margin-bottom:4px; }
-.m-save-btn { width:100%; padding:14px; background:var(--blue); color:white; border:none; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; margin-top:8px; font-family:'DM Sans',sans-serif; }
+.m-save-btn { width:100%; padding:14px; background:var(--blue); color:white; border:none; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; margin-top:8px; font-family:'Montserrat',sans-serif; }
 .m-save-btn:hover { background:var(--blue-dark); }
 
 /* Message Preview */
@@ -156,7 +156,7 @@ function getTemplateUrl(r) {
 .notif-bar { background:linear-gradient(135deg,#F59E0B,#FBBF24); color:white; padding:14px 5%; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
 .notif-bar p { flex:1; font-size:14px; font-weight:600; }
 .notif-actions { display:flex; gap:10px; }
-.notif-btn { padding:8px 16px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; border:none; font-family:'DM Sans',sans-serif; }
+.notif-btn { padding:8px 16px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; border:none; font-family:'Montserrat',sans-serif; }
 .notif-btn.primary { background:white; color:#92400E; }
 .notif-btn.secondary { background:rgba(255,255,255,.2); color:white; }
 
@@ -469,7 +469,7 @@ function getTemplateUrl(r) {
 <footer class="footer">
   <div class="footer-grid">
     <div class="footer-brand">
-      <div class="footer-logo"><svg width="36" height="36" viewBox="0 0 40 40" fill="none"><circle cx="17" cy="17" r="13" stroke="#2563EB" stroke-width="2.8"/><path d="M17 22V18" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/><rect x="14" y="18" width="6" height="4" rx="0.5" stroke="#2563EB" stroke-width="2.2"/><path d="M12 18L17 13L22 18" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 27L33 33" stroke="#2563EB" stroke-width="2.8" stroke-linecap="round"/></svg><div class="footer-logo-text"><div class="brand">Property Finder Real Estate</div><div class="sub">Mumbai, Maharashtra</div></div></div>
+      <div class="footer-logo"><svg width="36" height="36" viewBox="0 0 40 40" fill="none"><circle cx="17" cy="17" r="13" stroke="#1155CC" stroke-width="2.8"/><path d="M17 22V18" stroke="#1155CC" stroke-width="2.2" stroke-linecap="round"/><rect x="14" y="18" width="6" height="4" rx="0.5" stroke="#1155CC" stroke-width="2.2"/><path d="M12 18L17 13L22 18" stroke="#1155CC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 27L33 33" stroke="#1155CC" stroke-width="2.8" stroke-linecap="round"/></svg><div class="footer-logo-text"><div class="brand">Property Finder Real Estate</div><div class="sub">Mumbai, Maharashtra</div></div></div>
       <p class="tagline">"Your Search Ends Here."</p>
       <div class="social-row">
         <a href="https://www.instagram.com/propertyfinderrealestate" class="social-btn" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg width="16" height="16" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></a>
