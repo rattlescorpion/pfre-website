@@ -1407,7 +1407,7 @@
       letter-spacing:-.045em !important;text-wrap:balance;
     }
     .hero-section h1 em {
-      display:inline-block;color:#2563EB !important;
+      display:inline-block;color:#1155CC !important;
       font-family:'Montserrat',Arial,sans-serif !important;
       font-style:italic !important;font-weight:700;
     }
@@ -2395,7 +2395,7 @@ html[data-theme="dark"] .hero-section::before {background:linear-gradient(0deg,r
           const msg = chatInput.value.trim();
           if (!msg) return;
           const userBubble = document.createElement('p');
-          userBubble.style.cssText = 'background: #2563EB; color: #fff; padding: 8px 12px; border-radius: 8px; margin: 0 0 10px; text-align: right;';
+          userBubble.style.cssText = 'background: #1155CC; color: #fff; padding: 8px 12px; border-radius: 8px; margin: 0 0 10px; text-align: right;';
           userBubble.textContent = msg;
           chatMessages.appendChild(userBubble);
           chatInput.value = '';
@@ -2403,7 +2403,7 @@ html[data-theme="dark"] .hero-section::before {background:linear-gradient(0deg,r
           setTimeout(function () {
             const botBubble = document.createElement('p');
             botBubble.style.cssText = 'background: var(--pf-card); padding: 8px 12px; border-radius: 8px; margin: 0 0 10px;';
-            botBubble.innerHTML = 'Thank you! Our Malad West desk can share verified options right away. <a href="https://wa.me/919326990050" target="_blank" style="color:#2563EB;font-weight:700;">Chat on WhatsApp →</a>';
+            botBubble.innerHTML = 'Thank you! Our Malad West desk can share verified options right away. <a href="https://wa.me/919326990050" target="_blank" style="color:#1155CC;font-weight:700;">Chat on WhatsApp →</a>';
             chatMessages.appendChild(botBubble);
             chatMessages.scrollTop = chatMessages.scrollHeight;
           }, 400);
