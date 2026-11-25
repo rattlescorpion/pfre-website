@@ -10,16 +10,19 @@ class SSLValidator
     /**
      * Perform request-local HTTPS checks only.
      *
-     * Certificate probing over a socket using the incoming Host header is
-     * deliberately not performed here: it creates an SSRF surface and is
-     * better handled by infrastructure-level certificate monitoring.
+     * Console commands have no inbound HTTP request, so they cannot be used
+     * to assess the request's transport security. Certificate probing over a
+     * socket using the incoming Host header is deliberately not performed:
+     * it creates an SSRF surface and belongs in infrastructure monitoring.
      */
     public static function validate(): array
     {
         $issues = [];
         $warnings = [];
 
-        if (!Request::secure() && app()->environment('production')) {
+        if (!app()->runningInConsole()
+            && !Request::secure()
+            && app()->environment('production')) {
             $issues[] = 'The request is not using HTTPS.';
         }
 
