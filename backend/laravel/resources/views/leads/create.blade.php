@@ -109,7 +109,7 @@
                                 <option value="">Select Intent</option>
                                 <option value="buy">Buy</option>
                                 <option value="rent">Rent</option>
-                                <option value="sell">Sell</option>
+                                <option value="commercial">Commercial</option><option value="lease">Lease</option><option value="legal">Legal assistance</option><option value="other">Other</option>
                             </select>
                         </div>
 
