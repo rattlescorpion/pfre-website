@@ -37,7 +37,7 @@ class ResolveWebsiteTenantTest extends TestCase
         Schema::dropIfExists('app_users');
         Schema::dropIfExists('contacts');
         Schema::dropIfExists('pfre_crm_leads');
-        Schema::dropIfExists('properties');
+        Schema::dropIfExists('properties');\n        Schema::dropIfExists('projects');
 
         Schema::create('pfre_crm_leads', function (Blueprint $table) {
             $table->string('id')->primary();
@@ -70,7 +70,7 @@ class ResolveWebsiteTenantTest extends TestCase
             $table->timestamps();
         });
 
-        Schema::create('contacts', function (Blueprint $table) {
+        Schema::create('projects', function (Blueprint $table) {\n            $table->string('id')->primary();\n            $table->uuid('organization_id');\n            $table->string('name');\n            $table->timestamps();\n        });\n\n        Schema::create('contacts', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->uuid('organization_id');
             $table->string('prefix')->nullable();
@@ -355,6 +355,59 @@ class ResolveWebsiteTenantTest extends TestCase
         $this->assertSame([$propertyA], $repository->list()->pluck('id')->all());
         $this->assertNotNull($repository->find($propertyA));
         $this->assertNull($repository->find($propertyB));
+    }
+
+
+    public function test_dashboard_kpis_are_limited_to_the_active_organization(): void
+    {
+        $organizationA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $organizationB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+        foreach ([
+            ['id' => 'lead-a', 'organization_id' => $organizationA, 'name' => 'A lead', 'stage' => 'new'],
+            ['id' => 'lead-b', 'organization_id' => $organizationB, 'name' => 'B lead', 'stage' => 'new'],
+        ] as $lead) {
+            DB::table('pfre_crm_leads')->insert($lead + [
+                'phone' => '9000000000', 'intent' => 'buy', 'source' => 'manual',
+                'created_at' => now(), 'updated_at' => now(), 'legacy_payload' => '{}',
+            ]);
+        }
+
+        foreach ([
+            ['id' => 'property-a', 'organization_id' => $organizationA, 'title' => 'A property'],
+            ['id' => 'property-b', 'organization_id' => $organizationB, 'title' => 'B property'],
+        ] as $property) {
+            DB::table('properties')->insert($property + [
+                'intent' => 'buy', 'locality' => 'Malad', 'price_display' => '₹1 Cr',
+                'is_deleted' => false, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        foreach ([
+            ['id' => 'project-a', 'organization_id' => $organizationA, 'name' => 'A project'],
+            ['id' => 'project-b', 'organization_id' => $organizationB, 'name' => 'B project'],
+        ] as $project) {
+            DB::table('projects')->insert($project + ['created_at' => now(), 'updated_at' => now()]);
+        }
+
+        foreach ([
+            ['id' => 'contact-a', 'organization_id' => $organizationA, 'display_name' => 'A contact'],
+            ['id' => 'contact-b', 'organization_id' => $organizationB, 'display_name' => 'B contact'],
+        ] as $contact) {
+            DB::table('contacts')->insert($contact + [
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        $request = Request::create('/dashboard', 'GET');
+        $request->attributes->set('website_tenant', ['organization_id' => $organizationA]);
+        $view = (new DashboardController())->index($request, new TenantContext($request));
+        $kpis = $view->getData()['kpis'];
+
+        $this->assertSame(1, $kpis['active_leads']);
+        $this->assertSame(1, $kpis['active_properties']);
+        $this->assertSame(1, $kpis['active_projects']);
+        $this->assertSame(1, $kpis['contacts']);
     }
 
     private function signedCookie(array $payload): string
