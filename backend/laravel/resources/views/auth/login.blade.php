@@ -56,13 +56,9 @@
                     <label for="password" class="field-label">Password</label>
                     <input id="password" name="password" type="password" required autocomplete="current-password">
                 </div>
-                <label class="remember">
-                    <input type="checkbox" name="remember" value="1">
-                    <span>Remember me on this device</span>
-                </label>
                 <button type="submit" class="submit">Sign in to workspace <span aria-hidden="true">&nbsp;→</span></button>
             </form>
-            <p class="access-note">Access is provisioned by your PFRE administrator. Public registration is disabled.</p>
+            <p class="access-note">Secure sign-in for your PFRE workspace. Sessions expire after 12 hours.</p>
         </section>
         <p class="copyright">&copy; {{ date('Y') }} Property Finder Real Estate. All rights reserved.</p>
     </main>
