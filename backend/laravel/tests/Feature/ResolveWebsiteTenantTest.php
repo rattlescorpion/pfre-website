@@ -29,6 +29,7 @@ class ResolveWebsiteTenantTest extends TestCase
         putenv('SESSION_SECRET=' . self::SECRET);
         $_ENV['SESSION_SECRET'] = self::SECRET;
         $_SERVER['SESSION_SECRET'] = self::SECRET;
+        config()->set('app.session_secret', self::SECRET);
 
         Schema::dropIfExists('platform_modules');
         Schema::dropIfExists('organization_modules');
