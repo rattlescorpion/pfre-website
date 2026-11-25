@@ -410,6 +410,39 @@ class ResolveWebsiteTenantTest extends TestCase
         $this->assertSame(1, $kpis['contacts']);
     }
 
+
+    public function test_web_permission_middleware_allows_a_granted_permission(): void
+    {
+        $request = Request::create('/dashboard', 'GET');
+        $request->setUserResolver(static fn () => new WebsiteTenantPrincipal(
+            ['id' => '11111111-1111-4111-8111-111111111111', 'email' => 'owner@example.com'],
+            ['owner'],
+            ['dashboard.view']
+        ));
+
+        $response = (new RequireWebsitePermission())->handle(
+            $request,
+            fn () => response('allowed', 200),
+            'dashboard.view'
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('allowed', $response->getContent());
+    }
+
+    public function test_web_permission_middleware_denies_a_missing_permission(): void
+    {
+        $request = Request::create('/dashboard', 'GET');
+        $request->setUserResolver(static fn () => new WebsiteTenantPrincipal(
+            ['id' => '11111111-1111-4111-8111-111111111111', 'email' => 'owner@example.com'],
+            ['owner'],
+            ['crm.view']
+        ));
+
+        $this->expectException(HttpException::class);
+        (new RequireWebsitePermission())->handle($request, fn () => response('unexpected', 200), 'dashboard.view');
+    }
+
     private function signedCookie(array $payload): string
     {
         $encoded = rtrim(strtr(base64_encode(json_encode($payload, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
