@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Middleware\ResolveWebsiteTenant;
+use App\Repositories\Neon\ContactRepository;
+use App\Tenancy\TenantContext;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +33,33 @@ class ResolveWebsiteTenantTest extends TestCase
         Schema::dropIfExists('organization_memberships');
         Schema::dropIfExists('organizations');
         Schema::dropIfExists('app_users');
+        Schema::dropIfExists('contacts');
+
+        Schema::create('contacts', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuid('organization_id');
+            $table->string('prefix')->nullable();
+            $table->string('first_name')->nullable();
+            $table->string('last_name')->nullable();
+            $table->string('display_name')->nullable();
+            $table->string('nickname')->nullable();
+            $table->string('company')->nullable();
+            $table->string('primary_phone')->nullable();
+            $table->string('wa_phone')->nullable();
+            $table->string('email')->nullable();
+            $table->date('birthday')->nullable();
+            $table->date('anniversary')->nullable();
+            $table->string('contact_type')->nullable();
+            $table->string('budget_range')->nullable();
+            $table->text('address')->nullable();
+            $table->string('city')->nullable();
+            $table->text('notes')->nullable();
+            $table->boolean('vip_starred')->default(false);
+            $table->string('life_status')->nullable();
+            $table->date('death_date')->nullable();
+            $table->timestamps();
+            $table->uuid('assigned_team_member_id')->nullable();
+        });
 
         Schema::create('app_users', function (Blueprint $table) {
             $table->uuid('id')->primary();
@@ -196,6 +225,40 @@ class ResolveWebsiteTenantTest extends TestCase
 
         $this->assertSame(409, $response->getStatusCode());
         $this->assertStringContainsString('ORGANIZATION_SELECTION_REQUIRED', (string) $response->getContent());
+    }
+
+    public function test_contact_repository_cannot_read_another_organizations_contacts(): void
+    {
+        $organizationA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $organizationB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $contactA = '11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $contactB = '22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+        DB::table('contacts')->insert([
+            [
+                'id' => $contactA,
+                'organization_id' => $organizationA,
+                'display_name' => 'Organization A contact',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => $contactB,
+                'organization_id' => $organizationB,
+                'display_name' => 'Organization B private contact',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $request = Request::create('/api/website/v1/contacts', 'GET');
+        $request->attributes->set('website_tenant', ['organization_id' => $organizationA]);
+        $tenant = new TenantContext($request);
+        $repository = new ContactRepository($tenant);
+
+        $this->assertSame([$contactA], $repository->list()->pluck('id')->all());
+        $this->assertNotNull($repository->find($contactA));
+        $this->assertNull($repository->find($contactB));
     }
 
     private function signedCookie(array $payload): string
