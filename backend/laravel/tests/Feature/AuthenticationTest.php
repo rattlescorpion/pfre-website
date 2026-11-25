@@ -58,11 +58,11 @@ class AuthenticationTest extends TestCase
             'password' => 'Owner-Only-Test-Password',
         ])->assertRedirect(route('dashboard'));
 
-        $cookie = (string) $response->headers->get('Set-Cookie');
-        $this->assertStringContainsString('__Host-pfre_session=', $cookie);
-        $this->assertStringContainsString('HttpOnly', $cookie);
-        $this->assertStringContainsString('Secure', $cookie);
-        $this->assertStringContainsString('SameSite=Lax', $cookie);
+        $cookie = strtolower((string) $response->headers->get('Set-Cookie'));
+        $this->assertStringContainsString('__host-pfre_session=', $cookie);
+        $this->assertStringContainsString('httponly', $cookie);
+        $this->assertStringContainsString('secure', $cookie);
+        $this->assertStringContainsString('samesite=lax', $cookie);
 
         preg_match('/__Host-pfre_session=([^;]+)/', $cookie, $matches);
         $this->assertNotEmpty($matches[1] ?? null);
