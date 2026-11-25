@@ -64,7 +64,7 @@ class AuthenticationTest extends TestCase
         $this->assertStringContainsString('secure', $cookie);
         $this->assertStringContainsString('samesite=lax', $cookie);
 
-        preg_match('/__Host-pfre_session=([^;]+)/', $cookie, $matches);
+        preg_match('/__host-pfre_session=([^;]+)/i', $cookie, $matches);
         $this->assertNotEmpty($matches[1] ?? null);
         [$payload, $signature] = explode('.', $matches[1], 2);
         $expected = rtrim(strtr(base64_encode(hash_hmac('sha256', $payload, 'test-session-secret-at-least-32-characters-long', true)), '+/', '-_'), '=');
