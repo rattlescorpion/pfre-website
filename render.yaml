@@ -9,7 +9,7 @@ services:
     dockerfilePath: ./backend/laravel/.docker/Dockerfile.render
     dockerContext: ./backend/laravel
     healthCheckPath: /healthz
-    autoDeployTrigger: off
+    autoDeployTrigger: commit
     envVars:
       - key: APP_NAME
         value: PFRE Preview
