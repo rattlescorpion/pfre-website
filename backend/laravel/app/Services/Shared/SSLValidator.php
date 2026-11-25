@@ -20,7 +20,10 @@ class SSLValidator
         $issues = [];
         $warnings = [];
 
+        $isInternalHealthCheck = !app()->runningInConsole() && request()->is('healthz');
+
         if (!app()->runningInConsole()
+            && !$isInternalHealthCheck
             && !Request::secure()
             && app()->environment('production')) {
             $issues[] = 'The request is not using HTTPS.';
