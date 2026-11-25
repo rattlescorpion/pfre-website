@@ -24,7 +24,7 @@ final class ResolveWebsiteTenant
 
         $session = $this->verifiedSession($request, $secret);
         if ($session === null) {
-            return new JsonResponse(['success' => false, 'error' => 'AUTHENTICATION_REQUIRED'], 401);
+            return $this->unauthorized($request);
         }
 
         // The shared PFRE identity tables live in public on PostgreSQL.
@@ -51,11 +51,11 @@ final class ResolveWebsiteTenant
             ->get();
 
         if ($memberships->isEmpty()) {
-            return new JsonResponse(['success' => false, 'error' => 'ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED'], 403);
+            return $request->expectsJson()\n                ? new JsonResponse(['success' => false, 'error' => 'ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED'], 403)\n                : redirect()->route('login')->withErrors(['email' => 'This account does not have an active organization membership.']);
         }
 
         if ($memberships->count() !== 1) {
-            return new JsonResponse(['success' => false, 'error' => 'ORGANIZATION_SELECTION_REQUIRED'], 409);
+            return $request->expectsJson()\n                ? new JsonResponse(['success' => false, 'error' => 'ORGANIZATION_SELECTION_REQUIRED'], 409)\n                : redirect()->route('login')->withErrors(['email' => 'This account belongs to more than one organization. Organization selection must be configured before continuing.']);
         }
 
         $membership = $memberships->first();
@@ -115,7 +115,7 @@ final class ResolveWebsiteTenant
 
         // Laravel FormRequests/controllers may use request->user() without
         // authenticating against the imported legacy users table.
-        $request->setUserResolver(static fn ($guard = null) => $principal);
+        $request->setUserResolver(static fn ($guard = null) => $principal);\n        Auth::setUser($principal);
 
         return $next($request);
     }
