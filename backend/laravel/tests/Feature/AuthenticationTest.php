@@ -12,6 +12,9 @@ class AuthenticationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['services.pfre.admin_email' => 'owner@example.test']);
+        config(['services.pfre.admin_password' => 'Owner-Only-Test-Password']);
+        config(['app.session_secret' => 'test-session-secret-at-least-32-characters-long']);
 
         if (!Schema::hasTable('users')) {
             Schema::create('users', function (Blueprint $table): void {
@@ -48,42 +51,38 @@ class AuthenticationTest extends TestCase
         }
     }
 
-    public function test_user_can_sign_in_and_sign_out(): void
+    public function test_owner_can_sign_in_and_receive_the_shared_pfre_session_cookie(): void
     {
-        $this->withoutExceptionHandling();
-        $user = User::factory()->create([
-            'email' => 'agent@example.test',
-            'password' => bcrypt('Correct-Horse-Battery-1'),
-            'status' => 'active',
-        ]);
-
-        $this->post(route('login.store'), [
-            'email' => 'agent@example.test',
-            'password' => 'Correct-Horse-Battery-1',
+        $response = $this->post(route('login.store'), [
+            'email' => 'OWNER@example.test',
+            'password' => 'Owner-Only-Test-Password',
         ])->assertRedirect(route('dashboard'));
 
-        $this->assertAuthenticatedAs($user);
+        $cookie = (string) $response->headers->get('Set-Cookie');
+        $this->assertStringContainsString('__Host-pfre_session=', $cookie);
+        $this->assertStringContainsString('HttpOnly', $cookie);
+        $this->assertStringContainsString('Secure', $cookie);
+        $this->assertStringContainsString('SameSite=Lax', $cookie);
 
-        $this->post(route('logout'))->assertRedirect(route('login'));
-
-        $this->assertGuest();
+        preg_match('/__Host-pfre_session=([^;]+)/', $cookie, $matches);
+        $this->assertNotEmpty($matches[1] ?? null);
+        [$payload, $signature] = explode('.', $matches[1], 2);
+        $expected = rtrim(strtr(base64_encode(hash_hmac('sha256', $payload, 'test-session-secret-at-least-32-characters-long', true)), '+/', '-_'), '=');
+        $this->assertTrue(hash_equals($expected, $signature));
+        $decoded = json_decode(base64_decode(strtr($payload, '-_', '+/')), true);
+        $this->assertSame('owner@example.test', $decoded['email']);
+        $this->assertSame('owner', $decoded['role']);
+        $this->assertGreaterThan(time(), $decoded['exp']);
     }
 
-    public function test_invalid_password_is_rejected_and_counted(): void
+    public function test_invalid_owner_password_is_rejected_without_issuing_a_session(): void
     {
-        $user = User::factory()->create([
-            'email' => 'agent@example.test',
-            'password' => bcrypt('Correct-Horse-Battery-1'),
-            'status' => 'active',
-        ]);
-
         $this->from(route('login'))->post(route('login.store'), [
-            'email' => 'agent@example.test',
+            'email' => 'owner@example.test',
             'password' => 'incorrect',
         ])->assertRedirect(route('login'))->assertSessionHasErrors('email');
 
         $this->assertGuest();
-        $this->assertSame(1, $user->fresh()->failed_logins);
     }
 
     public function test_two_factor_enabled_account_is_not_allowed_to_bypass_second_factor(): void
