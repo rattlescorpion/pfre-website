@@ -55,3 +55,14 @@ A catalog-only inspection was run against the isolated Neon branch `pfre-unified
 - Laravel excludes this cookie from its own cookie encryption middleware and resolves the user principal from the canonical active organization membership on protected web routes.
 - The login uses `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `SESSION_SECRET`; the Render service must have the same owner credentials and signing secret configured. Environment-variable values cannot be read back through the available Render connection, so their presence/equality has not been verified here.
 - The GitHub workflow must finish green, and a real Render login/logout smoke test must be performed before treating authentication as complete. The preview deployment is not yet approved for operational use.
+
+
+## Follow-on tenant application audit (25 November 2026)
+
+- Dashboard KPI queries now use the active `TenantContext` and filter leads, properties, projects and contacts by `organization_id`. The previous dashboard counted legacy unscoped `leads`, `leases` and `tickets` tables and did not represent the canonical tenant data.
+- The Laravel web lead form now writes to `pfre_crm_leads` with the active organization ID, rather than the legacy unscoped `leads` table.
+- The property inventory and create form now read/write the canonical `properties` table with organization filtering and the canonical schema fields. City, state and PIN code are retained as part of the full address.
+- Removed the nonfunctional “Remember me” checkbox; the UI now accurately states the 12-hour session lifetime.
+- Added isolated SQLite tests proving the LeadRepository and PropertyRepository do not list or fetch another organization's records, alongside the existing Contacts isolation test.
+- Automated validation on commit `7ad6fa841257c34dbe1e8dba05adc88f1c2bcca3`: 58 tests passed, 247 assertions, with two non-failing warnings. The subsequent login-view-only commit is running the same workflow.
+- These changes do not yet replace the separate API permission model with complete per-action RBAC for all web form routes. Employee/team assignment, project/property update/delete, export, and audit coverage remain in the next audit pass.
