@@ -12,6 +12,8 @@ The root `api/contacts.js` uses that context and scopes reads, updates and delet
 
 The Laravel migration set currently creates its own users, roles, permissions, user-role and user-permission tables. It does not create or map `organizations`, `organization_memberships`, `app_users`, or `organization_id` on its business tables. The custom Laravel RBAC is therefore a first single-application permission slice, not the same tenant-membership authorization model used by the existing website.
 
+The Laravel connection intentionally uses `search_path=pfre_omni` for its imported application tables, while the canonical website identity and organization-membership tables remain in PostgreSQL's `public` schema. The shared-session middleware must therefore qualify those canonical identity/authorization tables with `public.` explicitly; unqualified lookups would incorrectly search `pfre_omni` first and can fail even when the website tables exist. This schema qualification is an integration correction, not proof that all tenant-owned Laravel business tables are organization-scoped.
+
 A separate `pfre_omni` PostgreSQL schema prevents table-name collisions, but schema isolation is **not tenant isolation**. Do not assume that separate schemas or a Laravel role named proprietor/admin enforce organization-level data boundaries.
 
 ## Required architecture before connecting the runtimes
