@@ -30,3 +30,10 @@ A separate `pfre_omni` PostgreSQL schema prevents table-name collisions, but sch
 ## Release rule
 
 Do not connect Laravel to the existing tenant-facing contacts/team APIs or claim multi-tenant SaaS readiness until the shared identity, membership and organization-scoped data model is implemented and independently tested. No production database or deployment was changed for this audit.
+
+## Validation added on the consolidation branch
+
+- `ResolveWebsiteTenantTest` covers missing and tampered sessions, expired sessions, canonical active membership resolution, permission/module entitlement resolution, and the multiple-membership selection response.
+- A cross-organization contact repository test verifies that an organization A context cannot list or fetch an organization B contact.
+- The tenant middleware qualifies shared identity tables as `public.*` on PostgreSQL and uses unqualified table names on SQLite so the same feature tests can run in the isolated in-memory test database.
+- `.github/workflows/laravel-tests.yml` was added to run Composer validation, PHP syntax checks, and the Laravel suite against SQLite. A green workflow result is still required; adding the workflow is not itself proof that tests pass.
