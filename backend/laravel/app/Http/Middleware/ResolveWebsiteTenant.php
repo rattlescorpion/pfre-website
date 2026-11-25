@@ -27,9 +27,9 @@ final class ResolveWebsiteTenant
             return new JsonResponse(['success' => false, 'error' => 'AUTHENTICATION_REQUIRED'], 401);
         }
 
-        $memberships = DB::table('app_users as au')
-            ->join('organization_memberships as om', 'om.user_id', '=', 'au.id')
-            ->join('organizations as o', 'o.id', '=', 'om.organization_id')
+        $memberships = DB::table('public.app_users as au')
+            ->join('public.organization_memberships as om', 'om.user_id', '=', 'au.id')
+            ->join('public.organizations as o', 'o.id', '=', 'om.organization_id')
             ->whereRaw('LOWER(au.email) = ?', [$session['email']])
             ->where('au.status', '=', 'active')
             ->where('om.status', '=', 'active')
@@ -55,8 +55,8 @@ final class ResolveWebsiteTenant
         }
 
         $membership = $memberships->first();
-        $roleKeys = DB::table('membership_roles as mr')
-            ->join('roles as r', function ($join) {
+        $roleKeys = DB::table('public.membership_roles as mr')
+            ->join('public.roles as r', function ($join) {
                 $join->on('r.id', '=', 'mr.role_id')
                     ->on('r.organization_id', '=', 'mr.organization_id');
             })
@@ -66,16 +66,16 @@ final class ResolveWebsiteTenant
             ->all();
 
         $permissions = DB::table('membership_roles as mr')
-            ->join('role_permissions as rp', 'rp.role_id', '=', 'mr.role_id')
-            ->join('permissions as p', 'p.id', '=', 'rp.permission_id')
+            ->join('public.role_permissions as rp', 'rp.role_id', '=', 'mr.role_id')
+            ->join('public.permissions as p', 'p.id', '=', 'rp.permission_id')
             ->where('mr.organization_id', $membership->organization_id)
             ->where('mr.membership_id', $membership->membership_id)
             ->where(function ($query) use ($membership) {
                 $query->whereNull('p.module_key')
                     ->orWhereExists(function ($subquery) use ($membership) {
                         $subquery->selectRaw('1')
-                            ->from('organization_modules as omod')
-                            ->join('platform_modules as pm', 'pm.id', '=', 'omod.module_id')
+                            ->from('public.organization_modules as omod')
+                            ->join('public.platform_modules as pm', 'pm.id', '=', 'omod.module_id')
                             ->whereColumn('omod.organization_id', 'mr.organization_id')
                             ->where('omod.organization_id', $membership->organization_id)
                             ->where('omod.is_enabled', true)
@@ -151,7 +151,7 @@ final class ResolveWebsiteTenant
             || (!is_int($session['exp'] ?? null) && !is_float($session['exp'] ?? null))
             || !is_finite((float) $session['exp'])
             || $session['exp'] <= time()
-            || !in_array($session['role'] ?? null, ['owner', 'admin', 'super_admin'], true)
+            || !in_array($session['role'] ?? null, ['owner', 'admin'], true)
         ) {
             return null;
         }
