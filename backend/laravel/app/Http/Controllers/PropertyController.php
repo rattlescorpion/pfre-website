@@ -56,6 +56,12 @@ final class PropertyController extends Controller
             ? '₹' . number_format((float) $data['price'], 0, '.', ',')
             : 'Price on request';
 
+        $addressParts = [trim($data['address'])];
+        foreach (['city', 'state', 'pincode'] as $field) {
+            if (!empty($data[$field])) $addressParts[] = trim($data[$field]);
+        }
+        $fullAddress = implode(', ', $addressParts);
+
         DB::table('properties')->insert([
             'id' => (string) Str::uuid(),
             'organization_id' => $tenant->organizationId(),
@@ -64,7 +70,7 @@ final class PropertyController extends Controller
             'property_type' => $data['type'],
             'property_category' => 'private',
             'locality' => trim($data['locality']),
-            'address' => trim($data['address']),
+            'address' => $fullAddress,
             'price_display' => $priceDisplay,
             'price_numeric' => isset($data['price']) ? (int) $data['price'] : 0,
             'authority_name' => '',
