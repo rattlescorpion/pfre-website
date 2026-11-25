@@ -6,6 +6,8 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\ResolveWebsiteTenant;
 use App\Repositories\Neon\ContactRepository;
+use App\Repositories\Neon\CrmLeadRepository;
+use App\Repositories\Neon\PropertyRepository;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -34,6 +36,39 @@ class ResolveWebsiteTenantTest extends TestCase
         Schema::dropIfExists('organizations');
         Schema::dropIfExists('app_users');
         Schema::dropIfExists('contacts');
+        Schema::dropIfExists('pfre_crm_leads');
+        Schema::dropIfExists('properties');
+
+        Schema::create('pfre_crm_leads', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->uuid('organization_id');
+            $table->string('name');
+            $table->string('phone');
+            $table->string('email')->nullable();
+            $table->string('intent');
+            $table->string('locality')->nullable();
+            $table->string('budget')->nullable();
+            $table->string('stage');
+            $table->string('source');
+            $table->date('follow_up_at')->nullable();
+            $table->text('notes')->nullable();
+            $table->bigInteger('assigned_team_member_id')->nullable();
+            $table->string('created_by')->nullable();
+            $table->string('updated_by')->nullable();
+            $table->timestamps();
+            $table->timestamp('deleted_at')->nullable();
+            $table->json('legacy_payload')->nullable();
+        });
+        Schema::create('properties', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->uuid('organization_id');
+            $table->string('title');
+            $table->string('intent');
+            $table->string('locality');
+            $table->string('price_display');
+            $table->boolean('is_deleted')->default(false);
+            $table->timestamps();
+        });
 
         Schema::create('contacts', function (Blueprint $table) {
             $table->uuid('id')->primary();
@@ -259,6 +294,67 @@ class ResolveWebsiteTenantTest extends TestCase
         $this->assertSame([$contactA], $repository->list()->pluck('id')->all());
         $this->assertNotNull($repository->find($contactA));
         $this->assertNull($repository->find($contactB));
+    }
+
+
+    public function test_lead_repository_cannot_list_or_fetch_another_organizations_leads(): void
+    {
+        $organizationA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $organizationB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $leadA = 'lead-org-a';
+        $leadB = 'lead-org-b';
+
+        DB::table('pfre_crm_leads')->insert([
+            [
+                'id' => $leadA, 'organization_id' => $organizationA, 'name' => 'A lead',
+                'phone' => '9000000001', 'intent' => 'buy', 'stage' => 'new',
+                'source' => 'manual', 'created_at' => now(), 'updated_at' => now(),
+                'legacy_payload' => '{}',
+            ],
+            [
+                'id' => $leadB, 'organization_id' => $organizationB, 'name' => 'B private lead',
+                'phone' => '9000000002', 'intent' => 'buy', 'stage' => 'new',
+                'source' => 'manual', 'created_at' => now(), 'updated_at' => now(),
+                'legacy_payload' => '{}',
+            ],
+        ]);
+
+        $request = Request::create('/api/website/v1/crm/leads', 'GET');
+        $request->attributes->set('website_tenant', ['organization_id' => $organizationA]);
+        $repository = new CrmLeadRepository(new TenantContext($request));
+
+        $this->assertSame([$leadA], $repository->list()->pluck('id')->all());
+        $this->assertNotNull($repository->find($leadA));
+        $this->assertNull($repository->find($leadB));
+    }
+
+    public function test_property_repository_cannot_list_or_fetch_another_organizations_properties(): void
+    {
+        $organizationA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $organizationB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $propertyA = 'property-org-a';
+        $propertyB = 'property-org-b';
+
+        DB::table('properties')->insert([
+            [
+                'id' => $propertyA, 'organization_id' => $organizationA, 'title' => 'A property',
+                'intent' => 'sale', 'locality' => 'Malad', 'price_display' => '₹1 Cr',
+                'is_deleted' => false, 'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'id' => $propertyB, 'organization_id' => $organizationB, 'title' => 'B private property',
+                'intent' => 'sale', 'locality' => 'Andheri', 'price_display' => '₹2 Cr',
+                'is_deleted' => false, 'created_at' => now(), 'updated_at' => now(),
+            ],
+        ]);
+
+        $request = Request::create('/api/website/v1/properties', 'GET');
+        $request->attributes->set('website_tenant', ['organization_id' => $organizationA]);
+        $repository = new PropertyRepository(new TenantContext($request));
+
+        $this->assertSame([$propertyA], $repository->list()->pluck('id')->all());
+        $this->assertNotNull($repository->find($propertyA));
+        $this->assertNull($repository->find($propertyB));
     }
 
     private function signedCookie(array $payload): string
