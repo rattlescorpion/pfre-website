@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers\\Auth;
+namespace App\Http\Controllers\Auth;
 
-use App\\Http\\Controllers\\Controller;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\View\\View;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 final class LoginController extends Controller
 {
@@ -37,10 +37,7 @@ final class LoginController extends Controller
                 ->onlyInput('email');
         }
 
-        $emailMatches = hash_equals($adminEmail, $email);
-        $passwordMatches = hash_equals($adminPassword, $credentials['password']);
-
-        if (!$emailMatches || !$passwordMatches) {
+        if (!hash_equals($adminEmail, $email) || !hash_equals($adminPassword, $credentials['password'])) {
             return back()
                 ->withErrors(['email' => 'The supplied credentials are incorrect or this account is unavailable.'])
                 ->onlyInput('email');
