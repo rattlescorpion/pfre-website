@@ -7,23 +7,13 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\Hrms\EmployeeController;
-
-/*
-|--------------------------------------------------------------------------
-| PFRE-Omni Platform Web Routes
-|--------------------------------------------------------------------------
-|
-| Register only implemented actions. Unfinished modules must not be
-| represented by placeholder endpoints.
-|
-*/
+use App\Http\Middleware\ResolveWebsiteTenant;
 
 Route::get('/healthz', static fn () => response()->json(['status' => 'ok']))->name('healthz');
 
 Route::get('/healthz/database', static function () {
     try {
         DB::select('select 1');
-
         return response()->json(['status' => 'ok', 'database' => 'connected']);
     } catch (\Throwable) {
         return response()->json(['status' => 'error', 'database' => 'unavailable'], 503);
@@ -38,7 +28,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])
-    ->middleware('auth')
+    ->middleware(ResolveWebsiteTenant::class)
     ->name('logout');
 
 Route::middleware(ResolveWebsiteTenant::class)->group(function () {
