@@ -53,7 +53,7 @@ final class LeadController extends Controller
             'locality' => $data['preferred_location'] ?? null,
             'budget' => $budget,
             'stage' => $data['stage'],
-            'source' => $data['source'] ?: 'manual',
+            'source' => ($data['source'] ?? null) ?: 'manual',
             'notes' => $data['notes'] ?? null,
             'created_by' => $actorId,
             'updated_by' => $actorId,
