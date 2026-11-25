@@ -1,38 +1,51 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
+use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Carbon\Carbon;
 
-class DashboardController extends Controller
+final class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, TenantContext $tenant)
     {
         $greeting = match (true) {
             Carbon::now()->hour < 12 => 'Morning',
             Carbon::now()->hour < 17 => 'Afternoon',
-            default                  => 'Evening',
+            default => 'Evening',
         };
 
+        $organizationId = $tenant->organizationId();
+
         $kpis = [
-            'active_leads'    => Schema::hasTable('leads') 
-                ? DB::table('leads')->whereNotIn('stage', ['closed_won', 'closed_lost'])->count() 
-                : 0,
-            'pending_rent'    => Schema::hasTable('leases') 
-                ? DB::table('leases')->where('status', 'active')->count() 
-                : 0,
-            'open_tickets'    => Schema::hasTable('tickets') 
-                ? DB::table('tickets')->where('status', 'open')->count() 
-                : 0,
-            'monthly_revenue' => 0,
+            'active_leads' => DB::table('pfre_crm_leads')
+                ->where('organization_id', $organizationId)
+                ->whereNull('deleted_at')
+                ->whereNotIn('stage', ['closed', 'lost'])
+                ->count(),
+            'active_properties' => DB::table('properties')
+                ->where('organization_id', $organizationId)
+                ->where('is_deleted', false)
+                ->count(),
+            'active_projects' => DB::table('projects')
+                ->where('organization_id', $organizationId)
+                ->count(),
+            'contacts' => DB::table('contacts')
+                ->where('organization_id', $organizationId)
+                ->count(),
         ];
 
-        $recentLeads = Schema::hasTable('leads')
-            ? DB::table('leads')->latest()->take(5)->get()
-            : collect();
+        $recentLeads = DB::table('pfre_crm_leads')
+            ->select(['id', 'name', 'phone', 'intent', 'stage', 'created_at'])
+            ->where('organization_id', $organizationId)
+            ->whereNull('deleted_at')
+            ->orderByDesc('created_at')
+            ->limit(5)
+            ->get();
 
         return view('dashboard', compact('greeting', 'kpis', 'recentLeads'));
     }
