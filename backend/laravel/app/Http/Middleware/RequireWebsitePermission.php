@@ -24,10 +24,14 @@ final class RequireWebsitePermission
         }
 
         if (!$principal->hasPermission($permission)) {
-            return new JsonResponse([
-                'success' => false,
-                'error' => 'PERMISSION_DENIED',
-            ], 403);
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return new JsonResponse([
+                    'success' => false,
+                    'error' => 'PERMISSION_DENIED',
+                ], 403);
+            }
+
+            abort(403, 'You do not have permission to access this PFRE workspace feature.');
         }
 
         return $next($request);
