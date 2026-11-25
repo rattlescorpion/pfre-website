@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Middleware\ResolveWebsiteTenant;
+use App\Http\Middleware\RequireWebsitePermission;
+use App\Http\Controllers\DashboardController;
+use App\Auth\WebsiteTenantPrincipal;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Repositories\Neon\ContactRepository;
 use App\Repositories\Neon\CrmLeadRepository;
 use App\Repositories\Neon\PropertyRepository;
