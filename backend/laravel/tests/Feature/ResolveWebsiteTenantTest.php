@@ -41,7 +41,8 @@ class ResolveWebsiteTenantTest extends TestCase
         Schema::dropIfExists('app_users');
         Schema::dropIfExists('contacts');
         Schema::dropIfExists('pfre_crm_leads');
-        Schema::dropIfExists('properties');\n        Schema::dropIfExists('projects');
+        Schema::dropIfExists('properties');
+        Schema::dropIfExists('projects');
 
         Schema::create('pfre_crm_leads', function (Blueprint $table) {
             $table->string('id')->primary();
@@ -74,7 +75,14 @@ class ResolveWebsiteTenantTest extends TestCase
             $table->timestamps();
         });
 
-        Schema::create('projects', function (Blueprint $table) {\n            $table->string('id')->primary();\n            $table->uuid('organization_id');\n            $table->string('name');\n            $table->timestamps();\n        });\n\n        Schema::create('contacts', function (Blueprint $table) {
+        Schema::create('projects', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->uuid('organization_id');
+            $table->string('name');
+            $table->timestamps();
+        });
+
+        Schema::create('contacts', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->uuid('organization_id');
             $table->string('prefix')->nullable();
