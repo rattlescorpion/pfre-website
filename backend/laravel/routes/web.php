@@ -32,17 +32,30 @@ Route::post('/logout', [LoginController::class, 'destroy'])
     ->name('logout');
 
 Route::middleware(ResolveWebsiteTenant::class)->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->middleware('website.permission:dashboard.view')
+        ->name('dashboard');
 
-    Route::prefix('crm')->name('crm.')->group(function () {
-        Route::resource('leads', LeadController::class)->only(['create', 'store']);
+    Route::prefix('crm')->name('crm.')->middleware('website.permission:crm.view')->group(function () {
+        Route::get('/leads/create', [LeadController::class, 'create'])
+            ->middleware('website.permission:crm.create')
+            ->name('leads.create');
+        Route::post('/leads', [LeadController::class, 'store'])
+            ->middleware('website.permission:crm.create')
+            ->name('leads.store');
     });
 
-    Route::prefix('inventory')->name('inventory.')->group(function () {
-        Route::resource('properties', PropertyController::class)->only(['index', 'create', 'store']);
+    Route::prefix('inventory')->name('inventory.')->middleware('website.permission:sales.view')->group(function () {
+        Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties/create', [PropertyController::class, 'create'])
+            ->middleware('website.permission:sales.manage')
+            ->name('properties.create');
+        Route::post('/properties', [PropertyController::class, 'store'])
+            ->middleware('website.permission:sales.manage')
+            ->name('properties.store');
     });
 
-    Route::prefix('hr')->name('hr.')->group(function () {
-        Route::resource('employees', EmployeeController::class)->only(['index']);
+    Route::prefix('hr')->name('hr.')->middleware('website.permission:employees.view')->group(function () {
+        Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
     });
 });
