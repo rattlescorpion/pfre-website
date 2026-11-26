@@ -79,6 +79,7 @@
         </div>
 
         <div class="d-flex items-center gap-3">
+          <button type="button" id="openNotificationsBtn" class="btn btn-outline btn-sm" aria-haspopup="dialog">notifications <span id="notificationUnreadCount" class="badge badge-blue">0</span></button>
           <button type="button" id="openNewLeadModalBtn" class="btn btn-primary btn-sm">&#43; new lead</button>
           <button type="button" id="exportLeadsCsvBtn" class="btn btn-outline btn-sm">&#128190; export csv</button>
         </div>
@@ -165,6 +166,22 @@
           </div>
         </div>
       </main>
+    </div>
+  </div>
+
+  <!-- CRM Notification Inbox -->
+  <div class="modal-backdrop" id="crmNotificationsModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="crmNotificationsTitle">
+    <div class="modal-card max-w-xl">
+      <div class="d-flex justify-between items-center mb-4">
+        <div>
+          <h2 class="text-md fw-bold mb-0" id="crmNotificationsTitle">crm notifications</h2>
+          <p class="text-xs text-muted mb-0">private to your active PFRE organization account</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm py-0 px-2" id="closeNotificationsBtn" aria-label="close notifications">&times;</button>
+      </div>
+      <div id="crmNotificationsList" class="d-grid gap-3">
+        <p class="text-sm text-muted">loading notifications...</p>
+      </div>
     </div>
   </div>
 
