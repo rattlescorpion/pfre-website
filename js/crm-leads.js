@@ -125,7 +125,7 @@
     if (loading) return;
     loading = true;
     const tbody = byId('leadsTableBody');
-    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-muted">Loading leads from the secure database…</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-6 text-muted">Loading leads from the secure database…</td></tr>';
     try {
       const result = await apiRequest(API + '?limit=200');
       leads = Array.isArray(result.data) ? result.data : [];
@@ -136,7 +136,7 @@
       const message = error.status === 401 ? 'Your session has expired. Please sign in again.' :
         error.status === 403 ? 'Your account does not have permission to view CRM leads.' :
         'CRM leads could not be loaded: ' + error.message;
-      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-red">' + escapeHtml(message) +
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center py-6 text-red">' + escapeHtml(message) +
         '<br><button type="button" class="btn btn-outline btn-sm mt-3" id="retryLeadLoadBtn">Retry</button></td></tr>';
       const retry = byId('retryLeadLoadBtn');
       if (retry) retry.addEventListener('click', loadLeads);
