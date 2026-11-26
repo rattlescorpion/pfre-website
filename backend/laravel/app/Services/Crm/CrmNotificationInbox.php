@@ -128,22 +128,27 @@ final class CrmNotificationInbox
 
         // Persist the recipient + exact follow-up instant already notified. This
         // lets a changed assignment or rescheduled follow-up become eligible again.
-        $cursorUpdate = DB::table('pfre_crm_leads')
+        $currentCursorLead = DB::table('pfre_crm_leads')
             ->where('organization_id', $organizationId)
             ->where('id', $leadId)
-            ->where('assigned_team_member_id', $lead->assigned_team_member_id);
+            ->where('assigned_team_member_id', $lead->assigned_team_member_id)
+            ->first(['follow_up_at_time']);
 
-        if (DB::connection()->getDriverName() === 'pgsql') {
-            $cursorUpdate->whereRaw('follow_up_at_time IS NOT DISTINCT FROM ?', [$instant]);
-        } else {
-            $cursorUpdate->whereRaw('datetime(follow_up_at_time) = datetime(?)', [$instant->toDateTimeString()]);
+        if (
+            $currentCursorLead !== null
+            && $currentCursorLead->follow_up_at_time !== null
+            && Carbon::parse($currentCursorLead->follow_up_at_time)->utc()->equalTo($instant)
+        ) {
+            DB::table('pfre_crm_leads')
+                ->where('organization_id', $organizationId)
+                ->where('id', $leadId)
+                ->where('assigned_team_member_id', $lead->assigned_team_member_id)
+                ->update([
+                    'follow_up_notified_at' => now(),
+                    'follow_up_notified_for' => $instant,
+                    'follow_up_notified_membership_id' => $recipientMembershipId,
+                ]);
         }
-
-        $cursorUpdate->update([
-                'follow_up_notified_at' => now(),
-                'follow_up_notified_for' => $instant,
-                'follow_up_notified_membership_id' => $recipientMembershipId,
-            ]);
 
         return $inserted === 1;
     }
