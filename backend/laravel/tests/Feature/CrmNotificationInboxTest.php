@@ -159,7 +159,7 @@ final class CrmNotificationInboxTest extends TestCase
         $inbox = app(CrmNotificationInbox::class);
         $inbox->linkTeamMemberAccount(self::ORG_A, 11, self::MEMBER_A, self::USER_A);
 
-        $dueAt = now()->subMinute()->utc();
+        $dueAt = now()->subMinute()->startOfSecond()->utc();
         DB::table('pfre_crm_leads')->where('id', 'lead-a')->update([
             'follow_up_at_time' => $dueAt,
             'stage' => 'contacted',
