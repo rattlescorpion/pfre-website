@@ -82,7 +82,7 @@ final class PropertyOwnershipController extends BaseApiController
             'ownership_percentage' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
             'is_primary' => ['sometimes', 'boolean'],
             'valid_from' => ['sometimes', 'nullable', 'date'],
-            'valid_to' => ['sometimes', 'nullable', 'date'],
+            'valid_to' => ['sometimes', 'nullable', 'date', 'after_or_equal:valid_from'],
             'verification_status' => ['sometimes', 'string', 'in:unverified,pending,verified,rejected'],
             'source_reference' => ['sometimes', 'nullable', 'string', 'max:255'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:10000'],
