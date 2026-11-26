@@ -494,6 +494,25 @@ class ResolveWebsiteTenantTest extends TestCase
             ]);
         }
 
+        Schema::dropIfExists('website_audit_events');
+        Schema::create('website_audit_events', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->uuid('organization_id');
+            $table->uuid('user_id');
+            $table->uuid('membership_id');
+            $table->string('action_key', 160);
+            $table->string('entity_type', 100);
+            $table->string('entity_id')->nullable();
+            $table->string('http_method', 10);
+            $table->text('request_path');
+            $table->string('request_id', 255)->nullable();
+            $table->unsignedSmallInteger('status_code');
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->json('metadata');
+            $table->timestamp('created_at')->useCurrent();
+        });
+
         Schema::dropIfExists('pfre_crm_lead_activity');
         Schema::create('pfre_crm_lead_activity', function (Blueprint $table): void {
             $table->bigIncrements('id');
