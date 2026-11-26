@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\BaseApiController;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -99,7 +100,16 @@ final class CrmLeadController extends BaseApiController
             $changes = $data;
             if (isset($changes['name'])) $changes['name'] = trim($changes['name']);
             if (isset($changes['phone'])) $changes['phone'] = trim($changes['phone']);
-            if (array_key_exists('follow_up_at_time', $data)) {\n                $changes['follow_up_at'] = $data['follow_up_at_time'] !== null\n                    ? Carbon::parse($data['follow_up_at_time'])->timezone('Asia/Kolkata')->toDateString()\n                    : null;\n                $changes['follow_up_at_time'] = $data['follow_up_at_time'] !== null\n                    ? Carbon::parse($data['follow_up_at_time'])->utc()\n                    : null;\n            }\n            unset($changes['follow_up_at_time']);\n            $changes['updated_by'] = $actorId;
+            if (array_key_exists('follow_up_at_time', $data)) {\n                $changes['follow_up_at'] = $data['follow_up_at_time'] !== null\n                    ? Carbon::parse($data['follow_up_at_time'])->timezone('Asia/Kolkata')->toDateString()\n                    : null;\n                $changes['follow_up_at_time'] = $data['follow_up_at_time'] !== null\n                    ? Carbon::parse($data['follow_up_at_time'])->utc()\n                    : null;\n            }\n            unset($changes['follow_up_at_time']);\n            if (array_key_exists('follow_up_at_time', $data)) {
+                $changes['follow_up_at'] = $data['follow_up_at_time'] !== null
+                    ? Carbon::parse($data['follow_up_at_time'])->timezone('Asia/Kolkata')->toDateString()
+                    : null;
+                $changes['follow_up_at_time'] = $data['follow_up_at_time'] !== null
+                    ? Carbon::parse($data['follow_up_at_time'])->utc()
+                    : null;
+            }
+            unset($changes['follow_up_at_time']);
+            $changes['updated_by'] = $actorId;
             $changes['updated_at'] = now();
             $query->update($changes);
 
