@@ -151,13 +151,14 @@
                   <th style="width: 130px;">location &amp; budget</th>
                   <th style="width: 110px;">lead stage</th>
                   <th style="width: 110px;">source</th>
+                  <th style="width: 150px;">follow-up</th>
                   <th style="width: 120px;">recorded on</th>
                   <th style="width: 150px;" class="text-right">actions</th>
                 </tr>
               </thead>
               <tbody id="leadsTableBody">
                 <tr>
-                  <td colspan="8" class="text-center py-6 text-muted">loading lead pipeline records...</td>
+                  <td colspan="9" class="text-center py-6 text-muted">loading lead pipeline records...</td>
                 </tr>
               </tbody>
             </table>
@@ -244,6 +245,12 @@
               <option value="referral">client referral</option>
             </select>
           </div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="nlFollowUpAt">follow-up date &amp; time (India)</label>
+          <input type="datetime-local" id="nlFollowUpAt" class="form-control">
+          <small class="text-muted">Times are saved using India Standard Time (IST, UTC+05:30).</small>
         </div>
 
         <div class="form-group mb-4">
