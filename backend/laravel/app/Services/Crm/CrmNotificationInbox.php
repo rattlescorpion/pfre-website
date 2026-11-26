@@ -129,6 +129,72 @@ final class CrmNotificationInbox
         return $inserted === 1;
     }
 
+    /**
+     * Dispatch due follow-ups to the currently mapped active assignee.
+     * The due instant is the lead's own follow_up_at_time (zero advance offset).
+     *
+     * @return array{scanned:int,created:int,skipped:int}
+     */
+    public function dispatchDueFollowUps(int $limit = 500): array
+    {
+        if ($limit < 1 || $limit > 2000) {
+            throw new InvalidArgumentException('Dispatch limit must be between 1 and 2000.');
+        }
+
+        $stats = ['scanned' => 0, 'created' => 0, 'skipped' => 0];
+        $now = Carbon::now('UTC');
+
+        DB::table('pfre_crm_leads as lead')
+            ->join('pfre_team_member_accounts as account', function ($join): void {
+                $join->on('account.organization_id', '=', 'lead.organization_id')
+                    ->on('account.team_member_id', '=', 'lead.assigned_team_member_id');
+            })
+            ->join('pfre_team_members as member', function ($join): void {
+                $join->on('member.organization_id', '=', 'account.organization_id')
+                    ->on('member.id', '=', 'account.team_member_id');
+            })
+            ->join('organization_memberships as membership', function ($join): void {
+                $join->on('membership.organization_id', '=', 'account.organization_id')
+                    ->on('membership.id', '=', 'account.membership_id');
+            })
+            ->whereNotNull('lead.follow_up_at_time')
+            ->where('lead.follow_up_at_time', '<=', $now)
+            ->whereNull('lead.deleted_at')
+            ->whereNotIn('lead.stage', ['closed', 'lost'])
+            ->where('member.status', 'active')
+            ->where('membership.status', 'active')
+            ->select([
+                'lead.id as lead_id',
+                'lead.organization_id',
+                'lead.follow_up_at_time',
+                'account.membership_id',
+            ])
+            ->orderBy('lead.id')
+            ->limit($limit)
+            ->get()
+            ->each(function ($row) use (&$stats): void {
+                $stats['scanned']++;
+                $scheduled = Carbon::parse($row->follow_up_at_time)->utc();
+                $key = 'crm-follow-up:'.$row->lead_id.':'.$scheduled->format('Ymd\THis\Z');
+
+                try {
+                    $created = $this->createAssignedLeadFollowUp(
+                        (string) $row->organization_id,
+                        (string) $row->lead_id,
+                        (string) $row->membership_id,
+                        $key,
+                        $scheduled
+                    );
+                    $stats[$created ? 'created' : 'skipped']++;
+                } catch (\\Throwable $exception) {
+                    report($exception);
+                    $stats['skipped']++;
+                }
+            });
+
+        return $stats;
+    }
+
     /** @return array<int, object> */
     public function listForMembership(string $organizationId, string $membershipId, int $limit = 50): array
     {
