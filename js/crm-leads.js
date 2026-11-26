@@ -253,6 +253,49 @@
     link.remove();
     URL.revokeObjectURL(url);
   }
+  async function loadNotifications() {
+    const list = byId('crmNotificationsList');
+    list.innerHTML = '<p class="text-sm text-muted">loading notifications...</p>';
+    try {
+      const result = await apiRequest('/api/website/v1/crm/notifications');
+      const notifications = Array.isArray(result.data) ? result.data : [];
+      const unread = notifications.filter(function (item) { return !item.read_at; }).length;
+      byId('notificationUnreadCount').textContent = String(unread);
+      if (!notifications.length) {
+        list.innerHTML = '<div class="calc-widget p-4 text-center"><p class="text-sm fw-bold mb-1">you are all caught up</p><p class="text-xs text-muted mb-0">new CRM follow-up reminders will appear here.</p></div>';
+        return;
+      }
+      list.innerHTML = notifications.map(function (item) {
+        const created = item.created_at ? new Date(item.created_at) : null;
+        const createdLabel = created && !Number.isNaN(created.getTime())
+          ? created.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' IST'
+          : '';
+        return '<article class="calc-widget p-3">' +
+          '<div class="d-flex justify-between items-center gap-2 mb-2">' +
+            '<strong class="text-sm">' + escapeHtml(item.title || 'CRM notification') + '</strong>' +
+            (item.read_at ? '<span class="badge badge-gray">read</span>' : '<span class="badge badge-blue">new</span>') +
+          '</div>' +
+          '<p class="text-sm mb-2">' + escapeHtml(item.body || '') + '</p>' +
+          '<div class="d-flex justify-between items-center gap-2">' +
+            '<span class="text-xs text-muted">' + escapeHtml(createdLabel) + '</span>' +
+            (!item.read_at ? '<button type="button" class="btn btn-outline btn-sm" data-read-notification="' + escapeHtml(item.id) + '">mark as read</button>' : '') +
+          '</div>' +
+        '</article>';
+      }).join('');
+    } catch (error) {
+      list.innerHTML = '<p class="text-sm text-red">notifications could not be loaded: ' + escapeHtml(error.message) + '</p>';
+    }
+  }
+
+  async function markNotificationRead(id) {
+    try {
+      await apiRequest('/api/website/v1/crm/notifications/' + encodeURIComponent(id) + '/read', { method: 'PATCH' });
+      await loadNotifications();
+    } catch (error) {
+      showMessage('Notification could not be marked as read: ' + error.message, 'error');
+    }
+  }
+
   function bindEvents() {
     byId('leadSearchInput').addEventListener('input', function (event) {
       searchQuery = event.target.value.trim();
@@ -285,6 +328,19 @@
     });
     byId('leadEntryForm').addEventListener('submit', createLead);
     byId('exportLeadsCsvBtn').addEventListener('click', exportCsv);
+    const notificationsModal = byId('crmNotificationsModal');
+    byId('openNotificationsBtn').addEventListener('click', function () {
+      notificationsModal.style.display = 'flex';
+      loadNotifications();
+    });
+    byId('closeNotificationsBtn').addEventListener('click', function () { notificationsModal.style.display = 'none'; });
+    notificationsModal.addEventListener('click', function (event) {
+      if (event.target === notificationsModal) notificationsModal.style.display = 'none';
+    });
+    byId('crmNotificationsList').addEventListener('click', function (event) {
+      const button = event.target.closest('[data-read-notification]');
+      if (button) markNotificationRead(button.getAttribute('data-read-notification'));
+    });
     const modal = byId('newLeadModal');
     byId('openNewLeadModalBtn').addEventListener('click', function () { modal.style.display = 'flex'; });
     byId('closeLeadModalBtn').addEventListener('click', function () { modal.style.display = 'none'; });
