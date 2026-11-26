@@ -62,6 +62,7 @@ final class CrmNotificationInboxTest extends TestCase
             $table->string('id')->primary();
             $table->uuid('organization_id');
             $table->string('name');
+            $table->string('stage')->default('new');
             $table->unsignedBigInteger('assigned_team_member_id')->nullable();
             $table->timestampTz('follow_up_at_time')->nullable();
             $table->timestampTz('deleted_at')->nullable();
