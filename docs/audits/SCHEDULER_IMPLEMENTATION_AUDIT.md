@@ -306,3 +306,8 @@ Target inspected: disposable Preview branch `br-jolly-morning-bev7eorj`, project
 **Validation status:** PHP syntax validation passed on commit `11d9b5ff54776fb92df740a77f0ad1160844aced`, but its Laravel test workflow failed because the HTTP test fixture did not yet include the new timestamp column. The fixture was corrected in commit `cfdb7cd14167b9310ac7838c3a8c32b16127bc55`; its separate Laravel backend test workflow passed. A further repository test fixture was aligned in commit `f5d3f64cdc07d184e2e8b9f54876d60a499976a6`. The full CI workflow for the latest head is still running; do not treat the feature as fully validated until it completes.
 
 **Remaining reminder work:** implement an organization-scoped, idempotent in-app notification/outbox contract and scheduler. The legacy Laravel notification service still expects integer user IDs and incompatible columns; the canonical identity uses UUIDs. Do not enable WhatsApp/email delivery until recipient mapping, consent, provider credentials, retry and audit controls are implemented.
+
+
+### Recipient mapping remains a release gate
+
+A read-only Preview catalog inspection confirmed that `pfre_team_members` has a tenant-scoped bigint ID and email, while canonical `app_users` and `organization_memberships` use UUIDs. The team-member table has no canonical `app_user_id` / membership foreign key. Do not treat matching email addresses as an authorization link or automatically deliver a private lead reminder to an account based on email equality. A deliberate, auditable team-member-to-account mapping is required before per-user notifications can be dispatched. An organization-level inbox is a possible interim design, subject to permissions and product review.
