@@ -57,6 +57,7 @@ class ResolveWebsiteTenantTest extends TestCase
             $table->string('stage');
             $table->string('source');
             $table->date('follow_up_at')->nullable();
+            $table->timestampTz('follow_up_at_time')->nullable();
             $table->text('notes')->nullable();
             $table->bigInteger('assigned_team_member_id')->nullable();
             $table->string('created_by')->nullable();
