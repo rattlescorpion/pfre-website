@@ -311,3 +311,15 @@ Target inspected: disposable Preview branch `br-jolly-morning-bev7eorj`, project
 ### Recipient mapping remains a release gate
 
 A read-only Preview catalog inspection confirmed that `pfre_team_members` has a tenant-scoped bigint ID and email, while canonical `app_users` and `organization_memberships` use UUIDs. The team-member table has no canonical `app_user_id` / membership foreign key. Do not treat matching email addresses as an authorization link or automatically deliver a private lead reminder to an account based on email equality. A deliberate, auditable team-member-to-account mapping is required before per-user notifications can be dispatched. An organization-level inbox is a possible interim design, subject to permissions and product review.
+
+
+## Tenant-safe CRM notification foundation — 2026-11-26
+
+- Added preview-only SQL `database/neon/preview-only/004_crm_notification_identity_and_inbox.sql`.
+- Added `pfre_team_member_accounts`: explicit organization-scoped mapping from a numeric team-directory member to an authenticated UUID membership. Composite foreign keys prevent cross-organization links; unique constraints prevent one account or directory member being linked twice in one organization.
+- Added `pfre_crm_notifications`: in-app inbox rows scoped to an organization and recipient membership. A unique key on organization + recipient + idempotency key prevents duplicate reminders.
+- Applied the additive schema to the disposable Neon Preview branch and verified both table definitions. Production was not changed.
+- Added `App\\Services\\Crm\\CrmNotificationInbox` with guarded account linking, current-assignee validation, idempotent reminder creation, recipient-scoped listing and mark-read operations.
+- Added feature tests for cross-tenant mapping rejection, duplicate suppression, recipient isolation and mark-read ownership.
+
+**Not enabled yet:** no scheduled command, controller/API endpoint, UI inbox, email, WhatsApp or SMS delivery was activated. Account-linking must be exposed only behind an explicit team-management permission; inbox endpoints must use the authenticated tenant membership from middleware, never a client-supplied membership ID. Before scheduling reminders, confirm the business reminder offset (at due time versus advance notice), timezone display, and behavior when assignment or follow-up time changes. The service rechecks the current assignment and exact follow-up instant to avoid stale reminders.
