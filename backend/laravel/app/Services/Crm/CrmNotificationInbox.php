@@ -186,7 +186,7 @@ final class CrmNotificationInbox
                         $scheduled
                     );
                     $stats[$created ? 'created' : 'skipped']++;
-                } catch (\\Throwable $exception) {
+                } catch (\Throwable $exception) {
                     report($exception);
                     $stats['skipped']++;
                 }
