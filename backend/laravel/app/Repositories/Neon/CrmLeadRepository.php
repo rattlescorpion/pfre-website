@@ -29,6 +29,7 @@ final class CrmLeadRepository extends TenantScopedReadRepository
             'stage',
             'source',
             'follow_up_at',
+            'follow_up_at_time',
             'notes',
             'assigned_team_member_id',
             'created_by',
