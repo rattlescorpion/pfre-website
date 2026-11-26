@@ -165,6 +165,32 @@ final class PropertyContactLinkRepositoryTest extends TestCase
         $this->assertEquals(40.0, (float) $replacement->ownership_percentage);
     }
 
+    public function test_cannot_update_another_tenants_link_or_change_its_data(): void
+    {
+        $otherTenant = new PropertyContactLinkRepository($this->tenant(self::ORG_B));
+        $created = $otherTenant->create([
+            'property_id' => 'property-b',
+            'contact_id' => 'contact-b',
+            'relationship_type' => 'owner',
+            'notes' => 'Original tenant B record',
+        ]);
+
+        $tenantA = new PropertyContactLinkRepository($this->tenant(self::ORG_A));
+
+        try {
+            $tenantA->update((int) $created->id, [
+                'relationship_type' => 'unauthorized-change',
+                'notes' => 'Tenant A must not change this',
+            ]);
+            $this->fail('A tenant must not update another organization\'s link.');
+        } catch (ModelNotFoundException) {
+            $unchanged = DB::table('property_contact_links')->where('id', $created->id)->first();
+            $this->assertSame('owner', $unchanged->relationship_type);
+            $this->assertSame('Original tenant B record', $unchanged->notes);
+            $this->assertNull($unchanged->deleted_at);
+        }
+    }
+
     public function test_cannot_update_or_delete_another_tenants_link(): void
     {
         $otherTenant = new PropertyContactLinkRepository($this->tenant(self::ORG_B));
