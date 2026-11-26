@@ -143,6 +143,7 @@ final class CrmNotificationInbox
 
         $stats = ['scanned' => 0, 'created' => 0, 'skipped' => 0];
         $now = Carbon::now('UTC');
+        $driver = DB::connection()->getDriverName();
 
         DB::table('pfre_crm_leads as lead')
             ->join('pfre_team_member_accounts as account', function ($join): void {
@@ -163,14 +164,19 @@ final class CrmNotificationInbox
             ->whereNotIn('lead.stage', ['closed', 'lost'])
             ->where('member.status', 'active')
             ->where('membership.status', 'active')
-            ->whereNotExists(function ($query): void {
+            ->whereNotExists(function ($query) use ($driver): void {
                 $query->selectRaw('1')
                     ->from('pfre_crm_notifications as notification')
                     ->whereColumn('notification.organization_id', 'lead.organization_id')
                     ->whereColumn('notification.recipient_membership_id', 'account.membership_id')
                     ->whereColumn('notification.resource_id', 'lead.id')
-                    ->whereColumn('notification.scheduled_for', 'lead.follow_up_at_time')
                     ->where('notification.category', 'crm_follow_up');
+
+                if ($driver === 'pgsql') {
+                    $query->whereRaw("date_trunc('second', notification.scheduled_for) = date_trunc('second', lead.follow_up_at_time)");
+                } else {
+                    $query->whereRaw("strftime('%Y-%m-%d %H:%M:%S', notification.scheduled_for) = strftime('%Y-%m-%d %H:%M:%S', lead.follow_up_at_time)");
+                }
             })
             ->select([
                 'lead.id as lead_id',
