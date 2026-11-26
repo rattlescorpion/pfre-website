@@ -24,7 +24,7 @@ final class PropertyContactLinkRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        foreach (['property_contact_links', 'properties', 'contacts'] as $table) {
+        foreach (['property_contact_links', 'properties', 'contacts', 'projects', 'project_buildings', 'project_floors', 'project_unit_configurations'] as $table) {
             Schema::dropIfExists($table);
         }
 
@@ -32,10 +32,51 @@ final class PropertyContactLinkRepositoryTest extends TestCase
             $table->string('id')->primary();
             $table->uuid('organization_id');
             $table->boolean('is_deleted')->default(false);
+            $table->string('project_id')->nullable();
+            $table->unsignedBigInteger('building_id')->nullable();
+            $table->unsignedBigInteger('floor_id')->nullable();
+            $table->unsignedBigInteger('unit_configuration_id')->nullable();
+            $table->string('floor')->nullable();
+            $table->string('flat_number')->nullable();
+            $table->text('address')->nullable();
+            $table->string('locality')->nullable();
+            $table->decimal('carpet_area', 12, 2)->nullable();
+            $table->decimal('built_up_area', 12, 2)->nullable();
+            $table->string('area_type')->nullable();
+            $table->string('rera_id')->nullable();
         });
         Schema::create('contacts', function (Blueprint $table): void {
             $table->string('id')->primary();
             $table->uuid('organization_id');
+            $table->string('display_name')->nullable();
+            $table->string('primary_phone')->nullable();
+            $table->string('email')->nullable();
+        });
+        Schema::create('projects', function (Blueprint $table): void {
+            $table->string('id')->primary();
+            $table->uuid('organization_id');
+            $table->string('name')->nullable();
+            $table->string('society_name')->nullable();
+            $table->string('project_rera_id')->nullable();
+        });
+        Schema::create('project_buildings', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->uuid('organization_id');
+            $table->string('building_name')->nullable();
+            $table->string('building_code')->nullable();
+            $table->string('rera_registration_no')->nullable();
+        });
+        Schema::create('project_floors', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->uuid('organization_id');
+            $table->string('floor_label')->nullable();
+            $table->integer('floor_number')->nullable();
+        });
+        Schema::create('project_unit_configurations', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->uuid('organization_id');
+            $table->string('configuration_name')->nullable();
+            $table->string('area_unit')->nullable();
         });
         Schema::create('property_contact_links', function (Blueprint $table): void {
             $table->bigIncrements('id');
@@ -250,6 +291,31 @@ final class PropertyContactLinkRepositoryTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $repository->forProperty('property-a', 201);
+    }
+
+    public function test_ownership_export_excludes_other_tenants_and_deleted_links(): void
+    {
+        DB::table('projects')->insert([
+            ['id' => 'project-a', 'organization_id' => self::ORG_A, 'name' => 'Tenant A Project'],
+            ['id' => 'project-b', 'organization_id' => self::ORG_B, 'name' => 'Tenant B Project'],
+        ]);
+        DB::table('contacts')->where('id', 'contact-a')->update(['display_name' => 'Tenant A Contact', 'primary_phone' => '9000000001', 'email' => 'a@example.test']);
+        DB::table('contacts')->where('id', 'contact-b')->update(['display_name' => 'Tenant B Contact', 'primary_phone' => '9000000002', 'email' => 'b@example.test']);
+        DB::table('properties')->where('id', 'property-a')->update(['project_id' => 'project-a', 'flat_number' => 'A-101']);
+        DB::table('properties')->where('id', 'property-b')->update(['project_id' => 'project-b', 'flat_number' => 'B-101']);
+        $tenantA = new PropertyContactLinkRepository($this->tenant(self::ORG_A));
+        $tenantB = new PropertyContactLinkRepository($this->tenant(self::ORG_B));
+        $tenantA->create(['property_id' => 'property-a', 'contact_id' => 'contact-a', 'relationship_type' => 'owner', 'ownership_percentage' => 100]);
+        $tenantB->create(['property_id' => 'property-b', 'contact_id' => 'contact-b', 'relationship_type' => 'owner', 'ownership_percentage' => 100]);
+        $deleted = $tenantA->create(['property_id' => 'property-a', 'contact_id' => 'contact-a', 'relationship_type' => 'former-owner']);
+        $tenantA->softDelete((int) $deleted->id);
+        $rows = $tenantA->ownershipExportRows();
+        $this->assertCount(1, $rows);
+        $this->assertSame('Tenant A Project', $rows->first()->project_name);
+        $this->assertSame('Tenant A Contact', $rows->first()->contact_name);
+        $this->assertSame('A-101', $rows->first()->flat_number);
+        $this->assertSame('owner', $rows->first()->relationship_type);
+        $this->assertSame(100.0, (float) $rows->first()->ownership_percentage);
     }
 
     private function tenant(string $organizationId): TenantContext
