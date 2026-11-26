@@ -28,6 +28,12 @@ class Kernel extends ConsoleKernel
             ->everyFifteenMinutes()
             ->withoutOverlapping();
 
+        // Tenant-scoped in-app follow-up reminders at the exact due instant.
+        // External messaging is intentionally not part of this command.
+        $schedule->command('pfre:crm:dispatch-due-followups --limit=500')
+            ->everyMinute()
+            ->withoutOverlapping();
+
         // Follow-up reminder notifications (WhatsApp + SMS)
         $schedule->command('pfre:leads:followup-reminders')
             ->dailyAt(config('pfre.cron.lead_followup_hour') . ':00')
