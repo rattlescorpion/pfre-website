@@ -245,3 +245,32 @@ Do not implement placeholder commands or enable external side effects until the 
 ## Limitations
 
 This document is an inventory, not a declaration that every listed business function is approved, implemented, or operational. Cadence text is copied from the schedule chain; comments describe intended behavior but are not verified implementation behavior.
+
+
+## Follow-up notification and reminder workflow inspection — 2026-11-26
+
+A source-level inspection was performed after the HTTP tenant-isolation tests passed. This is a static code review; no scheduler command was executed and no database was changed.
+
+### Canonical lead reminder source
+
+- The website-facing Laravel controller writes to `pfre_crm_leads` with `organization_id`, a string UUID `id`, `follow_up_at`, `deleted_at`, and writes lead activity with the same organization ID.
+- Its create/update validation accepts `follow_up_at`; this is the only verified tenant-scoped lead reminder timestamp in the inspected website-facing flow.
+- Reminder queries must scope by both `organization_id` and active lead state (`deleted_at IS NULL`). A reminder must not rely on the imported legacy `followups` table or the old unscoped `leads` table.
+
+### Existing notification implementation is not safe to reuse
+
+- The imported `followups` migration defines bigint `lead_id` referencing the legacy `leads` table and has no `organization_id`; it cannot safely drive cross-tenant reminders.
+- The imported `notifications` migration defines Laravel's polymorphic notification shape: UUID `id`, `type`, `notifiable_type`, `notifiable_id`, JSON `data`, `priority`, `category`, `read_at`, and timestamps.
+- The current `App\\Services\\Shared\\NotificationService::send()` instead inserts `uuid`, integer `user_id`, `type`, `title`, `body`, `icon`, `color`, `is_read`, and `created_at`. These columns do not match the migration. The service also assumes an integer user ID, while the canonical shared identity uses UUID user IDs.
+- Therefore this service cannot be used as-is for the canonical website tenant workflow. Do not wire a scheduled reminder to it or add outbound WhatsApp/email sends until the notification storage contract and recipient identity mapping are reconciled.
+
+### Safe next implementation boundary
+
+1. Confirm the exact Preview schema for `pfre_crm_leads`, `pfre_crm_lead_activity`, canonical user/membership tables, and any notification/outbox tables using read-only catalog inspection.
+2. Decide whether in-app notifications belong in the website's existing notification store or in a new additive, organization-scoped outbox. Do not assume the imported Laravel `notifications` migration is compatible with the existing `public` schema.
+3. Define recipient mapping from CRM assignee/user identifiers to canonical `app_users` and active organization membership. Reject unresolved or cross-organization recipients.
+4. Add an idempotency key/unique constraint and a transactional claim/dispatch design before enabling recurring scans.
+5. Add tests for due-window/time-zone semantics, duplicate scheduler execution, deleted leads, reassigned leads, inactive memberships, and organization A/B isolation.
+6. Start with in-app preview-only notifications. External provider delivery remains disabled until provider credentials, consent/opt-out policy, retry/dead-letter behavior, and audit requirements are confirmed.
+
+**Decision:** No reminder scheduler or notification sender is enabled by this inspection. The existing data and notification contracts are incompatible or incomplete for a safe tenant-scoped implementation.
