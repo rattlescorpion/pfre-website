@@ -326,3 +326,16 @@ A read-only Preview catalog inspection confirmed that `pfre_team_members` has a 
 
 
 **Deployment update — 2026-11-26:** the CRM notification API, route registrations and CRM-page inbox panel were deployed to the Render Preview service. Render deployment `dep-dc454h4r06ts73c40450` for commit `6a077c61a897d2249f083b8c0a89e00c57d299b9` reached `live`. Vercel deployment for the same commit also reported success. The Laravel backend test suite passed on the preceding service implementation commit `8c12a631c2b65073b99e37c97fc15a46324bf829`; a fresh full test run after the final controller/route/UI additions has not yet been confirmed.
+
+
+## Due-time CRM follow-up dispatcher — 2026-11-26
+
+- Added Artisan command `pfre:crm:dispatch-due-followups --limit=500`.
+- Added a one-minute Laravel scheduler registration in `app/Console/Kernel.php`.
+- Default behavior is zero advance offset: create the in-app inbox item when `follow_up_at_time` is due (the scheduler polls every minute). The follow-up timestamp is stored in UTC and the CRM UI displays IST.
+- Only active, non-deleted leads outside the `closed` and `lost` stages are eligible.
+- The dispatcher joins the explicit team-member/account mapping and active organization membership. It does not guess a recipient from email.
+- It rechecks the exact follow-up instant and current assignment before insert. A unique idempotency key plus a not-exists check prevents duplicate inbox rows and prevents old reminders from monopolizing the 500-row batch.
+- No external email, WhatsApp or SMS is sent.
+
+**Operational gate:** Laravel's scheduler registration is code only. The current Render Preview web service has no verified `schedule:run` runner / cron trigger configured. Do not claim scheduled reminders are firing until a scheduler runner is configured and observed. The existing Render service's environment variables must not be copied into a new cron service by exposing secrets in chat. Configure a secure scheduler execution path in Render using the existing private environment configuration, then test with a disposable Preview lead and verify exactly one inbox row. Production remains untouched.
