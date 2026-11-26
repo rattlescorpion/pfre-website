@@ -456,6 +456,109 @@ class ResolveWebsiteTenantTest extends TestCase
         (new RequireWebsitePermission())->handle($request, fn () => response('unexpected', 200), 'dashboard.view');
     }
 
+    public function test_crm_lead_http_routes_enforce_tenant_isolation_for_create_update_and_delete(): void
+    {
+        $userId = '11111111-1111-4111-8111-111111111111';
+        $organizationA = '22222222-2222-4222-8222-222222222222';
+        $organizationB = '99999999-9999-4999-8999-999999999999';
+        $membershipId = '33333333-3333-4333-8333-333333333333';
+        $roleId = '66666666-6666-4666-8666-666666666666';
+
+        DB::table('app_users')->insert([
+            'id' => $userId, 'email' => 'owner@example.com', 'full_name' => 'PFRE Owner', 'status' => 'active',
+        ]);
+        foreach ([
+            ['id' => $organizationA, 'name' => 'Tenant A', 'slug' => 'tenant-a'],
+            ['id' => $organizationB, 'name' => 'Tenant B', 'slug' => 'tenant-b'],
+        ] as $organization) {
+            DB::table('organizations')->insert($organization + ['status' => 'active']);
+        }
+        DB::table('organization_memberships')->insert([
+            'id' => $membershipId, 'organization_id' => $organizationA, 'user_id' => $userId,
+            'status' => 'active', 'created_at' => now(),
+        ]);
+        DB::table('roles')->insert([
+            'id' => $roleId, 'organization_id' => $organizationA, 'role_key' => 'owner',
+        ]);
+        DB::table('membership_roles')->insert([
+            'organization_id' => $organizationA, 'membership_id' => $membershipId, 'role_id' => $roleId,
+        ]);
+
+        foreach (['crm.view', 'crm.create', 'crm.update', 'crm.delete'] as $index => $permissionKey) {
+            $permissionId = sprintf('88888888-8888-4888-8888-%012d', $index + 1);
+            DB::table('permissions')->insert([
+                'id' => $permissionId, 'permission_key' => $permissionKey, 'module_key' => null,
+            ]);
+            DB::table('role_permissions')->insert([
+                'role_id' => $roleId, 'permission_id' => $permissionId,
+            ]);
+        }
+
+        Schema::create('pfre_crm_lead_activity', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->string('lead_id');
+            $table->uuid('organization_id');
+            $table->string('event_type');
+            $table->text('description');
+            $table->string('actor_email')->nullable();
+            $table->json('event_data')->default('{}');
+            $table->timestampTz('created_at')->useCurrent();
+        });
+
+        DB::table('pfre_crm_leads')->insert([
+            'id' => 'tenant-b-private-lead',
+            'organization_id' => $organizationB,
+            'name' => 'Tenant B private lead',
+            'phone' => '9000000002',
+            'intent' => 'buy',
+            'stage' => 'new',
+            'source' => 'manual',
+            'created_at' => now(),
+            'updated_at' => now(),
+            'legacy_payload' => '{}',
+        ]);
+
+        $cookie = $this->signedCookie([
+            'email' => 'owner@example.com',
+            'role' => 'owner',
+            'exp' => time() + 300,
+        ]);
+
+        $created = $this->withCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+            ->postJson('/api/website/v1/crm/leads', [
+                'name' => 'Tenant A buyer',
+                'phone' => '+919876543210',
+                'intent' => 'buy',
+                'stage' => 'new',
+            ]);
+        $created->assertCreated()->assertJsonPath('data.name', 'Tenant A buyer');
+        $tenantALeadId = $created->json('data.id');
+        $this->assertSame($organizationA, DB::table('pfre_crm_leads')->where('id', $tenantALeadId)->value('organization_id'));
+
+        $this->withCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+            ->patchJson('/api/website/v1/crm/leads/tenant-b-private-lead', ['stage' => 'closed'])
+            ->assertNotFound();
+
+        $this->withCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+            ->deleteJson('/api/website/v1/crm/leads/tenant-b-private-lead')
+            ->assertNotFound();
+
+        $tenantBLead = DB::table('pfre_crm_leads')->where('id', 'tenant-b-private-lead')->first();
+        $this->assertSame('new', $tenantBLead->stage);
+        $this->assertNull($tenantBLead->deleted_at);
+        $this->assertSame(0, DB::table('pfre_crm_lead_activity')->where('lead_id', 'tenant-b-private-lead')->count());
+
+        $this->withCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+            ->patchJson('/api/website/v1/crm/leads/'.$tenantALeadId, ['stage' => 'contacted'])
+            ->assertOk()
+            ->assertJsonPath('data.stage', 'contacted');
+
+        $this->withCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+            ->deleteJson('/api/website/v1/crm/leads/'.$tenantALeadId)
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true);
+    }
+
     private function signedCookie(array $payload): string
     {
         $encoded = rtrim(strtr(base64_encode(json_encode($payload, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
