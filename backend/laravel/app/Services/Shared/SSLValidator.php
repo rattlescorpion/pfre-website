@@ -20,7 +20,17 @@ class SSLValidator
         $issues = [];
         $warnings = [];
 
-        $isInternalHealthCheck = !app()->runningInConsole() && request()->is('healthz');
+        // Render performs an internal readiness HEAD / directly against the
+        // container (loopback), without the public TLS-terminating proxy.
+        // Exempt only that loopback probe and the explicit /healthz endpoint.
+        $isInternalHealthCheck = !app()->runningInConsole() && (
+            request()->is('healthz')
+            || (
+                request()->isMethod('HEAD')
+                && request()->is('/')
+                && in_array(request()->ip(), ['127.0.0.1', '::1'], true)
+            )
+        );
 
         if (!app()->runningInConsole()
             && !$isInternalHealthCheck
