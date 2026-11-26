@@ -65,6 +65,9 @@ final class CrmNotificationInboxTest extends TestCase
             $table->string('stage')->default('new');
             $table->unsignedBigInteger('assigned_team_member_id')->nullable();
             $table->timestampTz('follow_up_at_time')->nullable();
+            $table->timestampTz('follow_up_notified_at')->nullable();
+            $table->timestampTz('follow_up_notified_for')->nullable();
+            $table->uuid('follow_up_notified_membership_id')->nullable();
             $table->timestampTz('deleted_at')->nullable();
         });
         Schema::create('pfre_crm_notifications', function (Blueprint $table): void {
