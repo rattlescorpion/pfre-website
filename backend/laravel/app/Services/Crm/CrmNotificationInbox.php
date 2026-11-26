@@ -163,6 +163,15 @@ final class CrmNotificationInbox
             ->whereNotIn('lead.stage', ['closed', 'lost'])
             ->where('member.status', 'active')
             ->where('membership.status', 'active')
+            ->whereNotExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('pfre_crm_notifications as notification')
+                    ->whereColumn('notification.organization_id', 'lead.organization_id')
+                    ->whereColumn('notification.recipient_membership_id', 'account.membership_id')
+                    ->whereColumn('notification.resource_id', 'lead.id')
+                    ->whereColumn('notification.scheduled_for', 'lead.follow_up_at_time')
+                    ->where('notification.category', 'crm_follow_up');
+            })
             ->select([
                 'lead.id as lead_id',
                 'lead.organization_id',
