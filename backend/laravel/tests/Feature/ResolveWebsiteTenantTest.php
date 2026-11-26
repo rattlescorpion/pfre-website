@@ -525,7 +525,7 @@ class ResolveWebsiteTenantTest extends TestCase
             'exp' => time() + 300,
         ]);
 
-        $created = $this->withUnencryptedCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+        $created = $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
             ->postJson('/api/website/v1/crm/leads', [
                 'name' => 'Tenant A buyer',
                 'phone' => '+919876543210',
@@ -536,11 +536,11 @@ class ResolveWebsiteTenantTest extends TestCase
         $tenantALeadId = $created->json('data.id');
         $this->assertSame($organizationA, DB::table('pfre_crm_leads')->where('id', $tenantALeadId)->value('organization_id'));
 
-        $this->withUnencryptedCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+        $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
             ->patchJson('/api/website/v1/crm/leads/tenant-b-private-lead', ['stage' => 'closed'])
             ->assertNotFound();
 
-        $this->withUnencryptedCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+        $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
             ->deleteJson('/api/website/v1/crm/leads/tenant-b-private-lead')
             ->assertNotFound();
 
@@ -554,7 +554,7 @@ class ResolveWebsiteTenantTest extends TestCase
             ->whereIn('permission_id', DB::table('permissions')->where('permission_key', 'crm.update')->select('id'))
             ->delete();
 
-        $this->withUnencryptedCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+        $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
             ->patchJson('/api/website/v1/crm/leads/'.$tenantALeadId, ['stage' => 'closed'])
             ->assertForbidden();
         $this->assertSame('new', DB::table('pfre_crm_leads')->where('id', $tenantALeadId)->value('stage'));
@@ -564,12 +564,12 @@ class ResolveWebsiteTenantTest extends TestCase
             'permission_id' => DB::table('permissions')->where('permission_key', 'crm.update')->value('id'),
         ]);
 
-        $this->withUnencryptedCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+        $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
             ->patchJson('/api/website/v1/crm/leads/'.$tenantALeadId, ['stage' => 'contacted'])
             ->assertOk()
             ->assertJsonPath('data.stage', 'contacted');
 
-        $this->withUnencryptedCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+        $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
             ->deleteJson('/api/website/v1/crm/leads/'.$tenantALeadId)
             ->assertOk()
             ->assertJsonPath('data.deleted', true);
