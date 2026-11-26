@@ -525,23 +525,20 @@ class ResolveWebsiteTenantTest extends TestCase
             'exp' => time() + 300,
         ]);
 
-        $created = $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
-            ->postJson('/api/website/v1/crm/leads', [
-                'name' => 'Tenant A buyer',
-                'phone' => '+919876543210',
-                'intent' => 'buy',
-                'stage' => 'new',
-            ]);
+        $created = $this->sessionJsonRequest('POST', '/api/website/v1/crm/leads', $cookie, [
+            'name' => 'Tenant A buyer',
+            'phone' => '+919876543210',
+            'intent' => 'buy',
+            'stage' => 'new',
+        ]);
         $created->assertCreated()->assertJsonPath('data.name', 'Tenant A buyer');
         $tenantALeadId = $created->json('data.id');
         $this->assertSame($organizationA, DB::table('pfre_crm_leads')->where('id', $tenantALeadId)->value('organization_id'));
 
-        $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
-            ->patchJson('/api/website/v1/crm/leads/tenant-b-private-lead', ['stage' => 'closed'])
+        $this->sessionJsonRequest('PATCH', '/api/website/v1/crm/leads/tenant-b-private-lead', $cookie, ['stage' => 'closed'])
             ->assertNotFound();
 
-        $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
-            ->deleteJson('/api/website/v1/crm/leads/tenant-b-private-lead')
+        $this->sessionJsonRequest('DELETE', '/api/website/v1/crm/leads/tenant-b-private-lead', $cookie)
             ->assertNotFound();
 
         $tenantBLead = DB::table('pfre_crm_leads')->where('id', 'tenant-b-private-lead')->first();
@@ -554,8 +551,7 @@ class ResolveWebsiteTenantTest extends TestCase
             ->whereIn('permission_id', DB::table('permissions')->where('permission_key', 'crm.update')->select('id'))
             ->delete();
 
-        $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
-            ->patchJson('/api/website/v1/crm/leads/'.$tenantALeadId, ['stage' => 'closed'])
+        $this->sessionJsonRequest('PATCH', '/api/website/v1/crm/leads/'.$tenantALeadId, $cookie, ['stage' => 'closed'])
             ->assertForbidden();
         $this->assertSame('new', DB::table('pfre_crm_leads')->where('id', $tenantALeadId)->value('stage'));
 
@@ -564,15 +560,27 @@ class ResolveWebsiteTenantTest extends TestCase
             'permission_id' => DB::table('permissions')->where('permission_key', 'crm.update')->value('id'),
         ]);
 
-        $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
-            ->patchJson('/api/website/v1/crm/leads/'.$tenantALeadId, ['stage' => 'contacted'])
+        $this->sessionJsonRequest('PATCH', '/api/website/v1/crm/leads/'.$tenantALeadId, $cookie, ['stage' => 'contacted'])
             ->assertOk()
             ->assertJsonPath('data.stage', 'contacted');
 
-        $this->withHeader('Cookie', ResolveWebsiteTenant::COOKIE_NAME . '=' . $cookie)
-            ->deleteJson('/api/website/v1/crm/leads/'.$tenantALeadId)
+        $this->sessionJsonRequest('DELETE', '/api/website/v1/crm/leads/'.$tenantALeadId, $cookie)
             ->assertOk()
             ->assertJsonPath('data.deleted', true);
+    }
+
+
+    private function sessionJsonRequest(string $method, string $uri, string $cookie, array $payload = [])
+    {
+        return $this->call(
+            $method,
+            $uri,
+            [],
+            [ResolveWebsiteTenant::COOKIE_NAME => $cookie],
+            [],
+            ['HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => 'application/json'],
+            json_encode($payload, JSON_THROW_ON_ERROR)
+        );
     }
 
     private function signedCookie(array $payload): string
