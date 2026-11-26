@@ -156,6 +156,7 @@ final class CrmNotificationInbox
 
         $stats = ['scanned' => 0, 'created' => 0, 'skipped' => 0];
         $now = Carbon::now('UTC');
+        $driver = DB::connection()->getDriverName();
 
         DB::table('pfre_crm_leads as lead')
             ->join('pfre_team_member_accounts as account', function ($join): void {
@@ -176,10 +177,15 @@ final class CrmNotificationInbox
             ->whereNotIn('lead.stage', ['closed', 'lost'])
             ->where('member.status', 'active')
             ->where('membership.status', 'active')
-            ->where(function ($query): void {
-                $query->whereNull('lead.follow_up_notified_for')
-                    ->orWhereColumn('lead.follow_up_notified_for', '!=', 'lead.follow_up_at_time')
-                    ->orWhereNull('lead.follow_up_notified_membership_id')
+            ->where(function ($query) use ($driver): void {
+                if ($driver === 'pgsql') {
+                    $query->whereNull('lead.follow_up_notified_for')
+                        ->orWhereRaw('lead.follow_up_notified_for IS DISTINCT FROM lead.follow_up_at_time');
+                } else {
+                    $query->whereNull('lead.follow_up_notified_for')
+                        ->orWhereRaw('datetime(lead.follow_up_notified_for) <> datetime(lead.follow_up_at_time)');
+                }
+                $query->orWhereNull('lead.follow_up_notified_membership_id')
                     ->orWhereColumn('lead.follow_up_notified_membership_id', '!=', 'account.membership_id');
             })
             ->select([
