@@ -90,6 +90,8 @@ class TenantScopedNeonRepositoryTest extends TestCase
             $table->uuid('organization_id');
             $table->string('name');
             $table->timestamp('deleted_at')->nullable();
+            $table->date('follow_up_at')->nullable();
+            $table->timestampTz('follow_up_at_time')->nullable();
             $table->json('legacy_payload')->nullable();
             $table->timestamp('created_at')->nullable();
         });
