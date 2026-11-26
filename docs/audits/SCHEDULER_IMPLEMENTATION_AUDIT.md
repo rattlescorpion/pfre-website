@@ -1,0 +1,247 @@
+# Scheduler Inventory and Implementation Audit
+
+**Repository branch:** `consolidate-pfre-omni`  
+**Source reviewed:** `backend/laravel/app/Console/Kernel.php`  
+**Audit type:** Static source inspection; not a runtime scheduler execution.
+
+## Executive findings
+
+- The scheduler source contains **109 schedule registrations**.
+- They reference **106 distinct command names** (100 distinct `pfre:` command names).
+- The Kernel docblock says **141 scheduled jobs across 26 clusters**, but the source currently contains **109 registrations across 20 labelled clusters**. The docblock is stale and should not be treated as an accurate count.
+- The prior source-tree inspection found one application command implementation (`security:check`) and no matching implementations for the custom `pfre:` commands. Laravel/package-provided commands are separate and must be checked against installed packages/configuration.
+- A scheduled command string is not proof that its implementation or external integration exists. No command was executed as part of this audit.
+
+## Implementation priority guidance
+
+1. **High-risk / protect data and compliance:** finance, payments, accounts, GST, RERA, payroll, audit, backup, data cleanup.
+2. **Core brokerage operations:** lead follow-ups, site-visit reminders, property availability, booking/agreement deadlines, document expiry.
+3. **Optional / integration-dependent:** WhatsApp/SMS/email delivery, Razorpay sync, geocoding, CIBIL, eSign, OTA sync, external portal sync.
+4. **Enterprise modules requiring product/schema confirmation:** HRMS, leave, payroll, procurement, inventory, facilities, possession, NPS/CX.
+
+Do not implement placeholder commands or enable external side effects until the underlying tables, tenant boundaries, permissions, idempotency rules, provider credentials, and expected business behavior are verified.
+
+## Schedule registrations by cluster
+
+### CRM & LEAD MANAGEMENT
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:leads:score-all` | hourly() | Score and rank all active leads |
+| `pfre:leads:auto-assign` | everyFifteenMinutes() | Auto-assign unassigned leads to available agents (round-robin) |
+| `pfre:leads:followup-reminders` | dailyAt(config('pfre.cron.lead_followup_hour') . ':00') | Follow-up reminder notifications (WhatsApp + SMS) |
+| `pfre:leads:mark-stale` | dailyAt('01:00') | Mark leads as cold/stale after inactivity |
+| `pfre:leads:detect-duplicates` | dailyAt('02:00') | Duplicate lead detection & merge suggestions |
+| `pfre:leads:site-visit-reminders` | hourly() | Site visit reminder 24 hours before scheduled visit |
+| `pfre:leads:site-visit-reminders --window=2h` | everyThirtyMinutes() | Site visit reminder 2 hours before scheduled visit |
+| `pfre:leads:source-roi-report` | weeklyOn(1, '07:00') | Lead source ROI report generation |
+
+### PROPERTY & PROJECT MANAGEMENT
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:property:sync-availability` | everyFifteenMinutes() | Sync property availability status across all units |
+| `pfre:property:update-price-index` | dailyAt('06:00') | Update property price indices (market rate adjustments) |
+| `pfre:project:milestone-alerts` | dailyAt('08:00') | Construction milestone progress update & alerts |
+| `pfre:project:update-completion` | dailyAt('07:00') | Auto-update project completion percentages |
+| `pfre:project:delay-risk-check` | weeklyOn(1, '08:30') | Project delay risk assessment |
+
+### SALES & BOOKINGS
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:bookings:expire-unpaid` | hourly() | Booking expiry checks — cancel unpaid bookings past deadline |
+| `pfre:bookings:generate-schedules` | everyThirtyMinutes() | Payment schedule generation for new bookings |
+| `pfre:agreements:generate-pending` | hourly() | Agreement generation for confirmed bookings |
+| `pfre:agreements:registration-alerts` | dailyAt('09:00') | Registration deadline alerts (30, 7, 1 day before) |
+| `pfre:sales:daily-snapshot` | dailyAt('23:30') | Sales target vs achievement daily snapshot |
+
+### FINANCE & PAYMENTS (DEMAND NOTES / EMI)
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:finance:generate-demand-notes` | monthlyOn(1, '08:00') | Generate monthly demand notes / installment notices |
+| `pfre:finance:payment-reminders --days=7` | dailyAt('09:00') | Payment due reminders (7 days before due) |
+| `pfre:finance:payment-reminders --days=3` | dailyAt('09:00') | Payment due reminders (3 days before due) |
+| `pfre:finance:payment-reminders --days=0` | dailyAt('09:00') | Payment due reminders (day-of) |
+| `pfre:finance:overdue-escalations` | dailyAt('10:00') | Overdue payment escalations |
+| `pfre:finance:calculate-penalties` | dailyAt('00:30') | Interest / penalty calculation on overdue amounts |
+| `pfre:finance:reconcile-emi` | dailyAt('23:00') | EMI collection reconciliation |
+| `pfre:payments:razorpay-sync` | everyFifteenMinutes() | Razorpay payment status sync (check pending orders) |
+
+### ACCOUNTS & LEDGER
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:accounts:daily-closing` | dailyAt('23:45') | Daily accounts closing entries |
+| `pfre:accounts:bank-reconciliation` | dailyAt('07:00') | Bank reconciliation statement |
+| `pfre:accounts:aging-report` | weeklyOn(1, '07:30') | Outstanding receivables aging report |
+| `pfre:accounts:trial-balance` | monthlyOn(1, '06:00') | Trial balance generation |
+
+### GST COMPLIANCE
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:gst:sync-portal-data` | dailyAt('03:00') | Sync GST data from GSTN portal |
+| `pfre:gst:prepare-gstr1` | monthlyOn(1, '05:00') | Prepare GSTR-1 data (outward supplies) |
+| `pfre:gst:prepare-gstr3b` | monthlyOn(1, '05:30') | Prepare GSTR-3B summary |
+| `pfre:gst:filing-deadline-alerts` | dailyAt('09:00') | GST filing deadline alerts (18th / 20th of month) |
+| `pfre:gst:itc-reconciliation` | monthlyOn(15, '04:00') | ITC (Input Tax Credit) reconciliation — GSTR-2A vs books |
+| `pfre:gst:einvoice-pending-check` | everyThirtyMinutes() | e-Invoice status check (pending IRN generation) |
+
+### RERA COMPLIANCE
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:rera:quarterly-report` | quarterlyOn(1, '05:00') | RERA project quarterly report preparation |
+| `pfre:rera:renewal-alerts` | dailyAt('09:00') | RERA registration renewal alerts |
+| `pfre:rera:agent-licence-alerts` | weeklyOn(1, '09:00') | RERA agent licence expiry alerts |
+| `pfre:rera:sync-complaints` | dailyAt('04:00') | Sync RERA complaint status from MahaRERA portal |
+| `pfre:rera:escrow-reconciliation` | monthlyOn(5, '06:00') | RERA escrow account reconciliation |
+
+### HRMS & ATTENDANCE
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:attendance:sync` | everyFifteenMinutes() | Sync attendance from biometric / mobile app |
+| `pfre:attendance:mark-absent` | dailyAt('10:30') | Mark absent for employees with no punch-in by 10:30 AM |
+| `pfre:attendance:mark-halfday` | dailyAt('23:50') | Half-day auto-marking (less than 4h attendance) |
+| `pfre:attendance:monthly-summary` | monthlyOn(1, '01:00') | Monthly attendance summary compilation |
+| `pfre:hr:occasion-notifications` | dailyAt('08:00') | Birthday & work anniversary notifications |
+| `pfre:hr:document-expiry-alerts` | weeklyOn(1, '09:00') | Employee document expiry alerts (ID, driving licence, etc.) |
+| `pfre:hr:probation-alerts` | weeklyOn(1, '09:30') | Probation period tracking & confirmation alerts |
+
+### LEAVE MANAGEMENT
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:leave:credit-annual` | yearlyOn(1, 1, '00:01') | Annual leave balance credit (1st January) |
+| `pfre:leave:credit-monthly` | monthlyOn(1, '00:15') | Monthly leave balance credit (CL / SL) |
+| `pfre:leave:process-lapse` | yearlyOn(12, 31, '23:00') | Leave expiry / lapse processing (year end) |
+| `pfre:leave:encashment-calc` | yearlyOn(3, 31, '06:00') | Leave encashment calculations (annual) |
+| `pfre:leave:pending-approval-reminders` | dailyAt('10:00') | Pending leave approval reminders to managers |
+
+### PAYROLL
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:payroll:lock-attendance` | monthlyOn(config('pfre.cron.payroll_run_day') - 2, '18:00') | Lock attendance for payroll processing (25th of month) |
+| `pfre:payroll:calculate` | monthlyOn(config('pfre.cron.payroll_run_day'), '22:00') | Auto-run payroll calculation |
+| `pfre:payroll:generate-ecr` | monthlyOn(config('pfre.cron.payroll_run_day') + 1, '06:00') | PF ECR file generation |
+| `pfre:payroll:esic-return` | monthlyOn(11, '06:00') | ESIC return data preparation |
+| `pfre:payroll:pt-challan` | monthlyOn(config('pfre.cron.payroll_run_day'), '06:30') | Professional Tax challan generation (Maharashtra) |
+| `pfre:payroll:tds-24q` | quarterlyOn(15, '05:00') | TDS calculation & Form 24Q preparation (quarterly) |
+| `pfre:payroll:distribute-payslips` | monthlyOn(config('pfre.cron.payroll_run_day') + 2, '09:00') | Payslip distribution via WhatsApp & email |
+
+### PROCUREMENT & INVENTORY
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:inventory:low-stock-alerts` | dailyAt('08:00') | Low stock alerts for construction materials |
+| `pfre:procurement:po-followup` | dailyAt('09:00') | Pending purchase order follow-ups |
+| `pfre:procurement:vendor-payment-reminders` | dailyAt('09:30') | Vendor payment due reminders |
+| `pfre:inventory:valuation-report` | monthlyOn(1, '05:00') | Inventory valuation report (monthly) |
+
+### FACILITIES & MAINTENANCE
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:facilities:preventive-maintenance` | dailyAt('08:00') | Preventive maintenance schedule trigger |
+| `pfre:facilities:sla-breach-alerts` | everyThirtyMinutes() | Maintenance complaint SLA breach alerts |
+| `pfre:facilities:utility-bill-reminders` | dailyAt('09:00') | Utility bill due date reminders (electricity, water) |
+| `pfre:facilities:amc-renewal-alerts` | weeklyOn(1, '09:00') | AMC (Annual Maintenance Contract) renewal alerts |
+
+### DOCUMENT MANAGEMENT
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:documents:cleanup-temp` | dailyAt('03:00') | Clean up expired temporary files |
+| `pfre:documents:expiry-alerts` | dailyAt('09:00') | Document expiry alerts (KYC docs, licences, etc.) |
+| `pfre:documents:cloud-backup` | dailyAt('02:00') | Backup documents to cloud storage |
+
+### NOTIFICATIONS & COMMUNICATIONS
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:whatsapp:process-queue` | everyFiveMinutes() | Process queued WhatsApp notifications |
+| `pfre:whatsapp:retry-failed` | everyThirtyMinutes() | Retry failed WhatsApp messages |
+| `pfre:sms:sync-delivery-status` | everyFifteenMinutes() | SMS delivery status sync |
+| `pfre:email:process-bounces` | hourly() | Email bounce processing |
+| `pfre:campaigns:dispatch-scheduled` | everyFifteenMinutes() | Scheduled campaign dispatch |
+| `pfre:campaigns:performance-report` | weeklyOn(1, '08:00') | Campaign performance report |
+
+### REPORTS & ANALYTICS
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:reports:daily-mis` | dailyAt(config('pfre.cron.report_generation_hour') . ':00') | Daily MIS report generation |
+| `pfre:reports:weekly-sales` | weeklyOn(1, '07:00') | Weekly sales & CRM performance report |
+| `pfre:reports:monthly-business` | monthlyOn(1, '06:30') | Monthly business performance report |
+| `pfre:reports:collection-efficiency` | monthlyOn(1, '07:00') | Collection efficiency report |
+| `pfre:reports:inventory-absorption` | weeklyOn(5, '07:00') | Inventory & absorption rate report |
+| `pfre:analytics:refresh-dashboard-cache` | everyThirtyMinutes() | Dashboard cache refresh |
+| `pfre:analytics:kpi-snapshot` | hourly() | KPI snapshot (for trend graphs) |
+
+### INTEGRATIONS (External APIs)
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:integrations:geocode-properties` | hourly() | Sync Google Maps geocoding for new properties |
+| `pfre:integrations:ota-sync` | everyFifteenMinutes() | OTA channel manager availability sync |
+| `pfre:integrations:cibil-refresh` | weeklyOn(3, '03:00') | CIBIL score refresh for active loan applicants |
+| `pfre:integrations:gstn-sync` | dailyAt('04:00') | GSTN portal data sync |
+| `pfre:integrations:esign-status-check` | everyThirtyMinutes() | Aadhaar eSign status check for pending documents |
+
+### SYSTEM HEALTH & MAINTENANCE
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `cache:prune-stale-tags` | hourly() | Clear expired cache entries |
+| `pfre:system:clean-sessions` | dailyAt('03:30') | Clean up old session records |
+| `telescope:prune --hours=72` | dailyAt('04:00') | Prune old telescope entries (dev/staging only) |
+| `activitylog:clean --days=180` | monthlyOn(1, '04:30') | Prune old activity logs (keep 6 months) |
+| `pfre:system:db-optimize` | weeklyOn(0, '03:00') | Database optimization (ANALYZE TABLES) |
+| `pfre:system:queue-health-check` | everyFiveMinutes() | Check queue health and alert on stalled workers |
+| `horizon:snapshot` | everyFiveMinutes();, dailyAt('01:00') | Laravel Horizon monitoring snapshot |
+| `backup:run` | dailyAt('01:00') | Application backup (DB + storage) |
+| `backup:clean` | dailyAt('01:30') | Cleanup old backups (keep 7 days) |
+| `pfre:system:ssl-expiry-check` | weeklyOn(1, '08:00') | SSL certificate expiry check |
+
+### POSSESSION & HANDOVER
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:possession:checklist-status` | dailyAt('08:30') | Possession readiness checklist status update |
+| `pfre:possession:oc-status-check` | weeklyOn(1, '09:00') | OC (Occupancy Certificate) status check |
+| `pfre:possession:handover-reminders` | dailyAt('09:00') | Handover appointment reminders |
+
+### CUSTOMER EXPERIENCE
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:cx:post-possession-survey` | dailyAt('11:00') | Post-possession satisfaction survey dispatch |
+| `pfre:cx:nps-survey` | monthlyOn(15, '10:00') | Net Promoter Score (NPS) monthly survey |
+| `pfre:cx:escalation-followup` | everyThirtyMinutes() | Escalated complaint follow-up |
+
+### AUDIT & COMPLIANCE LOGS
+
+| Command | Cadence | Source comment |
+|---|---|---|
+| `pfre:audit:export-daily-log` | dailyAt('00:05') | Export daily audit log to secure archive |
+| `pfre:audit:compliance-checklist` | monthlyOn(1, '09:00') | Compliance checklist reminder (monthly) |
+| `pfre:audit:tds-return-alerts` | monthlyOn(10, '09:00') | TDS return deadline alerts (quarterly: 15th of month after quarter) |
+| `pfre:audit:form-26as-reconcile` | quarterlyOn(1, '05:00') | Form 26AS reconciliation |
+
+## Next engineering sequence
+
+- [ ] Confirm the product scope and actual database schema for each module.
+- [ ] Implement tenant-scoped, idempotent commands only where required.
+- [ ] Add feature tests for tenant isolation, duplicate execution, date windows, and no-op behavior when provider credentials are absent.
+- [ ] Add command registration/availability tests so every enabled schedule resolves to a registered command.
+- [ ] Add a scheduler smoke test in CI (`schedule:list` / Artisan command discovery) without connecting to Production.
+- [ ] Remove or disable only schedules proven obsolete after product review.
+- [ ] Correct the Kernel docblock after the final schedule inventory is agreed.
+
+## Limitations
+
+This document is an inventory, not a declaration that every listed business function is approved, implemented, or operational. Cadence text is copied from the schedule chain; comments describe intended behavior but are not verified implementation behavior.
