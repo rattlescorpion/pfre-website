@@ -150,6 +150,27 @@ final class CrmNotificationInboxTest extends TestCase
         $this->assertSame(0, DB::table('pfre_crm_notifications')->count());
     }
 
+    public function test_due_follow_up_dispatch_creates_one_in_app_reminder(): void
+    {
+        $inbox = app(CrmNotificationInbox::class);
+        $inbox->linkTeamMemberAccount(self::ORG_A, 11, self::MEMBER_A, self::USER_A);
+
+        $dueAt = now()->subMinute()->utc();
+        DB::table('pfre_crm_leads')->where('id', 'lead-a')->update([
+            'follow_up_at_time' => $dueAt,
+            'stage' => 'contacted',
+        ]);
+
+        $first = $inbox->dispatchDueFollowUps();
+        $second = $inbox->dispatchDueFollowUps();
+
+        $this->assertSame(1, $first['scanned']);
+        $this->assertSame(1, $first['created']);
+        $this->assertSame(1, $second['scanned']);
+        $this->assertSame(0, $second['created']);
+        $this->assertSame(1, DB::table('pfre_crm_notifications')->count());
+    }
+
     public function test_recipient_can_mark_only_own_notification_read(): void
     {
         $inbox = app(CrmNotificationInbox::class);
