@@ -287,3 +287,22 @@ Target inspected: disposable Preview branch `br-jolly-morning-bev7eorj`, project
 - Canonical `app_users.id` and `organization_memberships.user_id` are UUIDs; the imported `NotificationService` integer recipient assumption is incompatible.
 
 **Updated implementation decision:** the next safe engineering step is a product/schema decision for date-only versus timed follow-up, followed by a reviewed additive Preview-only design for notification persistence and recipient mapping. No scheduled notification sender should be enabled until those decisions and idempotency/tenant-isolation tests are complete.
+
+
+## CRM follow-up date/time decision and Preview implementation — 2026-11-26
+
+**Product decision confirmed:** PFRE CRM follow-ups require both date and time.
+
+- Added `public.pfre_crm_leads.follow_up_at_time timestamptz NULL` to the disposable Neon Preview branch only. The migration is additive; existing `follow_up_at date` values are retained unchanged, with no invented time assigned to historical records.
+- Added source migration `database/neon/preview-only/003_crm_lead_follow_up_datetime.sql`.
+- Updated the website-facing Laravel lead API to accept an ISO-8601 follow-up instant with offset, store the instant in UTC, and maintain the legacy calendar date in Asia/Kolkata.
+- Updated the CRM lead repository to return the new timestamp.
+- Updated the CRM lead-entry form to capture date and time; lead table and CSV export display the time in Asia/Kolkata (IST).
+- Added feature coverage for UTC instant conversion, Indian calendar date preservation and clearing a follow-up.
+- Added the new column to the HTTP and repository test fixtures.
+
+**Preview schema verification:** catalog query confirms `follow_up_at` remains nullable `date` and `follow_up_at_time` is nullable `timestamp with time zone`. No production database was touched.
+
+**Validation status:** PHP syntax validation passed on commit `11d9b5ff54776fb92df740a77f0ad1160844aced`, but its Laravel test workflow failed because the HTTP test fixture did not yet include the new timestamp column. The fixture was corrected in commit `cfdb7cd14167b9310ac7838c3a8c32b16127bc55`; its separate Laravel backend test workflow passed. A further repository test fixture was aligned in commit `f5d3f64cdc07d184e2e8b9f54876d60a499976a6`. The full CI workflow for the latest head is still running; do not treat the feature as fully validated until it completes.
+
+**Remaining reminder work:** implement an organization-scoped, idempotent in-app notification/outbox contract and scheduler. The legacy Laravel notification service still expects integer user IDs and incompatible columns; the canonical identity uses UUIDs. Do not enable WhatsApp/email delivery until recipient mapping, consent, provider credentials, retry and audit controls are implemented.
