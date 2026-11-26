@@ -36,6 +36,7 @@ final class CrmLeadControllerTest extends TestCase
             $table->string('stage')->default('new');
             $table->string('source')->default('manual');
             $table->date('follow_up_at')->nullable();
+            $table->timestampTz('follow_up_at_time')->nullable();
             $table->text('notes')->nullable();
             $table->unsignedBigInteger('assigned_team_member_id')->nullable();
             $table->string('created_by')->nullable();
@@ -104,6 +105,34 @@ final class CrmLeadControllerTest extends TestCase
         $this->assertSame(3, DB::table('pfre_crm_lead_activity')->where('lead_id', $lead['id'])->count());
     }
 
+
+    public function test_follow_up_datetime_is_saved_as_an_instant_and_indian_calendar_date(): void
+    {
+        $controller = app(CrmLeadController::class);
+        [$request, $tenant] = $this->makeRequest('POST', '/api/website/v1/crm/leads', [
+            'name' => 'Date Time Lead',
+            'phone' => '+919876543210',
+            'follow_up_at_time' => '2026-12-01T15:30:00+05:30',
+        ]);
+
+        $created = $controller->store($request, $tenant);
+        $this->assertSame(201, $created->getStatusCode());
+        $lead = $created->getData(true)['data'];
+
+        $this->assertSame('2026-12-01', $lead['follow_up_at']);
+        $this->assertNotNull($lead['follow_up_at_time']);
+        $stored = DB::table('pfre_crm_leads')->where('id', $lead['id'])->first();
+        $this->assertSame('2026-12-01', $stored->follow_up_at);
+        $this->assertSame('2026-12-01 10:00:00', substr((string) $stored->follow_up_at_time, 0, 19));
+
+        [$updateRequest, $updateTenant] = $this->makeRequest('PATCH', '/api/website/v1/crm/leads/'.$lead['id'], [
+            'follow_up_at_time' => null,
+        ]);
+        $updated = $controller->update($updateRequest, $lead['id'], $updateTenant);
+        $this->assertSame(200, $updated->getStatusCode());
+        $this->assertNull($updated->getData(true)['data']['follow_up_at_time']);
+        $this->assertNull(DB::table('pfre_crm_leads')->where('id', $lead['id'])->value('follow_up_at_time'));
+    }
 
     public function test_lead_reads_expose_only_the_allowlisted_shareable_listing_text_from_legacy_payload(): void
     {
