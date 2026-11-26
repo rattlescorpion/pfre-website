@@ -59,6 +59,15 @@
       day: '2-digit', month: 'short', year: 'numeric'
     });
   };
+  const formatFollowUp = function (value, legacyDate) {
+    if (!value) return legacyDate ? formatDate(legacyDate) + ' (date only)' : '—';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: true
+    }) + ' IST';
+  };
   const visibleLeads = function () {
     const q = searchQuery.toLowerCase();
     return leads.filter(function (lead) {
@@ -82,7 +91,7 @@
     const tbody = byId('leadsTableBody');
     const filtered = visibleLeads();
     if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-muted">No matching leads found.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center py-6 text-muted">No matching leads found.</td></tr>';
       return;
     }
     tbody.innerHTML = filtered.map(function (lead) {
@@ -102,6 +111,7 @@
         '<td><strong class="d-block">' + escapeHtml(lead.locality || '—') + '</strong><span class="text-xxs text-muted">' + escapeHtml(lead.budget || 'budget open') + '</span></td>' +
         '<td><span class="badge ' + stageClass(lead.stage) + '">' + escapeHtml(STAGE_LABELS[lead.stage] || lead.stage) + '</span><select class="form-control text-xxs mt-1" data-stage-lead="' + escapeHtml(lead.id) + '" aria-label="Change lead stage">' + options + '</select></td>' +
         '<td><span class="text-muted text-xxs text-uppercase">' + escapeHtml(String(lead.source || 'manual').replace(/_/g, ' ')) + '</span></td>' +
+        '<td class="text-muted">' + formatFollowUp(lead.follow_up_at_time, lead.follow_up_at) + '</td>' +
         '<td class="text-muted">' + formatDate(lead.created_at || lead.createdAt) + '</td>' +
         '<td class="text-right"><div class="d-flex justify-end gap-1">' +
         (lead.shareable_listing_text ? '<button type="button" class="btn btn-outline btn-sm py-1 px-2" data-copy-listing="' + escapeHtml(lead.id) + '" title="Copy approved property details">Copy details</button>' : '') +
@@ -149,6 +159,7 @@
         budget: byId('nlBudget').value.trim() || null,
         stage: byId('nlStage').value,
         source: byId('nlSource').value,
+        follow_up_at_time: byId('nlFollowUpAt').value ? new Date(byId('nlFollowUpAt').value).toISOString() : null,
         notes: byId('nlNotes').value.trim() || null
       };
       const result = await apiRequest(API, {
@@ -226,10 +237,10 @@
       showMessage('There are no leads to export.', 'info');
       return;
     }
-    const headers = ['Lead ID', 'Name', 'Phone', 'Email', 'Intent', 'Locality', 'Budget', 'Stage', 'Source', 'Notes', 'Created'];
+    const headers = ['Lead ID', 'Name', 'Phone', 'Email', 'Intent', 'Locality', 'Budget', 'Stage', 'Source', 'Follow-up (IST)', 'Notes', 'Created'];
     const quote = function (value) { return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"'; };
     const rows = leads.map(function (lead) {
-      return [lead.id, lead.name, lead.phone, lead.email, lead.intent, lead.locality, lead.budget, lead.stage, lead.source, lead.notes, lead.created_at]
+      return [lead.id, lead.name, lead.phone, lead.email, lead.intent, lead.locality, lead.budget, lead.stage, lead.source, formatFollowUp(lead.follow_up_at_time, lead.follow_up_at), lead.notes, lead.created_at]
         .map(quote).join(',');
     });
     const blob = new Blob([[headers.join(','), rows.join('\r\n')].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
