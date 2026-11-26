@@ -494,6 +494,7 @@ class ResolveWebsiteTenantTest extends TestCase
             ]);
         }
 
+        Schema::dropIfExists('pfre_crm_lead_activity');
         Schema::create('pfre_crm_lead_activity', function (Blueprint $table): void {
             $table->bigIncrements('id');
             $table->string('lead_id');
@@ -547,6 +548,21 @@ class ResolveWebsiteTenantTest extends TestCase
         $this->assertSame('new', $tenantBLead->stage);
         $this->assertNull($tenantBLead->deleted_at);
         $this->assertSame(0, DB::table('pfre_crm_lead_activity')->where('lead_id', 'tenant-b-private-lead')->count());
+
+        DB::table('role_permissions')
+            ->where('role_id', $roleId)
+            ->whereIn('permission_id', DB::table('permissions')->where('permission_key', 'crm.update')->select('id'))
+            ->delete();
+
+        $this->withCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
+            ->patchJson('/api/website/v1/crm/leads/'.$tenantALeadId, ['stage' => 'closed'])
+            ->assertForbidden();
+        $this->assertSame('new', DB::table('pfre_crm_leads')->where('id', $tenantALeadId)->value('stage'));
+
+        DB::table('role_permissions')->insert([
+            'role_id' => $roleId,
+            'permission_id' => DB::table('permissions')->where('permission_key', 'crm.update')->value('id'),
+        ]);
 
         $this->withCookie(ResolveWebsiteTenant::COOKIE_NAME, $cookie)
             ->patchJson('/api/website/v1/crm/leads/'.$tenantALeadId, ['stage' => 'contacted'])
