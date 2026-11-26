@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Shared\SSLValidator;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -9,6 +10,11 @@ class ForceSSL
 {
     public function handle(Request $request, Closure $next)
     {
+        // This middleware runs after TrustProxies, so isSecure() reflects
+        // Render's trusted X-Forwarded-Proto header rather than the internal
+        // HTTP connection between Render's proxy and the application.
+        SSLValidator::validate();
+
         $forceHttps = filter_var(env('FORCE_HTTPS', false), FILTER_VALIDATE_BOOL);
 
         if (app()->environment('local') || $request->isSecure() || !$forceHttps) {
