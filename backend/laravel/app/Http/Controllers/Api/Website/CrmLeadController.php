@@ -74,6 +74,7 @@ final class CrmLeadController extends BaseApiController
             'stage' => ['sometimes', 'string', 'in:new,contacted,visit_scheduled,negotiation,closed,lost'],
             'source' => ['sometimes', 'string', 'max:80'],
             'follow_up_at' => ['sometimes', 'nullable', 'date'],
+            'follow_up_at_time' => ['sometimes', 'nullable', 'date'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:10000'],
         ]);
 
@@ -100,7 +101,7 @@ final class CrmLeadController extends BaseApiController
             $changes = $data;
             if (isset($changes['name'])) $changes['name'] = trim($changes['name']);
             if (isset($changes['phone'])) $changes['phone'] = trim($changes['phone']);
-            if (array_key_exists('follow_up_at_time', $data)) {\n                $changes['follow_up_at'] = $data['follow_up_at_time'] !== null\n                    ? Carbon::parse($data['follow_up_at_time'])->timezone('Asia/Kolkata')->toDateString()\n                    : null;\n                $changes['follow_up_at_time'] = $data['follow_up_at_time'] !== null\n                    ? Carbon::parse($data['follow_up_at_time'])->utc()\n                    : null;\n            }\n            unset($changes['follow_up_at_time']);\n            if (array_key_exists('follow_up_at_time', $data)) {
+            if (array_key_exists('follow_up_at_time', $data)) {
                 $changes['follow_up_at'] = $data['follow_up_at_time'] !== null
                     ? Carbon::parse($data['follow_up_at_time'])->timezone('Asia/Kolkata')->toDateString()
                     : null;
@@ -108,7 +109,6 @@ final class CrmLeadController extends BaseApiController
                     ? Carbon::parse($data['follow_up_at_time'])->utc()
                     : null;
             }
-            unset($changes['follow_up_at_time']);
             $changes['updated_by'] = $actorId;
             $changes['updated_at'] = now();
             $query->update($changes);
