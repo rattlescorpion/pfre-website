@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Website\PropertyStructureController;
 use App\Http\Controllers\Api\Website\ProjectStructureController;
 use App\Http\Controllers\Api\Website\TenantReadController;
 use App\Http\Controllers\Api\Website\CrmLeadController;
+use App\Http\Controllers\Api\Website\CrmNotificationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -73,6 +74,12 @@ Route::prefix('website/v1')
         });
 
         Route::middleware('website.permission:crm.view')->group(function () {
+            Route::get('/crm/notifications', [CrmNotificationController::class, 'index'])
+                ->name('api.website.crm.notifications.index');
+            Route::patch('/crm/notifications/{notificationId}/read', [CrmNotificationController::class, 'markRead'])
+                ->whereUuid('notificationId')
+                ->name('api.website.crm.notifications.read');
+
             Route::middleware('website.permission:crm.create')->group(function () {
                 Route::post('/crm/leads', [CrmLeadController::class, 'store'])->name('api.website.crm.leads.store');
             });
@@ -89,6 +96,11 @@ Route::prefix('website/v1')
             Route::get('/crm/leads', [TenantReadController::class, 'leads']);
             Route::get('/crm/leads/{leadId}', [TenantReadController::class, 'lead']);
             Route::get('/crm/leads/{leadId}/activity', [TenantReadController::class, 'leadActivity']);
+        });
+
+        Route::middleware('website.permission:employees.manage')->group(function () {
+            Route::post('/crm/team-member-accounts', [CrmNotificationController::class, 'linkTeamMember'])
+                ->name('api.website.crm.team-member-accounts.link');
         });
 
         Route::middleware([
