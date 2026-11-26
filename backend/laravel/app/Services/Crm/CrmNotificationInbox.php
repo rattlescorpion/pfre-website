@@ -79,10 +79,15 @@ final class CrmNotificationInbox
             ->where('organization_id', $organizationId)
             ->where('id', $leadId)
             ->whereNull('deleted_at')
-            ->where('follow_up_at_time', $instant)
-            ->first(['id', 'name', 'assigned_team_member_id']);
+            ->first(['id', 'name', 'assigned_team_member_id', 'follow_up_at_time']);
 
-        if ($lead === null || $lead->assigned_team_member_id === null) {
+        if ($lead === null || $lead->assigned_team_member_id === null || $lead->follow_up_at_time === null) {
+            return false;
+        }
+
+        // Compare instants, not database-formatted strings: SQLite and PostgreSQL
+        // serialize timestamptz values differently.
+        if (!Carbon::parse($lead->follow_up_at_time)->utc()->equalTo($instant)) {
             return false;
         }
 
