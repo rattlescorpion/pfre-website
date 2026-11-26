@@ -274,3 +274,16 @@ A source-level inspection was performed after the HTTP tenant-isolation tests pa
 6. Start with in-app preview-only notifications. External provider delivery remains disabled until provider credentials, consent/opt-out policy, retry/dead-letter behavior, and audit requirements are confirmed.
 
 **Decision:** No reminder scheduler or notification sender is enabled by this inspection. The existing data and notification contracts are incompatible or incomplete for a safe tenant-scoped implementation.
+
+
+### Read-only Neon Preview catalog confirmation — 2026-11-26
+
+Target inspected: disposable Preview branch `br-jolly-morning-bev7eorj`, project `nameless-morning-40071811`, database `neondb`. Only `information_schema` catalog SELECTs were run; no row data, schema, or production branch was changed.
+
+- `public.pfre_crm_leads.follow_up_at` is PostgreSQL `date`, not `timestamp` or `timestamptz`. The current controller accepts a generic date value, but the canonical schema stores only a calendar date. Exact appointment/reminder time and timezone cannot be represented in this column. Before implementing timed reminders, product data contract must decide whether follow-up is date-only or an additive time-zone-aware timestamp (and how existing dates are interpreted).
+- `public.pfre_crm_leads.id` is varchar; `organization_id` is UUID and NOT NULL; `deleted_at` is nullable timestamp. The lead activity table also has varchar `lead_id` and UUID `organization_id`.
+- `public.pfre_crm_lead_activity` has an FK to `pfre_crm_leads(id)` and a separate FK from `organization_id` to `organizations(id)`; the catalog result did not show a composite FK enforcing that the lead and activity organization IDs match. Application writes/reads must continue to scope both fields, and a future composite constraint requires a duplicate/mismatch audit first.
+- The inspected `public` and `pfre_omni` schemas returned no `notifications` or `notification_outbox` table. The legacy Laravel migration is therefore not evidence of a notification table in the target Preview schema.
+- Canonical `app_users.id` and `organization_memberships.user_id` are UUIDs; the imported `NotificationService` integer recipient assumption is incompatible.
+
+**Updated implementation decision:** the next safe engineering step is a product/schema decision for date-only versus timed follow-up, followed by a reviewed additive Preview-only design for notification persistence and recipient mapping. No scheduled notification sender should be enabled until those decisions and idempotency/tenant-isolation tests are complete.
