@@ -366,72 +366,137 @@
   <script>
     let activeProject = null;
 
+    function escapeProjectText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+
+    function renderProjectRows(targetId, items, emptyText, renderRow) {
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      if (!Array.isArray(items) || items.length === 0) {
+        target.textContent = emptyText;
+        return;
+      }
+      target.innerHTML = items.map(renderRow).join('');
+    }
+
     async function loadProjectDetails() {
       const params = new URLSearchParams(window.location.search);
-      const projectId = (params.get('id') || '').trim();
+      const projectId = (params.get('id') || params.get('slug') || '').trim();
 
       try {
         const res = await fetch('/data/projects.json');
-        if (!res.ok) throw new Error('Failed to load /data/projects.json');
+        if (!res.ok) throw new Error('Failed to load project catalogue');
         const list = await res.json();
+        activeProject = Array.isArray(list)
+          ? list.find(project => project.id === projectId || project.slug === projectId)
+          : null;
 
-        // Match by id or slug
-        activeProject = list.find(p => p.id === projectId || p.slug === projectId) || list[0];
-        if (!activeProject) return;
+        if (!activeProject) {
+          document.title = 'Project Not Found | Property Finder Real Estate';
+          document.getElementById('projTitle').textContent = 'Project Not Found';
+          document.getElementById('breadcrumbCurrent').textContent = 'Project Not Found';
+          document.getElementById('projMetaStrip').textContent = 'The requested project could not be found.';
+          document.getElementById('projOverview').textContent = 'Please return to the Projects page and select an available project.';
+          document.getElementById('projectHeroMedia').textContent = 'Project image unavailable';
+          document.getElementById('projectTourForm')?.setAttribute('hidden', 'hidden');
+          return;
+        }
 
-        const title = activeProject.title || activeProject.name || 'Featured Project';
-        const image = activeProject.coverImage || activeProject.image || '/images/og-banner.jpg';
-        const developer = activeProject.developer || 'Reputed Developer';
-        const locality = activeProject.locality || 'Mumbai';
-        const address = activeProject.address || `${locality}, Mumbai`;
-        const rera = activeProject.reraId || activeProject.reraNumber || 'Verified';
-        const summary = activeProject.summary || activeProject.overview || 'Exclusive development in Mumbai.';
+        const title = activeProject.title || activeProject.name || 'Project';
+        const developer = activeProject.developer || 'Developer not provided';
+        const locality = activeProject.locality || activeProject.location || 'Location not provided';
+        const address = activeProject.address || activeProject.location || 'Address not provided';
+        const rera = activeProject.reraId || activeProject.reraNumber || 'Not provided';
+        const summary = activeProject.summary || activeProject.overview || activeProject.description || 'Project description not provided.';
+        const config = activeProject.specs?.configuration ||
+          (Array.isArray(activeProject.configurations) ? activeProject.configurations.join(', ') : '') ||
+          activeProject.config || 'Not provided';
+        const carpet = activeProject.specs?.carpetArea || activeProject.carpetAreaRange || activeProject.carpetArea || 'Not provided';
+        const possession = activeProject.specs?.possession || activeProject.possessionDate || activeProject.possession || 'Not provided';
+        const highlight = activeProject.specs?.specialMetric || activeProject.totalTowers || 'Not provided';
 
-        const config = activeProject.specs?.configuration || (Array.isArray(activeProject.configurations) ? activeProject.configurations.join(', ') : '2, 3 BHK');
-        const carpet = activeProject.specs?.carpetArea || activeProject.carpetAreaRange || 'On Request';
-        const possession = activeProject.specs?.possession || activeProject.possessionDate || 'Under Construction';
-        const highlight = activeProject.specs?.specialMetric || activeProject.totalTowers || 'Prime Gated Community';
-
-        // Update Metadata & Title
         document.title = `${title} | Property Finder Real Estate`;
         document.getElementById('breadcrumbCurrent').textContent = title;
         document.getElementById('projTitle').textContent = title;
-        document.getElementById('projMetaStrip').textContent = `🏢 Developed by ${developer} · 📍 ${address}`;
-        document.getElementById('projPriceDisplay').textContent = activeProject.priceDisplay || 'Price on Request';
+        document.getElementById('projMetaStrip').textContent = `Developed by ${developer} · ${address}`;
+        document.getElementById('projPriceDisplay').textContent = activeProject.priceDisplay || activeProject.priceRange || 'Price on Request';
         document.getElementById('projOverview').textContent = summary;
         document.getElementById('reraNumberDisplay').textContent = rera;
+        document.getElementById('reraStatusDisplay').textContent = activeProject.reraStatus || 'Registration status not provided.';
+        const reraLink = activeProject.reraSourceUrl;
+        if (typeof reraLink === 'string' && /^https:\/\//i.test(reraLink)) {
+          document.getElementById('reraSourceLink').href = reraLink;
+        }
 
         document.getElementById('metricConfig').textContent = config;
         document.getElementById('metricCarpet').textContent = carpet;
         document.getElementById('metricPossession').textContent = possession;
         document.getElementById('metricSpecial').textContent = highlight;
 
-        // Render Image
-        document.getElementById('projectHeroMedia').innerHTML = `
-          <img src="${image}" alt="${title}" onerror="this.onerror=null;this.src='/images/og-banner.jpg';">
-        `;
+        const imageUrl = activeProject.coverImage || activeProject.image ||
+          (Array.isArray(activeProject.images) ? activeProject.images[0] : '') || '/images/og-banner.jpg';
+        const hero = document.getElementById('projectHeroMedia');
+        hero.replaceChildren();
+        const image = document.createElement('img');
+        image.src = imageUrl;
+        image.alt = title;
+        image.loading = 'eager';
+        image.onerror = () => { image.onerror = null; image.src = '/images/og-banner.jpg'; };
+        hero.appendChild(image);
 
-        // Render Badges
-        const isReady = (activeProject.statusLabel || activeProject.status || '').toLowerCase().includes('ready');
-        document.getElementById('projectBadgesRow').innerHTML = `
-          <span class="badge ${isReady ? 'badge-green' : 'badge-blue'}">${activeProject.statusLabel || activeProject.status || 'Verified'}</span>
-          <span class="badge badge-gray">${locality}</span>
-        `;
+        const status = activeProject.statusLabel || activeProject.status || 'Status not provided';
+        const badges = document.getElementById('projectBadgesRow');
+        badges.innerHTML = `<span class="badge badge-blue">${escapeProjectText(status)}</span><span class="badge badge-gray">${escapeProjectText(locality)}</span>`;
 
-        // Render Amenities
         const amenities = Array.isArray(activeProject.amenities) ? activeProject.amenities : [];
-        if (amenities.length > 0) {
-          document.getElementById('projAmenitiesCloud').innerHTML = amenities.map(a => `
-            <div class="amenity-chip"><span style="color:var(--blue);font-weight:700;">✓</span> ${a}</div>
-          `).join('');
-        }
+        renderProjectRows('projAmenitiesCloud', amenities, 'Amenity details have not been supplied.',
+          item => `<div class="amenity-chip"><span style="color:var(--blue);font-weight:700;">✓</span> ${escapeProjectText(item)}</div>`);
 
-        // WhatsApp Link Synchronization
+        const land = activeProject.landDetails || {};
+        const landRows = [
+          ['Land Area', land.landAreaSqm ? `${land.landAreaSqm} sq. m.` : 'Not provided'],
+          ['Survey Number', land.surveyNumbers || 'Not provided'],
+          ['Hissa Number', land.hissaNumbers || 'Not provided'],
+          ['CTS Number', land.ctsNumbers || 'Not provided'],
+          ['Land Title / Tenure', land.titleStatus || 'Not provided'],
+          ['Encumbrances', land.encumbranceSummary || 'Not provided'],
+          ['Project Boundaries', land.boundaries || 'Not provided']
+        ];
+        document.getElementById('projectLandDetails').innerHTML = landRows.map(([label,value]) =>
+          `<p><strong>${escapeProjectText(label)}:</strong> ${escapeProjectText(value)}</p>`).join('');
+
+        const phases = Array.isArray(activeProject.phases) ? activeProject.phases : [];
+        renderProjectRows('projectPhases', phases, 'Phase-wise registration and building details have not been supplied.',
+          phase => `<div class="amenity-chip"><strong>${escapeProjectText(phase.phaseName || phase.name || 'Phase')}</strong><span>${escapeProjectText(phase.reraId || phase.registrationNumber || 'Registration not provided')}</span><span>${escapeProjectText(phase.status || 'Status not provided')}</span><span>${escapeProjectText(phase.completionDate || 'Completion not provided')}</span></div>`);
+
+        const approvals = Array.isArray(activeProject.approvals) ? activeProject.approvals : [];
+        renderProjectRows('projectApprovals', approvals, 'Approval details have not been supplied.',
+          approval => `<div class="amenity-chip"><strong>${escapeProjectText(approval.type || approval.name || 'Approval')}</strong><span>${escapeProjectText(approval.authority || 'Authority not provided')}</span><span>${escapeProjectText(approval.referenceNumber || 'Reference not provided')}</span><span>${escapeProjectText(approval.status || 'Status not provided')}</span></div>`);
+
+        const updates = Array.isArray(activeProject.progressUpdates) ? activeProject.progressUpdates : [];
+        renderProjectRows('projectProgress', updates, 'No verified construction progress updates have been supplied.',
+          update => `<div class="project-info-card"><strong>${escapeProjectText(update.period || update.periodEnd || 'Progress update')}</strong><p class="project-summary-text">${escapeProjectText(update.completionPercentage != null ? update.completionPercentage + '% complete' : 'Completion percentage not provided')}</p><p class="project-summary-text">${escapeProjectText(update.summary || 'No progress summary supplied.')}</p></div>`);
+
+        const professionals = Array.isArray(activeProject.professionals) ? activeProject.professionals : [];
+        renderProjectRows('projectProfessionals', professionals, 'Professional details have not been supplied.',
+          person => `<div class="amenity-chip"><strong>${escapeProjectText(person.role || 'Professional')}</strong><span>${escapeProjectText(person.name || person.companyName || 'Name not provided')}</span></div>`);
+
+        const publicDocuments = Array.isArray(activeProject.publicDocuments)
+          ? activeProject.publicDocuments.filter(doc => doc && doc.isPublic === true && typeof doc.publicUrl === 'string' && /^https:\/\//i.test(doc.publicUrl))
+          : [];
+        renderProjectRows('projectPublicDocuments', publicDocuments, 'No public project documents have been supplied.',
+          doc => `<p><a href="${escapeProjectText(doc.publicUrl)}" target="_blank" rel="noopener noreferrer">${escapeProjectText(doc.title || doc.type || 'Project document')}</a></p>`);
+
+        const phone = window.PFRE_CONFIG?.BRAND?.phone || '+919326990050';
         const waMsg = encodeURIComponent(activeProject.brochureMessage || `Hello PFRE, I would like more information and a brochure for ${title}`);
-        document.getElementById('tourWaBtn').href = `https://wa.me/919326990050?text=${waMsg}`;
-
+        document.getElementById('tourWaBtn').href = `https://wa.me/${phone.replace('+', '')}?text=${waMsg}`;
       } catch (err) {
         console.error(err);
+        document.getElementById('projTitle').textContent = 'Project details are temporarily unavailable';
+        document.getElementById('projOverview').textContent = 'Please try again later or contact PFRE for assistance.';
       }
     }
 
