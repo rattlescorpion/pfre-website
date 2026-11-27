@@ -121,5 +121,5 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
     - Does not clear normalized records when an array is omitted or empty; this avoids accidental destructive sync from partial form payloads.
 24. PUT now locks only an active contact (`deleted_at IS NULL`); archived records cannot be edited through this API.
 25. This implementation uses the actual columns inspected on the isolated validation branch. It does not yet synchronize identity-document numbers, relationships, address links, professions, qualifications, professional registrations or employment links. Sensitive identity document numbers are intentionally not written as plaintext.
-26. GitHub commit: `9de7ee07c00b4d72b994a210fbf5b18f4a1aa07d`. Vercel automatically created Preview deployment `dpl_FSEzdbvWSXGAj3wMnyWbxFrrEyrf` for this commit; status was BUILDING when checked. Build completion and authenticated API smoke tests remain pending.
+26. GitHub commit: `9de7ee07c00b4d72b994a210fbf5b18f4a1aa07d`. Vercel automatically created Preview deployment `dpl_FSEzdbvWSXGAj3wMnyWbxFrrEyrf` for this commit; reached READY. The deployment is Preview only; authenticated API smoke tests remain pending.
 27. No shared Preview/Production migration, business-record backfill, merge or Production deployment was performed.
