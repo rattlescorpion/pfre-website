@@ -49,6 +49,14 @@ function validateContact(contact, requireId = false) {
   if (contact.phones !== undefined && !Array.isArray(contact.phones)) return 'Phones must be an array.';
   if (contact.emails !== undefined && !Array.isArray(contact.emails)) return 'Emails must be an array.';
   if (contact.phones?.length > 20 || contact.emails?.length > 20) return 'Too many phone numbers or email addresses.';
+  const collectionLimits = {
+    professions: 30, qualifications: 50, professionalRegistrations: 30,
+    employment: 50, relationships: 50, addresses: 30
+  };
+  for (const [key, limit] of Object.entries(collectionLimits)) {
+    if (contact[key] !== undefined && !Array.isArray(contact[key])) return `${key} must be an array.`;
+    if (Array.isArray(contact[key]) && contact[key].length > limit) return `Too many ${key} entries.`;
+  }
   if (contact.notes !== undefined && typeof contact.notes !== 'string') return 'Notes must be text.';
   if (typeof contact.notes === 'string' && contact.notes.length > 20000) return 'Notes are too long.';
   return null;
