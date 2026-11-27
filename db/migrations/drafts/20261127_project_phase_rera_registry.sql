@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS project_phases (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   deleted_at timestamptz NULL,
+  CONSTRAINT project_phases_org_id_uq UNIQUE (organization_id, id),
   CONSTRAINT project_phases_project_fk
     FOREIGN KEY (organization_id, project_id)
     REFERENCES projects(organization_id, id) ON DELETE RESTRICT,
