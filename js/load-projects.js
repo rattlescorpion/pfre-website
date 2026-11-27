@@ -22,57 +22,48 @@
     return `<span class="badge ${match.class}">${match.label}</span>`;
   }
 
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+  }
+
   function createProjectCardHtml(project) {
     const primaryImg = (project.images && project.images[0]) || '/images/og-banner.jpg';
     const detailUrl = `project-detail.html?slug=${encodeURIComponent(project.slug || project.id)}`;
-    const phone = window.PFRE_CONFIG ? window.PFRE_CONFIG.BRAND.phone : '+919326990050';
-    const whatsappText = encodeURIComponent(`Hello, I am interested in ${project.title} by ${project.developer} at ${project.location}. Please share floor plans and brochure.`);
+    const phone = window.PFRE_CONFIG?.BRAND?.phone || '+919326990050';
+    const title = project.title || project.name || 'Project';
+    const developer = project.developer || 'Developer not provided';
+    const location = project.location || project.locality || 'Location not provided';
+    const reraNumber = project.reraId || project.reraNumber || '';
+    const reraLabel = reraNumber ? reraNumber : 'MahaRERA number not provided';
+    const whatsappText = encodeURIComponent(`Hello, I am interested in ${title} by ${developer} at ${location}. Please share available project information.`);
 
     return `
-      <article class="project-card-lg" data-category="${project.category}" data-id="${project.id}">
+      <article class="project-card-lg" data-category="${escapeHtml(project.category || '')}" data-id="${escapeHtml(project.id || '')}">
         <div class="project-img-lg">
-          <img src="${primaryImg}" alt="${project.title}" loading="lazy" onerror="this.src='/images/og-banner.jpg'">
+          <img src="${escapeHtml(primaryImg)}" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='/images/og-banner.jpg'">
           <div class="prop-badge-stack">
             ${getCategoryBadge(project.category)}
-            <span class="badge badge-gray">${project.type || 'Residential'}</span>
+            <span class="badge badge-gray">${escapeHtml(project.type || 'Type not provided')}</span>
           </div>
         </div>
-
         <div class="project-content-lg">
           <div class="project-meta-top">
-            <span class="developer-tag">&#127970; ${project.developer}</span>
-            <span class="rera-tag">&#128220; ${project.reraId || 'MahaRERA Registered'}</span>
+            <span class="developer-tag">&#127970; ${escapeHtml(developer)}</span>
+            <span class="rera-tag">&#128220; ${escapeHtml(reraLabel)}</span>
           </div>
-
-          <h3 class="project-title-lg">
-            <a href="${detailUrl}">${project.title}</a>
-          </h3>
-
-          <p class="project-location-lg">&#128205; ${project.location}</p>
-
-          <p class="project-desc-line">${project.description || 'Modern architecture with thoughtfully planned configurations and world-class podium amenities.'}</p>
-
+          <h3 class="project-title-lg"><a href="${detailUrl}">${escapeHtml(title)}</a></h3>
+          <p class="project-location-lg">&#128205; ${escapeHtml(location)}</p>
+          <p class="project-desc-line">${escapeHtml(project.description || 'Project description not provided.')}</p>
           <div class="project-details-grid">
-            <div class="p-detail-item">
-              <label>Configuration</label>
-              <strong>${project.config || '2, 3 BHK'}</strong>
-            </div>
-            <div class="p-detail-item">
-              <label>Carpet Area</label>
-              <strong>${project.carpetArea || 'Contact for Area'}</strong>
-            </div>
-            <div class="p-detail-item">
-              <label>Price Range</label>
-              <strong class="text-blue">${project.priceRange || 'Price on Request'}</strong>
-            </div>
-            <div class="p-detail-item">
-              <label>Possession</label>
-              <strong>${project.possession || 'Ready OC'}</strong>
-            </div>
+            <div class="p-detail-item"><label>Configuration</label><strong>${escapeHtml(project.config || 'Not provided')}</strong></div>
+            <div class="p-detail-item"><label>Carpet Area</label><strong>${escapeHtml(project.carpetArea || 'Not provided')}</strong></div>
+            <div class="p-detail-item"><label>Price Range</label><strong class="text-blue">${escapeHtml(project.priceRange || 'Price on Request')}</strong></div>
+            <div class="p-detail-item"><label>Possession</label><strong>${escapeHtml(project.possession || 'Not provided')}</strong></div>
           </div>
-
           <div class="project-card-actions">
-            <a href="${detailUrl}" class="btn btn-outline btn-sm">View Floor Plans</a>
+            <a href="${detailUrl}" class="btn btn-outline btn-sm">View Project Details</a>
             <a href="https://wa.me/${phone.replace('+', '')}?text=${whatsappText}" target="_blank" rel="noopener" class="btn btn-green-inline btn-sm">&#128172; WhatsApp Brochure</a>
             <a href="tel:${phone}" class="btn btn-primary btn-sm">&#128222; Enquire</a>
           </div>
@@ -105,7 +96,7 @@
 
     const countTarget = document.getElementById('projectCountLabel');
     if (countTarget) {
-      countTarget.textContent = `Showing ${projectsList.length} verified projects`;
+      countTarget.textContent = `Showing ${projectsList.length} projects`;
     }
   }
 
@@ -118,17 +109,17 @@
 
     if (activeLocality !== 'all') {
       const term = activeLocality.toLowerCase();
-      filtered = filtered.filter(p => p.location.toLowerCase().includes(term));
+      filtered = filtered.filter(p => String(p.location || p.locality || '').toLowerCase().includes(term));
     }
 
     if (activeSearchTerm.trim() !== '') {
       const q = activeSearchTerm.toLowerCase().trim();
       filtered = filtered.filter(p => {
         return (
-          p.title.toLowerCase().includes(q) ||
-          p.developer.toLowerCase().includes(q) ||
-          p.location.toLowerCase().includes(q) ||
-          (p.config && p.config.toLowerCase().includes(q))
+          String(p.title || p.name || '').toLowerCase().includes(q) ||
+          String(p.developer || '').toLowerCase().includes(q) ||
+          String(p.location || p.locality || '').toLowerCase().includes(q) ||
+          (p.config && String(p.config).toLowerCase().includes(q))
         );
       });
     }
