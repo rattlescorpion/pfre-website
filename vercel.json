@@ -25,6 +25,10 @@
       "destination": "/api/contacts?__pfre_resource=companies"
     },
     {
+      "source": "/api/projects/phases",
+      "destination": "/api/projects?__pfre_resource=phases"
+    },
+    {
       "source": "/api/website/v1",
       "has": [
         {
