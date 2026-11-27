@@ -74,3 +74,23 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 - Project phase registry: migration draft committed and schema validated on the isolated Preview child branch only. No phase records were created.
 - Company route guard: committed. The Company API/page remain untested end-to-end against the shared Preview database.
 - No migration was applied to shared Preview or Production. No deployment or merge was performed.
+
+
+14. Added `db/migrations/drafts/20261127_property_360_measurements_timeline.sql`:
+    - `property_area_measurements` records dated, sourced and verified measurements (carpet, built-up, super built-up, usable, plot, MOFA, builder, balcony, verandah, open terrace, garage, common area and other) with explicit units.
+    - Existing legacy area columns remain unchanged; this avoids silently treating MOFA/builder/usable/carpet area as equivalent or overwriting prior assertions.
+    - `property_timeline_events` records property lifecycle events with visibility controls.
+15. Successfully applied all four Property 360 DDL statements to the isolated validation child branch and inspected both tables, checks, indexes and tenant-scoped property foreign keys. No property measurement or timeline data was inserted.
+
+## Four 360° foundation status at this checkpoint
+
+| Area | Source implementation | Isolated schema validation | Shared Preview / Production |
+|---|---|---|---|
+| Company 360° | API + page + route guard | Company tables + RBAC | Not applied / not deployed |
+| Contact 360° | API soft archive + timeline lifecycle | Contact profile tables + archive fields | Not applied / not deployed |
+| Project 360° | Phase/RERA migration draft | Phase, approval and professional-link tables | Not applied / not deployed |
+| Property 360° | Measurement/timeline migration draft | Measurement and timeline tables | Not applied / not deployed |
+
+**Validation branch:** `pfre-360-company-validation-2026-11-27` (isolated child of Preview). Company, Contact, Project-phase and Property schema objects exist only on this child branch as a validation environment. No business records were created by these DDL tests.
+
+**Remaining release work:** API/UI implementation and automated tests for Contact, Project phases and Property; Company end-to-end tests; migration ordering and backfill plan; review the large divergent working branch against current `main`; then request explicit approval before shared Preview migration. The working branch has diverged from `main` (the GitHub compare reports 663 commits ahead and 167 behind at the latest check), so it must not be merged or deployed as-is.
