@@ -10,6 +10,7 @@
 6. Created an isolated Neon validation branch `pfre-360-company-validation-2026-11-27` from Preview branch `pfre-unified-preview-2026-11-19`. Applied the Company 360° draft schema and RBAC permission seed in one transaction on that child branch only. All 19 schema statements and both RBAC statements succeeded; verified all eight tables and the four `companies.*` permissions, assigned to the existing owner role. The shared Preview branch and Production were not modified.
 7. Added tenant-scoped `api/companies.js` with permission checks, company listing/profile aggregation, create/update, append-only registration records and soft-archive behavior.
 8. Added the responsive `company-360.html` directory/profile/create screen and protected its route with `companies.view`.
+9. Drafted and successfully tested 13 additional Contact 360° schema statements on the same isolated validation child branch: soft-archive fields, professions, qualifications, professional registrations, Contact↔Company employment links and timeline events. Inspected all five new tables and their tenant-aware foreign keys/check constraints.
 
 1. Re-inspected the live Preview definitions for `contacts`, `contact_names`, `contact_phone_numbers`, `contact_email_addresses`, `contact_identity_documents`, `contact_relationships`, `branches`, `projects`, `properties` and `property_contact_links`.
 2. Confirmed the existing tenant-aware Project→Property building/floor/unit references and Property→Contact ownership/relationship table.
@@ -21,7 +22,7 @@
 
 ## Confirmed implementation blockers
 
-- Company 360 API and UI source files now exist on the working Git branch, but have not yet been deployed or end-to-end tested against the shared Preview branch. The shared Preview branch does not yet contain the Company 360 tables/permissions.
+- Company 360 and Contact 360 API/UI source files are on the working Git branch, but have not yet been deployed or end-to-end tested against the shared Preview branch. The shared Preview branch does not yet contain the new Company/Contact 360 tables and permissions.
 
 - No legal business-entity `companies` master exists. `organizations` is the SaaS tenant and `branches` are tenant office records; neither is a substitute.
 - Contact phone/email tables are currently tenant-scoped per contact and do not implement the approved reusable endpoint registry.
