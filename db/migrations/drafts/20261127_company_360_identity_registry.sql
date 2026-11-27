@@ -1,9 +1,12 @@
 -- PFRECRM Company 360° and reusable communication registry (DRAFT ONLY)
 -- Target: Neon Preview after review. DO NOT execute against Production.
--- IDs: tenant UUID + UUID company IDs; existing contacts/projects remain varchar IDs.
+-- IDs use UUID for companies and retain varchar IDs for contacts and projects.
 -- Encryption: encrypted_value must be encrypted by the application before insert.
 -- normalized_hash: SHA-256 HMAC with a server-held secret (not a plain unsalted hash).
 -- API must never reveal cross-organization matches or endpoint ownership.
+
+ALTER TABLE contacts ADD CONSTRAINT contacts_org_id_id_fk_target UNIQUE USING INDEX ux_contacts_org_id;
+ALTER TABLE projects ADD CONSTRAINT projects_org_id_id_fk_target UNIQUE USING INDEX ux_projects_org_id;
 
 CREATE TABLE IF NOT EXISTS companies (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
