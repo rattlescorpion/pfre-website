@@ -200,17 +200,30 @@ Each module list page should support search, filters, sorting, pagination, saved
 
 ## 9. Existing Neon schema and safe integration
 
-Verified current tables include `organizations`, `organization_memberships`, `contacts`, normalized Contacts 360 child tables, `projects`, `project_buildings`, `project_floors`, `project_unit_configurations`, `properties`, address masters/links, and CRM leads. Existing business IDs are varchar; tenant key is UUID.
+The canonical Neon `public` schema is organization-aware. Verified business IDs for contacts, projects and properties are varchar; tenant key is `organization_id uuid`. Building, floor and unit-configuration IDs are bigint.
 
-Known gaps from the verified schema review:
-- `properties` currently lacks direct project/building/floor/unit-configuration references.
-- No property ownership/co-owner association table exists.
-- Existing `contact_relationships` is person-to-person, not property ownership.
-- Root `api/contacts.js` already contains tenant-aware logic behind a feature flag; preserve the production fallback until approved.
-- Root property/project API behavior and organization scoping need explicit reconciliation before write routes are enabled.
-- Imported Laravel repositories and migrations assume incompatible IDs/tables and must not be connected to Neon as-is.
+A read-only inspection of Preview branch `pfre-unified-preview-2026-11-19` on 2026-11-27 is recorded in `docs/architecture/PFRE_FOUR_360_PREVIEW_SCHEMA_AUDIT.md`. It observed 6 contacts, 6 projects, 2 properties, 2 project buildings, 4 unit configurations, 0 project floors, 0 land parcels and 0 property-contact links at inspection time. The schema includes `properties.project_id/building_id/floor_id/unit_configuration_id/flat_number` and a tenant-aware `property_contact_links` table. The earlier 2026-11-19 design notes predate these additions and must not be treated as the latest Preview schema.
 
-The existing draft `database/neon/preview-only/001_project_property_ownership.sql` is a proposed, non-auto-run SQL change. It has not been applied to Neon. Review it against the latest schema before any execution.
+Existing tables include:
+- Contacts: `contacts`, `contact_names`, `contact_phone_numbers`, `contact_email_addresses`, `contact_identity_documents`, `contact_relationships`, `contact_address_links`.
+- Tenant identity: `organizations` and `organization_memberships`; these represent SaaS tenants, not legal business companies.
+- Tenant branches: `branches`; these currently belong to an organization, not to a separate Company 360° business entity.
+- Projects/units: `projects`, `project_buildings`, `project_floors`, `project_unit_configurations`, `project_land_parcels`, project address/amenity and redevelopment tables.
+- Property: `properties`, `property_address_links`, `property_contact_links`.
+
+Current implementation gaps:
+- No dedicated legal business-entity/company master was present in the inspected table inventory. Do not misuse `organizations` or the legacy `contacts.company` text field as Company 360°.
+- No `project_phases` table was present. Phase-wise MahaRERA registration is still required; a building type named "phase" is not a registration phase.
+- Project developer is currently `developer_name` text, not a normalized company relationship. Promoter/company and professional links remain required.
+- Contact phone/email child tables are currently organization-scoped. They do not yet implement the previously approved global reusable communication endpoint and explicit assignment model.
+- Contact professions, qualifications, employment/company roles and professional registrations require normalized structures.
+- Existing `contact_relationships` is constrained to person-to-person family relationships. It must not be used for company employment or property ownership.
+- Existing property area columns include carpet, built-up, super-built-up, plot, usable, MOFA and builder area. Reconcile meanings and source units before adding separate MahaRERA carpet, balcony, verandah, open-terrace or garage fields to avoid duplicated/ambiguous measurements.
+
+The earlier project/property SQL draft is no longer an accurate description of the current Preview state. The Preview schema now has the project/unit references and property-contact link table. Re-run the schema inventory and inspect the exact migration history before any additional DDL. Do not assume the Preview changes also exist in Production.
+
+Imported Laravel repositories/migrations remain incompatible with the verified Neon schema unless explicitly adapted. Do not run legacy business migrations or enable unscoped legacy CRUD routes against Neon. Preserve the root Contacts API feature flag and production legacy fallback until a reviewed tenant-safe rollout.
+
 
 ## 10. Delivery sequence and release gates
 
