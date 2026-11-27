@@ -1,3 +1,4 @@
+import projectPhasesHandler from '../lib/project-phases-handler.js';
 
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -279,6 +280,10 @@ function toPublicShape(row) {
 }
 
 export default async function handler(req, res) {
+  const resource = Array.isArray(req.query?.__pfre_resource)
+    ? req.query.__pfre_resource[0]
+    : req.query?.__pfre_resource;
+  if (resource === 'phases') return projectPhasesHandler(req, res);
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
