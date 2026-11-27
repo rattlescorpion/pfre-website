@@ -148,3 +148,7 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
     - Preview URL: `https://pfre-website-crx2k8z6o-rattlescorpion.vercel.app`
     - Build logs report `Deployment completed`; no build error was returned. One non-blocking npm configuration warning remains.
 37. This deployment includes the Contact normalized profile and Project phase API commits on the same branch. It is a Preview deployment, not Production. Authenticated endpoint/database smoke tests are still outstanding because the target shared Preview database has not received the additive schema and no authenticated session was used.
+
+
+38. Fixed a parameter-order/count defect found during code review in the Contact qualification upsert update path. The fix is committed as `40e51f5820d7af68ef38990e8babd3dc6222adb5`; Vercel automatically started a new Preview build `dpl_DB275GzjhSUfkG89CykLa8UKoUXT`. This newer build was still BUILDING at the last status check, so the prior READY build does not certify this final correction.
+39. Recounted the `api/` directory after Project phase routing: 11 root-level JavaScript functions plus `api/auth/[action].js` = **12 total**. Project phase routing did not increase the Hobby-plan function count.
