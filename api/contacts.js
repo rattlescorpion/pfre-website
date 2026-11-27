@@ -150,12 +150,40 @@ export default async function handler(req, res) {
     requirePermission(context, requiredPermission);
 
     client = await pool.connect();
+    // Contact 360 lifecycle operations require the additive migration. Fail closed
+    // rather than falling back to physical deletion or pretending history is stored.
+    const lifecycle = await client.query(
+      `SELECT
+         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='contacts' AND column_name='deleted_at') AS has_deleted_at,
+         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='contacts' AND column_name='deletion_reason') AS has_deletion_reason,
+         to_regclass('public.contact_timeline_events') IS NOT NULL AS has_timeline`
+    );
+    const capabilities = lifecycle.rows[0];
+    if (!capabilities?.has_deleted_at || !capabilities?.has_deletion_reason || !capabilities?.has_timeline) {
+      return res.status(503).json({
+        success:false,
+        code:'CONTACT_360_MIGRATION_REQUIRED',
+        error:'Contact 360 lifecycle storage is not installed in this environment.'
+      });
+    }
     if (req.method === 'GET') {
       const result = await client.query(
-        'SELECT * FROM contacts WHERE organization_id=$1 ORDER BY display_name ASC',
+        `SELECT c.*,
+          COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+              'id', t.id, 'eventType', t.event_type, 'title', t.title,
+              'description', t.description, 'occurredAt', t.occurred_at,
+              'visibility', t.visibility
+            ) ORDER BY t.occurred_at DESC)
+            FROM contact_timeline_events t
+            WHERE t.organization_id=c.organization_id AND t.contact_id=c.id
+          ), '[]'::jsonb) AS timeline
+         FROM contacts c
+         WHERE c.organization_id=$1 AND c.deleted_at IS NULL
+         ORDER BY c.display_name ASC`,
         [context.organizationId]
       );
-      return res.status(200).json({ success:true, contacts:result.rows.map(formatDatabaseContact) });
+      return res.status(200).json({ success:true, contacts:result.rows.map(row => ({ ...formatDatabaseContact(row), timeline: row.timeline || [] })) });
     }
 
     if (req.method === 'POST' || req.method === 'PUT') {
@@ -200,6 +228,18 @@ export default async function handler(req, res) {
           const error = new Error('CONTACT_ID_CONFLICT');
           throw error;
         }
+        await client.query(
+          `INSERT INTO contact_timeline_events
+            (organization_id, contact_id, event_type, title, description, source_type, source_id, visibility)
+           VALUES ($1,$2,$3,$4,$5,'contact_api',$2,'internal')`,
+          [
+            context.organizationId,
+            normalized.id,
+            req.method === 'POST' ? 'contact_created' : 'contact_updated',
+            req.method === 'POST' ? 'Contact created' : 'Contact details updated',
+            req.method === 'POST' ? 'Contact record created through the Contacts API.' : 'Contact record updated through the Contacts API.'
+          ]
+        );
         await client.query('COMMIT');
       } catch (error) {
         try { await client.query('ROLLBACK'); } catch {}
@@ -210,12 +250,34 @@ export default async function handler(req, res) {
 
     const id = typeof req.body?.id === 'string' ? req.body.id.trim() : '';
     if (!id || id.length > 64) return res.status(400).json({ success:false, error:'A valid contact ID is required.' });
-    const deleted = await client.query(
-      'DELETE FROM contacts WHERE id=$1 AND organization_id=$2 RETURNING id',
-      [id, context.organizationId]
-    );
-    if (!deleted.rowCount) return res.status(404).json({ success:false, error:'Contact not found in this organisation.' });
-    return res.status(200).json({ success:true, message:'Contact deleted successfully.' });
+    await client.query('BEGIN');
+    try {
+      const archived = await client.query(
+        `UPDATE contacts
+         SET deleted_at=COALESCE(deleted_at, NOW()),
+             deletion_reason=COALESCE(NULLIF($3,''), deletion_reason),
+             updated_at=NOW()
+         WHERE id=$1 AND organization_id=$2 AND deleted_at IS NULL
+         RETURNING id`,
+        [id, context.organizationId, typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0,1000) : 'Archived through Contacts API']
+      );
+      if (!archived.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ success:false, error:'Active contact not found in this organisation.' });
+      }
+      await client.query(
+        `INSERT INTO contact_timeline_events
+          (organization_id, contact_id, event_type, title, description, source_type, source_id, visibility)
+         VALUES ($1,$2,'contact_archived','Contact archived',$3,'contact_api',$2,'internal')`,
+        [context.organizationId, id, typeof req.body?.reason === 'string' && req.body.reason.trim()
+          ? req.body.reason.trim().slice(0,1000) : 'Contact archived; record retained for history.']
+      );
+      await client.query('COMMIT');
+      return res.status(200).json({ success:true, message:'Contact archived. Its history has been retained.' });
+    } catch (error) {
+      try { await client.query('ROLLBACK'); } catch {}
+      throw error;
+    }
   } catch (error) {
     return errorResponse(res, error);
   } finally {
