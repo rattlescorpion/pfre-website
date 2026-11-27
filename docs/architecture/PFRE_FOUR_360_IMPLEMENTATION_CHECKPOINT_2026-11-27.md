@@ -123,3 +123,21 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 25. This implementation uses the actual columns inspected on the isolated validation branch. It does not yet synchronize identity-document numbers, relationships, address links, professions, qualifications, professional registrations or employment links. Sensitive identity document numbers are intentionally not written as plaintext.
 26. GitHub commit: `9de7ee07c00b4d72b994a210fbf5b18f4a1aa07d`. Vercel automatically created Preview deployment `dpl_FSEzdbvWSXGAj3wMnyWbxFrrEyrf` for this commit; reached READY. The deployment is Preview only; authenticated API smoke tests remain pending.
 27. No shared Preview/Production migration, business-record backfill, merge or Production deployment was performed.
+
+
+## Continuation — Contact normalized profile coverage and Project phase API
+
+28. Extended `lib/contact-normalized-sync.js` to transactionally persist Contact 360 professions, qualifications, professional registrations, employment links, contact-to-contact relationships and structured addresses, in addition to names, phone numbers and emails. Operations are tenant-scoped and use existing normalized tables; matching rows are updated rather than duplicated where a stable natural key is available.
+29. Added bounds for the new profile arrays in `api/contacts.js` and expanded the schema capability check so the API fails closed unless all normalized tables it reads/writes are present.
+30. Expanded Contact GET to aggregate normalized names, phones, emails, professions, qualifications, professional registrations, employment, relationships, addresses and timeline. The API returns only masked identity fields in future work; identity document writes remain intentionally deferred until the server-side encryption/key-management contract is implemented. No plaintext PAN/Aadhaar/passport numbers are written to the identity-document table.
+31. Corrected name-history reactivation and primary endpoint selection so a changed payload results in one current legal name and one primary phone/email, while historical entries remain stored.
+32. Added `lib/project-phases-handler.js`: tenant-scoped Project 360 phase CRUD, phase-level MahaRERA registration fields, approvals and professional links, with composite-tenant FK enforcement inherited from the validated schema and permission checks using the existing real-estate project permissions.
+33. Preserved the 12-function deployment limit by routing `/api/projects/phases` through the existing `api/projects.js` function via an internal rewrite; no new `api/*.js` function entry point was added.
+34. Source commits in this continuation:
+    - Contact normalized sync: `9cc516b32af1463c7994261b7ad17ba7a4c1e98f`
+    - Contact profile GET aggregation: `6c6717075ae9a1189c2650b8e0e8774b652e7f31`
+    - Contact schema capability gate: `87afffab40599e243dd2ae297cbf0bf7f34cd0fba`
+    - Project phase API module: `b2b038158b86b089d15896e78a47890cff15ed0b`
+    - Project API dispatch: `3baf494eb2824742c64431ab4ecffaa77c647e65`
+    - Project phase rewrite: `c3ac59689b2829d611fa116c5d0e687dae26ab19`
+35. These are source changes only. The Contact/Project phase schemas are still only on the isolated Neon validation branch. No shared Preview/Production migration, data backfill, merge or Production deployment was performed. Build and authenticated endpoint tests for these latest changes are pending.
