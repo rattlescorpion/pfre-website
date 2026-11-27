@@ -6,6 +6,8 @@ import legacyContactsHandler from '../lib/legacy-contacts-handler.js';
 import { getPool } from '../lib/db/pool.js';
 import { getTenantContext } from '../lib/auth/tenant-context.js';
 import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
+import legacyContactsHandler from '../lib/legacy-contacts-handler.js';
+import companyHandler from '../lib/companies-handler.js';
 
 const pool = getPool();
 const defaultOrigins = [
@@ -128,6 +130,13 @@ function errorResponse(res, error) {
 }
 
 export default async function handler(req, res) {
+  // /api/companies is rewritten here to keep the public URL while sharing this
+  // deployment function. Company authorization remains in its own handler.
+  const resource = Array.isArray(req.query?.__pfre_resource)
+    ? req.query.__pfre_resource[0]
+    : req.query?.__pfre_resource;
+  if (resource === 'companies') return companyHandler(req, res);
+
   // Production stays on the pre-SaaS implementation until its separate Neon migration is approved.
   if (process.env.VERCEL_ENV === 'production' && process.env.PFRE_SAAS_TENANT_AUTH_ENABLED !== 'true') {
     return legacyContactsHandler(req, res);
