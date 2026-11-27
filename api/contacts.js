@@ -8,6 +8,7 @@ import { getTenantContext } from '../lib/auth/tenant-context.js';
 import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
 import legacyContactsHandler from '../lib/legacy-contacts-handler.js';
 import companyHandler from '../lib/companies-handler.js';
+import { syncContactNormalizedDetails } from '../lib/contact-normalized-sync.js';
 
 const pool = getPool();
 const defaultOrigins = [
@@ -223,7 +224,7 @@ export default async function handler(req, res) {
       try {
         if (req.method === 'PUT') {
           const exists = await client.query(
-            'SELECT id FROM contacts WHERE id=$1 AND organization_id=$2 FOR UPDATE',
+            'SELECT id FROM contacts WHERE id=$1 AND organization_id=$2 AND deleted_at IS NULL FOR UPDATE',
             [normalized.id, context.organizationId]
           );
           if (!exists.rowCount) {
@@ -237,6 +238,7 @@ export default async function handler(req, res) {
           const error = new Error('CONTACT_ID_CONFLICT');
           throw error;
         }
+        await syncContactNormalizedDetails(client, context.organizationId, normalized.id, contact);
         await client.query(
           `INSERT INTO contact_timeline_events
             (organization_id, contact_id, event_type, title, description, source_type, source_id, visibility)
