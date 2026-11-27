@@ -33,7 +33,7 @@ erDiagram
   CONTACTS ||--o{ PROPERTY_CONTACT_LINKS : participates
 ```
 
-The diagram is the target logical model. It does not assert that all indicated foreign keys already exist in Neon. In particular, current schema inspection found no direct `properties.project_id`, `building_id`, `floor_id` or `unit_configuration_id`, and no property ownership table. Those links require reviewed, additive schema work.
+The diagram is the target logical model. The 2026-11-27 Preview audit confirms `properties.project_id`, `building_id`, `floor_id`, `unit_configuration_id` and `flat_number`, plus a tenant-aware `property_contact_links` table. The schema still lacks the legal business Company 360° master, normalized project-to-company promoter links, project phases and several Contact 360° relationship/profile modules. See the live Preview audit for exact observed constraints.
 
 ### Cardinality rules
 
