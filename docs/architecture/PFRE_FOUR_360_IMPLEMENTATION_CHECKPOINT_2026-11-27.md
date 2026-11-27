@@ -94,3 +94,18 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 **Validation branch:** `pfre-360-company-validation-2026-11-27` (isolated child of Preview). Company, Contact, Project-phase and Property schema objects exist only on this child branch as a validation environment. No business records were created by these DDL tests.
 
 **Remaining release work:** API/UI implementation and automated tests for Contact, Project phases and Property; Company end-to-end tests; migration ordering and backfill plan; review the large divergent working branch against current `main`; then request explicit approval before shared Preview migration. The working branch has diverged from `main` (the GitHub compare reports 663 commits ahead and 167 behind at the latest check), so it must not be merged or deployed as-is.
+
+
+## Vercel Hobby Serverless Function limit remediation
+
+16. Confirmed the connected Vercel team is on the Hobby plan and the `pfre-website` project is linked to this repository.
+17. Inspected the repository's `api/` directory. Before remediation it contained 12 root API function files plus `api/auth/[action].js` = 13 deployable Serverless Function entry points, exceeding the Hobby limit of 12. The auth dynamic route already consolidates login/logout/session into one function.
+18. Reduced the deployment entry-point count to exactly 12:
+    - Moved the Company 360 handler implementation from `api/companies.js` to `lib/companies-handler.js` (library module, not a Serverless Function entry point).
+    - Added a Vercel rewrite from `/api/companies` to `/api/contacts?__pfre_resource=companies`.
+    - Updated `api/contacts.js` to dispatch the Company handler when that internal rewrite marker is present. Company authorization and handler logic remain separate; public `/api/companies` URL is preserved.
+    - Removed the standalone `api/companies.js` function file.
+    - Restored the explicit import for `legacyContactsHandler` in `api/contacts.js`, ensuring the existing Production legacy fallback reference is defined.
+19. Recounted the GitHub API directory after the change: 11 root-level `.js` functions plus `api/auth/[action].js` = **12 total**.
+20. Vercel automatically started a new Preview deployment for commit `14456aeb335975b5404e34a2d208076d4792ec4e` while this check was recorded. Its build was still in progress at the time of this update; the 12-function cap is addressed in source, but a successful Vercel build and endpoint smoke tests are still required.
+21. This change does not upgrade the Hobby plan, does not create a Team/Pro subscription, and does not touch Production database data.
