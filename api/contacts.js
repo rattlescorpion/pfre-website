@@ -179,21 +179,77 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const result = await client.query(
         `SELECT c.*,
-          COALESCE((
-            SELECT jsonb_agg(jsonb_build_object(
-              'id', t.id, 'eventType', t.event_type, 'title', t.title,
-              'description', t.description, 'occurredAt', t.occurred_at,
-              'visibility', t.visibility
-            ) ORDER BY t.occurred_at DESC)
-            FROM contact_timeline_events t
-            WHERE t.organization_id=c.organization_id AND t.contact_id=c.id
-          ), '[]'::jsonb) AS timeline
+          COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'id',t.id,'eventType',t.event_type,'title',t.title,'description',t.description,
+            'occurredAt',t.occurred_at,'visibility',t.visibility) ORDER BY t.occurred_at DESC)
+            FROM contact_timeline_events t WHERE t.organization_id=c.organization_id AND t.contact_id=c.id),'[]'::jsonb) AS timeline,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'type',n.name_type,'fullName',n.full_name,'validFrom',n.valid_from,'validTo',n.valid_to,
+            'isCurrent',n.is_current,'reason',n.reason) ORDER BY n.is_current DESC,n.created_at DESC)
+            FROM contact_names n WHERE n.organization_id=c.organization_id AND n.contact_id=c.id),'[]'::jsonb) AS names_360,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'type',p.phone_type,'number',p.phone_number,'isPrimary',p.is_primary,'isWhatsApp',p.is_whatsapp,
+            'verifiedAt',p.verified_at) ORDER BY p.is_primary DESC,p.id)
+            FROM contact_phone_numbers p WHERE p.organization_id=c.organization_id AND p.contact_id=c.id),'[]'::jsonb) AS phones_360,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'type',e.email_type,'address',e.email_address,'isPrimary',e.is_primary,'verifiedAt',e.verified_at)
+            ORDER BY e.is_primary DESC,e.id)
+            FROM contact_email_addresses e WHERE e.organization_id=c.organization_id AND e.contact_id=c.id),'[]'::jsonb) AS emails_360,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'professionName',p.profession_name,'specialization',p.specialization,'industry',p.industry,
+            'validFrom',p.valid_from,'validTo',p.valid_to,'isCurrent',p.is_current,'notes',p.notes)
+            ORDER BY p.is_current DESC,p.id)
+            FROM contact_professions p WHERE p.organization_id=c.organization_id AND p.contact_id=c.id),'[]'::jsonb) AS professions_360,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'qualificationName',q.qualification_name,'qualificationLevel',q.qualification_level,
+            'institution',q.institution,'universityOrBoard',q.university_or_board,'yearAwarded',q.year_awarded,
+            'issueDate',q.issue_date,'expiryDate',q.expiry_date,'verificationStatus',q.verification_status,
+            'documentRef',q.document_ref,'notes',q.notes) ORDER BY q.year_awarded DESC NULLS LAST,q.id)
+            FROM contact_qualifications q WHERE q.organization_id=c.organization_id AND q.contact_id=c.id),'[]'::jsonb) AS qualifications_360,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'authorityName',r.authority_name,'registrationType',r.registration_type,
+            'registrationNumber',r.registration_number,'jurisdiction',r.jurisdiction,'registrationClass',r.registration_class,
+            'issuedOn',r.issued_on,'expiresOn',r.expires_on,'status',r.status,'verificationSource',r.verification_source,
+            'documentRef',r.document_ref,'notes',r.notes) ORDER BY r.created_at DESC)
+            FROM contact_professional_registrations r WHERE r.organization_id=c.organization_id AND r.contact_id=c.id),'[]'::jsonb) AS professional_registrations_360,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'companyId',e.company_id,'relationshipType',e.relationship_type,'designation',e.designation,
+            'department',e.department,'employeeReference',e.employee_reference,'reportingContactId',e.reporting_contact_id,
+            'validFrom',e.valid_from,'validTo',e.valid_to,'isPrimary',e.is_primary,'verificationStatus',e.verification_status)
+            ORDER BY e.is_primary DESC,e.id)
+            FROM contact_employment_links e WHERE e.organization_id=c.organization_id AND e.contact_id=c.id AND e.deleted_at IS NULL),'[]'::jsonb) AS employment_360,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'relatedContactId',r.related_contact_id,'relationshipType',r.relationship_type,
+            'relationshipDetail',r.relationship_detail,'validFrom',r.valid_from,'validTo',r.valid_to,
+            'isVerified',r.is_verified,'notes',r.notes) ORDER BY r.id)
+            FROM contact_relationships r WHERE r.organization_id=c.organization_id AND r.person_contact_id=c.id),'[]'::jsonb) AS relationships_360,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'label',a.address_label,'addressLine',a.address_line,'road',a.road_street,'locality',a.locality_area,
+            'city',a.city_town_name,'district',a.district_name,'pinCode',a.pin_code,'landmark',a.landmark_text,
+            'isPrimary',a.is_primary,'verificationStatus',a.verification_status)
+            ORDER BY a.is_primary DESC,a.id)
+            FROM contact_address_links l JOIN address_records a
+              ON a.id=l.address_record_id AND a.organization_id=l.organization_id
+            WHERE l.organization_id=c.organization_id AND l.contact_id=c.id),'[]'::jsonb) AS addresses_360
          FROM contacts c
          WHERE c.organization_id=$1 AND c.deleted_at IS NULL
          ORDER BY c.display_name ASC`,
         [context.organizationId]
       );
-      return res.status(200).json({ success:true, contacts:result.rows.map(row => ({ ...formatDatabaseContact(row), timeline: row.timeline || [] })) });
+      return res.status(200).json({ success:true, contacts:result.rows.map(row => {
+        const contact = formatDatabaseContact(row);
+        contact.names = row.names_360 || [];
+        contact.phones = row.phones_360?.length ? row.phones_360 : (contact.phones || []);
+        contact.emails = row.emails_360?.length ? row.emails_360 : (contact.emails || []);
+        contact.professions = row.professions_360 || [];
+        contact.qualifications = row.qualifications_360 || [];
+        contact.professionalRegistrations = row.professional_registrations_360 || [];
+        contact.employment = row.employment_360 || [];
+        contact.relationships = row.relationships_360 || [];
+        contact.addresses = row.addresses_360?.length ? row.addresses_360 : (contact.addresses || []);
+        contact.timeline = row.timeline || [];
+        return contact;
+      }) });
     }
 
     if (req.method === 'POST' || req.method === 'PUT') {
