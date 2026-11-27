@@ -26,7 +26,7 @@
 
 - No legal business-entity `companies` master exists. `organizations` is the SaaS tenant and `branches` are tenant office records; neither is a substitute.
 - Contact phone/email tables are currently tenant-scoped per contact and do not implement the approved reusable endpoint registry.
-- `api/contacts.js` currently writes the parent `contacts` row and raw JSON payload, not the complete normalized child-table model. Its DELETE path physically deletes a contact, which conflicts with the target legal/history retention policy. Do not expose a new UI that implies full Contact 360° lifecycle support until this is corrected.
+- `api/contacts.js` now writes parent contact data plus normalized legal-name, phone and email records when those fields are supplied, and soft-archives contacts with timeline events. Other normalized child records (identity documents, relationships, addresses, professions, qualifications, registrations and employment) are not yet synchronized by the API.
 - Production uses the legacy Contacts handler unless `PFRE_SAAS_TENANT_AUTH_ENABLED=true`; preserve this gate until a separately approved rollout.
 - Project promoter remains free text in `projects.developer_name`; phase-wise MahaRERA registrations are not yet modeled.
 - Property area columns require semantic reconciliation before adding RERA carpet/balcony/verandah/terrace/garage fields.
@@ -39,7 +39,7 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 
 1. Review the validated Company 360° migration and apply it to the shared Preview branch after approval.
 2. End-to-end test Company 360° API and UI; add branch/contact/project relationship editing and audit events.
-3. Refactor Contact 360° API persistence to transact across parent and normalized child tables; implement soft deletion and timeline/audit events before exposing editing.
+3. Extend Contact 360° persistence to identity documents, relationships, addresses, professions, qualifications, professional registrations and employment; add safe read aggregation and automated transaction/tenant tests.
 4. Add Project phases, MahaRERA registration records, promoter/professional links and due-diligence tabs.
 5. Build Property 360° over existing project/unit and property-contact relationships; complete area semantics, listing lifecycle and transaction timeline.
 6. Add automated tests for tenant isolation, permissions, effective dates, ownership percentages, duplicate endpoint handling, audit history and API rollback.
@@ -109,3 +109,17 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 19. Recounted the GitHub API directory after the change: 11 root-level `.js` functions plus `api/auth/[action].js` = **12 total**.
 20. Vercel automatically started a new Preview deployment for commit `14456aeb335975b5404e34a2d208076d4792ec4e` while this check was recorded. Its build was still in progress at the time of this update; the 12-function cap is addressed in source, but a successful Vercel build and endpoint smoke tests are still required.
 21. This change does not upgrade the Hobby plan, does not create a Team/Pro subscription, and does not touch Production database data.
+
+
+## Latest continuation — normalized Contact 360° persistence
+
+22. Added `lib/contact-normalized-sync.js` and integrated it into the same transaction as the parent contact write in `api/contacts.js`.
+23. The synchronizer handles explicitly supplied `name.displayName`, `phones[]` and `emails[]`:
+    - Writes legal-name assertions to `contact_names` and retains prior names as non-current history.
+    - Upserts phone entries by tenant, contact, number and type; updates primary/WhatsApp flags without deleting historical rows.
+    - Upserts email entries by tenant, contact and case-insensitive address; updates primary/type flags without deleting historical rows.
+    - Does not clear normalized records when an array is omitted or empty; this avoids accidental destructive sync from partial form payloads.
+24. PUT now locks only an active contact (`deleted_at IS NULL`); archived records cannot be edited through this API.
+25. This implementation uses the actual columns inspected on the isolated validation branch. It does not yet synchronize identity-document numbers, relationships, address links, professions, qualifications, professional registrations or employment links. Sensitive identity document numbers are intentionally not written as plaintext.
+26. GitHub commit: `9de7ee07c00b4d72b994a210fbf5b18f4a1aa07d`. Vercel automatically created Preview deployment `dpl_FSEzdbvWSXGAj3wMnyWbxFrrEyrf` for this commit; status was BUILDING when checked. Build completion and authenticated API smoke tests remain pending.
+27. No shared Preview/Production migration, business-record backfill, merge or Production deployment was performed.
