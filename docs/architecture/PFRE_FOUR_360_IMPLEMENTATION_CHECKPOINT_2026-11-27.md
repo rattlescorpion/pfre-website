@@ -140,4 +140,11 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
     - Project phase API module: `b2b038158b86b089d15896e78a47890cff15ed0b`
     - Project API dispatch: `3baf494eb2824742c64431ab4ecffaa77c647e65`
     - Project phase rewrite: `c3ac59689b2829d611fa116c5d0e687dae26ab19`
-35. These are source changes only. The Contact/Project phase schemas are still only on the isolated Neon validation branch. No shared Preview/Production migration, data backfill, merge or Production deployment was performed. Build and authenticated endpoint tests for these latest changes are pending.
+35. These are source changes only. The Contact/Project phase schemas are still only on the isolated Neon validation branch. No shared Preview/Production migration, data backfill, merge or Production deployment was performed. Vercel Preview deployment for this branch reached READY on commit `af19d08f428f6cd71c608f64a98ef47894f6215c`. Authenticated API endpoint smoke tests remain pending; the Preview build is not proof of database-backed API correctness.
+
+
+36. Vercel Preview deployment for commit `af19d08f428f6cd71c608f64a98ef47894f6215c` reached **READY**:
+    - Deployment: `dpl_8T2K1VgKjyiMAcRJ2ApmHZYi3kGx`
+    - Preview URL: `https://pfre-website-crx2k8z6o-rattlescorpion.vercel.app`
+    - Build logs report `Deployment completed`; no build error was returned. One non-blocking npm configuration warning remains.
+37. This deployment includes the Contact normalized profile and Project phase API commits on the same branch. It is a Preview deployment, not Production. Authenticated endpoint/database smoke tests are still outstanding because the target shared Preview database has not received the additive schema and no authenticated session was used.
