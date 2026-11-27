@@ -165,3 +165,12 @@ The project-structure write API now uses a tenant-aware audit event store.
 - CI now validates the new SQL twice against an isolated PostgreSQL fixture and tests audit-event tenant attribution. The latest source test run passed **45 tests (188 assertions; 2 existing warnings)**. Render container build and the complete workflow are still being checked.
 
 The Render service has auto-deploy disabled. This code is not yet running on Render; manually redeploy the Preview service only after the latest CI run is fully successful. No Production branch, Production deployment, or Production data was modified.
+
+
+## Four 360° Preview re-audit (2026-11-27)
+
+A fresh read-only inspection of the same Preview branch `br-jolly-morning-bev7eorj` confirms the earlier Project–Property–Ownership SQL is now reflected in the schema. Latest observed counts: 6 contacts, 6 projects, 2 properties, 2 project buildings, 4 unit configurations, 0 floors, 0 land parcels and 0 property-contact links. This supersedes the 2026-11-21 row counts above.
+
+The current table inventory also confirms normalized Contact name/phone/email/identity/address/family tables, tenant `branches`, and `website_audit_events`. It does **not** include a dedicated business-company master or `project_phases`. `organizations` remains the SaaS tenant table and must not be used as the Company 360° legal-entity table. Project promoter remains a text `developer_name` field. Contact phone/email child rows remain organization-scoped, so the approved global reusable phone/email assignment model is not yet implemented.
+
+See `docs/architecture/PFRE_FOUR_360_PREVIEW_SCHEMA_AUDIT.md` for the exact column/constraint findings and delivery gaps. This audit is Preview-only and does not prove Production has the same schema.
