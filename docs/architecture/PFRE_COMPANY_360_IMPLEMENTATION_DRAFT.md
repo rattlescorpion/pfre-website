@@ -1,6 +1,6 @@
 # Company 360° — Preview migration proposal
 
-**Status:** Draft SQL only; not applied to any Neon branch or Production.
+**Status:** Schema and RBAC seed successfully validated on isolated child branch `pfre-360-company-validation-2026-11-27` from the PFRE Preview branch. Not applied to shared Preview or Production.
 **Repository:** `rattlescorpion/pfre-website`, branch `consolidate-pfre-omni`.
 
 ## What this adds
@@ -35,3 +35,13 @@
 - Project phases and phase-wise MahaRERA registration: separate additive migration.
 - Company documents and contact professional qualifications/registrations: separate normalized modules.
 - Property measurement changes: requires semantic audit of current carpet/built-up/MOFA/builder/super-built-up fields first.
+
+
+## Validation outcome (2026-11-27)
+
+- All 19 schema statements succeeded in a single transaction on the isolated Preview child branch.
+- Verified the eight expected tables and their tenant-aware foreign keys and constraints.
+- The four `companies.view/create/update/delete` permissions were seeded and assigned to the existing `owner` role on the isolated branch.
+- The working repository now contains `api/companies.js`, `company-360.html`, and a route guard requiring `companies.view`.
+- No company/contact/branch/project data was inserted, updated or deleted. No shared Preview or Production schema was changed.
+- End-to-end API/UI tests and shared Preview rollout remain pending.
