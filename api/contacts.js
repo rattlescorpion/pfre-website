@@ -166,10 +166,24 @@ export default async function handler(req, res) {
       `SELECT
          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='contacts' AND column_name='deleted_at') AS has_deleted_at,
          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='contacts' AND column_name='deletion_reason') AS has_deletion_reason,
-         to_regclass('public.contact_timeline_events') IS NOT NULL AS has_timeline`
+         to_regclass('public.contact_timeline_events') IS NOT NULL AS has_timeline,
+         to_regclass('public.contact_names') IS NOT NULL AS has_names,
+         to_regclass('public.contact_phone_numbers') IS NOT NULL AS has_phones,
+         to_regclass('public.contact_email_addresses') IS NOT NULL AS has_emails,
+         to_regclass('public.contact_professions') IS NOT NULL AS has_professions,
+         to_regclass('public.contact_qualifications') IS NOT NULL AS has_qualifications,
+         to_regclass('public.contact_professional_registrations') IS NOT NULL AS has_registrations,
+         to_regclass('public.contact_employment_links') IS NOT NULL AS has_employment,
+         to_regclass('public.contact_relationships') IS NOT NULL AS has_relationships,
+         to_regclass('public.contact_address_links') IS NOT NULL AS has_address_links,
+         to_regclass('public.address_records') IS NOT NULL AS has_addresses`
     );
     const capabilities = lifecycle.rows[0];
-    if (!capabilities?.has_deleted_at || !capabilities?.has_deletion_reason || !capabilities?.has_timeline) {
+    if (!capabilities?.has_deleted_at || !capabilities?.has_deletion_reason ||
+        !capabilities?.has_timeline || !capabilities?.has_names || !capabilities?.has_phones ||
+        !capabilities?.has_emails || !capabilities?.has_professions || !capabilities?.has_qualifications ||
+        !capabilities?.has_registrations || !capabilities?.has_employment || !capabilities?.has_relationships ||
+        !capabilities?.has_address_links || !capabilities?.has_addresses) {
       return res.status(503).json({
         success:false,
         code:'CONTACT_360_MIGRATION_REQUIRED',
