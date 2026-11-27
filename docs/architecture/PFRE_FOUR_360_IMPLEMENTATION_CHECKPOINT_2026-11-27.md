@@ -7,6 +7,10 @@
 
 ## Completed in this continuation
 
+6. Created an isolated Neon validation branch `pfre-360-company-validation-2026-11-27` from Preview branch `pfre-unified-preview-2026-11-19`. Applied the Company 360° draft schema and RBAC permission seed in one transaction on that child branch only. All 19 schema statements and both RBAC statements succeeded; verified all eight tables and the four `companies.*` permissions, assigned to the existing owner role. The shared Preview branch and Production were not modified.
+7. Added tenant-scoped `api/companies.js` with permission checks, company listing/profile aggregation, create/update, append-only registration records and soft-archive behavior.
+8. Added the responsive `company-360.html` directory/profile/create screen and protected its route with `companies.view`.
+
 1. Re-inspected the live Preview definitions for `contacts`, `contact_names`, `contact_phone_numbers`, `contact_email_addresses`, `contact_identity_documents`, `contact_relationships`, `branches`, `projects`, `properties` and `property_contact_links`.
 2. Confirmed the existing tenant-aware Project→Property building/floor/unit references and Property→Contact ownership/relationship table.
 3. Corrected the connected architecture document so it no longer describes those already-existing Preview relationships as missing.
@@ -17,6 +21,8 @@
 
 ## Confirmed implementation blockers
 
+- Company 360 API and UI source files now exist on the working Git branch, but have not yet been deployed or end-to-end tested against the shared Preview branch. The shared Preview branch does not yet contain the Company 360 tables/permissions.
+
 - No legal business-entity `companies` master exists. `organizations` is the SaaS tenant and `branches` are tenant office records; neither is a substitute.
 - Contact phone/email tables are currently tenant-scoped per contact and do not implement the approved reusable endpoint registry.
 - `api/contacts.js` currently writes the parent `contacts` row and raw JSON payload, not the complete normalized child-table model. Its DELETE path physically deletes a contact, which conflicts with the target legal/history retention policy. Do not expose a new UI that implies full Contact 360° lifecycle support until this is corrected.
@@ -26,12 +32,12 @@
 
 ## Migration proposal status
 
-The SQL file is a draft, not an applied migration. An automated migration-preparation attempt did not complete because the runner's base-branch key constraints did not match the Preview schema snapshot. No successful migration was applied and no Production change occurred. The SQL must be reconciled against the exact target Preview branch and run on a disposable branch before it can be approved.
+The Company 360° schema and RBAC seed were successfully applied and inspected on the isolated child branch `pfre-360-company-validation-2026-11-27`, created from the intended Preview branch. All eight tables were confirmed and the four `companies.*` permissions were confirmed assigned to the existing owner role. The shared Preview branch was not changed, and Production was not changed. The earlier failed preparation attempt used the wrong base branch; it is superseded by this successful isolated validation. The migration remains a proposal until reviewed and separately applied to the shared Preview environment.
 
 ## Next execution sequence
 
-1. Resolve tenant composite-key prerequisites and validate the Company/communication migration against a disposable branch based on the intended Preview branch.
-2. Implement tenant-scoped Company 360° APIs and UI with registration, branch, Contact role and Project promoter tabs.
+1. Review the validated Company 360° migration and apply it to the shared Preview branch after approval.
+2. End-to-end test Company 360° API and UI; add branch/contact/project relationship editing and audit events.
 3. Refactor Contact 360° API persistence to transact across parent and normalized child tables; implement soft deletion and timeline/audit events before exposing editing.
 4. Add Project phases, MahaRERA registration records, promoter/professional links and due-diligence tabs.
 5. Build Property 360° over existing project/unit and property-contact relationships; complete area semantics, listing lifecycle and transaction timeline.
