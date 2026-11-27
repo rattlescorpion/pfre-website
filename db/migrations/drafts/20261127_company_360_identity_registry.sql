@@ -5,8 +5,8 @@
 -- normalized_hash: SHA-256 HMAC with a server-held secret (not a plain unsalted hash).
 -- API must never reveal cross-organization matches or endpoint ownership.
 
-ALTER TABLE contacts ADD CONSTRAINT contacts_org_id_id_fk_target UNIQUE USING INDEX ux_contacts_org_id;
-ALTER TABLE projects ADD CONSTRAINT projects_org_id_id_fk_target UNIQUE USING INDEX ux_projects_org_id;
+ALTER TABLE contacts ADD CONSTRAINT contacts_org_id_id_unique UNIQUE (organization_id,id);
+ALTER TABLE projects ADD CONSTRAINT projects_org_id_id_unique UNIQUE (organization_id,id);
 
 CREATE TABLE IF NOT EXISTS companies (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS companies (
 );
 CREATE INDEX IF NOT EXISTS ix_companies_org_name ON companies(organization_id, lower(legal_name)) WHERE deleted_at IS NULL;
 
--- Map an existing SaaS-office branch to a legal business entity; branches remain tenant-owned.
+-- Map an existing SaaS-office branch to a legal business entity, branches remain tenant-owned.
 CREATE TABLE IF NOT EXISTS company_branch_links (
   id bigserial PRIMARY KEY,
   organization_id uuid NOT NULL,
