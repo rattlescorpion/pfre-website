@@ -3,7 +3,7 @@
 **Date:** 2026-11-27  
 **Canonical repository:** `rattlescorpion/pfre-website`  
 **Working branch:** `consolidate-pfre-omni`  
-**Scope:** Preview schema and source-code inspection only. No Production deployment or database writes.
+**Scope:** Source changes and isolated Neon Preview-child validation. No shared Preview migration, Production write, merge or deployment.
 
 ## Completed in this continuation
 
@@ -50,3 +50,27 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 - No PR auto-merge or deployment.
 - No global endpoint match or cross-tenant identity disclosure to tenant users.
 - Do not hard-delete contacts or ownership history.
+
+
+## Additional execution — Contact lifecycle and Project phases
+
+10. Updated `api/contacts.js` on `consolidate-pfre-omni`:
+    - Requires the Contact 360 lifecycle migration capabilities before using the tenant API; returns an explicit 503 `CONTACT_360_MIGRATION_REQUIRED` if the environment has not received the migration.
+    - GET excludes archived contacts and includes the contact timeline.
+    - POST/PUT append a timeline event in the same transaction as the contact write.
+    - DELETE now soft-archives the contact and appends an archive event; it no longer issues SQL DELETE.
+    - The Production legacy handler fallback remains unchanged when `PFRE_SAAS_TENANT_AUTH_ENABLED` is not enabled.
+11. Added `db/migrations/drafts/20261127_project_phase_rera_registry.sql`:
+    - `project_phases`: independent phase-level MahaRERA registration, promoter company, status, dates and verification.
+    - `project_phase_approvals`: authority approvals and validity/verification metadata.
+    - `project_phase_professional_links`: tenant-scoped links to a contact or company professional, with role and registration reference.
+    - Composite organization foreign keys prevent cross-tenant references; phase registration numbers are unique within an organization and authority.
+12. Successfully applied all seven Project phase DDL statements on isolated child branch `pfre-360-company-validation-2026-11-27` and inspected the three tables, their indexes, checks and composite foreign keys. An initial validation caught a missing composite unique key on the phase parent; the draft was corrected and the complete transaction then succeeded.
+13. Corrected `js/auth-guard.js` so `company-360.html` requires `companies.view` at the route guard as well as at the API.
+
+## Current source and validation status
+
+- Contact API lifecycle code: committed to the working branch; not yet executed against a database-backed API test harness. It deliberately fails closed until the Contact 360 migration is present in the target environment.
+- Project phase registry: migration draft committed and schema validated on the isolated Preview child branch only. No phase records were created.
+- Company route guard: committed. The Company API/page remain untested end-to-end against the shared Preview database.
+- No migration was applied to shared Preview or Production. No deployment or merge was performed.
