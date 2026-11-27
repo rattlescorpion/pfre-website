@@ -21,6 +21,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/companies",
+      "destination": "/api/contacts?__pfre_resource=companies"
+    },
+    {
       "source": "/api/website/v1",
       "has": [
         {
