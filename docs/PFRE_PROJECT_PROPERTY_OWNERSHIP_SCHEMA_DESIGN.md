@@ -167,3 +167,10 @@ The additive SQL draft in `database/neon/preview-only/001_project_property_owner
 The five project records were imported separately and the two existing test properties were retained. No project hierarchy, unit inventory or ownership data was fabricated or backfilled.
 
 This supersedes the earlier statements above that the Preview SQL remained unapplied. It is still a Preview-only schema change; Production was not modified. The application does not yet expose project/building/floor/unit-configuration create/update workflows. Those API operations, audit logging and end-to-end tenant authorization tests remain outstanding. The absence of a Laravel `migrations` table and the incompatible legacy migration set remain a blocker to automated Laravel migrations.
+
+
+## Four 360° live Preview re-audit (2026-11-27)
+
+The live read-only inspection now confirms the project/property link columns and `property_contact_links` are present in Preview, with tenant-aware composite foreign keys and ownership/date checks. The table currently contains 0 ownership rows. Latest counts are 6 projects, 2 properties, 2 buildings, 4 unit configurations, 0 floors and 0 property-contact links.
+
+This supersedes the earlier 2026-11-19/21 statements that the ownership schema remained unapplied on Preview. It remains a Preview-only change; no Production DDL or DML was executed. The next work is to build tenant-scoped APIs and Property 360° UI against the existing schema, and separately test multiple owners, historical transfer and cross-tenant rejection. See `docs/architecture/PFRE_FOUR_360_PREVIEW_SCHEMA_AUDIT.md`.
