@@ -152,3 +152,13 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 
 38. Fixed a parameter-order/count defect found during code review in the Contact qualification upsert update path. The fix is committed as `40e51f5820d7af68ef38990e8babd3dc6222adb5`; Vercel automatically started a new Preview build `dpl_DB275GzjhSUfkG89CykLa8UKoUXT`. This newer build was still BUILDING at the last status check, so the prior READY build does not certify this final correction.
 39. Recounted the `api/` directory after Project phase routing: 11 root-level JavaScript functions plus `api/auth/[action].js` = **12 total**. Project phase routing did not increase the Hobby-plan function count.
+
+
+## Continuation — Property 360° history API (2026-11-28)
+
+40. Added `lib/property-360-handler.js` for tenant-scoped Property 360° history. GET returns an active property profile plus dated area-measurement assertions and timeline events. POST appends a measurement and/or lifecycle event transactionally; new measurements supersede the prior current assertion for that measurement type without deleting history.
+41. Enforced organization-scoped property lookup, `crm.view` / `crm.update` permissions (confirmed present in the isolated validation branch permission catalogue), validation against the actual measurement/unit/source/verification/visibility check constraints, and fail-closed behavior when the two Property 360 tables are absent.
+42. Routed `/api/properties/360` through the existing `api/properties.js` function and added a Vercel rewrite. No new Serverless Function entry point was added.
+43. Verified the actual table definitions and constraints for `properties`, `property_area_measurements`, and `property_timeline_events` on isolated Neon validation branch `br-misty-dawn-beqol4fh`. Confirmed the permission catalogue includes `crm.view` and `crm.update`; the initially assumed `properties.*` permissions do not exist and were replaced before commit.
+44. Source commits: `6f18b63e409b5018b46895af580e2dd74d8b8e23` (handler), `bb87d3bfd6d6fc24fa550a9e072f24f4d50cd0bf` (API dispatch), `c9ecb41bdce570dadc496696e3dc14f6fe96c1ef` (rewrite), `1093f4d4fe05ab15fd18ab7437b34cb44ce0a646` (permission correction).
+45. Not yet completed: automated API tests, authenticated endpoint smoke tests, Property 360 UI, shared Preview migration, merge and Production deployment. The handler deliberately returns `PROPERTY_360_MIGRATION_REQUIRED` until the additive schema is installed in the target environment. The isolated validation branch remains the only environment with the draft tables; shared Preview and Production remain unchanged.
