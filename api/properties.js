@@ -1,3 +1,5 @@
+import property360Handler from '../lib/property-360-handler.js';
+
 
 import { Pool } from 'pg';
 
@@ -231,6 +233,8 @@ function mergeProperties(githubProperties, databaseProperties, limit) {
 }
 
 export default async function handler(req, res) {
+  const resource = Array.isArray(req.query?.__pfre_resource) ? req.query.__pfre_resource[0] : req.query?.__pfre_resource;
+  if (resource === '360') return property360Handler(req, res);
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
 
