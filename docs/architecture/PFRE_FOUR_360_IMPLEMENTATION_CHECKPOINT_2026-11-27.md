@@ -172,3 +172,11 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 49. Added Project 360° and Property 360° links to the admin navigation, each permission-gated for display.
 50. These are source implementations only. They rely on the additive Contact/Project/Property schema and RBAC state that currently exists only on the isolated Neon validation child branch. Until the migrations are approved and applied to the shared Preview database, the new history endpoints are expected to fail closed with their migration-required response. No shared Preview or Production schema was changed.
 51. No authenticated browser/API end-to-end test has yet been performed. The frontend and handler integration still require syntax/build checks, role-specific UI checks, and API tests for tenant isolation, validation, transaction rollback and visibility policy. Do not interpret a successful Vercel build as database/API certification.
+
+
+## Continuation — tenant-scoped Property 360 directory correction (2026-11-28)
+
+52. During integration review, corrected Property 360's directory loader: it now obtains properties from the existing organisation-scoped Laravel CRM endpoint `/api/website/v1/properties?limit=200`, not the public property catalogue. This prevents the 360° workspace from presenting public listings as though they were the current organisation's private CRM inventory.
+53. Tightened the Property 360 page route guard to require both `sales.view` (organisation property directory) and `crm.view` (Property 360 history API). Write operations continue to require `crm.update` server-side.
+54. Read-only inspection of the isolated Neon validation branch confirmed that all five new Project/Property 360 tables exist and that the required `crm.view`, `crm.update`, `real_estate_projects.view`, and `real_estate_projects.create` permission catalogue entries exist. This does not prove that the shared Preview branch has these tables or that any particular staff membership has the grants.
+55. No test records were inserted and no shared Preview or Production schema was changed. Authenticated endpoint tests remain blocked pending approved migration to shared Preview and a suitable test account/session.
