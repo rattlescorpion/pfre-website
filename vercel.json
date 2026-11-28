@@ -29,6 +29,10 @@
       "destination": "/api/projects?__pfre_resource=phases"
     },
     {
+      "source": "/api/properties/360",
+      "destination": "/api/properties?__pfre_resource=360"
+    },
+    {
       "source": "/api/website/v1",
       "has": [
         {
