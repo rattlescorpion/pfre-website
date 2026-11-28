@@ -37,6 +37,7 @@
 
   const ROUTE_PERMISSION_KEYS = {
     'company-360.html': 'companies.view',
+    'property-360.html': 'crm.view',
     'team-directory.html': 'employees.view',
     'project-management.html': 'real_estate_projects.view',
     'property-ownership.html': ['sales.view', 'contacts.view', 'real_estate_projects.view']
