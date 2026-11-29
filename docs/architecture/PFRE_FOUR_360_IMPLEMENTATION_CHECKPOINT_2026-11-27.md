@@ -199,3 +199,15 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 55. Confirmed the Project 360 page uses the tenant-scoped `/api/projects/phases?directory=1` directory action and then loads phase records for the selected project. The directory action is deliberately available before the phase migration capability gate, while phase history fails closed if tables are absent.
 56. Latest Preview deployment after the route-permission change: `dpl_3txHf27mqNoUZUBoThy3SjszoZF8`, READY, commit `9ad89a90e4ec8e71a917345d5a8ddc07a9e2c2c8`. The subsequent Property directory loader correction is a newer source commit and must be deployed/verified separately.
 57. Authenticated browser/API end-to-end tests remain outstanding. The isolated Neon child is not the shared Preview database. No shared Preview migration, Production change, branch merge, or PR merge has been performed.
+
+
+## Continuation — 360° directory integration and validation hardening (2026-11-29)
+
+52. Confirmed Property 360° now reads its directory through the tenant-scoped `/api/properties/360` route (no property ID) and reads one property's history through the same route with an ID. The handler returns only active properties belonging to the authenticated organisation.
+53. Aligned the Property 360° route guard with the API's `crm.view` permission. Write controls remain gated by `crm.update`; the API independently checks permissions.
+54. Hardened Property 360° timeline visibility: general CRM readers see internal events only; restricted events require `properties.timeline.restricted.view`; creating a non-internal event requires `properties.timeline.publish`. The current UI offers internal events only until the additional permissions are assigned and tested.
+55. Hardened Property 360° measurement dates and Project 360° phase/approval dates against impossible calendar dates (not only malformed strings).
+56. Expanded Project 360° to display phase approvals and professional links and to append approval records and professional-to-contact/company links through the phase update API. These child records are append-only in the current interface.
+57. Aligned approval default status with the schema's allowed `unknown` value and added API validation for approval status and professional verification status.
+58. Inspected the isolated Neon validation-child schemas for `property_area_measurements`, `property_timeline_events`, `project_phases`, `project_phase_approvals`, `project_phase_professional_links` and the `projects` directory fields. The current handler queries match the inspected table columns and tenant-aware foreign keys.
+59. These changes are source-only until the Preview deployment completes. No migration was applied to shared Preview or Production; no customer or demo records were inserted or modified. Authenticated API/browser tests remain outstanding because the required schema and test identities are not present in shared Preview.
