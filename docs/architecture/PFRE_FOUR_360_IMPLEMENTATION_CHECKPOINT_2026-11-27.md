@@ -189,3 +189,13 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 54. These corrections were committed after the last READY Preview build and require a new deployment. The next deployment must be checked before declaring the corrected pages available.
 55. The shared Preview database still has not received the additive migrations. History reads/writes should return the explicit migration-required response until that is approved and applied. No shared Preview or Production database change was made.
 56. Authenticated end-to-end tests remain pending. In particular, validate list visibility across two organizations, phase creation against an organization-owned project, Property 360 history creation, and all create/update permission boundaries. Do not test with real PAN/Aadhaar or other sensitive identifiers.
+
+
+## Continuation — 2026-11-29 integration corrections
+
+52. Corrected the Property 360 directory loader to use the tenant-authenticated `/api/properties/360` endpoint instead of the legacy Laravel website properties endpoint. The handler now supports a directory GET (without an `id`) scoped by `organization_id`; opening a selected property still requires the additive measurement/timeline tables.
+53. Aligned the Property 360 page route permission with the API's `crm.view` requirement. The mutation forms remain separately hidden by `crm.update`, and the API independently enforces that permission.
+54. Confirmed on isolated Neon validation child branch `br-misty-dawn-beqol4fh` that the Project phase and Property history tables exist. A read-only catalog inspection confirmed the actual `properties` columns used by the handler, including `organization_id`, `project_id`, `building_id`, `floor_id`, `unit_configuration_id`, `flat_number`, and all area snapshot columns. No business records were inserted or modified during this inspection.
+55. Confirmed the Project 360 page uses the tenant-scoped `/api/projects/phases?directory=1` directory action and then loads phase records for the selected project. The directory action is deliberately available before the phase migration capability gate, while phase history fails closed if tables are absent.
+56. Latest Preview deployment after the route-permission change: `dpl_3txHf27mqNoUZUBoThy3SjszoZF8`, READY, commit `9ad89a90e4ec8e71a917345d5a8ddc07a9e2c2c8`. The subsequent Property directory loader correction is a newer source commit and must be deployed/verified separately.
+57. Authenticated browser/API end-to-end tests remain outstanding. The isolated Neon child is not the shared Preview database. No shared Preview migration, Production change, branch merge, or PR merge has been performed.
