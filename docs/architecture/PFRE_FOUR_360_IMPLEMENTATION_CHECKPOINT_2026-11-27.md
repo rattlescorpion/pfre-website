@@ -220,3 +220,7 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 54. Corrected Property 360° timeline retrieval so both internal and customer-visible events are returned to authorized CRM viewers, while restricted events remain permission-gated. Publishing non-internal events still requires `properties.timeline.publish`.
 55. No shared Preview or Production database changes were made. No migrations were applied, no business data was seeded, and no production deployment or merge was performed.
 56. These are source-level fixes. Authenticated browser/API tests, tenant-isolation tests, role-specific verification, and migration approval remain outstanding. The latest previously inspected Preview deployment predates these two final code commits; a fresh deployment must be checked before these fixes can be called live.
+
+
+57. Verified the resulting Vercel Preview deployment for commit `a378df904a0c4bbf23088c84c0bcbf5b682e48f0`: deployment `dpl_2onWb2iugifXz5vPKEmL597jgtQN` reached `READY`; build logs included “Build Completed” and “Deployment completed”. Preview URL: `https://pfre-website-kcpjk2di9-rattlescorpion.vercel.app`.
+58. Rechecked the GitHub API tree: there are exactly 12 `api/*.js` entrypoints, including `api/auth/[action].js`, so the Hobby function-count ceiling is still respected.
