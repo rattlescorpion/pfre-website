@@ -211,3 +211,12 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 57. Aligned approval default status with the schema's allowed `unknown` value and added API validation for approval status and professional verification status.
 58. Inspected the isolated Neon validation-child schemas for `property_area_measurements`, `property_timeline_events`, `project_phases`, `project_phase_approvals`, `project_phase_professional_links` and the `projects` directory fields. The current handler queries match the inspected table columns and tenant-aware foreign keys.
 59. These changes are source-only until the Preview deployment completes. No migration was applied to shared Preview or Production; no customer or demo records were inserted or modified. Authenticated API/browser tests remain outstanding because the required schema and test identities are not present in shared Preview.
+
+
+## Follow-up hardening — 2026-12-01
+
+52. Corrected the Project 360° directory to load through the tenant-authenticated `/api/projects/phases?directory=1` endpoint rather than the legacy website API. The directory query is scoped by the active organization.
+53. Added the Project 360° approval-record and professional-link forms to the phase cards; writes use the existing tenant-scoped phase API and its update permission. Dynamic edit affordances are removed for users without `real_estate_projects.update`; API authorization remains authoritative.
+54. Corrected Property 360° timeline retrieval so both internal and customer-visible events are returned to authorized CRM viewers, while restricted events remain permission-gated. Publishing non-internal events still requires `properties.timeline.publish`.
+55. No shared Preview or Production database changes were made. No migrations were applied, no business data was seeded, and no production deployment or merge was performed.
+56. These are source-level fixes. Authenticated browser/API tests, tenant-isolation tests, role-specific verification, and migration approval remain outstanding. The latest previously inspected Preview deployment predates these two final code commits; a fresh deployment must be checked before these fixes can be called live.
