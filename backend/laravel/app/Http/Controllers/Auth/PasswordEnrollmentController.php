@@ -19,111 +19,77 @@ final class PasswordEnrollmentController extends Controller
 {
     private const TOKEN_MINUTES = 30;
 
-    public function create(Request $request): View|RedirectResponse
+    public function create(): View
     {
-        $tenant = $request->attributes->get('website_tenant');
-        if (!is_array($tenant) || !is_string($tenant['user_id'] ?? null)) {
-            return redirect()->route('login');
-        }
-
-        $user = DB::table('app_users')
-            ->where('id', $tenant['user_id'])
-            ->where('status', 'active')
-            ->first(['id', 'email', 'password_hash']);
-
-        if (!$user) {
-            return redirect()->route('login')->withErrors([
-                'email' => 'The account is not active. Contact the administrator.',
-            ]);
-        }
-
-        if (!empty($user->password_hash)) {
-            return view('auth.password-enrollment', [
-                'alreadyEnrolled' => true,
-                'email' => $this->maskEmail((string) $user->email),
-            ]);
-        }
-
-        $request->session()->regenerateToken();
-
-        return view('auth.password-enrollment', [
-            'alreadyEnrolled' => false,
-            'email' => $this->maskEmail((string) $user->email),
-        ]);
+        return view('auth.password-enrollment');
     }
 
     public function sendLink(Request $request): RedirectResponse
     {
-        $tenant = $request->attributes->get('website_tenant');
-        if (!is_array($tenant) || !is_string($tenant['user_id'] ?? null)) {
-            return redirect()->route('login');
-        }
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:254'],
+        ]);
 
+        $email = mb_strtolower(trim($validated['email']));
         $user = DB::table('app_users')
-            ->where('id', $tenant['user_id'])
+            ->whereRaw('LOWER(BTRIM(email)) = ?', [$email])
             ->where('status', 'active')
             ->first(['id', 'email', 'password_hash']);
 
-        if (!$user || !empty($user->password_hash)) {
-            return back()->with('status', 'Password enrollment is unavailable for this account.');
-        }
+        if ($user && empty($user->password_hash)) {
+            $mailer = (string) config('mail.default');
+            $fromAddress = (string) config('mail.from.address');
+            $appUrl = (string) config('app.url');
 
-        $mailer = (string) config('mail.default');
-        $fromAddress = (string) config('mail.from.address');
-        $appUrl = (string) config('app.url');
-        if (
-            in_array($mailer, ['log', 'array'], true)
-            || $fromAddress === ''
-            || str_ends_with(mb_strtolower($fromAddress), '@example.com')
-            || !str_starts_with($appUrl, 'https://')
-        ) {
-            return back()->withErrors([
-                'enrollment' => 'Secure email delivery is not configured. Please contact the administrator.',
-            ]);
-        }
+            $mailReady = !in_array($mailer, ['log', 'array'], true)
+                && $fromAddress !== ''
+                && !str_ends_with(mb_strtolower($fromAddress), '@example.com')
+                && str_starts_with($appUrl, 'https://');
 
-        $token = Str::random(64);
-        $tokenHash = hash('sha256', $token);
-        $expiresAt = now()->addMinutes(self::TOKEN_MINUTES);
+            if ($mailReady) {
+                $token = Str::random(64);
+                $tokenHash = hash('sha256', $token);
+                $expiresAt = now()->addMinutes(self::TOKEN_MINUTES);
 
-        DB::table('app_user_password_setup_tokens')
-            ->where('user_id', $user->id)
-            ->delete();
+                try {
+                    DB::table('app_user_password_setup_tokens')
+                        ->where('user_id', $user->id)
+                        ->delete();
 
-        DB::table('app_user_password_setup_tokens')->insert([
-            'user_id' => $user->id,
-            'token_hash' => $tokenHash,
-            'expires_at' => $expiresAt,
-            'created_at' => now(),
-        ]);
+                    DB::table('app_user_password_setup_tokens')->insert([
+                        'user_id' => $user->id,
+                        'token_hash' => $tokenHash,
+                        'expires_at' => $expiresAt,
+                        'created_at' => now(),
+                    ]);
 
-        $setupUrl = route('password-enrollment.form', ['token' => $token]);
+                    $setupUrl = route('password-enrollment.form', ['token' => $token]);
 
-        try {
-            Mail::raw(
-                "A password enrollment was requested for your PFRE account.\n\n"
-                . "Use this one-time link within " . self::TOKEN_MINUTES . " minutes:\n"
-                . $setupUrl . "\n\n"
-                . "If you did not request this, you can ignore this email. The link will expire automatically.",
-                static function ($message) use ($user): void {
-                    $message->to((string) $user->email)
-                        ->subject('Set up your PFRE account password');
+                    Mail::raw(
+                        "A password enrollment was requested for your PFRE account.\\n\\n"
+                        . "Use this one-time link within " . self::TOKEN_MINUTES . " minutes:\\n"
+                        . $setupUrl . "\\n\\n"
+                        . "If you did not request this, you can ignore this email. The link will expire automatically.",
+                        static function ($message) use ($user): void {
+                            $message->to((string) $user->email)
+                                ->subject('Set up your PFRE account password');
+                        }
+                    );
+                } catch (Throwable $exception) {
+                    DB::table('app_user_password_setup_tokens')
+                        ->where('user_id', $user->id)
+                        ->where('token_hash', $tokenHash)
+                        ->delete();
+
+                    report($exception);
                 }
-            );
-        } catch (Throwable $exception) {
-            DB::table('app_user_password_setup_tokens')
-                ->where('user_id', $user->id)
-                ->where('token_hash', $tokenHash)
-                ->delete();
-
-            report($exception);
-
-            return back()->withErrors([
-                'enrollment' => 'The setup email could not be sent. Please check the mail service configuration.',
-            ]);
+            }
         }
 
-        return back()->with('status', 'A one-time password setup link has been sent to the registered email address.');
+        return back()->with(
+            'status',
+            'If an eligible PFRE account exists for that email address, a one-time setup link will be sent. Please check the registered inbox.'
+        );
     }
 
     public function show(string $token): View|RedirectResponse|Response
