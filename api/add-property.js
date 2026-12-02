@@ -639,35 +639,22 @@ export default async function handler(req, res) {
       });
     }
 
-    // GitHub is attempted only after PostgreSQL confirms the save.
-    try {
-      await saveToGitHub(property);
-
-      return respond(res, 200, {
-        success: true,
-        message: 'Property saved to PostgreSQL and backed up to GitHub.',
-        property,
-        storage: {
-          database: true,
-          github: true
-        }
-      });
-    } catch (error) {
-      console.error(
-        'GitHub property backup failed:',
-        error?.message || 'Unknown error'
-      );
-
-      return respond(res, 200, {
-        success: true,
-        message: 'Property saved to PostgreSQL, but the GitHub backup failed. Please check backup configuration.',
-        property,
-        storage: {
-          database: true,
-          github: false
-        }
-      });
-    }
+    // The public JSON catalogue is a publication source, not a private
+    // backup store. New database records remain drafts and must never be
+    // copied into that public catalogue by the create endpoint.
+    return respond(res, 200, {
+      success: true,
+      message: 'Property saved to PostgreSQL as a draft. It has not been added to the public catalogue.',
+      property,
+      publication: {
+        status: 'draft',
+        published: false
+      },
+      storage: {
+        database: true,
+        github: false
+      }
+    });
   } catch (error) {
     if (
       error instanceof Error &&
