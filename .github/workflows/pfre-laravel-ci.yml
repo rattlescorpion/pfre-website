@@ -6,6 +6,11 @@ on:
       - "backend/laravel/**"
       - "render.yaml"
       - "database/neon/preview-only/**"
+      - "lib/**"
+      - "api/**"
+      - "tests/**"
+      - "migrations/drafts/**"
+      - "vercel.json"
       - ".github/workflows/pfre-laravel-ci.yml"
   push:
     branches:
@@ -15,6 +20,11 @@ on:
       - "backend/laravel/**"
       - "render.yaml"
       - "database/neon/preview-only/**"
+      - "lib/**"
+      - "api/**"
+      - "tests/**"
+      - "migrations/drafts/**"
+      - "vercel.json"
       - ".github/workflows/pfre-laravel-ci.yml"
 
 permissions:
@@ -81,7 +91,7 @@ jobs:
         run: npm run build
 
       - name: Test identity security modules and validation
-        run: node --test ../../tests/identity-encryption.test.js ../../tests/identity-input-guard.test.js ../../tests/contact-identity-documents-handler.test.js
+        run: node --test ../../tests/identity-encryption.test.js ../../tests/identity-input-guard.test.js ../../tests/contact-identity-documents-handler.test.js ../../tests/identity-reveal-rate-limit.test.js
 
 
   postgres-migrations:
