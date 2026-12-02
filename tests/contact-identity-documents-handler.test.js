@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateIdentityDocumentCreate } from '../lib/contact-identity-documents-handler.js';
+import { validateIdentityDocumentCreate } from '../lib/security/identity-document-validation.js';
 
 const valid = {
   contactId: 'contact-001',
