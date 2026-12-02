@@ -80,6 +80,9 @@ jobs:
       - name: Build frontend assets
         run: npm run build
 
+      - name: Test identity encryption primitive
+        run: node --test ../../tests/identity-encryption.test.js
+
 
   postgres-migrations:
     name: Validate Laravel PostgreSQL migrations
