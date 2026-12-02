@@ -2,7 +2,7 @@
 
 Date: 2026-12-02
 Branch: `consolidate-pfre-omni`
-Environment: Preview-only planning; no schema changes applied by this document.
+Environment: Preview and Production database schema migration completed on 2026-12-02. Application feature activation remains pending.
 
 ## Verified Preview schema
 
@@ -12,12 +12,12 @@ The `contacts` table has a unique key on `(organization_id, id)`. The identity-d
 
 The canonical `website_audit_events` table records tenant/user/membership and request metadata, but its general request audit is not a substitute for a dedicated sensitive-document access trail.
 
-## New migration drafts
+## Migration files and applied database change
 
 - `db/migrations/drafts/20261202_identity_document_tenant_audit.sql`
 - `db/migrations/drafts/20261202_identity_document_tenant_audit.down.sql`
 
-The forward draft:
+The forward migration:
 1. Preflights existing document/contact organization consistency and aborts if any orphan or cross-organization reference exists.
 2. Adds a composite unique key for identity-document IDs within an organization.
 3. Replaces the single-column contact reference with a composite `(organization_id, contact_id)` foreign key.
@@ -25,7 +25,7 @@ The forward draft:
 5. Requires a stated purpose for reveal/export actions.
 6. Explicitly excludes identity numbers, ciphertext, and raw request bodies from audit data.
 
-The rollback restores the prior single-column cascading contact foreign key. Review retention and dependent application code before using it.
+The rollback restores the prior single-column cascading contact foreign key. Review retention and dependent application code before using it. The shared contacts composite unique index is intentionally retained by rollback because Preview already had it before this migration.
 
 ## Application controls required before activation
 
@@ -44,9 +44,32 @@ The rollback restores the prior single-column cascading contact foreign key. Rev
 - Encryption primitive and unit tests: implemented.
 - Plaintext identity-number guard on general contact writes: implemented and covered by tests.
 - Existing identity-document schema: verified in Preview, read-only.
-- Tenant-safe identity-document FK and dedicated access-audit table: draft only.
+- Tenant-safe identity-document FK and dedicated access-audit table: applied and verified in Preview and Production.
 - Identity-document application endpoints, authorization, decryption, and audit integration: not yet implemented.
 - `PFRE_IDENTITY_ENCRYPTION_KEY`: owner will configure later from a laptop/desktop. No key is requested or stored here.
-- Production: untouched.
+- Production: schema migration applied after a manual Neon snapshot. Snapshot: `pfre-production-pre-identity-doc-migration-2026-12-02`.
 
 Do not apply either SQL draft to Preview or Production until the owner approves the migration and the preflight has been run against a recoverable backup.
+
+
+## Applied migration verification
+
+The migration was applied transactionally to both:
+- Preview branch `pfre-unified-preview-2026-11-19` (`br-jolly-morning-bev7eorj`)
+- Production default branch `production` (`br-solitary-butterfly-becwuzor`)
+
+Before Production changes, a manual snapshot was created:
+- `pfre-production-pre-identity-doc-migration-2026-12-02`
+
+Read-only post-migration checks passed in both branches:
+- `contact_identity_document_access_events` exists.
+- Tenant-scoped unique indexes exist for contacts and identity documents.
+- Composite tenant contact foreign key exists exactly once.
+- Four foreign keys exist on the dedicated access audit table.
+- Identity document row count: 0.
+- Audit event row count: 0.
+- Cross-tenant/orphan identity-document reference count: 0.
+
+Production initially lacked the composite unique index on `contacts(organization_id,id)`. The first attempt was rolled back atomically. The migration was amended to create that index, a duplicate-key preflight returned zero, and the full transaction then succeeded.
+
+This was a database-only migration. No Production application deployment or identity-document reveal endpoint was enabled. Keep the general Contacts API plaintext guard active until the application authorization, encryption, and audit integration is completed.
