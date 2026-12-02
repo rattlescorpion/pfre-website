@@ -224,3 +224,15 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 
 57. Verified the resulting Vercel Preview deployment for commit `a378df904a0c4bbf23088c84c0bcbf5b682e48f0`: deployment `dpl_2onWb2iugifXz5vPKEmL597jgtQN` reached `READY`; build logs included “Build Completed” and “Deployment completed”. Preview URL: `https://pfre-website-kcpjk2di9-rattlescorpion.vercel.app`.
 58. Rechecked the GitHub API tree: there are exactly 12 `api/*.js` entrypoints, including `api/auth/[action].js`, so the Hobby function-count ceiling is still respected.
+
+
+## Continuation — 2026-12-02 current-state reconciliation
+
+1. Re-read the live working-branch checkpoint, Company/Contact/Project/Property handler modules, the four 360° screens, API dispatch and Vercel rewrites. The source branch remains `consolidate-pfre-omni`; the current branch head is `cd93f816b94353a6287468b1c50b336d3ad88e28`.
+2. Rechecked Vercel deployment `dpl_E2FqsBfjHf3qwH3ry5qvH6smuHf` (Preview URL `https://pfre-website-cxq9gukns-rattlescorpion.vercel.app`): state `READY`, source branch `consolidate-pfre-omni`, commit `cd93f816b94353a6287468b1c50b336d3ad88e28`. This confirms the Preview build completed, not that authenticated database-backed API flows passed.
+3. Rechecked PR #4: open, draft, unmerged; GitHub reports `mergeable=false`. Its previous description understated the current Project 360° and Property 360° implementation. The PR description has been refreshed to distinguish implemented source from outstanding database migration and E2E release gates.
+4. No migration was applied to shared Preview or Production. No customer records were inserted or modified. No merge or Production deployment was performed.
+5. Remaining blockers: explicit approval for additive migration to shared Preview branch `br-jolly-morning-bev7eorj`; authenticated test account/session; database-backed API tests for all four modules; cross-tenant and role/permission tests; migration/backfill review; reconciliation of the working branch with `main` before any merge.
+6. Sensitive identity-document values remain excluded from plaintext persistence. The identity-document encryption/key-management and safe masked-read contract must be completed before enabling that feature.
+
+**Status:** Source implementation and Preview build are present; shared Preview schema rollout and authenticated end-to-end certification are not complete. Production remains untouched.
