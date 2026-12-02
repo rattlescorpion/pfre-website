@@ -64,8 +64,28 @@ function validateContact(contact, requireId = false) {
 function makeContactId() {
   return 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 }
+function maskIdentityValue(value) {
+  if (value === undefined || value === null || value === '') return value;
+  const raw = String(value).trim();
+  if (raw.length <= 4) return '••••';
+  return '•'.repeat(Math.min(10, raw.length - 4)) + raw.slice(-4);
+}
+function maskSensitiveIdentityFields(value) {
+  if (Array.isArray(value)) return value.map(maskSensitiveIdentityFields);
+  if (!value || typeof value !== 'object') return value;
+  const result = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (/(^|_)(pan(number)?|aadhaar|aadhar|passport(number)?|voter(id)?|epic(number)?|driving.?licen[cs]e(number)?|identity.?number)(_|$)/i.test(key) ||
+        /^(panNumber|aadhaarNumber|aadharNumber|passportNumber|voterId|epicNumber|drivingLicenseNumber)$/i.test(key)) {
+      result[key] = maskIdentityValue(item);
+    } else {
+      result[key] = maskSensitiveIdentityFields(item);
+    }
+  }
+  return result;
+}
 function formatDatabaseContact(row) {
-  if (row.raw_json && Object.keys(row.raw_json).length) return row.raw_json;
+  if (row.raw_json && Object.keys(row.raw_json).length) return maskSensitiveIdentityFields(row.raw_json);
   return {
     id: row.id,
     name: { prefix: row.prefix || '', firstName: row.first_name, lastName: row.last_name || '', displayName: row.display_name, nickname: row.nickname || '' },
@@ -80,7 +100,7 @@ function formatDatabaseContact(row) {
     rems: {
       contactType: row.contact_type,
       budgetRange: row.budget_range,
-      panNumber: row.pan_number,
+      panNumber: maskIdentityValue(row.pan_number),
       vipStarred: row.vip_starred,
       ...(row.assigned_team_member_id ? { pfreAssignedTeamMemberId: String(row.assigned_team_member_id) } : {})
     },
@@ -334,7 +354,7 @@ export default async function handler(req, res) {
         try { await client.query('ROLLBACK'); } catch {}
         throw error;
       }
-      return res.status(req.method === 'POST' ? 201 : 200).json({ success:true, contact:normalized });
+      return res.status(req.method === 'POST' ? 201 : 200).json({ success:true, contact:maskSensitiveIdentityFields(normalized) });
     }
 
     const id = typeof req.body?.id === 'string' ? req.body.id.trim() : '';
