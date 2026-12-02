@@ -27,6 +27,25 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
 });
 
+
+Route::get('/account/security/password-enrollment', [PasswordEnrollmentController::class, 'create'])
+    ->middleware(ResolveWebsiteTenant::class)
+    ->name('password-enrollment.create');
+Route::post('/account/security/password-enrollment', [PasswordEnrollmentController::class, 'sendLink'])
+    ->middleware([ResolveWebsiteTenant::class, 'throttle:3,10'])
+    ->name('password-enrollment.send');
+
+Route::get('/account/security/password-enrollment/expired', [PasswordEnrollmentController::class, 'expired'])
+    ->name('password-enrollment.expired');
+Route::get('/account/security/password-enrollment/{token}', [PasswordEnrollmentController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:10,1')
+    ->name('password-enrollment.form');
+Route::post('/account/security/password-enrollment/{token}', [PasswordEnrollmentController::class, 'store'])
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:5,1')
+    ->name('password-enrollment.store');
+
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware(ResolveWebsiteTenant::class)
     ->name('logout');
