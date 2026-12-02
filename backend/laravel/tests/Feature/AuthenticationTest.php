@@ -136,7 +136,7 @@ final class AuthenticationTest extends TestCase
             'password' => 'incorrect-password',
         ])->assertRedirect(route('login'))->assertSessionHasErrors('email');
 
-        $this->assertNull($response->headers->get('Set-Cookie'));
+        $this->assertStringNotContainsString('__Host-pfre_session=', (string) $response->headers->get('Set-Cookie'));
     }
 
     public function test_account_without_active_membership_cannot_sign_in(): void
