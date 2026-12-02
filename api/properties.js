@@ -1,4 +1,5 @@
 import property360Handler from '../lib/property-360-handler.js';
+import { readBundledPublicCatalogue } from '../lib/public-property-catalogue.js';
 
 
 import { Pool } from 'pg';
@@ -136,6 +137,13 @@ async function readFromGitHub(limit) {
     },
     cache: 'no-store'
   });
+
+  if (response.status === 401 || response.status === 403) {
+    // A revoked or under-scoped GitHub token must not take the public catalogue offline.
+    // The checked-in catalogue is the deployment-safe, read-only fallback.
+    console.warn('GitHub property catalogue access denied; using bundled public catalogue.');
+    return readBundledPublicCatalogue(limit);
+  }
 
   if (!response.ok) {
     throw new Error(`GitHub returned HTTP ${response.status}.`);
