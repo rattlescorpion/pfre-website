@@ -52,3 +52,23 @@ Source-level checks confirmed:
 Vercel Preview deployment `dpl_HY21sCHtdxxhYNrfLLTfo7eWLPe2` completed READY for commit `13473bd295a62eff921ae67e671ae71b3cfd7a6a`. Further tenant-scoping and publish/unpublish code was committed after that deployment, so it must be validated in the subsequent Preview build. The live protected API was not end-to-end exercised with an authenticated user.
 
 No PHP/Node automated test suite, database migration, Production write, or authentication cutover was executed in this run.
+
+
+## Update — Preview validation, 2026-12-02 03:42 UTC
+
+The status above records an earlier checkpoint. The following subsequent work has now been completed:
+
+- Neon Preview branch `br-jolly-morning-bev7eorj` received the property publication controls schema. Both pre-existing database property rows were verified as `draft`; published count is zero.
+- A no-compute child branch `br-bold-waterfall-beft8jii` was created from the Preview branch before the publication schema change as the pre-migration recovery point. Neon does not permit manual snapshots on this non-root branch; the child branch is the recovery copy.
+- Preview now also contains `public.app_user_password_setup_tokens`, with a UUID FK to `app_users`, unique 64-character token hash, expiry timestamp, and user/expiry index. It currently contains zero tokens.
+- The Laravel migration now checks for the table before creating it, so it is safe after this Preview schema was provisioned directly. The Laravel migration ledger is not present in this database; the migration still needs to be run through the Laravel deployment's migration process to register it there.
+- Fixed the missing Symfony Response import in PasswordEnrollmentController.
+- Vercel Preview deployment `dpl_34snGQYCXEnUa2J1p9Dux2ZJfUDs` is READY for commit `4e3ebf25152f597f2b71c7e4043b34d06c5c8aa2`.
+
+Still not completed:
+- No password enrollment email was sent or verified. Mail transport credentials and delivery are not confirmed.
+- The only Preview user still has a null password hash; no password was written.
+- Laravel and Node login still authenticate against environment credentials and issue a legacy role-bearing signed cookie. Canonical `app_users.password_hash` login cutover is not complete.
+- Preview currently has one organization only; cross-organization isolation tests require a second isolated tenant and authenticated test users.
+- No authenticated publish/unpublish API E2E test has been run.
+- No Production database migration, Production deployment, or live user/password change has occurred.
