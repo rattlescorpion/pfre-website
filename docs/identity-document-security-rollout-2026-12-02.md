@@ -78,7 +78,7 @@ This was a database migration only. The Production application branch was not de
 
 Code added on `consolidate-pfre-omni`:
 - `lib/contact-identity-documents-handler.js`: tenant-scoped masked listing, encrypted document creation, purpose-required reveal, membership revalidation, and transactional access audit events.
-- `api/contacts.js`: routes `__pfre_resource=identity-documents` through the existing serverless function; Production additionally requires `PFRE_SAAS_TENANT_AUTH_ENABLED=true` and `PFRE_IDENTITY_DOCUMENTS_ENABLED=true`.
+- `api/contacts.js` and `vercel.json`: expose `/api/contact-identity-documents` through the existing Contacts serverless function; Production additionally requires `PFRE_SAAS_TENANT_AUTH_ENABLED=true` and `PFRE_IDENTITY_DOCUMENTS_ENABLED=true`.
 - `tests/contact-identity-documents-handler.test.js`: payload validation tests.
 - `db/migrations/drafts/20261202_contact_identity_document_permissions.sql` and rollback: dedicated permissions; currently granted only to the owner role.
 
