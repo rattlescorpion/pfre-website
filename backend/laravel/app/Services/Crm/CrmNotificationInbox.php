@@ -201,30 +201,36 @@ final class CrmNotificationInbox
             ->whereNotIn('lead.stage', ['closed', 'lost'])
             ->where('member.status', 'active')
             ->where('membership.status', 'active')
-            ->where(function ($query) use ($driver): void {
-                if ($driver === 'pgsql') {
-                    $query->whereNull('lead.follow_up_notified_for')
-                        ->orWhereRaw('lead.follow_up_notified_for IS DISTINCT FROM lead.follow_up_at_time');
-                } else {
-                    $query->whereNull('lead.follow_up_notified_for')
-                        ->orWhereRaw('datetime(lead.follow_up_notified_for) <> datetime(lead.follow_up_at_time)');
-                }
-                $query->orWhereNull('lead.follow_up_notified_membership_id')
-                    ->orWhereColumn('lead.follow_up_notified_membership_id', '!=', 'account.membership_id');
-            })
             ->select([
                 'lead.id as lead_id',
                 'lead.organization_id',
                 'lead.follow_up_at_time',
+                'lead.follow_up_notified_for',
+                'lead.follow_up_notified_membership_id',
                 'account.membership_id',
             ])
             ->orderBy('lead.id')
             ->limit($limit)
             ->get()
             ->each(function ($row) use (&$stats): void {
-                $stats['scanned']++;
                 $scheduled = Carbon::parse($row->follow_up_at_time)->utc();
-                $key = 'crm-follow-up:'.$row->lead_id.':'.$scheduled->format('Ymd\THis\Z');
+                $alreadyNotifiedFor = $row->follow_up_notified_for !== null
+                    ? Carbon::parse($row->follow_up_notified_for)->utc()
+                    : null;
+
+                // Compare normalized instants in PHP: SQLite and PostgreSQL
+                // serialize timestamptz values differently. A changed assignee
+                // or rescheduled instant remains eligible for a new reminder.
+                if (
+                    $alreadyNotifiedFor !== null
+                    && $alreadyNotifiedFor->equalTo($scheduled)
+                    && (string) $row->follow_up_notified_membership_id === (string) $row->membership_id
+                ) {
+                    return;
+                }
+
+                $stats['scanned']++;
+                $key = 'crm-follow-up:'.$row->lead_id.':'.$scheduled->format('Ymd\\THis\\Z');
 
                 try {
                     $created = $this->createAssignedLeadFollowUp(
