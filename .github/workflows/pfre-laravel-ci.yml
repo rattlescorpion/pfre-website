@@ -81,7 +81,7 @@ jobs:
         run: npm run build
 
       - name: Test identity encryption primitive
-        run: node --test ../../tests/identity-encryption.test.js
+        run: node --test ../../tests/identity-encryption.test.js ../../tests/identity-input-guard.test.js
 
 
   postgres-migrations:
