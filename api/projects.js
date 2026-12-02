@@ -1,10 +1,9 @@
 import projectPhasesHandler from '../lib/project-phases-handler.js';
 
-import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { getTenantContext } from '../lib/auth/tenant-context.js';
+import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
 import { Pool } from 'pg';
-
-const COOKIE_NAME = '__Host-pfre_session';
-const ALLOWED_ROLES = new Set(['owner', 'admin', 'super_admin']);
 
 let pool;
 
@@ -24,65 +23,6 @@ function respond(res, status, data) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   return res.status(status).json(data);
-}
-
-function getCookie(req, name) {
-  for (const part of String(req.headers.cookie || '').split(';')) {
-    const index = part.indexOf('=');
-    if (index < 1) continue;
-
-    if (part.slice(0, index).trim() === name) {
-      return part.slice(index + 1).trim();
-    }
-  }
-  return '';
-}
-
-function verifySession(req) {
-  const secret = process.env.SESSION_SECRET;
-  const token = getCookie(req, COOKIE_NAME);
-
-  if (!secret || secret.length < 32 || !token || token.length > 4096) {
-    return null;
-  }
-
-  const separator = token.lastIndexOf('.');
-  if (separator < 1 || separator === token.length - 1) return null;
-
-  const payloadPart = token.slice(0, separator);
-  const signature = Buffer.from(token.slice(separator + 1));
-  const expected = Buffer.from(
-    createHmac('sha256', secret)
-      .update(payloadPart)
-      .digest('base64url')
-  );
-
-  if (
-    signature.length !== expected.length ||
-    !timingSafeEqual(signature, expected)
-  ) {
-    return null;
-  }
-
-  try {
-    const payload = JSON.parse(
-      Buffer.from(payloadPart, 'base64url').toString('utf8')
-    );
-
-    if (
-      !payload ||
-      typeof payload.email !== 'string' ||
-      !ALLOWED_ROLES.has(payload.role) ||
-      !Number.isInteger(payload.exp) ||
-      payload.exp <= Math.floor(Date.now() / 1000)
-    ) {
-      return null;
-    }
-
-    return payload;
-  } catch {
-    return null;
-  }
 }
 
 function sameOrigin(req) {
@@ -295,12 +235,17 @@ export default async function handler(req, res) {
     });
   }
 
-  const session = verifySession(req);
-  if (!session) {
-    return respond(res, 401, {
-      success: false,
-      message: 'Sign in with an authorised PFRE account.'
-    });
+  let tenant;
+  try {
+    tenant = await getTenantContext(req);
+    const permission = req.method === 'GET'
+      ? 'real_estate_projects.view'
+      : req.method === 'POST'
+        ? 'real_estate_projects.create'
+        : 'real_estate_projects.update';
+    requirePermission(tenant, permission);
+  } catch (error) {
+    return permissionErrorResponse(res, error);
   }
 
   if (req.method !== 'GET' && !sameOrigin(req)) {
@@ -322,9 +267,10 @@ export default async function handler(req, res) {
       const result = await pool.query(`
         SELECT *
         FROM projects
+        WHERE organization_id = $1
         ORDER BY updated_at DESC, name ASC
         LIMIT 500
-      `);
+      `, [tenant.organizationId]);
 
       return respond(res, 200, {
         success: true,
@@ -361,10 +307,10 @@ export default async function handler(req, res) {
       const placeholders = values.map((_, i) => `$${i + 1}`);
 
       const result = await pool.query(
-        `INSERT INTO projects (id, ${columns.join(', ')})
-         VALUES ($${values.length + 1}, ${placeholders.join(', ')})
+        `INSERT INTO projects (id, organization_id, ${columns.join(', ')})
+         VALUES (${values.length + 1}, ${values.length + 2}, ${placeholders.join(', ')})
          RETURNING *`,
-        [...values, id]
+        [...values, id, tenant.organizationId]
       );
 
       return respond(res, 201, {
@@ -401,9 +347,9 @@ export default async function handler(req, res) {
     const result = await pool.query(
       `UPDATE projects
        SET ${assignments.join(', ')}, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $${values.length}
+       WHERE id = ${values.length} AND organization_id = ${values.length + 1}
        RETURNING *`,
-      values
+      [...values, tenant.organizationId]
     );
 
     if (!result.rowCount) {
@@ -426,6 +372,7 @@ export default async function handler(req, res) {
       });
     }
 
+    if (['AUTHENTICATION_REQUIRED','PERMISSION_DENIED','ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED','ORGANIZATION_SELECTION_REQUIRED','DATABASE_NOT_CONFIGURED','SESSION_CONFIGURATION_ERROR'].includes(error?.message)) return permissionErrorResponse(res, error);
     console.error('Project API error:', error?.message || 'Unknown error');
     return respond(res, 500, {
       success: false,
