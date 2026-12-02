@@ -30,10 +30,10 @@ Route::middleware('guest')->group(function () {
 
 
 Route::get('/account/security/password-enrollment', [PasswordEnrollmentController::class, 'create'])
-    ->middleware(ResolveWebsiteTenant::class)
+    ->middleware('throttle:10,1')
     ->name('password-enrollment.create');
 Route::post('/account/security/password-enrollment', [PasswordEnrollmentController::class, 'sendLink'])
-    ->middleware([ResolveWebsiteTenant::class, 'throttle:3,10'])
+    ->middleware('throttle:3,10')
     ->name('password-enrollment.send');
 
 Route::get('/account/security/password-enrollment/expired', [PasswordEnrollmentController::class, 'expired'])
