@@ -9,6 +9,7 @@ import { requirePermission, permissionErrorResponse } from '../lib/auth/permissi
 import legacyContactsHandler from '../lib/legacy-contacts-handler.js';
 import companyHandler from '../lib/companies-handler.js';
 import { syncContactNormalizedDetails } from '../lib/contact-normalized-sync.js';
+import { hasUnencryptedIdentityNumber } from '../lib/security/identity-input-guard.js';
 
 const pool = getPool();
 const defaultOrigins = [
@@ -39,23 +40,6 @@ function originAllowed(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   return true;
-}
-function hasUnencryptedIdentityNumber(value) {
-  if (Array.isArray(value)) return value.some(hasUnencryptedIdentityNumber);
-  if (!value || typeof value !== 'object') return false;
-  const sensitiveKeys = new Set([
-    'pan', 'pannumber', 'aadhaar', 'aadhaarnumber', 'aadhar', 'aadharnumber',
-    'passport', 'passportnumber', 'voterid', 'epic', 'epicnumber',
-    'drivinglicence', 'drivinglicencenumber', 'drivinglicense', 'drivinglicensenumber',
-    'identitynumber'
-  ]);
-  return Object.entries(value).some(([key, item]) => {
-    const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (sensitiveKeys.has(normalizedKey) && item !== undefined && item !== null && String(item).trim() !== '') {
-      return true;
-    }
-    return hasUnencryptedIdentityNumber(item);
-  });
 }
 
 function validateContact(contact, requireId = false) {
