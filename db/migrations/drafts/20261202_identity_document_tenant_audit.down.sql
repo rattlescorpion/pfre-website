@@ -3,6 +3,7 @@
 BEGIN;
 
 DROP TABLE IF EXISTS public.contact_identity_document_access_events;
+DROP FUNCTION IF EXISTS public.prevent_contact_identity_document_access_event_mutation();
 
 ALTER TABLE public.contact_identity_documents
     DROP CONSTRAINT IF EXISTS contact_identity_documents_org_contact_fk;
