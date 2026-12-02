@@ -6,11 +6,9 @@ Environment: Preview and Production database schema migration completed on 2026-
 
 ## Verified Preview schema
 
-The Preview database contains `contact_identity_documents` with a `bytea` encrypted-number column, masked-number column, organization ID, contact ID, document type, status and attachment reference. The table currently has a single-column foreign key from `contact_id` to `contacts(id)`, plus a separate organization foreign key.
+Preview and Production both contain `contact_identity_documents` with a `bytea` encrypted-number column, masked-number column, organization ID, contact ID, document type, status and attachment reference. Both now enforce a composite `(organization_id, contact_id)` foreign key to `contacts(organization_id,id)`. The dedicated access-event table also enforces tenant-scoped references to contacts, documents and memberships.
 
-The `contacts` table has a unique key on `(organization_id, id)`. The identity-document table does not yet have a composite contact foreign key. This means the database constraints do not currently enforce that the referenced contact belongs to the same organization as the document row. Application-level tenant scoping remains essential; a database-level composite constraint should be added before enabling document operations.
-
-The canonical `website_audit_events` table records tenant/user/membership and request metadata, but its general request audit is not a substitute for a dedicated sensitive-document access trail.
+The canonical `website_audit_events` table records general tenant/user/membership request metadata. The new `contact_identity_document_access_events` table provides a separate sensitive-document audit trail and has a database trigger that rejects UPDATE and DELETE.
 
 ## Migration files and applied database change
 
@@ -34,7 +32,7 @@ The rollback restores the prior single-column cascading contact foreign key. Rev
 3. Scope every document lookup and mutation by both `organization_id` and document/contact ID.
 4. Require dedicated permissions for masked view, reveal, create/update, delete, and export. Reveal/export must also require a purpose/reason and be rate-limited.
 5. Decrypt only after authorization and tenant-scoped lookup. Return the plaintext only in a no-store response to an authorized caller; never log it.
-6. Write an append-only access event for every successful reveal/export and denied attempt where the actor is authenticated. Audit writes must be transactionally coupled to successful mutations.
+6. Write an immutable access event for every successful create, masked-list view, and reveal. These audit writes are transactionally coupled to the corresponding operation. Denied-attempt logging and export operations remain follow-up work.
 7. Keep masked numbers as the default representation. Do not include encrypted bytes in API responses.
 8. Fail closed with a service-unavailable response while `PFRE_IDENTITY_ENCRYPTION_KEY` is absent or invalid. Do not fall back to plaintext.
 9. Plan key rotation with key-version metadata and a controlled re-encryption job before long-term production use.
@@ -43,15 +41,15 @@ The rollback restores the prior single-column cascading contact foreign key. Rev
 
 - Encryption primitive and unit tests: implemented.
 - Plaintext identity-number guard on general contact writes: implemented and covered by tests.
-- Existing identity-document schema: verified in Preview, read-only.
-- Tenant-safe identity-document FK and dedicated access-audit table: applied and verified in Preview and Production.
+- Existing identity-document schema: verified in Preview and Production.
+- Tenant-safe identity-document FK, dedicated access-audit table, and immutable audit trigger: applied and verified in Preview and Production.
 - Tenant-scoped identity-document API handler: implemented for masked listing, encrypted create, and audited reveal; routed through the existing Contacts serverless function to preserve the Vercel function limit.
 - Dedicated owner-only permissions: added in Preview and Production for masked view, reveal, manage, and export.
 - Application-level reveal and create remain fail-closed until the encryption key is configured. Production API activation additionally requires explicit feature flags.
 - `PFRE_IDENTITY_ENCRYPTION_KEY`: owner will configure later from a laptop/desktop. No key is requested or stored here.
 - Production: schema migration applied after a manual Neon snapshot. Snapshot: `pfre-production-pre-identity-doc-migration-2026-12-02`.
 
-Do not apply either SQL draft to Preview or Production until the owner approves the migration and the preflight has been run against a recoverable backup.
+The approved migration is already applied to Preview and Production. Do not reapply it. Use the rollback only after a separate explicit rollback decision and review of audit-retention implications.
 
 
 ## Applied migration verification
@@ -74,7 +72,7 @@ Read-only post-migration checks passed in both branches:
 
 Production initially lacked the composite unique index on `contacts(organization_id,id)`. The first attempt was rolled back atomically. The migration was amended to create that index, a duplicate-key preflight returned zero, and the full transaction then succeeded.
 
-This was a database-only migration. No Production application deployment or identity-document reveal endpoint was enabled. Keep the general Contacts API plaintext guard active until the application authorization, encryption, and audit integration is completed.
+This was a database migration only. The Production application branch was not deployed or switched over. Keep the general Contacts API plaintext guard active until the application changes are merged, the encryption key is configured, and the feature flags are deliberately enabled.
 
 ## Application integration progress
 
@@ -87,3 +85,6 @@ Code added on `consolidate-pfre-omni`:
 The API never returns ciphertext. Masked listing does not require the encryption key. Create and reveal fail closed when `PFRE_IDENTITY_ENCRYPTION_KEY` is absent or invalid. Reveal requires a purpose and writes its audit event in the same transaction. No identity-document API has been enabled in Production because the application changes are still on the unmerged feature branch and the required Production feature flags/key are not configured.
 
 The GitHub Actions workflow now includes the identity-document payload validation test. Do not merge PR #4 until the full CI run and branch-divergence review are complete.
+
+
+The audit-event table's immutable trigger is present in both environments. It rejects row UPDATE and DELETE operations at the database layer; privileged database owners can still alter schema or disable triggers, so production database access must remain restricted.
