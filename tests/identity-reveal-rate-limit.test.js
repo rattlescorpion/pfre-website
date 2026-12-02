@@ -17,7 +17,7 @@ test('allows the first four successful reveals', () => {
   }
 });
 
-test('blocks the fifth and subsequent successful reveal attempts', () => {
+test('blocks the next reveal after five successful reveals in the window', () => {
   assert.equal(isIdentityRevealRateLimited(5), true);
   assert.equal(isIdentityRevealRateLimited(6), true);
 });
