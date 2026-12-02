@@ -1,4 +1,3 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Pool } from 'pg';
 import { getTenantContext } from '../lib/auth/tenant-context.js';
 
@@ -12,37 +11,6 @@ function send(res, status, data) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   return res.status(status).json(data);
-}
-function getCookie(req) {
-  for (const part of String(req.headers.cookie || '').split(';')) {
-    const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i).trim() === COOKIE) return part.slice(i + 1).trim();
-  }
-  return '';
-}
-function auth(req) {
-  const secret = process.env.SESSION_SECRET, token = getCookie(req);
-  if (!secret || secret.length < 32) return { status: 503, message: 'Server authentication is not configured.' };
-  if (!token || token.length > 4096) return { status: 401, message: 'Please sign in first.' };
-  const i = token.lastIndexOf('.');
-  if (i < 1 || i === token.length - 1) return { status: 401, message: 'Invalid session.' };
-  const part = token.slice(0, i);
-  const expected = Buffer.from(createHmac('sha256', secret).update(part).digest('base64url'));
-  const supplied = Buffer.from(token.slice(i + 1));
-  if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return { status: 401, message: 'Invalid session.' };
-  try {
-    const p = JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
-    if (typeof p.email !== 'string' || !ROLES.has(p.role) || !Number.isInteger(p.exp) || p.exp <= Date.now() / 1000) return { status: 401, message: 'Session expired.' };
-  } catch { return { status: 401, message: 'Invalid session.' }; }
-  return null;
-}
-function sameOrigin(req) {
-  if (!req.headers.origin) return true;
-  try {
-    const origin = new URL(req.headers.origin);
-    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
-    return origin.protocol === 'https:' && origin.host.toLowerCase() === host.toLowerCase();
-  } catch { return false; }
 }
 const fields = {
   title:['title','text',255], intent:['intent','enum',['buy','rent','commercial']], bhk:['bhk','int',0,1000],
@@ -83,24 +51,6 @@ function mapRow(r) {
     reraId:r.rera_id??'',featured:r.featured===true,images:Array.isArray(r.images)?r.images:[],
     amenities:Array.isArray(r.amenities)?r.amenities:[],createdAt:r.created_at??null,isDeleted:r.is_deleted===true,
     deletedAt:r.deleted_at??null,updatedAt:r.updated_at??null };
-}
-async function syncGithubBackup(property) {
-  const token=process.env.GITHUB_TOKEN, owner=process.env.REPO_OWNER, repo=process.env.REPO_NAME;
-  if(!token||!owner||!repo) throw new Error('GitHub backup is not configured.');
-  const url='https://api.github.com/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo)+'/contents/data/properties.json';
-  const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'PFRE-Property-Management'};
-  const response=await fetch(url,{headers,cache:'no-store'});
-  if(!response.ok) throw new Error('GitHub read failed with HTTP '+response.status+'.');
-  const file=await response.json();
-  if(file.encoding!=='base64'||typeof file.content!=='string') throw new Error('GitHub property catalog format is invalid.');
-  let list;
-  try { list=JSON.parse(Buffer.from(file.content,'base64').toString('utf8')); } catch { throw new Error('GitHub property catalog contains invalid JSON.'); }
-  if(!Array.isArray(list)) throw new Error('GitHub property catalog must be an array.');
-  const index=list.findIndex(item=>item&&item.id===property.id);
-  if(index<0) throw new Error('This property exists in PostgreSQL but not in the GitHub catalogue; backup was not allowed to create or duplicate a listing.');
-  list[index]={...list[index],...property};
-  const saved=await fetch(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'Sync property '+property.id+' via PFRE management',content:Buffer.from(JSON.stringify(list,null,2),'utf8').toString('base64'),sha:file.sha})});
-  if(!saved.ok) throw new Error('GitHub backup update failed with HTTP '+saved.status+'.');
 }
 export default async function handler(req,res) {
   if(req.method!=='POST'){res.setHeader('Allow','POST');return send(res,405,{success:false,message:'Method not allowed.'});}
