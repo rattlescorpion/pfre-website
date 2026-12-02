@@ -38,7 +38,7 @@ test('fails closed for missing or malformed keys and empty values', () => {
 });
 
 test('masks identity numbers without exposing all digits', () => {
-  assert.equal(maskIdentityNumber('ABCDE1234F'), '••••••1234F');
+  assert.equal(maskIdentityNumber('ABCDE1234F'), '••••••234F');
   assert.equal(maskIdentityNumber('123'), '•••');
   assert.equal(maskIdentityNumber(''), '');
 });
