@@ -35,8 +35,9 @@ The enrollment token table migration has not been run. The flow has not been run
 Important remaining work:
 - The legacy property endpoints now use the shared canonical tenant resolver and organization-scoped SQL. They still require live Preview tests with authenticated accounts in two separate organizations before they can be considered fully validated.
 - The property publication migration and rollback remain drafts and have not been applied to Preview or Production.
-- A dedicated publish/unpublish action and publication audit integration are not yet implemented.
-- The property create path writes the authenticated organization_id. The Preview schema already contains this column; no schema migration was applied in this run.
+- `api/manage-property.js` now includes explicit publish/unpublish actions. Both require `sales.manage`, lock the tenant-owned property row, update publication metadata, and write an append-only `property_publication_events` record in the same transaction. These actions remain unusable until the draft publication migration is applied.
+- The property create path writes the authenticated organization_id and rejects an ID conflict owned by another organization. The Preview schema already contains this column; no schema migration was applied in this run.
+- `api/add-property.js` and `api/manage-property.js` no longer perform request-time DDL. Property management no longer writes changes directly into the public JSON catalogue; only the explicit publication path is intended to expose database listings.
 - The four existing JSON listings are retained as the currently curated public catalogue; their publication approval has not been re-audited in this change.
 
 ## Verification performed
@@ -48,6 +49,6 @@ Source-level checks confirmed:
 - Public GET has no runtime property ALTER TABLE and requires published status for database rows.
 - New property creation no longer calls the public JSON backup writer.
 
-Vercel Preview deployment `dpl_HY21sCHtdxxhYNrfLLTfo7eWLPe2` completed with state READY from commit `13473bd295a62eff921ae67e671ae71b3cfd7a6a`. Build logs show dependency installation and deployment completed; one npm configuration warning was reported. The live protected API was not end-to-end exercised with an authenticated user.
+Vercel Preview deployment `dpl_HY21sCHtdxxhYNrfLLTfo7eWLPe2` completed READY for commit `13473bd295a62eff921ae67e671ae71b3cfd7a6a`. Further tenant-scoping and publish/unpublish code was committed after that deployment, so it must be validated in the subsequent Preview build. The live protected API was not end-to-end exercised with an authenticated user.
 
 No PHP/Node automated test suite, database migration, Production write, or authentication cutover was executed in this run.
