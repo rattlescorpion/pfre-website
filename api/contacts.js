@@ -40,8 +40,27 @@ function originAllowed(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   return true;
 }
+function hasUnencryptedIdentityNumber(value) {
+  if (Array.isArray(value)) return value.some(hasUnencryptedIdentityNumber);
+  if (!value || typeof value !== 'object') return false;
+  const sensitiveKeys = new Set([
+    'pan', 'pannumber', 'aadhaar', 'aadhaarnumber', 'aadhar', 'aadharnumber',
+    'passport', 'passportnumber', 'voterid', 'epic', 'epicnumber',
+    'drivinglicence', 'drivinglicencenumber', 'drivinglicense', 'drivinglicensenumber',
+    'identitynumber'
+  ]);
+  return Object.entries(value).some(([key, item]) => {
+    const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (sensitiveKeys.has(normalizedKey) && item !== undefined && item !== null && String(item).trim() !== '') {
+      return true;
+    }
+    return hasUnencryptedIdentityNumber(item);
+  });
+}
+
 function validateContact(contact, requireId = false) {
   if (!contact || typeof contact !== 'object' || Array.isArray(contact)) return 'A valid contact object is required.';
+  if (hasUnencryptedIdentityNumber(contact)) return 'Identity document numbers are temporarily unavailable until encrypted storage and access controls are enabled.';
   if (!contact.name || typeof contact.name !== 'object' || typeof contact.name.displayName !== 'string' || !contact.name.displayName.trim()) return 'Contact display name is required.';
   if (contact.name.displayName.length > 255) return 'Contact display name is too long.';
   if (requireId && (typeof contact.id !== 'string' || !contact.id.trim() || contact.id.length > 64)) return 'A valid contact ID is required.';
