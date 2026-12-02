@@ -45,7 +45,9 @@ The rollback restores the prior single-column cascading contact foreign key. Rev
 - Plaintext identity-number guard on general contact writes: implemented and covered by tests.
 - Existing identity-document schema: verified in Preview, read-only.
 - Tenant-safe identity-document FK and dedicated access-audit table: applied and verified in Preview and Production.
-- Identity-document application endpoints, authorization, decryption, and audit integration: not yet implemented.
+- Tenant-scoped identity-document API handler: implemented for masked listing, encrypted create, and audited reveal; routed through the existing Contacts serverless function to preserve the Vercel function limit.
+- Dedicated owner-only permissions: added in Preview and Production for masked view, reveal, manage, and export.
+- Application-level reveal and create remain fail-closed until the encryption key is configured. Production API activation additionally requires explicit feature flags.
 - `PFRE_IDENTITY_ENCRYPTION_KEY`: owner will configure later from a laptop/desktop. No key is requested or stored here.
 - Production: schema migration applied after a manual Neon snapshot. Snapshot: `pfre-production-pre-identity-doc-migration-2026-12-02`.
 
@@ -73,3 +75,15 @@ Read-only post-migration checks passed in both branches:
 Production initially lacked the composite unique index on `contacts(organization_id,id)`. The first attempt was rolled back atomically. The migration was amended to create that index, a duplicate-key preflight returned zero, and the full transaction then succeeded.
 
 This was a database-only migration. No Production application deployment or identity-document reveal endpoint was enabled. Keep the general Contacts API plaintext guard active until the application authorization, encryption, and audit integration is completed.
+
+## Application integration progress
+
+Code added on `consolidate-pfre-omni`:
+- `lib/contact-identity-documents-handler.js`: tenant-scoped masked listing, encrypted document creation, purpose-required reveal, membership revalidation, and transactional access audit events.
+- `api/contacts.js`: routes `__pfre_resource=identity-documents` through the existing serverless function; Production additionally requires `PFRE_SAAS_TENANT_AUTH_ENABLED=true` and `PFRE_IDENTITY_DOCUMENTS_ENABLED=true`.
+- `tests/contact-identity-documents-handler.test.js`: payload validation tests.
+- `db/migrations/drafts/20261202_contact_identity_document_permissions.sql` and rollback: dedicated permissions; currently granted only to the owner role.
+
+The API never returns ciphertext. Masked listing does not require the encryption key. Create and reveal fail closed when `PFRE_IDENTITY_ENCRYPTION_KEY` is absent or invalid. Reveal requires a purpose and writes its audit event in the same transaction. No identity-document API has been enabled in Production because the application changes are still on the unmerged feature branch and the required Production feature flags/key are not configured.
+
+The GitHub Actions workflow now includes the identity-document payload validation test. Do not merge PR #4 until the full CI run and branch-divergence review are complete.
