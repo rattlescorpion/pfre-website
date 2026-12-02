@@ -236,3 +236,17 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 6. Sensitive identity-document values remain excluded from plaintext persistence. The identity-document encryption/key-management and safe masked-read contract must be completed before enabling that feature.
 
 **Status:** Source implementation and Preview build are present; shared Preview schema rollout and authenticated end-to-end certification are not complete. Production remains untouched.
+
+
+## Shared Preview migration — 2026-12-02
+
+1. Received explicit user approval to apply the additive Company 360°, Contact 360°, Project phase/RERA and Property measurement/timeline schema to shared Neon Preview only.
+2. Target verified as Neon project `nameless-morning-40071811`, database `neondb`, branch ID `br-jolly-morning-bev7eorj` (`pfre-unified-preview-2026-11-19`). Production branch was not targeted.
+3. Re-read the five exact draft SQL files in `db/migrations/drafts/`. Applied the five migration groups as 43 SQL statements in one transaction. The two draft `ALTER TABLE ... ADD CONSTRAINT ... UNIQUE (organization_id,id)` statements were intentionally omitted because equivalent full, non-partial unique indexes already exist on Preview (`ux_contacts_org_id`, `ux_projects_org_id`); these indexes satisfy the composite foreign-key references and avoid redundant duplicate indexes/constraints.
+4. The transaction completed successfully. Post-migration catalog checks confirm all 18 expected 360° tables, both Contact lifecycle columns, all four Company permissions, and all four permissions assigned to the existing owner role.
+5. Verified 24 tenant-scoped foreign-key constraints across the new relationship/history tables. Verified Company, Contact, Project-phase and Property history tables are empty; no business records or demo/test records were inserted.
+6. Representative table descriptions for `companies`, `contact_employment_links`, `project_phases` and `property_area_measurements` match the intended columns, composite tenant relationships and check constraints.
+7. The Vercel Preview deployment for documentation commit `2e725690504f34046b3757d17636f28b131a9139` is `READY` (deployment `dpl_HPfAzDv37SBsgTn6eZNjjjsgjb1u`). This is a documentation-only deployment; it does not certify authenticated API behaviour.
+8. Still outstanding: authenticated endpoint/browser smoke tests for all four modules; two-tenant isolation tests; role/permission matrix tests; create/update/rollback tests using controlled non-sensitive test records; identity-document encryption and masked-read implementation; UI responsive verification. No Production migration/deployment and no PR merge occurred.
+
+**Shared Preview schema status:** Applied and catalog-verified. **Application E2E status:** Not yet certified.
