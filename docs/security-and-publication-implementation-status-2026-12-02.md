@@ -72,3 +72,25 @@ Still not completed:
 - Preview currently has one organization only; cross-organization isolation tests require a second isolated tenant and authenticated test users.
 - No authenticated publish/unpublish API E2E test has been run.
 - No Production database migration, Production deployment, or live user/password change has occurred.
+
+
+## Update — canonical login implementation, 2026-12-02 04:50 UTC
+
+Implemented on `consolidate-pfre-omni`:
+
+- Node `lib/auth-login.js` now verifies the bcrypt password hash stored in `public.app_users.password_hash` using `bcryptjs`. Laravel's `$2y$` bcrypt prefix is normalized to the compatible `$2b$` representation for the Node verifier.
+- Node login now requires an active app user, exactly one active organization membership, an active organization, and an owner/admin/super_admin role assignment. It loads permissions from organization-scoped role assignments and enabled modules; it no longer issues wildcard permissions.
+- Laravel `LoginController` now verifies the same canonical `app_users.password_hash` using Laravel's Hash facade, checks the active organization membership and DB role assignment, updates last_login_at, and issues the same signed cookie format.
+- The role claim in the signed cookie is retained only as a compatibility marker for existing verifiers. Laravel middleware and Node tenant context continue to reload actual roles and permissions from PostgreSQL.
+- Replaced the previous Laravel authentication feature tests with tests for valid canonical login, invalid password, no active membership, and ambiguous multiple active memberships.
+- Added `bcryptjs` to the root Node dependencies.
+
+Deployment/verification:
+- Vercel Preview deployment `dpl_HVsu4UveH5fy6hTtM3xrCh23aqWp` is READY for commit `e12cc29fb4696444fb3ed6b78f2053767485803c`. This deployment includes the Node canonical login code and dependency.
+- Render Laravel Preview's deployment for the canonical-login commit is still queued behind an earlier update-in-progress deployment. It has not yet been verified live.
+- The Laravel PHPUnit suite has not been executed; the new tests are committed but remain unverified at runtime.
+- No login was performed against the user's account. The only Preview app_user still has a null password_hash, and no password was set.
+- Enrollment email delivery has not been verified; SMTP/provider configuration is still an external prerequisite.
+- No Production login code, environment variables, data, or deployments were changed.
+
+Next: wait for and verify the Render Preview deployment; run the Laravel feature tests in an isolated test database; test the enrollment email through a verified mail transport; then create an isolated second-organization fixture and exercise Node/Laravel tenant isolation. Only after those pass should the canonical login be considered ready for rollout.
