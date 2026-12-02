@@ -234,7 +234,13 @@ function mergeProperties(githubProperties, databaseProperties, limit) {
 
 export default async function handler(req, res) {
   const resource = Array.isArray(req.query?.__pfre_resource) ? req.query.__pfre_resource[0] : req.query?.__pfre_resource;
-  if (resource === '360') return property360Handler(req, res);
+  if (resource === '360') {
+    if (process.env.VERCEL_ENV === 'production' && process.env.PFRE_SAAS_TENANT_AUTH_ENABLED !== 'true') {
+      res.setHeader('Cache-Control', 'no-store, private');
+      return res.status(503).json({ success: false, code: 'PROPERTY_360_NOT_ENABLED', error: 'Property 360 management is not enabled in this environment.' });
+    }
+    return property360Handler(req, res);
+  }
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
 
