@@ -43,6 +43,9 @@
         <section class="login-card" aria-labelledby="login-title">
             <h1 id="login-title">Welcome back</h1>
             <p class="intro">Sign in to your PFRE workspace.</p>
+            @if (session('status'))
+                <div role="status" aria-live="polite" class="alert" style="border-color:#bbf7d0;background:#f0fdf4;color:#166534">{{ session('status') }}</div>
+            @endif
             @if ($errors->any())
                 <div role="alert" aria-live="assertive" class="alert">{{ $errors->first() }}</div>
             @endif
