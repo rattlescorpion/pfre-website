@@ -350,7 +350,7 @@ async function saveToDatabase(property, organizationId) {
   try {
     // Schema changes belong in versioned migrations, never in request handlers.
 
-    await client.query(`
+    const saved = await client.query(`
       INSERT INTO properties (
         id, organization_id, title, intent, bhk, locality, property_type, property_category,
         authority_name, authority_details, furnishing, address, price_display, price_numeric,
@@ -396,6 +396,10 @@ async function saveToDatabase(property, organizationId) {
       property.foodPreference, property.rentalPolicy, property.reraId, property.featured,
       JSON.stringify(property.images), JSON.stringify(property.amenities), property.createdAt
     ]);
+
+    if (saved.rowCount !== 1) {
+      throw new Error('The property ID is already in use by another organization.');
+    }
 
     return true;
   } finally {
