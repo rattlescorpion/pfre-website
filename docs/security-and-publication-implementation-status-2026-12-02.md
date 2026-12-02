@@ -94,3 +94,16 @@ Deployment/verification:
 - No Production login code, environment variables, data, or deployments were changed.
 
 Next: wait for and verify the Render Preview deployment; run the Laravel feature tests in an isolated test database; test the enrollment email through a verified mail transport; then create an isolated second-organization fixture and exercise Node/Laravel tenant isolation. Only after those pass should the canonical login be considered ready for rollout.
+
+
+## Update — Preview public-catalogue fallback and security CI, 2026-12-02 14:15 UTC
+
+- A live request to the new Vercel Preview deployment's `/api/properties` returned HTTP 500. Vercel runtime logs identified the precise cause: the configured Preview GitHub API token returned HTTP 401. No token value was exposed or changed.
+- Added a deployment-bundled, read-only `data/properties.json` fallback for GitHub API 401/403 responses. The normal GitHub API read remains the primary catalogue source; PostgreSQL remains the source for explicitly published database records. This prevents an expired/revoked GitHub token from taking the public catalogue offline.
+- Added tests for the bundled catalogue loader and its limit/deleted-record handling.
+- Added tests for the five-successful-reveals-per-ten-minute rate-limit policy.
+- Updated CI path filters to run when API, library, migration-draft, test, or Vercel rewrite changes are pushed. The workflow now includes both new test files.
+- The Preview database was checked read-only: two non-deleted database properties remain drafts; published database properties: zero. The public database query returned zero rows as expected. The existing four curated JSON listings remain the bundled fallback.
+- This code change does not alter database records, apply migrations, or enable Production publication.
+
+The fallback change is committed on `consolidate-pfre-omni` and awaits the next Vercel Preview deployment and GitHub Actions test run. The Vercel Preview request must be repeated after deployment to confirm the 401 no longer causes HTTP 500.
