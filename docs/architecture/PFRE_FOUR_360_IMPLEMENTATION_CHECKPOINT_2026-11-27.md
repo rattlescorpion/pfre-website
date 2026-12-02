@@ -265,3 +265,19 @@ A read-only source review of the public property catalogue and legacy property w
 7. The current legacy public property response is therefore not yet certified for multi-tenant data isolation. Authenticated API/browser tests and two-tenant tests remain release gates.
 
 **Updated release decision:** NOT READY FOR PRODUCTION. Preview schema and builds are not sufficient evidence for Production readiness. Required before release: define and implement listing publication/visibility, scope all private property reads/writes to the active organization, remove runtime DDL from request handlers, complete identity-data encryption/key management, run authenticated two-tenant and role tests for all four 360° modules, reconcile the 735-ahead/167-behind branch divergence, and obtain explicit approval before merge, Production migration or deployment.
+
+
+## Follow-up — public listing source contract and branch count refresh (2026-12-02 02:35 UTC)
+
+Read-only inspection of `data/properties.json` and the property API paths adds an important detail to the publication decision:
+
+- The tracked GitHub catalogue currently contains four listing records and includes the public-facing listing fields (title, intent, locality, address, price, areas, amenities, images, RERA reference, and listing preferences).
+- The public API currently merges GitHub catalogue records with all non-deleted PostgreSQL property rows. PostgreSQL records override matching GitHub IDs, but database-only records are also added to the public result.
+- The current source does not contain a publication-state field, approval state, or explicit per-record public-visibility predicate. The four GitHub JSON records are clearly in the website catalogue, but the code alone does not establish that every other PostgreSQL row is approved for public release.
+- Therefore, the safe target contract is **explicit publication state**: a property is private/draft by default; a designated authorized publisher explicitly publishes it; the public API returns only published properties; public catalogue enrichment must be limited to those published IDs. Existing live website records must be reconciled before enabling the filter, to avoid accidentally unpublishing legitimate listings.
+- Do not treat `featured=true` as publication approval. Featured status is a merchandising attribute, not a privacy control.
+- No source data or public endpoint behavior was changed in this review. A migration/backfill and UI workflow must be designed after reconciling the four GitHub catalogue records against the Preview/Production PostgreSQL records and confirming who is authorized to publish.
+- `api/add-property.js` writes to the shared `properties` table and `api/manage-property.js` lists/updates/deletes/restores rows globally by property ID. Both are legacy global handlers and need a tenant-aware authorization contract before multi-tenant rollout.
+- The latest GitHub compare now reports `consolidate-pfre-omni` **736 commits ahead and 167 behind** `main` (diverged). The prior 735-ahead figure is stale. No rebase, merge, or PR merge was attempted.
+
+**Next implementation sequence:** (1) inventory existing Preview/Production property rows and reconcile IDs against the four published JSON records; (2) define publisher role and publication audit fields; (3) draft additive publication migration with safe backfill and rollback; (4) update create/edit UI and APIs with tenant checks and explicit publish/unpublish actions; (5) make public GET return only published rows and remove runtime DDL from request handlers; (6) test legacy compatibility, two-tenant isolation, and public visibility before release.
