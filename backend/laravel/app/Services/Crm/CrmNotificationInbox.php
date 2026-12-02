@@ -185,6 +185,19 @@ final class CrmNotificationInbox
             ->whereNotNull('lead.follow_up_at_time')
             ->where('lead.follow_up_at_time', '<=', $now)
             ->whereNull('lead.deleted_at')
+            // A persisted notification is the durable idempotency guard. This
+            // avoids driver-specific timestamp serialization differences in the
+            // lead's follow_up_notified_for marker.
+            ->whereNotExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('pfre_crm_notifications as existing')
+                    ->whereColumn('existing.organization_id', 'lead.organization_id')
+                    ->whereColumn('existing.recipient_membership_id', 'account.membership_id')
+                    ->where('existing.category', 'crm_follow_up')
+                    ->where('existing.resource_type', 'crm_lead')
+                    ->whereColumn('existing.resource_id', 'lead.id')
+                    ->whereColumn('existing.scheduled_for', 'lead.follow_up_at_time');
+            })
             ->whereNotIn('lead.stage', ['closed', 'lost'])
             ->where('member.status', 'active')
             ->where('membership.status', 'active')
