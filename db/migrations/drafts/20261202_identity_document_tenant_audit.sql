@@ -109,6 +109,13 @@ CREATE TRIGGER trg_contact_identity_document_access_events_immutable
     BEFORE UPDATE OR DELETE ON public.contact_identity_document_access_events
     FOR EACH ROW EXECUTE FUNCTION public.prevent_contact_identity_document_access_event_mutation();
 
+DROP TRIGGER IF EXISTS trg_contact_identity_document_access_events_no_truncate
+    ON public.contact_identity_document_access_events;
+
+CREATE TRIGGER trg_contact_identity_document_access_events_no_truncate
+    BEFORE TRUNCATE ON public.contact_identity_document_access_events
+    FOR EACH STATEMENT EXECUTE FUNCTION public.prevent_contact_identity_document_access_event_mutation();
+
 COMMENT ON TABLE public.contact_identity_document_access_events IS
     'Append-only audit trail for sensitive identity-document operations. Never store document numbers, ciphertext, or raw request payloads in this table.';
 
