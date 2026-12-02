@@ -40,7 +40,7 @@ final class LoginController extends Controller
         try {
             $sharedSchema = DB::connection()->getDriverName() === 'pgsql' ? 'public.' : '';
             $user = DB::table($sharedSchema . 'app_users')
-                ->whereRaw('LOWER(BTRIM(email)) = ?', [$email])
+                ->whereRaw('LOWER(TRIM(email)) = ?', [$email])
                 ->where('status', 'active')
                 ->first(['id', 'email', 'full_name', 'password_hash']);
 
