@@ -348,58 +348,7 @@ async function saveToDatabase(property, organizationId) {
   const client = await pool.connect();
 
   try {
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS properties (
-        id VARCHAR(64) PRIMARY KEY,
-        title VARCHAR(255) NOT NULL,
-        intent VARCHAR(32) NOT NULL,
-        bhk INTEGER DEFAULT 2,
-        locality VARCHAR(128) NOT NULL,
-        property_type VARCHAR(150) NOT NULL DEFAULT '',
-        property_category VARCHAR(150) NOT NULL DEFAULT '',
-        authority_name VARCHAR(150) NOT NULL DEFAULT '',
-        authority_details TEXT NOT NULL DEFAULT '',
-        furnishing VARCHAR(150) NOT NULL DEFAULT '',
-        address TEXT,
-        price_display VARCHAR(64) NOT NULL,
-        price_numeric BIGINT DEFAULT 0,
-        carpet_area INTEGER DEFAULT 0,
-        built_up_area INTEGER DEFAULT 0,
-        area_type VARCHAR(16) DEFAULT 'carpet',
-        security_deposit_display VARCHAR(100) DEFAULT '',
-        brokerage_display VARCHAR(100) DEFAULT '',
-        bathrooms INTEGER DEFAULT 2,
-        floor VARCHAR(64),
-        rera_id VARCHAR(64),
-        featured BOOLEAN DEFAULT FALSE,
-        images JSONB DEFAULT '[]'::jsonb,
-        amenities JSONB DEFAULT '[]'::jsonb,
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    await client.query(`
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_type VARCHAR(150) NOT NULL DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_category VARCHAR(150) NOT NULL DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS built_up_area INTEGER DEFAULT 0;
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS area_type VARCHAR(16) DEFAULT 'carpet';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit_display VARCHAR(100) DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS brokerage_display VARCHAR(100) DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS lift VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS pets_allowed VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS tenant_preference VARCHAR(64) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS toilet_type VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS facing VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_2w VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_4w VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_type VARCHAR(32) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';
-    `);
+    // Schema changes belong in versioned migrations, never in request handlers.
 
     await client.query(`
       INSERT INTO properties (
