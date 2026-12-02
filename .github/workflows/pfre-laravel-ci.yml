@@ -80,7 +80,7 @@ jobs:
       - name: Build frontend assets
         run: npm run build
 
-      - name: Test identity security modules
+      - name: Test identity security modules and validation
         run: node --test ../../tests/identity-encryption.test.js ../../tests/identity-input-guard.test.js ../../tests/contact-identity-documents-handler.test.js
 
 
