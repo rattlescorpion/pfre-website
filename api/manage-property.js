@@ -143,23 +143,39 @@ export default async function handler(req,res) {
     if(!/^[A-Za-z0-9_-]{1,64}$/.test(id))return send(res,400,{success:false,message:'A valid existing property ID is required.'});
     let q;
     if(body.action==='update'){
-      let v;try{v=validate(body.fields)}catch(e){return send(res,400,{success:false,message:e.message})}
-      const vals=[...v.values,id];
-      vals.push(tenant.organizationId);
-      q=await client.query('UPDATE properties SET '+v.sets.join(', ')+' WHERE id=
+      let v;
+      try { v=validate(body.fields); } catch(e) {
+        return send(res,400,{success:false,message:e.message});
+      }
+      const vals=[...v.values,id,tenant.organizationId];
+      const idPosition=v.values.length+1;
+      const organizationPosition=v.values.length+2;
+      q=await client.query(
+        'UPDATE properties SET '+v.sets.join(', ')
+        +' WHERE id=$'+idPosition
+        +' AND organization_id=$'+organizationPosition
+        +' AND is_deleted=FALSE RETURNING *',
+        vals
+      );
     } else if(body.action==='soft_delete') {
-      q=await client.query('UPDATE properties SET is_deleted=TRUE,deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND organization_id=$2 AND is_deleted=FALSE RETURNING *',[id,tenant.organizationId]);
+      q=await client.query(
+        'UPDATE properties SET is_deleted=TRUE,deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND organization_id=$2 AND is_deleted=FALSE RETURNING *',
+        [id,tenant.organizationId]
+      );
     } else {
-      q=await client.query('UPDATE properties SET is_deleted=FALSE,deleted_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND organization_id=$2 AND is_deleted=TRUE RETURNING *',[id,tenant.organizationId]);
+      q=await client.query(
+        'UPDATE properties SET is_deleted=FALSE,deleted_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND organization_id=$2 AND is_deleted=TRUE RETURNING *',
+        [id,tenant.organizationId]
+      );
     }
-    if(!q.rows.length)return send(res,404,{success:false,message:'Property not found in PostgreSQL or its current status does not allow this action.'});
+    if(!q.rows.length)return send(res,404,{success:false,message:'Property not found in this organization or its current status does not allow this action.'});
     const mapped=mapRow(q.rows[0]);
-    let github=true;
-    try { await syncGithubBackup(mapped); } catch(e) {
-      github=false;
-      console.error('PFRE GitHub backup sync failed:',e?.message||'unknown');
-    }
-    return send(res,200,{success:true,message:github?'Property change saved to PostgreSQL and synchronized to GitHub.':'Property change saved to PostgreSQL, but GitHub backup synchronization failed; reconcile the backup before making further changes.',property:mapped,storage:{database:true,github}});
+    return send(res,200,{
+      success:true,
+      message:'Property change saved to this organization database. Public catalogue synchronization is disabled until explicit publication is implemented.',
+      property:mapped,
+      storage:{database:true,github:false}
+    });
   } catch(e) {
     console.error('PFRE property management API error:',e?.message||'unknown');
     return send(res,500,{success:false,message:'Property management request failed; no permanent deletion was performed.'});
