@@ -92,6 +92,23 @@ CREATE INDEX IF NOT EXISTS ix_contact_identity_doc_access_org_actor_time
     ON public.contact_identity_document_access_events
        (organization_id, actor_membership_id, created_at DESC);
 
+
+CREATE OR REPLACE FUNCTION public.prevent_contact_identity_document_access_event_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'Identity document access audit events are immutable';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_contact_identity_document_access_events_immutable
+    ON public.contact_identity_document_access_events;
+
+CREATE TRIGGER trg_contact_identity_document_access_events_immutable
+    BEFORE UPDATE OR DELETE ON public.contact_identity_document_access_events
+    FOR EACH ROW EXECUTE FUNCTION public.prevent_contact_identity_document_access_event_mutation();
+
 COMMENT ON TABLE public.contact_identity_document_access_events IS
     'Append-only audit trail for sensitive identity-document operations. Never store document numbers, ciphertext, or raw request payloads in this table.';
 
