@@ -8,7 +8,7 @@ Environment: Preview and Production database schema migration completed on 2026-
 
 Preview and Production both contain `contact_identity_documents` with a `bytea` encrypted-number column, masked-number column, organization ID, contact ID, document type, status and attachment reference. Both now enforce a composite `(organization_id, contact_id)` foreign key to `contacts(organization_id,id)`. The dedicated access-event table also enforces tenant-scoped references to contacts, documents and memberships.
 
-The canonical `website_audit_events` table records general tenant/user/membership request metadata. The new `contact_identity_document_access_events` table provides a separate sensitive-document audit trail and has a database trigger that rejects UPDATE and DELETE.
+The canonical `website_audit_events` table records general tenant/user/membership request metadata. The new `contact_identity_document_access_events` table provides a separate sensitive-document audit trail and has a database triggers that reject UPDATE, DELETE, and TRUNCATE.
 
 ## Migration files and applied database change
 
@@ -87,4 +87,4 @@ The API never returns ciphertext. Masked listing does not require the encryption
 The GitHub Actions workflow now includes the identity-document payload validation test. Do not merge PR #4 until the full CI run and branch-divergence review are complete.
 
 
-The audit-event table's immutable trigger is present in both environments. It rejects row UPDATE and DELETE operations at the database layer; privileged database owners can still alter schema or disable triggers, so production database access must remain restricted.
+The audit-event table's immutable triggers are present in both environments. They reject UPDATE, DELETE, and TRUNCATE operations at the database layer; privileged database owners can still alter schema or disable triggers, so production database access must remain restricted.
