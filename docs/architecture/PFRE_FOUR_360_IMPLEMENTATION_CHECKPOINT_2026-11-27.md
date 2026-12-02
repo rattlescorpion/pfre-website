@@ -250,3 +250,18 @@ The Company 360° schema and RBAC seed were successfully applied and inspected o
 8. Still outstanding: authenticated endpoint/browser smoke tests for all four modules; two-tenant isolation tests; role/permission matrix tests; create/update/rollback tests using controlled non-sensitive test records; identity-document encryption and masked-read implementation; UI responsive verification. No Production migration/deployment and no PR merge occurred.
 
 **Shared Preview schema status:** Applied and catalog-verified. **Application E2E status:** Not yet certified.
+
+
+## Production-readiness review — 2026-12-02 02:03 UTC
+
+A read-only source review of the public property catalogue and legacy property write APIs identified additional release blockers. These are findings, not production changes:
+
+1. `api/properties.js` public catalogue currently selects every active row from `properties` without an `organization_id` or explicit publication/visibility predicate. It merges those rows into the public website response. In a multi-tenant deployment this can expose another tenant's private inventory unless the product's publication model explicitly marks only public listings. The current query has no such predicate.
+2. The same public catalogue executes runtime `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements during a read request. Schema changes must be moved into reviewed migrations before Production readiness; a public GET must not mutate schema.
+3. `api/add-property.js` and `api/manage-property.js` are legacy role-cookie/global-property handlers. The inspected management query paths do not use the SaaS tenant context or organization-scoped predicates. They must be reconciled with the tenant-authenticated property model before enabling multi-tenant Production writes.
+4. `api/manage-property.js` still executes runtime `CREATE TABLE IF NOT EXISTS` and `ALTER TABLE` statements. This is another Production migration-discipline blocker.
+5. The correct remediation depends on an explicit property publication contract (for example, a tenant-owned property plus a separately controlled public-listing state). Do not simply add a guessed organization ID, filter all rows, or hide every listing: that could break PFRE's current public catalogue. No code or data was changed during this review.
+6. Company, Project phase and Property 360 production routes are feature-gated by `PFRE_SAAS_TENANT_AUTH_ENABLED`; keep this unset in Production until Production schema equivalence, tenant identity/session setup, and the complete permission matrix are separately validated. The shared Preview migration does not migrate Production.
+7. The current legacy public property response is therefore not yet certified for multi-tenant data isolation. Authenticated API/browser tests and two-tenant tests remain release gates.
+
+**Updated release decision:** NOT READY FOR PRODUCTION. Preview schema and builds are not sufficient evidence for Production readiness. Required before release: define and implement listing publication/visibility, scope all private property reads/writes to the active organization, remove runtime DDL from request handlers, complete identity-data encryption/key management, run authenticated two-tenant and role tests for all four 360° modules, reconcile the 735-ahead/167-behind branch divergence, and obtain explicit approval before merge, Production migration or deployment.
