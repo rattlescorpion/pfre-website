@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Pool } from 'pg';
+import { getTenantContext } from '../lib/auth/tenant-context.js';
 
 const COOKIE = '__Host-pfre_session';
 const ROLES = new Set(['owner', 'admin', 'super_admin']);
@@ -42,25 +43,6 @@ function sameOrigin(req) {
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
     return origin.protocol === 'https:' && origin.host.toLowerCase() === host.toLowerCase();
   } catch { return false; }
-}
-async function schema(client) {
-  await client.query(`CREATE TABLE IF NOT EXISTS properties (
-    id VARCHAR(64) PRIMARY KEY, title VARCHAR(255) NOT NULL, intent VARCHAR(32) NOT NULL,
-    bhk INTEGER DEFAULT 2, locality VARCHAR(128) NOT NULL, address TEXT,
-    price_display VARCHAR(64) NOT NULL, price_numeric BIGINT DEFAULT 0,
-    carpet_area INTEGER DEFAULT 0, built_up_area INTEGER DEFAULT 0, area_type VARCHAR(16) DEFAULT 'carpet',
-    security_deposit_display VARCHAR(100) DEFAULT '', brokerage_display VARCHAR(100) DEFAULT '',
-    bathrooms INTEGER DEFAULT 2, floor VARCHAR(64), rera_id VARCHAR(64), featured BOOLEAN DEFAULT FALSE,
-    images JSONB DEFAULT '[]'::jsonb, amenities JSONB DEFAULT '[]'::jsonb, created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-  )`);
-  await client.query(`ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_type VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_category VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;`);
 }
 const fields = {
   title:['title','text',255], intent:['intent','enum',['buy','rent','commercial']], bhk:['bhk','int',0,1000],
@@ -123,18 +105,38 @@ async function syncGithubBackup(property) {
 export default async function handler(req,res) {
   if(req.method!=='POST'){res.setHeader('Allow','POST');return send(res,405,{success:false,message:'Method not allowed.'});}
   if(!sameOrigin(req)) return send(res,403,{success:false,message:'Cross-origin requests are not allowed.'});
-  const denied=auth(req); if(denied) return send(res,denied.status,{success:false,message:denied.message});
+  let tenant;
+  try {
+    tenant = await getTenantContext(req);
+  } catch (error) {
+    return send(res, error?.statusCode || 503, {
+      success: false,
+      message: error?.message === 'AUTHENTICATION_REQUIRED'
+        ? 'Please sign in first.'
+        : 'Your organization access could not be verified.'
+    });
+  }
   let body=req.body;
   if(typeof body==='string'){if(Buffer.byteLength(body)>100000)return send(res,413,{success:false,message:'Request too large.'});try{body=JSON.parse(body)}catch{return send(res,400,{success:false,message:'Invalid JSON.'})}}
   if(!body||typeof body!=='object'||Array.isArray(body)||Buffer.byteLength(JSON.stringify(body))>100000)return send(res,400,{success:false,message:'Invalid request body.'});
   if(!pool)return send(res,503,{success:false,message:'PostgreSQL is not configured; no changes were made.'});
   if(!['list','update','soft_delete','restore'].includes(body.action))return send(res,400,{success:false,message:'Action must be list, update, soft_delete, or restore.'});
+  const requiredPermission = body.action === 'list' ? 'sales.view'
+    : body.action === 'update' ? 'sales.update'
+    : body.action === 'soft_delete' ? 'sales.delete'
+    : 'sales.manage';
+  if (!tenant.permissions.includes(requiredPermission) && !tenant.permissions.includes('sales.manage')) {
+    return send(res, 403, { success: false, message: 'Your organization role does not allow this property action.' });
+  }
+
   const client=await pool.connect();
   try {
-    await schema(client);
     if(body.action==='list'){
       const include=body.includeDeleted===true;
-      const q=await client.query('SELECT * FROM properties '+(include?'':'WHERE is_deleted=FALSE ')+'ORDER BY created_at DESC NULLS LAST LIMIT 100');
+      const q=await client.query(
+        'SELECT * FROM properties WHERE organization_id=$1 '+(include?'':'AND is_deleted=FALSE ')+'ORDER BY created_at DESC NULLS LAST LIMIT 100',
+        [tenant.organizationId]
+      );
       return send(res,200,{success:true,count:q.rows.length,properties:q.rows.map(mapRow)});
     }
     const id=typeof body.id==='string'?body.id.trim():'';
@@ -143,7 +145,46 @@ export default async function handler(req,res) {
     if(body.action==='update'){
       let v;try{v=validate(body.fields)}catch(e){return send(res,400,{success:false,message:e.message})}
       const vals=[...v.values,id];
-      q=await client.query('UPDATE properties SET '+v.sets.join(', ')+' WHERE id=$'+vals.length+' AND is_deleted=FALSE RETURNING *',vals);
+      vals.push(tenant.organizationId);
+      q=await client.query('UPDATE properties SET '+v.sets.join(', ')+' WHERE id=
+    } else if(body.action==='soft_delete') {
+      q=await client.query('UPDATE properties SET is_deleted=TRUE,deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND organization_id=$2 AND is_deleted=FALSE RETURNING *',[id,tenant.organizationId]);
+    } else {
+      q=await client.query('UPDATE properties SET is_deleted=FALSE,deleted_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND organization_id=$2 AND is_deleted=TRUE RETURNING *',[id,tenant.organizationId]);
+    }
+    if(!q.rows.length)return send(res,404,{success:false,message:'Property not found in PostgreSQL or its current status does not allow this action.'});
+    const mapped=mapRow(q.rows[0]);
+    let github=true;
+    try { await syncGithubBackup(mapped); } catch(e) {
+      github=false;
+      console.error('PFRE GitHub backup sync failed:',e?.message||'unknown');
+    }
+    return send(res,200,{success:true,message:github?'Property change saved to PostgreSQL and synchronized to GitHub.':'Property change saved to PostgreSQL, but GitHub backup synchronization failed; reconcile the backup before making further changes.',property:mapped,storage:{database:true,github}});
+  } catch(e) {
+    console.error('PFRE property management API error:',e?.message||'unknown');
+    return send(res,500,{success:false,message:'Property management request failed; no permanent deletion was performed.'});
+  } finally { client.release(); }
+}
++(vals.length-1)+' AND is_deleted=FALSE AND organization_id=
+    } else if(body.action==='soft_delete') {
+      q=await client.query('UPDATE properties SET is_deleted=TRUE,deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND is_deleted=FALSE RETURNING *',[id]);
+    } else {
+      q=await client.query('UPDATE properties SET is_deleted=FALSE,deleted_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND is_deleted=TRUE RETURNING *',[id]);
+    }
+    if(!q.rows.length)return send(res,404,{success:false,message:'Property not found in PostgreSQL or its current status does not allow this action.'});
+    const mapped=mapRow(q.rows[0]);
+    let github=true;
+    try { await syncGithubBackup(mapped); } catch(e) {
+      github=false;
+      console.error('PFRE GitHub backup sync failed:',e?.message||'unknown');
+    }
+    return send(res,200,{success:true,message:github?'Property change saved to PostgreSQL and synchronized to GitHub.':'Property change saved to PostgreSQL, but GitHub backup synchronization failed; reconcile the backup before making further changes.',property:mapped,storage:{database:true,github}});
+  } catch(e) {
+    console.error('PFRE property management API error:',e?.message||'unknown');
+    return send(res,500,{success:false,message:'Property management request failed; no permanent deletion was performed.'});
+  } finally { client.release(); }
+}
++vals.length+' RETURNING *',vals);
     } else if(body.action==='soft_delete') {
       q=await client.query('UPDATE properties SET is_deleted=TRUE,deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND is_deleted=FALSE RETURNING *',[id]);
     } else {
