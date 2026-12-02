@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('app_user_password_setup_tokens')) {
+            return;
+        }
+
         Schema::create('app_user_password_setup_tokens', function (Blueprint $table) {
             $table->id();
             $table->uuid('user_id');
