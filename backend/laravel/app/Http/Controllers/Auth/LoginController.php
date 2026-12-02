@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers\\Auth;
+namespace App\Http\Controllers\Auth;
 
-use App\\Http\\Controllers\\Controller;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
-use Illuminate\\View\\View;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\View\View;
 
 final class LoginController extends Controller
 {
@@ -38,21 +38,22 @@ final class LoginController extends Controller
         }
 
         try {
-            $user = DB::table('public.app_users')
+            $sharedSchema = DB::connection()->getDriverName() === 'pgsql' ? 'public.' : '';
+            $user = DB::table($sharedSchema . 'app_users')
                 ->whereRaw('LOWER(BTRIM(email)) = ?', [$email])
                 ->where('status', 'active')
                 ->first(['id', 'email', 'full_name', 'password_hash']);
 
             $hash = is_string($user?->password_hash) ? $user->password_hash : '';
-            $validHash = preg_match('/^\\$2[aby]\\$\\d{2}\\$[.\\/A-Za-z0-9]{53}$/', $hash) === 1;
+            $validHash = preg_match('/^\$2[aby]\$\d{2}\$[.\/A-Za-z0-9]{53}$/', $hash) === 1;
             if (!$user || !$validHash || !Hash::check($credentials['password'], $hash)) {
                 return back()
                     ->withErrors(['email' => 'The supplied credentials are incorrect or this account is unavailable.'])
                     ->onlyInput('email');
             }
 
-            $memberships = DB::table('public.organization_memberships as om')
-                ->join('public.organizations as o', 'o.id', '=', 'om.organization_id')
+            $memberships = DB::table($sharedSchema . 'organization_memberships as om')
+                ->join($sharedSchema . 'organizations as o', 'o.id', '=', 'om.organization_id')
                 ->where('om.user_id', $user->id)
                 ->where('om.status', 'active')
                 ->where('o.status', 'active')
@@ -72,8 +73,8 @@ final class LoginController extends Controller
             }
 
             $membership = $memberships->first();
-            $roleKeys = DB::table('public.membership_roles as mr')
-                ->join('public.roles as r', function ($join) {
+            $roleKeys = DB::table($sharedSchema . 'membership_roles as mr')
+                ->join($sharedSchema . 'roles as r', function ($join) {
                     $join->on('r.id', '=', 'mr.role_id')
                         ->on('r.organization_id', '=', 'mr.organization_id');
                 })
@@ -90,13 +91,13 @@ final class LoginController extends Controller
                     ->onlyInput('email');
             }
 
-            DB::table('public.app_users')
+            DB::table($sharedSchema . 'app_users')
                 ->where('id', $user->id)
                 ->update([
                     'last_login_at' => now(),
                     'updated_at' => now(),
                 ]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
 
             return back()
