@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
+import { getTenantContext } from '../lib/auth/tenant-context.js';
 
 const COOKIE_NAME = '__Host-pfre_session';
 const MAX_BODY_BYTES = 100_000;
@@ -339,7 +340,7 @@ function normalizeProperty(input) {
   };
 }
 
-async function saveToDatabase(property) {
+async function saveToDatabase(property, organizationId) {
   if (!pool) {
     throw new Error('PostgreSQL is not configured.');
   }
@@ -402,7 +403,7 @@ async function saveToDatabase(property) {
 
     await client.query(`
       INSERT INTO properties (
-        id, title, intent, bhk, locality, property_type, property_category,
+        id, organization_id, title, intent, bhk, locality, property_type, property_category,
         authority_name, authority_details, furnishing, address, price_display, price_numeric,
         carpet_area, built_up_area, area_type, security_deposit_display,
         brokerage_display, bathrooms, floor, lift, pets_allowed, tenant_preference,
@@ -413,7 +414,7 @@ async function saveToDatabase(property) {
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
         $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
         $21, $22, $23, $24, $25, $26, $27, $28, $29, $30,
-        $31, $32, $33, $34, $35, $36
+        $31, $32, $33, $34, $35, $36, $37
       )
       ON CONFLICT (id) DO UPDATE SET
         title = EXCLUDED.title, intent = EXCLUDED.intent, bhk = EXCLUDED.bhk,
@@ -433,8 +434,9 @@ async function saveToDatabase(property) {
         rental_policy = EXCLUDED.rental_policy,
         rera_id = EXCLUDED.rera_id, featured = EXCLUDED.featured,
         images = EXCLUDED.images, amenities = EXCLUDED.amenities
+      WHERE properties.organization_id = EXCLUDED.organization_id
     `, [
-      property.id, property.title, property.intent, property.bhk, property.locality,
+      property.id, organizationId, property.title, property.intent, property.bhk, property.locality,
       property.propertyType, property.propertyCategory, property.authorityName,
       property.authorityDetails, property.furnishing, property.address,
       property.priceDisplay, property.priceNumeric, property.carpetArea,
@@ -548,12 +550,22 @@ export default async function handler(req, res) {
     });
   }
 
-  const auth = verifySession(req);
-
-  if (!auth.ok) {
-    return respond(res, auth.status, {
+  let tenant;
+  try {
+    tenant = await getTenantContext(req);
+  } catch (error) {
+    return respond(res, error?.statusCode || 503, {
       success: false,
-      message: auth.message
+      message: error?.message === 'AUTHENTICATION_REQUIRED'
+        ? 'Please sign in first.'
+        : 'Your organization access could not be verified.'
+    });
+  }
+
+  if (!tenant.permissions.includes('sales.create')) {
+    return respond(res, 403, {
+      success: false,
+      message: 'Your organization role does not allow property creation.'
     });
   }
 
@@ -626,7 +638,7 @@ export default async function handler(req, res) {
 
     // PostgreSQL is authoritative: do not attempt GitHub if this save fails.
     try {
-      await saveToDatabase(property);
+      await saveToDatabase(property, tenant.organizationId);
     } catch (error) {
       console.error(
         'PostgreSQL property save failed:',
