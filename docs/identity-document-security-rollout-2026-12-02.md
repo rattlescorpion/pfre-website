@@ -8,7 +8,7 @@ Environment: Preview and Production database schema migration completed on 2026-
 
 Preview and Production both contain `contact_identity_documents` with a `bytea` encrypted-number column, masked-number column, organization ID, contact ID, document type, status and attachment reference. Both now enforce a composite `(organization_id, contact_id)` foreign key to `contacts(organization_id,id)`. The dedicated access-event table also enforces tenant-scoped references to contacts, documents and memberships.
 
-The canonical `website_audit_events` table records general tenant/user/membership request metadata. The new `contact_identity_document_access_events` table provides a separate sensitive-document audit trail and has a database triggers that reject UPDATE, DELETE, and TRUNCATE.
+The canonical `website_audit_events` table records general tenant/user/membership request metadata. The new `contact_identity_document_access_events` table provides a separate sensitive-document audit trail and has database triggers that reject UPDATE, DELETE, and TRUNCATE.
 
 ## Migration files and applied database change
 
@@ -30,9 +30,9 @@ The rollback restores the prior single-column cascading contact foreign key. Rev
 1. Use a dedicated identity-document API/service; do not place document numbers in the general Contacts API payload or `contacts.raw_json`.
 2. Resolve the authenticated principal and active organization from the signed session/database membership. Never accept organization, user, or membership IDs from the request body as authority.
 3. Scope every document lookup and mutation by both `organization_id` and document/contact ID.
-4. Require dedicated permissions for masked view, reveal, create/update, delete, and export. Reveal/export must also require a purpose/reason and be rate-limited.
+4. Require dedicated permissions for masked view, reveal, create/update, delete, and export. Reveal/export must also require a purpose/reason and be rate-limited. Reveal is capped at five successful reveals per active membership in a rolling ten-minute window; the database transaction lock serializes concurrent attempts.
 5. Decrypt only after authorization and tenant-scoped lookup. Return the plaintext only in a no-store response to an authorized caller; never log it.
-6. Write an immutable access event for every successful create, masked-list view, and reveal. These audit writes are transactionally coupled to the corresponding operation. Denied-attempt logging and export operations remain follow-up work.
+6. Write an immutable access event for every successful create, masked-list view, and reveal. These audit writes are transactionally coupled to the corresponding operation. Permission-denied attempts are recorded when the referenced contact is valid and tenant-scoped; rate-limited reveal attempts are recorded as denied events. Export operations remain follow-up work.
 7. Keep masked numbers as the default representation. Do not include encrypted bytes in API responses.
 8. Fail closed with a service-unavailable response while `PFRE_IDENTITY_ENCRYPTION_KEY` is absent or invalid. Do not fall back to plaintext.
 9. Plan key rotation with key-version metadata and a controlled re-encryption job before long-term production use.
@@ -44,6 +44,8 @@ The rollback restores the prior single-column cascading contact foreign key. Rev
 - Existing identity-document schema: verified in Preview and Production.
 - Tenant-safe identity-document FK, dedicated access-audit table, and immutable audit trigger: applied and verified in Preview and Production.
 - Tenant-scoped identity-document API handler: implemented for masked listing, encrypted create, and audited reveal; routed through the existing Contacts serverless function to preserve the Vercel function limit.
+- Reveal throttling: five successful reveals per membership per rolling ten minutes, serialized with a PostgreSQL transaction advisory lock; excess attempts return HTTP 429 and are audit logged.
+- Denied-access audit: permission-denied attempts are recorded when the submitted contact belongs to the active tenant; no document number or ciphertext is stored in the event.
 - Dedicated owner-only permissions: added in Preview and Production for masked view, reveal, manage, and export.
 - Application-level reveal and create remain fail-closed until the encryption key is configured. Production API activation additionally requires explicit feature flags.
 - `PFRE_IDENTITY_ENCRYPTION_KEY`: owner will configure later from a laptop/desktop. No key is requested or stored here.
