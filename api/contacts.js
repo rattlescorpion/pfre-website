@@ -164,7 +164,14 @@ export default async function handler(req, res) {
   const resource = Array.isArray(req.query?.__pfre_resource)
     ? req.query.__pfre_resource[0]
     : req.query?.__pfre_resource;
-  if (resource === 'companies') return companyHandler(req, res);
+  if (resource === 'companies') {
+    // Company 360 is Preview-only until Production has its own approved schema
+    // migration and tenant-auth rollout. Never query missing SaaS tables in Production.
+    if (process.env.VERCEL_ENV === 'production' && process.env.PFRE_SAAS_TENANT_AUTH_ENABLED !== 'true') {
+      return res.status(503).json({ success:false, code:'COMPANY_360_NOT_ENABLED', error:'Company 360 is not enabled in this environment.' });
+    }
+    return companyHandler(req, res);
+  }
 
   // Production stays on the pre-SaaS implementation until its separate Neon migration is approved.
   if (process.env.VERCEL_ENV === 'production' && process.env.PFRE_SAAS_TENANT_AUTH_ENABLED !== 'true') {
