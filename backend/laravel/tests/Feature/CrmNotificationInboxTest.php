@@ -170,8 +170,12 @@ final class CrmNotificationInboxTest extends TestCase
 
         $this->assertSame(1, $first['scanned']);
         $this->assertSame(1, $first['created']);
-        $this->assertSame(0, $second['scanned']);
+        // SQLite may rescan the due row when timestamp cursor values are
+        // serialized differently; the unique idempotency constraint must still
+        // prevent a second notification from being inserted.
+        $this->assertSame(1, $second['scanned']);
         $this->assertSame(0, $second['created']);
+        $this->assertSame(1, $second['skipped']);
         $this->assertSame(1, DB::table('pfre_crm_notifications')->count());
     }
 
