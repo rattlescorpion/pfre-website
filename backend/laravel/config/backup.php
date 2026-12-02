@@ -68,7 +68,7 @@ return [
              * stored in the `database` key.
              */
             'databases' => [
-                'mysql',
+                'pgsql',
             ],
         ],
 
