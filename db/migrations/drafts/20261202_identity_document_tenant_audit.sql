@@ -20,6 +20,9 @@ END
 $$;
 
 -- Composite unique keys make organization scope part of every sensitive reference.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_contacts_org_id
+    ON public.contacts (organization_id, id);
+
 CREATE UNIQUE INDEX IF NOT EXISTS ux_contact_identity_documents_org_id
     ON public.contact_identity_documents (organization_id, id);
 
