@@ -67,6 +67,20 @@ final class PasswordEnrollmentController extends Controller
             return back()->with('status', 'Password enrollment is unavailable for this account.');
         }
 
+        $mailer = (string) config('mail.default');
+        $fromAddress = (string) config('mail.from.address');
+        $appUrl = (string) config('app.url');
+        if (
+            in_array($mailer, ['log', 'array'], true)
+            || $fromAddress === ''
+            || str_ends_with(mb_strtolower($fromAddress), '@example.com')
+            || !str_starts_with($appUrl, 'https://')
+        ) {
+            return back()->withErrors([
+                'enrollment' => 'Secure email delivery is not configured. Please contact the administrator.',
+            ]);
+        }
+
         $token = Str::random(64);
         $tokenHash = hash('sha256', $token);
         $expiresAt = now()->addMinutes(self::TOKEN_MINUTES);
@@ -111,7 +125,7 @@ final class PasswordEnrollmentController extends Controller
         return back()->with('status', 'A one-time password setup link has been sent to the registered email address.');
     }
 
-    public function show(string $token): View|RedirectResponse
+    public function show(string $token): View|RedirectResponse|Response
     {
         if (!preg_match('/^[A-Za-z0-9]{64}$/', $token)) {
             return redirect()->route('password-enrollment.expired');
@@ -131,10 +145,12 @@ final class PasswordEnrollmentController extends Controller
             return redirect()->route('password-enrollment.expired');
         }
 
-        return view('auth.password-enrollment-set', [
+        return response()->view('auth.password-enrollment-set', [
             'token' => $token,
             'email' => $this->maskEmail((string) $record->email),
-        ]);
+        ])->header('Cache-Control', 'no-store, max-age=0')
+          ->header('Referrer-Policy', 'no-referrer')
+          ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function store(Request $request, string $token): RedirectResponse
