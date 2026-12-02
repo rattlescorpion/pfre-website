@@ -70,7 +70,7 @@ export default async function handler(req,res) {
   if(typeof body==='string'){if(Buffer.byteLength(body)>100000)return send(res,413,{success:false,message:'Request too large.'});try{body=JSON.parse(body)}catch{return send(res,400,{success:false,message:'Invalid JSON.'})}}
   if(!body||typeof body!=='object'||Array.isArray(body)||Buffer.byteLength(JSON.stringify(body))>100000)return send(res,400,{success:false,message:'Invalid request body.'});
   if(!pool)return send(res,503,{success:false,message:'PostgreSQL is not configured; no changes were made.'});
-  if(!['list','update','soft_delete','restore'].includes(body.action))return send(res,400,{success:false,message:'Action must be list, update, soft_delete, or restore.'});
+  if(!['list','update','soft_delete','restore','publish','unpublish'].includes(body.action))return send(res,400,{success:false,message:'Action must be list, update, soft_delete, restore, publish, or unpublish.'});
   const requiredPermission = body.action === 'list' ? 'sales.view'
     : body.action === 'update' ? 'sales.update'
     : body.action === 'soft_delete' ? 'sales.delete'
@@ -92,7 +92,56 @@ export default async function handler(req,res) {
     const id=typeof body.id==='string'?body.id.trim():'';
     if(!/^[A-Za-z0-9_-]{1,64}$/.test(id))return send(res,400,{success:false,message:'A valid existing property ID is required.'});
     let q;
-    if(body.action==='update'){
+    if(body.action==='publish' || body.action==='unpublish') {
+      if (!tenant.permissions.includes('sales.manage')) {
+        return send(res,403,{success:false,message:'Only an authorized property manager can publish or unpublish listings.'});
+      }
+      await client.query('BEGIN');
+      try {
+        const current = await client.query(
+          'SELECT id, publication_status FROM properties WHERE id=$1 AND organization_id=$2 AND is_deleted=FALSE FOR UPDATE',
+          [id,tenant.organizationId]
+        );
+        if (!current.rows.length) {
+          await client.query('ROLLBACK');
+          return send(res,404,{success:false,message:'Property not found in this organization.'});
+        }
+        const previousStatus = current.rows[0].publication_status || 'draft';
+        const nextStatus = body.action === 'publish' ? 'published' : 'unpublished';
+        if (previousStatus === nextStatus) {
+          await client.query('ROLLBACK');
+          return send(res,409,{success:false,message:'Property already has the requested publication status.'});
+        }
+        const update = await client.query(
+          `UPDATE properties
+              SET publication_status=$1,
+                  published_at=CASE WHEN $1='published' THEN CURRENT_TIMESTAMP ELSE published_at END,
+                  published_by_user_id=CASE WHEN $1='published' THEN $2::uuid ELSE published_by_user_id END,
+                  unpublished_at=CASE WHEN $1='unpublished' THEN CURRENT_TIMESTAMP ELSE NULL END,
+                  publication_updated_at=CURRENT_TIMESTAMP,
+                  updated_at=CURRENT_TIMESTAMP
+            WHERE id=$3 AND organization_id=$4
+            RETURNING *`,
+          [nextStatus,tenant.userId,id,tenant.organizationId]
+        );
+        await client.query(
+          `INSERT INTO property_publication_events
+             (organization_id,property_id,actor_user_id,previous_status,new_status,event_type)
+           VALUES ($1,$2,$3,$4,$5,$6)`,
+          [tenant.organizationId,id,tenant.userId,previousStatus,nextStatus,body.action === 'publish' ? 'published' : 'unpublished']
+        );
+        await client.query('COMMIT');
+        return send(res,200,{
+          success:true,
+          message:nextStatus === 'published' ? 'Property published to the public website.' : 'Property unpublished from the public website.',
+          property:mapRow(update.rows[0]),
+          publication:{status:nextStatus,published:nextStatus === 'published'}
+        });
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      }
+    } else if(body.action==='update'){
       let v;
       try { v=validate(body.fields); } catch(e) {
         return send(res,400,{success:false,message:e.message});
