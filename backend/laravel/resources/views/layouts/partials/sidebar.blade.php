@@ -17,6 +17,7 @@
     <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-5" aria-label="Main navigation">
         <p class="px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[.16em] text-gray-400 dark:text-gray-500">Workspace</p>
         <x-sidebar-link href="{{ route('dashboard') }}" :active="request()->routeIs('dashboard')" icon="M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6">Dashboard</x-sidebar-link>
+        <x-sidebar-link href="{{ route('password-enrollment.create') }}" :active="request()->routeIs('password-enrollment.*')" icon="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2Zm2-11V7a4 4 0 1 1 8 0v2">Account Security</x-sidebar-link>
 
         <p class="px-3 pb-2 pt-6 text-[10px] font-extrabold uppercase tracking-[.16em] text-gray-400 dark:text-gray-500">Customer management</p>
         <x-sidebar-link href="{{ route('crm.leads.create') }}" :active="request()->routeIs('crm.leads.*')" icon="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-1v6m3-3h-6">Add Lead</x-sidebar-link>
