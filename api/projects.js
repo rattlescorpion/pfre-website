@@ -223,7 +223,13 @@ export default async function handler(req, res) {
   const resource = Array.isArray(req.query?.__pfre_resource)
     ? req.query.__pfre_resource[0]
     : req.query?.__pfre_resource;
-  if (resource === 'phases') return projectPhasesHandler(req, res);
+  if (resource === 'phases') {
+    if (process.env.VERCEL_ENV === 'production' && process.env.PFRE_SAAS_TENANT_AUTH_ENABLED !== 'true') {
+      res.setHeader('Cache-Control', 'no-store, private');
+      return res.status(503).json({ success: false, code: 'PROJECT_PHASES_NOT_ENABLED', error: 'Project phase management is not enabled in this environment.' });
+    }
+    return projectPhasesHandler(req, res);
+  }
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
