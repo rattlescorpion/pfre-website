@@ -29,13 +29,14 @@ The enrollment token table migration has not been run. The flow has not been run
 - `api/properties.js` no longer runs ALTER TABLE statements during public GET requests.
 - Database properties are included only when the versioned publication column exists and the row status is `published`.
 - If the publication migration is absent, database rows fail closed (none are exposed). The existing curated JSON catalogue remains the public catalogue.
-- `api/add-property.js` no longer writes newly created records into `data/properties.json`; that file is public and must not be used as a draft backup store.
+- `api/add-property.js` requires a valid canonical tenant context and `sales.create`, writes `organization_id`, rejects cross-tenant ID conflicts, no longer runs request-time DDL, and does not write drafts into `data/properties.json`.
+- `api/manage-property.js` now requires canonical tenant context and action-specific sales permissions; list/update/delete/restore queries are scoped to the authenticated organization. Request-time DDL and public JSON synchronization were removed.
 
 Important remaining work:
-- The legacy add-property and manage-property handlers still need canonical membership/permission validation and tenant-scoped SQL. Do not enable/deploy the create/manage flow as a SaaS-safe workflow until that is completed.
+- The legacy property endpoints now use the shared canonical tenant resolver and organization-scoped SQL. They still require live Preview tests with authenticated accounts in two separate organizations before they can be considered fully validated.
 - The property publication migration and rollback remain drafts and have not been applied to Preview or Production.
 - A dedicated publish/unpublish action and publication audit integration are not yet implemented.
-- The new property create path must write the authenticated organization_id; review its existing SQL before re-enabling creation against the tenant-scoped properties schema.
+- The property create path writes the authenticated organization_id. The Preview schema already contains this column; no schema migration was applied in this run.
 - The four existing JSON listings are retained as the currently curated public catalogue; their publication approval has not been re-audited in this change.
 
 ## Verification performed
@@ -47,4 +48,6 @@ Source-level checks confirmed:
 - Public GET has no runtime property ALTER TABLE and requires published status for database rows.
 - New property creation no longer calls the public JSON backup writer.
 
-No PHP/Node test suite, migration, deployment, Production write, or login cutover was executed in this run.
+Vercel Preview deployment `dpl_HY21sCHtdxxhYNrfLLTfo7eWLPe2` completed with state READY from commit `13473bd295a62eff921ae67e671ae71b3cfd7a6a`. Build logs show dependency installation and deployment completed; one npm configuration warning was reported. The live protected API was not end-to-end exercised with an authenticated user.
+
+No PHP/Node automated test suite, database migration, Production write, or authentication cutover was executed in this run.
