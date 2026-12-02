@@ -8,6 +8,7 @@ import { getTenantContext } from '../lib/auth/tenant-context.js';
 import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
 import legacyContactsHandler from '../lib/legacy-contacts-handler.js';
 import companyHandler from '../lib/companies-handler.js';
+import handleContactIdentityDocuments from '../lib/contact-identity-documents-handler.js';
 import { syncContactNormalizedDetails } from '../lib/contact-normalized-sync.js';
 import { hasUnencryptedIdentityNumber } from '../lib/security/identity-input-guard.js';
 
@@ -174,6 +175,23 @@ export default async function handler(req, res) {
       return res.status(503).json({ success:false, code:'COMPANY_360_NOT_ENABLED', error:'Company 360 is not enabled in this environment.' });
     }
     return companyHandler(req, res);
+  }
+
+  if (resource === 'identity-documents') {
+    // Sensitive identity-document operations remain opt-in in Production.
+    if (process.env.VERCEL_ENV === 'production' &&
+        (process.env.PFRE_SAAS_TENANT_AUTH_ENABLED !== 'true' ||
+         process.env.PFRE_IDENTITY_DOCUMENTS_ENABLED !== 'true')) {
+      return res.status(503).json({
+        success:false,
+        code:'IDENTITY_DOCUMENTS_NOT_ENABLED',
+        error:'Identity-document services are not enabled in this environment.'
+      });
+    }
+    headers(res);
+    if (!originAllowed(req, res)) return;
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    return handleContactIdentityDocuments(req, res);
   }
 
   // Production stays on the pre-SaaS implementation until its separate Neon migration is approved.
