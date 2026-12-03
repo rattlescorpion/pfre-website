@@ -1,0 +1,81 @@
+<?php
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordEnrollmentController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LeadController;
+use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\Hrms\EmployeeController;
+use App\Http\Middleware\ResolveWebsiteTenant;
+
+Route::get('/healthz', static fn () => response()->json(['status' => 'ok']))->name('healthz');
+
+Route::get('/healthz/database', static function () {
+    try {
+        DB::select('select 1');
+        return response()->json(['status' => 'ok', 'database' => 'connected']);
+    } catch (\Throwable) {
+        return response()->json(['status' => 'error', 'database' => 'unavailable'], 503);
+    }
+})->name('healthz.database');
+
+Route::view('/', 'welcome')->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+});
+
+
+Route::get('/account/security/password-enrollment', [PasswordEnrollmentController::class, 'create'])
+    ->middleware('throttle:10,1')
+    ->name('password-enrollment.create');
+Route::post('/account/security/password-enrollment', [PasswordEnrollmentController::class, 'sendLink'])
+    ->middleware('throttle:3,10')
+    ->name('password-enrollment.send');
+
+Route::get('/account/security/password-enrollment/expired', [PasswordEnrollmentController::class, 'expired'])
+    ->name('password-enrollment.expired');
+Route::get('/account/security/password-enrollment/{token}', [PasswordEnrollmentController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:10,1')
+    ->name('password-enrollment.form');
+Route::post('/account/security/password-enrollment/{token}', [PasswordEnrollmentController::class, 'store'])
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:5,1')
+    ->name('password-enrollment.store');
+
+Route::post('/logout', [LoginController::class, 'destroy'])
+    ->middleware(ResolveWebsiteTenant::class)
+    ->name('logout');
+
+Route::middleware(ResolveWebsiteTenant::class)->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->middleware('website.permission:dashboard.view')
+        ->name('dashboard');
+
+    Route::prefix('crm')->name('crm.')->middleware('website.permission:crm.view')->group(function () {
+        Route::get('/leads/create', [LeadController::class, 'create'])
+            ->middleware('website.permission:crm.create')
+            ->name('leads.create');
+        Route::post('/leads', [LeadController::class, 'store'])
+            ->middleware('website.permission:crm.create')
+            ->name('leads.store');
+    });
+
+    Route::prefix('inventory')->name('inventory.')->middleware('website.permission:sales.view')->group(function () {
+        Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
+        Route::get('/properties/create', [PropertyController::class, 'create'])
+            ->middleware('website.permission:sales.manage')
+            ->name('properties.create');
+        Route::post('/properties', [PropertyController::class, 'store'])
+            ->middleware('website.permission:sales.manage')
+            ->name('properties.store');
+    });
+
+    Route::prefix('hr')->name('hr.')->middleware('website.permission:employees.view')->group(function () {
+        Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+    });
+});
