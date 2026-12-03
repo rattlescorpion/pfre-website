@@ -9,7 +9,7 @@ on:
       - "lib/**"
       - "api/**"
       - "tests/**"
-      - "migrations/drafts/**"
+      - "db/migrations/drafts/**"
       - "vercel.json"
       - ".github/workflows/pfre-laravel-ci.yml"
   push:
@@ -23,7 +23,7 @@ on:
       - "lib/**"
       - "api/**"
       - "tests/**"
-      - "migrations/drafts/**"
+      - "db/migrations/drafts/**"
       - "vercel.json"
       - ".github/workflows/pfre-laravel-ci.yml"
 
