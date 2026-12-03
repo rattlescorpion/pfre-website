@@ -1,3 +1,5 @@
+import { readBundledPublicCatalogue } from '../lib/public-property-catalogue.js';
+
 
 import { Pool } from 'pg';
 
@@ -74,31 +76,20 @@ function normalizeRow(row) {
 }
 
 async function readFromPostgres(limit) {
-  await pool.query(`
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_type VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_category VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS built_up_area INTEGER DEFAULT 0;
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS area_type VARCHAR(16) DEFAULT 'carpet';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit_display VARCHAR(100) DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS brokerage_display VARCHAR(100) DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS lift VARCHAR(24) DEFAULT 'Not specified';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS pets_allowed VARCHAR(24) DEFAULT 'Not specified';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS tenant_preference VARCHAR(64) DEFAULT 'Not specified';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS toilet_type VARCHAR(24) DEFAULT 'Not specified';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS facing VARCHAR(24) DEFAULT 'Not specified';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_2w VARCHAR(24) DEFAULT 'Not specified';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_4w VARCHAR(24) DEFAULT 'Not specified';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_type VARCHAR(32) DEFAULT 'Not specified';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
-  `);
+  // Fail closed until the versioned publication migration is installed.
+  // The curated JSON catalogue remains the explicit public listing source.
+  const publicationColumn = await pool.query(
+    `SELECT 1
+       FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'properties'
+        AND column_name = 'publication_status'
+      LIMIT 1`
+  );
+
+  if (publicationColumn.rowCount === 0) {
+    return [];
+  }
 
   const result = await pool.query(
     `SELECT
@@ -111,6 +102,7 @@ async function readFromPostgres(limit) {
        rera_id, featured, images, amenities, created_at, is_deleted, deleted_at, updated_at
      FROM properties
      WHERE is_deleted = FALSE
+       AND publication_status = 'published'
      ORDER BY created_at DESC NULLS LAST
      LIMIT $1`,
     [limit]
@@ -144,6 +136,13 @@ async function readFromGitHub(limit) {
     },
     cache: 'no-store'
   });
+
+  if (response.status === 401 || response.status === 403) {
+    // A revoked or under-scoped GitHub token must not take the public catalogue offline.
+    // The checked-in catalogue is the deployment-safe, read-only fallback.
+    console.warn('GitHub property catalogue access denied; using bundled public catalogue.');
+    return readBundledPublicCatalogue(limit);
+  }
 
   if (!response.ok) {
     throw new Error(`GitHub returned HTTP ${response.status}.`);
