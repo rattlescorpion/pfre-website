@@ -102,5 +102,15 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/contact-identity-documents",
+      "destination": "/api/contacts?__pfre_resource=identity-documents"
+    },
+    {
+      "source": "/api/companies",
+      "destination": "/api/contacts?__pfre_resource=companies"
+    }
   ]
 }
