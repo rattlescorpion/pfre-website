@@ -81,7 +81,7 @@ final class ResolveWebsiteTenant
             ->where('mr.membership_id', $membership->membership_id)
             ->where(function ($query) use ($membership, $sharedSchema) {
                 $query->whereNull('p.module_key')
-                    ->orWhereExists(function ($subquery) use ($membership) {
+                    ->orWhereExists(function ($subquery) use ($membership, $sharedSchema) {
                         $subquery->selectRaw('1')
                             ->from($sharedSchema . 'organization_modules as omod')
                             ->join($sharedSchema . 'platform_modules as pm', 'pm.id', '=', 'omod.module_id')
