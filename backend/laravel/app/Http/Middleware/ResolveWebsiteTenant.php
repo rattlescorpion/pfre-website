@@ -52,13 +52,13 @@ final class ResolveWebsiteTenant
             ->get();
 
         if ($memberships->isEmpty()) {
-            return $request->expectsJson()
+            return $this->isApiRequest($request)
                 ? new JsonResponse(['success' => false, 'error' => 'ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED'], 403)
                 : redirect()->route('login')->withErrors(['email' => 'This account does not have an active organization membership.']);
         }
 
         if ($memberships->count() !== 1) {
-            return $request->expectsJson()
+            return $this->isApiRequest($request)
                 ? new JsonResponse(['success' => false, 'error' => 'ORGANIZATION_SELECTION_REQUIRED'], 409)
                 : redirect()->route('login')->withErrors(['email' => 'This account belongs to more than one organization. Organization selection must be configured before continuing.']);
         }
@@ -81,7 +81,7 @@ final class ResolveWebsiteTenant
             ->where('mr.membership_id', $membership->membership_id)
             ->where(function ($query) use ($membership, $sharedSchema) {
                 $query->whereNull('p.module_key')
-                    ->orWhereExists(function ($subquery) use ($membership) {
+                    ->orWhereExists(function ($subquery) use ($membership, $sharedSchema) {
                         $subquery->selectRaw('1')
                             ->from($sharedSchema . 'organization_modules as omod')
                             ->join($sharedSchema . 'platform_modules as pm', 'pm.id', '=', 'omod.module_id')
@@ -96,6 +96,14 @@ final class ResolveWebsiteTenant
             ->pluck('p.permission_key')
             ->all();
 
+        $uniqueRoles = array_values(array_unique($roleKeys));
+        if (array_intersect($uniqueRoles, ['owner', 'admin', 'super_admin']) === []) {
+            return $this->isApiRequest($request)
+                ? new JsonResponse(['success' => false, 'error' => 'AUTHORIZED_ORGANIZATION_ROLE_REQUIRED'], 403)
+                : redirect()->route('login')->withErrors(['email' => 'Your organization role does not permit access to this workspace.']);
+        }
+
+        $roleKeys = $uniqueRoles;
         $request->attributes->set('website_tenant', [
             'user_id' => (string) $membership->user_id,
             'email' => (string) $membership->email,
@@ -124,6 +132,18 @@ final class ResolveWebsiteTenant
         Auth::setUser($principal);
 
         return $next($request);
+    }
+
+    private function unauthorized(Request $request): Response
+    {
+        return $this->isApiRequest($request)
+            ? new JsonResponse(['success' => false, 'error' => 'AUTHENTICATION_REQUIRED'], 401)
+            : redirect()->guest(route('login'));
+    }
+
+    private function isApiRequest(Request $request): bool
+    {
+        return $request->expectsJson() || $request->is('api/*');
     }
 
     /**
