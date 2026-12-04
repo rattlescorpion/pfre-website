@@ -134,6 +134,13 @@ final class ResolveWebsiteTenant
         return $next($request);
     }
 
+    private function unauthorized(Request $request): Response
+    {
+        return $this->isApiRequest($request)
+            ? new JsonResponse(['success' => false, 'error' => 'AUTHENTICATION_REQUIRED'], 401)
+            : redirect()->guest(route('login'));
+    }
+
     private function isApiRequest(Request $request): bool
     {
         return $request->expectsJson() || $request->is('api/*');
