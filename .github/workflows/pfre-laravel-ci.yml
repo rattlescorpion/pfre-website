@@ -16,6 +16,7 @@ on:
     branches:
       - main
       - consolidate-pfre-omni
+      - pfre-crm-integration-2026-12-04
     paths:
       - "backend/laravel/**"
       - "render.yaml"
