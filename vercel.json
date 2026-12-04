@@ -102,5 +102,43 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/contact-identity-documents",
+      "destination": "/api/contacts?__pfre_resource=identity-documents"
+    },
+    {
+      "source": "/api/companies",
+      "destination": "/api/contacts?__pfre_resource=companies"
+    },
+    {
+      "source": "/api/projects/phases",
+      "destination": "/api/projects?__pfre_resource=phases"
+    },
+    {
+      "source": "/api/properties/360",
+      "destination": "/api/properties?__pfre_resource=360"
+    },
+    {
+      "source": "/api/website/v1",
+      "has": [
+        {
+          "type": "host",
+          "value": "^pfre-website-.*-rattlescorpion\\.vercel\\.app$"
+        }
+      ],
+      "destination": "https://pfre-laravel-preview.onrender.com/api/website/v1"
+    },
+    {
+      "source": "/api/website/v1/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "^pfre-website-.*-rattlescorpion\\.vercel\\.app$"
+        }
+      ],
+      "destination": "https://pfre-laravel-preview.onrender.com/api/website/v1/:path*"
+    }
   ]
 }
