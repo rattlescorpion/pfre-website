@@ -16,7 +16,7 @@ Route::get('/healthz/database', static function () {
     try {
         DB::select('select 1');
         return response()->json(['status' => 'ok', 'database' => 'connected']);
-    } catch (\Throwable) {
+    } catch (\\Throwable) {
         return response()->json(['status' => 'error', 'database' => 'unavailable'], 503);
     }
 })->name('healthz.database');
@@ -63,6 +63,9 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
         Route::post('/leads', [LeadController::class, 'store'])
             ->middleware('website.permission:crm.create')
             ->name('leads.store');
+
+        Route::view('/leave-and-license/sop', 'crm.leave-and-license.sop')
+            ->name('leave-and-license.sop');
     });
 
     Route::prefix('inventory')->name('inventory.')->middleware('website.permission:sales.view')->group(function () {
