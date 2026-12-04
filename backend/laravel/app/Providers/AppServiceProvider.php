@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Http\Request;
 use App\Services\Shared\QueryLogger;
 use App\Services\Shared\EnvironmentValidator;
-use App\Services\Shared\SSLValidator;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,7 +37,6 @@ class AppServiceProvider extends ServiceProvider
         // WEB-ONLY CHECKS (Bypass during console commands / CI/CD)
         // ---------------------------------------------------------
         if (! $this->app->runningInConsole()) {
-            
             // 3. Force HTTPS in Production
             if (config('app.env') === 'production') {
                 URL::forceScheme('https');
@@ -54,8 +52,8 @@ class AppServiceProvider extends ServiceProvider
                 throw new \RuntimeException('Critical security issues detected on PFRE-Omni: ' . implode(', ', $criticalIssues));
             }
 
-            // 5. Validate SSL/TLS configuration
-            SSLValidator::validate();
+            // Request transport validation runs in ForceSSL middleware,
+            // after trusted proxy headers have been normalized.
         }
     }
 
