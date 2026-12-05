@@ -82,6 +82,7 @@ Route::prefix('website/v1')
             Route::middleware('website.permission:crm.create')->group(function () {
                 Route::post('/crm/leave-and-license', [LeaveLicenseController::class, 'store'])->name('api.website.leave-license.store');
                 Route::post('/crm/leave-and-license/{agreementId}/parties', [LeaveLicenseController::class, 'addParty'])->whereUuid('agreementId')->name('api.website.leave-license.parties.store');
+                Route::post('/crm/leave-and-license/{agreementId}/payments', [LeaveLicenseController::class, 'storePayment'])->whereUuid('agreementId')->name('api.website.leave-license.payments.store');
             });
 
             Route::middleware('website.permission:crm.update')->group(function () {
