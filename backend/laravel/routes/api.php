@@ -88,6 +88,7 @@ Route::prefix('website/v1')
 
             Route::middleware('website.permission:crm.update')->group(function () {
                 Route::patch('/crm/leave-and-license/{agreementId}', [LeaveLicenseController::class, 'update'])->whereUuid('agreementId')->name('api.website.leave-license.update');
+                Route::patch('/crm/leave-and-license/{agreementId}/payments/{paymentId}', [LeaveLicenseController::class, 'updatePayment'])->whereUuid('agreementId')->whereUuid('paymentId')->name('api.website.leave-license.payments.update');
             });
             Route::get('/crm/notifications', [CrmNotificationController::class, 'index'])
                 ->name('api.website.crm.notifications.index');
