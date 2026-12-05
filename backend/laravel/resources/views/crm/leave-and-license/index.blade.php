@@ -1,0 +1,151 @@
+@extends('layouts.app')
+@section('title', 'Leave & Licence Workspace')
+@section('page-title', 'CRM / Leave & Licence')
+@section('content')
+<div class="pfre-page space-y-6">
+    <x-page-header eyebrow="CRM" title="Leave & Licence Workspace" description="Manage agreement records linked to Property 360 and Contact 360. Complete government registration on the official IGR portal." />
+    <section class="pfre-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-base font-semibold text-gray-900 dark:text-white">Agreement register</h2>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Tenant-scoped records and workflow status.</p>
+            </div>
+            <a href="{{ route('crm.leave-and-license.sop') }}" class="text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">Open registration SOP</a>
+        </div>
+        <div id="ll-alert" class="mt-4 hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200" role="alert"></div>
+        <div class="mt-5 overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
+                <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                    <tr><th class="px-3 py-3">Property</th><th class="px-3 py-3">Agreement</th><th class="px-3 py-3">Term</th><th class="px-3 py-3">Monthly fee</th><th class="px-3 py-3">Status</th><th class="px-3 py-3">Police intimation</th><th class="px-3 py-3">Action</th></tr>
+                </thead>
+                <tbody id="ll-rows" class="divide-y divide-gray-100 dark:divide-gray-700">
+                    <tr><td colspan="7" class="px-3 py-8 text-center text-gray-500">Loading agreements…</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="ll-empty" class="hidden py-8 text-center text-sm text-gray-500">No Leave & Licence records yet. Create the first record below.</div>
+    </section>
+
+    <section class="pfre-card p-5 sm:p-6">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-white">Create agreement record</h2>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Select an existing Property 360 record. The record starts in Draft; government submission is a separate manual step.</p>
+        <form id="ll-create" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 sm:col-span-2 lg:col-span-2">Property
+                <select name="property_id" id="ll-property" required class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                    <option value="">Loading properties…</option>
+                </select>
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Agreement type
+                <select name="agreement_type" required class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                    <option value="standard">Standard residential</option><option value="heavy_deposit">Heavy deposit</option><option value="commercial">Commercial</option><option value="other">Other</option>
+                </select>
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Commencement date
+                <input name="commencement_date" type="date" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Expiry date
+                <input name="expiry_date" type="date" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Monthly licence fee (₹)
+                <input name="monthly_license_fee" type="number" min="0" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Refundable security deposit (₹)
+                <input name="security_deposit" type="number" min="0" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Lock-in (months)
+                <input name="lock_in_months" type="number" min="0" max="600" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Notice period (days)
+                <input name="notice_period_days" type="number" min="0" max="3650" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 sm:col-span-2 lg:col-span-3">Internal notes
+                <textarea name="internal_notes" rows="2" maxlength="5000" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"></textarea>
+            </label>
+            <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-3">
+                <button type="submit" id="ll-submit" class="inline-flex items-center rounded-lg bg-primary-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-800 disabled:opacity-50">Create Draft Record</button>
+                <span class="text-xs text-gray-500">PAN, Aadhaar OTPs and biometric data are not collected in this workspace.</span>
+            </div>
+        </form>
+    </section>
+
+    <section id="ll-detail" class="pfre-card hidden p-5 sm:p-6" aria-live="polite"></section>
+
+    <section class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
+        <strong>Registration boundary:</strong> PFRECRM tracks the agreement and supporting milestones. Payment on the IGR portal, Aadhaar authentication, biometrics, signing, Sub-Registrar processing and certificate issuance remain government-portal actions. Upload/download of agreement files will be enabled only after private document storage and access controls are configured.
+    </section>
+</div>
+<script>
+(() => {
+    const api = '/api/website/v1';
+    const rows = document.getElementById('ll-rows');
+    const alertBox = document.getElementById('ll-alert');
+    const propertySelect = document.getElementById('ll-property');
+    const empty = document.getElementById('ll-empty');
+    const detail = document.getElementById('ll-detail');
+    const form = document.getElementById('ll-create');
+    const submit = document.getElementById('ll-submit');
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const money = (value) => value == null ? '—' : '₹' + Number(value).toLocaleString('en-IN');
+    async function request(path, options = {}) {
+        const response = await fetch(api + path, { credentials: 'same-origin', headers: {'Accept':'application/json','Content-Type':'application/json', ...(options.headers || {})}, ...options });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || payload.success === false) throw new Error(payload.message || payload.error || 'Request failed. Check your access and try again.');
+        return payload.data ?? payload;
+    }
+    function showError(message) {
+        alertBox.textContent = message;
+        alertBox.classList.remove('hidden');
+    }
+    async function loadProperties() {
+        const data = await request('/properties?limit=200');
+        const items = Array.isArray(data) ? data : (data.data || []);
+        propertySelect.innerHTML = '<option value="">Select a Property 360 record</option>' + items.map(p => '<option value="' + esc(p.id) + '">' + esc(p.title || p.id) + (p.locality ? ' — ' + esc(p.locality) : '') + '</option>').join('');
+        if (!items.length) propertySelect.innerHTML = '<option value="">No properties available in this organisation</option>';
+    }
+    async function loadAgreements() {
+        const data = await request('/crm/leave-and-license?limit=100');
+        const items = Array.isArray(data) ? data : (data.data || []);
+        rows.innerHTML = items.map(a => '<tr><td class="px-3 py-3"><div class="font-semibold text-gray-900 dark:text-white">' + esc(a.property_title || 'Property') + '</div><div class="text-xs text-gray-500">' + esc(a.property_locality || '') + '</div></td><td class="px-3 py-3">' + esc(a.agreement_ref || a.id.slice(0,8)) + '<div class="text-xs text-gray-500">' + esc(a.agreement_type) + '</div></td><td class="px-3 py-3">' + esc(a.commencement_date || '—') + ' → ' + esc(a.expiry_date || '—') + '</td><td class="px-3 py-3">' + money(a.monthly_license_fee) + '</td><td class="px-3 py-3"><span class="rounded-full bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">' + esc(a.status.replaceAll('_',' ')) + '</span></td><td class="px-3 py-3">' + esc(a.police_intimation_status.replaceAll('_',' ')) + '</td><td class="px-3 py-3"><button type="button" data-open="' + esc(a.id) + '" class="font-semibold text-primary-700 hover:underline dark:text-primary-300">Details</button></td></tr>').join('');
+        empty.classList.toggle('hidden', items.length > 0);
+        if (!items.length) rows.innerHTML = '';
+    }
+    async function openDetail(id) {
+        const result = await request('/crm/leave-and-license/' + encodeURIComponent(id));
+        const a = result.agreement;
+        detail.innerHTML = '<div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-base font-semibold text-gray-900 dark:text-white">Agreement ' + esc(a.agreement_ref || a.id.slice(0,8)) + '</h2><p class="mt-1 text-sm text-gray-500">Status: ' + esc(a.status.replaceAll('_',' ')) + '</p></div><button type="button" id="ll-close-detail" class="text-sm text-gray-500 hover:underline">Close</button></div><div class="mt-4 grid gap-4 sm:grid-cols-2"><div><h3 class="text-sm font-semibold">Parties</h3><ul class="mt-2 space-y-2 text-sm">' + (result.parties || []).map(p => '<li>' + esc(p.display_name) + ' — ' + esc(p.party_role) + '</li>').join('') + '</ul></div><div><h3 class="text-sm font-semibold">Activity</h3><ul class="mt-2 space-y-2 text-sm">' + (result.events || []).map(e => '<li><span class="font-medium">' + esc(e.event_type.replaceAll('_',' ')) + '</span><span class="text-gray-500"> · ' + esc(e.created_at) + '</span></li>').join('') + '</ul></div></div><div class="mt-4 flex flex-wrap gap-2"><select id="ll-status" class="rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-900">' + ['draft','data_ready','draft_reviewed','awaiting_payment','payment_confirmed','awaiting_execution','executed','submitted','objection_correction','successfully_registered','closed','cancelled'].map(s => '<option value="' + s + '"' + (s === a.status ? ' selected' : '') + '>' + s.replaceAll('_',' ') + '</option>').join('') + '</select><button type="button" id="ll-save-status" data-id="' + esc(a.id) + '" class="rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white">Update status</button></div><p class="mt-3 text-xs text-gray-500">Documents are not downloadable until private storage access is configured.</p>';
+        detail.classList.remove('hidden');
+        detail.scrollIntoView({behavior:'smooth', block:'start'});
+        document.getElementById('ll-close-detail').addEventListener('click', () => detail.classList.add('hidden'));
+        document.getElementById('ll-save-status').addEventListener('click', async (event) => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            try {
+                await request('/crm/leave-and-license/' + button.dataset.id, {method:'PATCH', body:JSON.stringify({status:document.getElementById('ll-status').value})});
+                await loadAgreements();
+                await openDetail(button.dataset.id);
+            } catch (error) { showError(error.message); }
+            finally { button.disabled = false; }
+        });
+    }
+    rows.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-open]');
+        if (button) openDetail(button.dataset.open).catch(error => showError(error.message));
+    });
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        alertBox.classList.add('hidden');
+        submit.disabled = true;
+        const data = Object.fromEntries(new FormData(form).entries());
+        for (const key of ['monthly_license_fee','security_deposit','lock_in_months','notice_period_days']) if (data[key] === '') delete data[key];
+        for (const key of ['commencement_date','expiry_date','internal_notes']) if (data[key] === '') delete data[key];
+        try {
+            await request('/crm/leave-and-license', {method:'POST', body:JSON.stringify(data)});
+            form.reset();
+            await loadAgreements();
+        } catch (error) { showError(error.message); }
+        finally { submit.disabled = false; }
+    });
+    Promise.all([loadProperties(), loadAgreements()]).catch(error => showError(error.message));
+})();
+</script>
+@endsection
