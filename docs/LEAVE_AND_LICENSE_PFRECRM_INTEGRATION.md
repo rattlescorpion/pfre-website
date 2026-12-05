@@ -13,7 +13,8 @@
 - Adds a tenant-scoped workspace to list agreements, create Draft records against an existing Property 360 property, inspect parties/activity/document metadata, and update lifecycle status through guarded transitions.
 - Adds tenant-scoped API endpoints for property selection, agreement listing/detail/creation/update, party management and payment milestone recording. Creation always assigns the active organisation and authenticated user server-side.
 - Adds government registration references/dates, Sub-Registrar office and separate police-intimation status/reference/date fields, with changes written to the agreement activity timeline.
-- Adds payment milestone tracking for stamp duty, registration fee, police verification, service charges and other costs. Payment status/method/reference/amount/date are recorded for internal reconciliation only; PFRECRM does not collect or process the government payment.
+- Adds payment milestone tracking for stamp duty, registration fee, police verification, service charges and other costs, including controlled status updates (pending/paid/failed/refunded), method, reference, amount and paid date. These records support internal reconciliation only; PFRECRM does not collect or process the government payment.
+- Adds an in-app 60-day agreement expiry watchlist; scheduled notifications are not yet enabled.
 - Keeps the government portal as an external, human-operated workflow. The CRM page does not claim to submit, authenticate, execute or register an agreement.
 
 ## Existing architecture findings
