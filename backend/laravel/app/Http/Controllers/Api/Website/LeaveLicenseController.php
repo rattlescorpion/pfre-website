@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 
 final class LeaveLicenseController extends BaseApiController
 {
@@ -279,7 +280,7 @@ final class LeaveLicenseController extends BaseApiController
             return $this->sendError('Agreement not found.', [], 404);
         }
 
-        $paymentId = (string) \\Illuminate\\Support\\Str::uuid();
+        $paymentId = (string) Str::uuid();
         DB::transaction(function () use ($tenant, $agreementId, $data, $paymentId): void {
             DB::table('public.leave_license_payments')->insert([
                 'id' => $paymentId,
