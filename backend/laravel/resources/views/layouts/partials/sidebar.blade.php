@@ -21,7 +21,8 @@
 
         <p class="px-3 pb-2 pt-6 text-[10px] font-extrabold uppercase tracking-[.16em] text-gray-400 dark:text-gray-500">Customer management</p>
         <x-sidebar-link href="{{ route('crm.leads.create') }}" :active="request()->routeIs('crm.leads.*')" icon="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-1v6m3-3h-6">Add Lead</x-sidebar-link>
-        <x-sidebar-link href="{{ route('crm.leave-and-license.sop') }}" :active="request()->routeIs('crm.leave-and-license.*')" icon="M8 3h8l4 4v14H4V3h4Zm0 0v5h8V3M8 13h8m-8 4h8">Leave &amp; Licence SOP</x-sidebar-link>
+        <x-sidebar-link href="{{ route('crm.leave-and-license.index') }}" :active="request()->routeIs('crm.leave-and-license.index')" icon="M8 3h8l4 4v14H4V3h4Zm0 0v5h8V3M8 13h8m-8 4h8">Leave &amp; Licence Workspace</x-sidebar-link>
+        <x-sidebar-link href="{{ route('crm.leave-and-license.sop') }}" :active="request()->routeIs('crm.leave-and-license.sop')" icon="M8 3h8l4 4v14H4V3h4Zm0 0v5h8V3M8 13h8m-8 4h8">Leave &amp; Licence SOP</x-sidebar-link>
 
         <p class="px-3 pb-2 pt-6 text-[10px] font-extrabold uppercase tracking-[.16em] text-gray-400 dark:text-gray-500">Property inventory</p>
         <x-sidebar-link href="{{ route('inventory.properties.index') }}" :active="request()->routeIs('inventory.properties.index')" icon="M3 10.5 12 3l9 7.5V21H3V10.5ZM9 21v-6h6v6">Properties</x-sidebar-link>
