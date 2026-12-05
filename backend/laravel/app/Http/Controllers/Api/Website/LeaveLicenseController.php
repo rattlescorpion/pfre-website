@@ -266,20 +266,31 @@ final class LeaveLicenseController extends BaseApiController
         }
 
         $partyId = (string) \Illuminate\Support\Str::uuid();
-        DB::table('public.leave_license_parties')->insert([
-            'id' => $partyId,
-            'organization_id' => $tenant['organization_id'],
-            'agreement_id' => $agreementId,
-            'contact_id' => $data['contact_id'] ?? null,
-            'party_role' => $data['party_role'],
-            'party_kind' => $data['party_kind'],
-            'display_name' => $data['display_name'],
-            'email' => $data['email'] ?? null,
-            'phone' => $data['phone'] ?? null,
-            'address' => $data['address'] ?? null,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        DB::transaction(function () use ($tenant, $agreementId, $data, $partyId): void {
+            DB::table('public.leave_license_parties')->insert([
+                'id' => $partyId,
+                'organization_id' => $tenant['organization_id'],
+                'agreement_id' => $agreementId,
+                'contact_id' => $data['contact_id'] ?? null,
+                'party_role' => $data['party_role'],
+                'party_kind' => $data['party_kind'],
+                'display_name' => $data['display_name'],
+                'email' => $data['email'] ?? null,
+                'phone' => $data['phone'] ?? null,
+                'address' => $data['address'] ?? null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('public.leave_license_events')->insert([
+                'organization_id' => $tenant['organization_id'],
+                'agreement_id' => $agreementId,
+                'event_type' => 'party_added',
+                'description' => 'Agreement party added: ' . $data['party_role'],
+                'metadata' => json_encode(['party_id' => $partyId, 'contact_linked' => !empty($data['contact_id'])]),
+                'actor_user_id' => $tenant['user_id'],
+                'created_at' => now(),
+            ]);
+        });
 
         return $this->sendResponse(['id' => $partyId], 'Agreement party added.', 201);
     }
