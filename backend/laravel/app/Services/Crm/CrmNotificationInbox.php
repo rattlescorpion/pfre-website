@@ -250,6 +250,85 @@ final class CrmNotificationInbox
         return $stats;
     }
 
+    /**
+     * Create idempotent expiry reminders for the active membership of the
+     * agreement's assigned user (or creator when no assignee is set).
+     *
+     * @return array{scanned:int,created:int,skipped:int}
+     */
+    public function dispatchLeaveLicenseExpiryReminders(int $limit = 500): array
+    {
+        if ($limit < 1 || $limit > 2000) {
+            throw new InvalidArgumentException('Dispatch limit must be between 1 and 2000.');
+        }
+
+        $today = Carbon::today();
+        $cutoff = $today->copy()->addDays(30);
+        $stats = ['scanned' => 0, 'created' => 0, 'skipped' => 0];
+
+        $agreements = DB::table('public.leave_license_agreements as agreement')
+            ->join('public.organization_memberships as membership', function ($join): void {
+                $join->on('membership.organization_id', '=', 'agreement.organization_id')
+                    ->on('membership.user_id', '=', DB::raw('COALESCE(agreement.assigned_to_user_id, agreement.created_by_user_id)'));
+            })
+            ->leftJoin('public.properties as property', function ($join): void {
+                $join->on('property.organization_id', '=', 'agreement.organization_id')
+                    ->on('property.id', '=', 'agreement.property_id');
+            })
+            ->where('membership.status', 'active')
+            ->whereNotNull('agreement.expiry_date')
+            ->whereNull('agreement.deleted_at')
+            ->whereNotIn('agreement.status', ['closed', 'cancelled'])
+            ->whereDate('agreement.expiry_date', '>=', $today->toDateString())
+            ->whereDate('agreement.expiry_date', '<=', $cutoff->toDateString())
+            ->select([
+                'agreement.id',
+                'agreement.organization_id',
+                'agreement.agreement_ref',
+                'agreement.expiry_date',
+                'membership.id as recipient_membership_id',
+                'property.title as property_title',
+            ])
+            ->orderBy('agreement.expiry_date')
+            ->limit($limit)
+            ->get();
+
+        foreach ($agreements as $agreement) {
+            $stats['scanned']++;
+            $expiry = Carbon::parse($agreement->expiry_date)->startOfDay();
+            $daysRemaining = $today->diffInDays($expiry, false);
+            foreach ([30, 7, 1] as $window) {
+                if ($daysRemaining > $window) {
+                    continue;
+                }
+
+                $key = 'leave-license-expiry:'.$agreement->id.':'.$expiry->format('Ymd').':'.$window;
+                $created = DB::table('public.pfre_crm_notifications')->insertOrIgnore([
+                    'id' => (string) Str::uuid(),
+                    'organization_id' => $agreement->organization_id,
+                    'recipient_membership_id' => $agreement->recipient_membership_id,
+                    'idempotency_key' => $key,
+                    'category' => 'leave_license_expiry',
+                    'title' => 'Leave & Licence expiry approaching',
+                    'body' => trim(($agreement->property_title ?: 'Property').' — agreement '.($agreement->agreement_ref ?: substr((string) $agreement->id, 0, 8)).' expires on '.$expiry->toDateString().'.'),
+                    'resource_type' => 'leave_license_agreement',
+                    'resource_id' => (string) $agreement->id,
+                    'scheduled_for' => now(),
+                    'created_at' => now(),
+                    'metadata' => json_encode([
+                        'agreement_id' => (string) $agreement->id,
+                        'expiry_date' => $expiry->toDateString(),
+                        'days_remaining' => $daysRemaining,
+                        'reminder_window_days' => $window,
+                    ], JSON_THROW_ON_ERROR),
+                ]);
+                $stats[$created === 1 ? 'created' : 'skipped']++;
+            }
+        }
+
+        return $stats;
+    }
+
     /** @return array<int, object> */
     public function listForMembership(string $organizationId, string $membershipId, int $limit = 50): array
     {
