@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     public function up(): void
     {
+        // The Preview schema was applied through Neon. If Laravel migration
+        // history is initialised later, do not recreate existing Preview tables.
+        if (Schema::hasTable('public.leave_license_agreements')) {
+            return;
+        }
+
         DB::unprepared(<<<'SQL'
 CREATE TABLE public.leave_license_agreements (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
