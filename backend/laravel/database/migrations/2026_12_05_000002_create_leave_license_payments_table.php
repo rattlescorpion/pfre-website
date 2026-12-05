@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     public function up(): void
     {
-        if (Schema::hasTable('public.leave_license_payments')) {
+        if (DB::table('information_schema.tables')->where('table_schema', 'public')->where('table_name', 'leave_license_payments')->exists()) {
             return;
         }
 
