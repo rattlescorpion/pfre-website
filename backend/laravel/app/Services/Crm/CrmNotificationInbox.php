@@ -262,7 +262,7 @@ final class CrmNotificationInbox
             throw new InvalidArgumentException('Dispatch limit must be between 1 and 2000.');
         }
 
-        $today = Carbon::today();
+        $today = Carbon::today('Asia/Kolkata');
         $cutoff = $today->copy()->addDays(30);
         $stats = ['scanned' => 0, 'created' => 0, 'skipped' => 0];
 
