@@ -250,6 +250,32 @@ jobs:
           test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM public.property_contact_links;")" = "1"
           test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM public.property_contact_links WHERE deleted_at IS NULL;")" = "0"
 
+      - name: Validate Leave and Licence tenant constraints
+        run: |
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO public.organizations (id)
+            VALUES ('00000000-0000-4000-8000-000000000004');
+          INSERT INTO public.properties (id, organization_id)
+            VALUES ('ci-property-other', '00000000-0000-4000-8000-000000000004');
+          INSERT INTO public.contacts (id, organization_id)
+            VALUES ('ci-contact-other', '00000000-0000-4000-8000-000000000004');
+          INSERT INTO public.leave_license_agreements
+            (id, organization_id, property_id, agreement_ref, created_at, updated_at)
+            VALUES ('00000000-0000-4000-8000-000000000005',
+                    '00000000-0000-4000-8000-000000000001',
+                    'ci-property', 'CI-LL-001', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+          INSERT INTO public.leave_license_parties
+            (id, organization_id, agreement_id, contact_id, party_role, display_name)
+            VALUES ('00000000-0000-4000-8000-000000000006',
+                    '00000000-0000-4000-8000-000000000001',
+                    '00000000-0000-4000-8000-000000000005',
+                    'ci-contact', 'licensor', 'CI Tenant One');
+          SQL
+          if psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.leave_license_agreements (id, organization_id, property_id) VALUES ('00000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000001', 'ci-property-other');" >/dev/null 2>&1; then echo "Cross-tenant property link unexpectedly succeeded"; exit 1; else echo "Cross-tenant property link correctly rejected"; fi
+          if psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.leave_license_parties (id, organization_id, agreement_id, contact_id, party_role, display_name) VALUES ('00000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000005', 'ci-contact-other', 'licensee', 'Cross Tenant');" >/dev/null 2>&1; then echo "Cross-tenant contact link unexpectedly succeeded"; exit 1; else echo "Cross-tenant contact link correctly rejected"; fi
+          if psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.leave_license_agreements (id, organization_id, property_id, monthly_license_fee) VALUES ('00000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000001', 'ci-property', -1);" >/dev/null 2>&1; then echo "Negative agreement fee unexpectedly succeeded"; exit 1; else echo "Negative agreement fee correctly rejected"; fi
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM public.leave_license_events WHERE agreement_id = '00000000-0000-4000-8000-000000000005';")" = "0"
+
       - name: Verify registered Laravel routes
         run: php artisan route:list --except-vendor
 
