@@ -19,6 +19,19 @@ final class LeaveLicenseController extends BaseApiController
         return $tenant;
     }
 
+    public function properties(Request $request): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $properties = DB::table('public.properties')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('is_deleted', false)
+            ->orderBy('title')
+            ->limit(200)
+            ->get(['id', 'title', 'locality']);
+
+        return $this->sendResponse($properties, 'Properties available for Leave and Licence records.');
+    }
+
     public function index(Request $request): JsonResponse
     {
         $tenant = $this->tenant($request);
