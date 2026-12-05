@@ -266,12 +266,12 @@ final class CrmNotificationInbox
         $cutoff = $today->copy()->addDays(30);
         $stats = ['scanned' => 0, 'created' => 0, 'skipped' => 0];
 
-        $agreements = DB::table('public.leave_license_agreements as agreement')
-            ->join('public.organization_memberships as membership', function ($join): void {
+        $agreements = DB::table('leave_license_agreements as agreement')
+            ->join('organization_memberships as membership', function ($join): void {
                 $join->on('membership.organization_id', '=', 'agreement.organization_id')
                     ->on('membership.user_id', '=', DB::raw('COALESCE(agreement.assigned_to_user_id, agreement.created_by_user_id)'));
             })
-            ->leftJoin('public.properties as property', function ($join): void {
+            ->leftJoin('properties as property', function ($join): void {
                 $join->on('property.organization_id', '=', 'agreement.organization_id')
                     ->on('property.id', '=', 'agreement.property_id');
             })
@@ -303,7 +303,7 @@ final class CrmNotificationInbox
                 }
 
                 $key = 'leave-license-expiry:'.$agreement->id.':'.$expiry->format('Ymd').':'.$window;
-                $created = DB::table('public.pfre_crm_notifications')->insertOrIgnore([
+                $created = DB::table('pfre_crm_notifications')->insertOrIgnore([
                     'id' => (string) Str::uuid(),
                     'organization_id' => $agreement->organization_id,
                     'recipient_membership_id' => $agreement->recipient_membership_id,
