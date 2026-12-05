@@ -1,0 +1,248 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Website;
+
+use App\Http\Controllers\Api\BaseApiController;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+final class LeaveLicenseController extends BaseApiController
+{
+    private function tenant(Request $request): array
+    {
+        $tenant = $request->attributes->get('website_tenant');
+        abort_unless(is_array($tenant) && !empty($tenant['organization_id']) && !empty($tenant['user_id']), 403);
+        return $tenant;
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $limit = max(1, min(100, $request->integer('limit', 25)));
+
+        $query = DB::table('public.leave_license_agreements as a')
+            ->leftJoin('public.properties as p', function ($join) {
+                $join->on('p.id', '=', 'a.property_id')->on('p.organization_id', '=', 'a.organization_id');
+            })
+            ->where('a.organization_id', $tenant['organization_id'])
+            ->whereNull('a.deleted_at')
+            ->select([
+                'a.id', 'a.agreement_ref', 'a.agreement_type', 'a.status',
+                'a.commencement_date', 'a.expiry_date', 'a.monthly_license_fee',
+                'a.security_deposit', 'a.police_intimation_status', 'a.updated_at',
+                'p.title as property_title', 'p.locality as property_locality',
+            ])
+            ->orderByDesc('a.updated_at');
+
+        if ($request->filled('status')) {
+            $query->where('a.status', $request->string('status')->toString());
+        }
+
+        return $this->sendResponse($query->limit($limit)->get(), 'Leave and Licence agreements retrieved.');
+    }
+
+    public function show(Request $request, string $agreementId): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $agreement = DB::table('public.leave_license_agreements')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('id', $agreementId)
+            ->whereNull('deleted_at')
+            ->first();
+
+        if ($agreement === null) {
+            return $this->sendError('Agreement not found.', [], 404);
+        }
+
+        $parties = DB::table('public.leave_license_parties')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('agreement_id', $agreementId)
+            ->orderBy('party_role')->orderBy('sequence_no')->get();
+
+        $events = DB::table('public.leave_license_events')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('agreement_id', $agreementId)
+            ->orderByDesc('created_at')->limit(100)->get();
+
+        $documents = DB::table('public.leave_license_documents')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('agreement_id', $agreementId)
+            ->whereNull('deleted_at')
+            ->select(['id', 'document_type', 'original_filename', 'mime_type', 'byte_size', 'created_at'])
+            ->orderByDesc('created_at')->get();
+
+        return $this->sendResponse([
+            'agreement' => $agreement,
+            'parties' => $parties,
+            'events' => $events,
+            'documents' => $documents,
+        ], 'Leave and Licence agreement retrieved.');
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $data = $request->validate([
+            'property_id' => ['required', 'string', 'max:100'],
+            'agreement_type' => ['required', Rule::in(['standard', 'heavy_deposit', 'commercial', 'other'])],
+            'commencement_date' => ['nullable', 'date'],
+            'expiry_date' => ['nullable', 'date', 'after_or_equal:commencement_date'],
+            'monthly_license_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'security_deposit' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'lock_in_months' => ['nullable', 'integer', 'min:0', 'max:600'],
+            'notice_period_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
+            'internal_notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $property = DB::table('public.properties')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('id', $data['property_id'])
+            ->where('is_deleted', false)
+            ->first(['id']);
+
+        if ($property === null) {
+            return $this->sendError('Property not found in the active organisation.', [], 422);
+        }
+
+        $id = (string) \Illuminate\Support\Str::uuid();
+        DB::transaction(function () use ($tenant, $data, $id): void {
+            DB::table('public.leave_license_agreements')->insert([
+                'id' => $id,
+                'organization_id' => $tenant['organization_id'],
+                'property_id' => $data['property_id'],
+                'agreement_type' => $data['agreement_type'],
+                'status' => 'draft',
+                'commencement_date' => $data['commencement_date'] ?? null,
+                'expiry_date' => $data['expiry_date'] ?? null,
+                'monthly_license_fee' => $data['monthly_license_fee'] ?? null,
+                'security_deposit' => $data['security_deposit'] ?? null,
+                'lock_in_months' => $data['lock_in_months'] ?? null,
+                'notice_period_days' => $data['notice_period_days'] ?? null,
+                'internal_notes' => $data['internal_notes'] ?? null,
+                'created_by_user_id' => $tenant['user_id'],
+                'assigned_to_user_id' => $tenant['user_id'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('public.leave_license_events')->insert([
+                'organization_id' => $tenant['organization_id'],
+                'agreement_id' => $id,
+                'event_type' => 'created',
+                'to_status' => 'draft',
+                'description' => 'Leave and Licence record created in PFRECRM.',
+                'actor_user_id' => $tenant['user_id'],
+                'created_at' => now(),
+            ]);
+        });
+
+        return $this->sendResponse(['id' => $id, 'status' => 'draft'], 'Leave and Licence record created.', 201);
+    }
+
+    public function update(Request $request, string $agreementId): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $data = $request->validate([
+            'status' => ['sometimes', Rule::in(['data_ready','draft_reviewed','awaiting_payment','payment_confirmed','awaiting_execution','executed','submitted','objection_correction','successfully_registered','closed','cancelled'])],
+            'agreement_ref' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'execution_date' => ['sometimes', 'nullable', 'date'],
+            'commencement_date' => ['sometimes', 'nullable', 'date'],
+            'expiry_date' => ['sometimes', 'nullable', 'date', 'after_or_equal:commencement_date'],
+            'monthly_license_fee' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'security_deposit' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'stamp_duty_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'registration_fee' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'government_registration_number' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'sub_registrar_office' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'police_intimation_status' => ['sometimes', Rule::in(['not_started','pending','submitted','acknowledged','not_required'])],
+            'police_intimation_reference' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'internal_notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
+        ]);
+
+        $current = DB::table('public.leave_license_agreements')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('id', $agreementId)
+            ->whereNull('deleted_at')
+            ->first(['status']);
+
+        if ($current === null) {
+            return $this->sendError('Agreement not found.', [], 404);
+        }
+
+        DB::transaction(function () use ($tenant, $data, $agreementId, $current): void {
+            $changes = $data;
+            $changes['updated_at'] = now();
+            DB::table('public.leave_license_agreements')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('id', $agreementId)
+                ->update($changes);
+
+            if (isset($data['status']) && $data['status'] !== $current->status) {
+                DB::table('public.leave_license_events')->insert([
+                    'organization_id' => $tenant['organization_id'],
+                    'agreement_id' => $agreementId,
+                    'event_type' => 'status_changed',
+                    'from_status' => $current->status,
+                    'to_status' => $data['status'],
+                    'description' => 'Agreement workflow status updated.',
+                    'actor_user_id' => $tenant['user_id'],
+                    'created_at' => now(),
+                ]);
+            }
+        });
+
+        return $this->sendResponse(['id' => $agreementId], 'Leave and Licence record updated.');
+    }
+
+    public function addParty(Request $request, string $agreementId): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $data = $request->validate([
+            'contact_id' => ['nullable', 'string', 'max:100'],
+            'party_role' => ['required', Rule::in(['licensor','licensee','witness','broker','authorized_signatory'])],
+            'party_kind' => ['required', Rule::in(['individual','company','partnership','other'])],
+            'display_name' => ['required', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'address' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $agreementExists = DB::table('public.leave_license_agreements')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('id', $agreementId)->whereNull('deleted_at')->exists();
+        if (!$agreementExists) {
+            return $this->sendError('Agreement not found.', [], 404);
+        }
+
+        if (!empty($data['contact_id'])) {
+            $contactExists = DB::table('public.contacts')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('id', $data['contact_id'])->whereNull('deleted_at')->exists();
+            if (!$contactExists) {
+                return $this->sendError('Contact not found in the active organisation.', [], 422);
+            }
+        }
+
+        $partyId = (string) \Illuminate\Support\Str::uuid();
+        DB::table('public.leave_license_parties')->insert([
+            'id' => $partyId,
+            'organization_id' => $tenant['organization_id'],
+            'agreement_id' => $agreementId,
+            'contact_id' => $data['contact_id'] ?? null,
+            'party_role' => $data['party_role'],
+            'party_kind' => $data['party_kind'],
+            'display_name' => $data['display_name'],
+            'email' => $data['email'] ?? null,
+            'phone' => $data['phone'] ?? null,
+            'address' => $data['address'] ?? null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $this->sendResponse(['id' => $partyId], 'Agreement party added.', 201);
+    }
+}
