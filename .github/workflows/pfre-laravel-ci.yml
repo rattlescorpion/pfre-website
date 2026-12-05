@@ -150,6 +150,29 @@ jobs:
       - name: Create isolated application schema
         run: psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "CREATE SCHEMA pfre_omni;"
 
+      - name: Provision minimal canonical public-schema fixtures
+        run: |
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE public.organizations (
+            id uuid PRIMARY KEY
+          );
+          CREATE TABLE public.app_users (
+            id uuid PRIMARY KEY
+          );
+          CREATE TABLE public.properties (
+            id varchar NOT NULL,
+            organization_id uuid NOT NULL REFERENCES public.organizations(id),
+            PRIMARY KEY (id),
+            UNIQUE (organization_id, id)
+          );
+          CREATE TABLE public.contacts (
+            id varchar NOT NULL,
+            organization_id uuid NOT NULL REFERENCES public.organizations(id),
+            PRIMARY KEY (id),
+            UNIQUE (organization_id, id)
+          );
+          SQL
+
       - name: Run all Laravel migrations on PostgreSQL
         run: php artisan migrate --force
 
