@@ -74,9 +74,9 @@ Route::prefix('website/v1')
         });
 
         Route::middleware('website.permission:crm.view')->group(function () {
+            Route::get('/crm/leave-and-license/properties', [LeaveLicenseController::class, 'properties'])->name('api.website.leave-license.properties');
             Route::get('/crm/leave-and-license', [LeaveLicenseController::class, 'index'])->name('api.website.leave-license.index');
             Route::get('/crm/leave-and-license/{agreementId}', [LeaveLicenseController::class, 'show'])->whereUuid('agreementId')->name('api.website.leave-license.show');
-            Route::get('/crm/leave-and-license/{agreementId}/events', [LeaveLicenseController::class, 'show'])->whereUuid('agreementId');
 
             Route::middleware('website.permission:crm.create')->group(function () {
                 Route::post('/crm/leave-and-license', [LeaveLicenseController::class, 'store'])->name('api.website.leave-license.store');
