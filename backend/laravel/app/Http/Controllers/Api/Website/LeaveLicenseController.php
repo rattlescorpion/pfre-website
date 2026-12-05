@@ -33,6 +33,32 @@ final class LeaveLicenseController extends BaseApiController
         return $this->sendResponse($properties, 'Properties available for Leave and Licence records.');
     }
 
+    public function reminders(Request $request): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $days = max(1, min(180, $request->integer('days', 60)));
+        $items = DB::table('public.leave_license_agreements as a')
+            ->join('public.properties as p', function ($join) {
+                $join->on('p.id', '=', 'a.property_id')->on('p.organization_id', '=', 'a.organization_id');
+            })
+            ->where('a.organization_id', $tenant['organization_id'])
+            ->whereNull('a.deleted_at')
+            ->whereNotIn('a.status', ['closed', 'cancelled'])
+            ->whereNotNull('a.expiry_date')
+            ->whereDate('a.expiry_date', '>=', now()->toDateString())
+            ->whereDate('a.expiry_date', '<=', now()->addDays($days)->toDateString())
+            ->select([
+                'a.id', 'a.agreement_ref', 'a.status', 'a.expiry_date',
+                'p.title as property_title', 'p.locality as property_locality',
+                DB::raw('GREATEST(0, a.expiry_date - CURRENT_DATE) AS days_remaining'),
+            ])
+            ->orderBy('a.expiry_date')
+            ->limit(100)
+            ->get();
+
+        return $this->sendResponse($items, 'Upcoming Leave and Licence expiries retrieved.');
+    }
+
     public function index(Request $request): JsonResponse
     {
         $tenant = $this->tenant($request);
