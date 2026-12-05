@@ -34,6 +34,12 @@ class Kernel extends ConsoleKernel
             ->everyMinute()
             ->withoutOverlapping();
 
+        // Leave & Licence expiry reminders for assigned agreement owners.
+        // In-app only; no external SMS/WhatsApp or government portal actions.
+        $schedule->command('pfre:crm:leave-license-expiry-reminders --limit=500')
+            ->dailyAt('09:10')
+            ->withoutOverlapping();
+
         // Follow-up reminder notifications (WhatsApp + SMS)
         $schedule->command('pfre:leads:followup-reminders')
             ->dailyAt(config('pfre.cron.lead_followup_hour') . ':00')
