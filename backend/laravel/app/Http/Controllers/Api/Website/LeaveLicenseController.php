@@ -88,11 +88,17 @@ final class LeaveLicenseController extends BaseApiController
             ->select(['id', 'document_type', 'original_filename', 'mime_type', 'byte_size', 'created_at'])
             ->orderByDesc('created_at')->get();
 
+        $payments = DB::table('public.leave_license_payments')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('agreement_id', $agreementId)
+            ->orderByDesc('created_at')->get();
+
         return $this->sendResponse([
             'agreement' => $agreement,
             'parties' => $parties,
             'events' => $events,
             'documents' => $documents,
+            'payments' => $payments,
         ], 'Leave and Licence agreement retrieved.');
     }
 
@@ -251,6 +257,63 @@ final class LeaveLicenseController extends BaseApiController
         });
 
         return $this->sendResponse(['id' => $agreementId], 'Leave and Licence record updated.');
+    }
+
+    public function storePayment(Request $request, string $agreementId): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $data = $request->validate([
+            'payment_category' => ['required', Rule::in(['stamp_duty','registration_fee','police_verification','service_charge','other'])],
+            'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
+            'payment_status' => ['required', Rule::in(['pending','paid','failed','refunded'])],
+            'payment_method' => ['nullable', Rule::in(['online','upi','bank_transfer','cash','card','cheque','other'])],
+            'payment_reference' => ['nullable', 'string', 'max:120'],
+            'paid_at' => ['nullable', 'date', 'required_if:payment_status,paid'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $agreementExists = DB::table('public.leave_license_agreements')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('id', $agreementId)->whereNull('deleted_at')->exists();
+        if (!$agreementExists) {
+            return $this->sendError('Agreement not found.', [], 404);
+        }
+
+        $paymentId = (string) \\Illuminate\\Support\\Str::uuid();
+        DB::transaction(function () use ($tenant, $agreementId, $data, $paymentId): void {
+            DB::table('public.leave_license_payments')->insert([
+                'id' => $paymentId,
+                'organization_id' => $tenant['organization_id'],
+                'agreement_id' => $agreementId,
+                'payment_category' => $data['payment_category'],
+                'amount' => $data['amount'],
+                'payment_status' => $data['payment_status'],
+                'payment_method' => $data['payment_method'] ?? null,
+                'payment_reference' => $data['payment_reference'] ?? null,
+                'paid_at' => $data['paid_at'] ?? null,
+                'notes' => $data['notes'] ?? null,
+                'recorded_by_user_id' => $tenant['user_id'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('public.leave_license_events')->insert([
+                'organization_id' => $tenant['organization_id'],
+                'agreement_id' => $agreementId,
+                'event_type' => 'payment_recorded',
+                'description' => 'Agreement payment milestone recorded.',
+                'metadata' => json_encode([
+                    'payment_id' => $paymentId,
+                    'category' => $data['payment_category'],
+                    'amount' => $data['amount'],
+                    'status' => $data['payment_status'],
+                ]),
+                'actor_user_id' => $tenant['user_id'],
+                'created_at' => now(),
+            ]);
+        });
+
+        return $this->sendResponse(['id' => $paymentId], 'Payment milestone recorded.', 201);
     }
 
     public function addParty(Request $request, string $agreementId): JsonResponse
