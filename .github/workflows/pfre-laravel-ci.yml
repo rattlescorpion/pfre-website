@@ -186,8 +186,6 @@ jobs:
         working-directory: .
         run: |
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 <<'SQL'
-          CREATE TABLE public.organizations (id uuid PRIMARY KEY);
-          CREATE TABLE public.app_users (id uuid PRIMARY KEY);
           CREATE TABLE public.organization_memberships (
             id uuid PRIMARY KEY,
             organization_id uuid NOT NULL REFERENCES public.organizations(id),
@@ -222,14 +220,6 @@ jobs:
             project_id varchar NOT NULL,
             building_id bigint,
             floor_id bigint
-          );
-          CREATE TABLE public.properties (
-            id varchar PRIMARY KEY,
-            organization_id uuid NOT NULL
-          );
-          CREATE TABLE public.contacts (
-            id varchar PRIMARY KEY,
-            organization_id uuid NOT NULL
           );
           INSERT INTO public.projects (id, organization_id)
             VALUES ('ci-project', '00000000-0000-4000-8000-000000000001');
