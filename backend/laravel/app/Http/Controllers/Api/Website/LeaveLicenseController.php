@@ -171,8 +171,12 @@ final class LeaveLicenseController extends BaseApiController
             'registration_fee' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'government_registration_number' => ['sometimes', 'nullable', 'string', 'max:120'],
             'sub_registrar_office' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'government_payment_reference' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'government_portal_submitted_at' => ['sometimes', 'nullable', 'date'],
+            'government_registered_at' => ['sometimes', 'nullable', 'date'],
             'police_intimation_status' => ['sometimes', Rule::in(['not_started','pending','submitted','acknowledged','not_required'])],
             'police_intimation_reference' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'police_intimation_submitted_at' => ['sometimes', 'nullable', 'date'],
             'internal_notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
 
@@ -227,6 +231,19 @@ final class LeaveLicenseController extends BaseApiController
                     'from_status' => $current->status,
                     'to_status' => $data['status'],
                     'description' => 'Agreement workflow status updated.',
+                    'actor_user_id' => $tenant['user_id'],
+                    'created_at' => now(),
+                ]);
+            }
+
+            $detailKeys = array_values(array_diff(array_keys($data), ['status']));
+            if ($detailKeys !== []) {
+                DB::table('public.leave_license_events')->insert([
+                    'organization_id' => $tenant['organization_id'],
+                    'agreement_id' => $agreementId,
+                    'event_type' => 'details_updated',
+                    'description' => 'Agreement registration or police-intimation details updated.',
+                    'metadata' => json_encode(['updated_fields' => $detailKeys]),
                     'actor_user_id' => $tenant['user_id'],
                     'created_at' => now(),
                 ]);
