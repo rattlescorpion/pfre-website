@@ -343,6 +343,68 @@ final class LeaveLicenseController extends BaseApiController
         return $this->sendResponse(['id' => $paymentId], 'Payment milestone recorded.', 201);
     }
 
+    public function updatePayment(Request $request, string $agreementId, string $paymentId): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $data = $request->validate([
+            'payment_status' => ['sometimes', Rule::in(['pending','paid','failed','refunded'])],
+            'payment_method' => ['sometimes', 'nullable', Rule::in(['online','upi','bank_transfer','cash','card','cheque','other'])],
+            'payment_reference' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'paid_at' => ['sometimes', 'nullable', 'date'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ]);
+
+        $current = DB::table('public.leave_license_payments')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('agreement_id', $agreementId)
+            ->where('id', $paymentId)
+            ->first(['payment_status', 'paid_at']);
+        if ($current === null) {
+            return $this->sendError('Payment milestone not found.', [], 404);
+        }
+
+        $nextStatus = $data['payment_status'] ?? $current->payment_status;
+        $allowed = [
+            'pending' => ['pending', 'paid', 'failed'],
+            'paid' => ['paid', 'refunded'],
+            'failed' => ['failed', 'pending'],
+            'refunded' => ['refunded'],
+        ];
+        if (!in_array($nextStatus, $allowed[$current->payment_status] ?? [], true)) {
+            return $this->sendError('This payment status transition is not permitted.', [], 422);
+        }
+        if ($nextStatus === 'paid' && empty($data['paid_at']) && empty($current->paid_at)) {
+            return $this->sendError('Enter the payment date before marking this milestone as paid.', [], 422);
+        }
+
+        DB::transaction(function () use ($tenant, $agreementId, $paymentId, $data, $current, $nextStatus): void {
+            $changes = $data;
+            $changes['updated_at'] = now();
+            DB::table('public.leave_license_payments')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('agreement_id', $agreementId)
+                ->where('id', $paymentId)
+                ->update($changes);
+
+            DB::table('public.leave_license_events')->insert([
+                'organization_id' => $tenant['organization_id'],
+                'agreement_id' => $agreementId,
+                'event_type' => 'payment_updated',
+                'description' => 'Agreement payment milestone updated.',
+                'metadata' => json_encode([
+                    'payment_id' => $paymentId,
+                    'from_status' => $current->payment_status,
+                    'to_status' => $nextStatus,
+                    'updated_fields' => array_keys($data),
+                ]),
+                'actor_user_id' => $tenant['user_id'],
+                'created_at' => now(),
+            ]);
+        });
+
+        return $this->sendResponse(['id' => $paymentId, 'payment_status' => $nextStatus], 'Payment milestone updated.');
+    }
+
     public function addParty(Request $request, string $agreementId): JsonResponse
     {
         $tenant = $this->tenant($request);
