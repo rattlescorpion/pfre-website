@@ -26,18 +26,18 @@
 - The Laravel migration is checked into the branch and skips creation if the Preview tables already exist, because the Preview schema was applied through the Neon migration runner.
 - The old e-Registration migration remains incompatible and is not used.
 
-## Next implementation phase: operational transaction workspace
+## Remaining implementation phase
 
-Build a dedicated Leave and Licence workspace that:
+The initial transaction register, party entry, payment milestone register, registration metadata and 60-day expiry watchlist are implemented. Continue with:
 
-1. Links to existing organisation-scoped Property 360 and Contact 360 records; never duplicates people or property masters.
-2. Supports multiple licensors, licensees and witnesses through relationship records.
-3. Captures residential/non-residential use, agreement term, commencement/expiry dates, licence fee, refundable/non-refundable deposits, escalation, lock-in, notice, maintenance, utilities and charge allocation.
-4. Tracks the registration lifecycle: Draft → Data Ready → Draft Reviewed → Awaiting Payment → Payment Confirmed → Awaiting Execution → Executed → Submitted → Objection/Correction → Successfully Registered → Closed.
-5. Tracks police intimation separately from IGR registration.
-6. Stores the government application reference, registration number/date, Index II, registered agreement and payment acknowledgements.
-7. Uses private document storage, signed download access, audit events, tenant isolation and role-based permissions.
-8. Creates reminders for agreement expiry, renewal and pending registration actions.
+1. Expand agreement particulars to cover residential/non-residential use, refundable/non-refundable deposits, escalation, maintenance, utilities, repairs, permitted use and charge allocation.
+2. Add document generation from approved PFRE agreement templates with field validation and version history.
+3. Provision a private object-storage bucket and implement upload validation (allowed types, size limits, malware scanning), signed downloads, access logs and retention controls. Upload/download is deliberately not enabled while storage credentials and persistent storage are unavailable.
+4. Add scheduled renewal/expiry and pending-registration notifications using the CRM notification system; the current 60-day watchlist is an in-app view, not an automatic notification.
+5. Add editable payment status and refund/correction flows, and reconcile receipt attachments once private storage is enabled.
+6. Complete authenticated end-to-end tests for tenant isolation, role/permission gates, payment recording, status transitions, transaction rollback, Property 360 and Contact 360 relationships.
+7. Verify the final Preview UI with an authorised CRM user; only then prepare a separately reviewed Production rollout.
+
 
 ## Required database design controls
 
