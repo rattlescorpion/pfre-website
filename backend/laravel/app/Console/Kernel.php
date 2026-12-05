@@ -38,6 +38,7 @@ class Kernel extends ConsoleKernel
         // In-app only; no external SMS/WhatsApp or government portal actions.
         $schedule->command('pfre:crm:leave-license-expiry-reminders --limit=500')
             ->dailyAt('09:10')
+            ->timezone('Asia/Kolkata')
             ->withoutOverlapping();
 
         // Follow-up reminder notifications (WhatsApp + SMS)
