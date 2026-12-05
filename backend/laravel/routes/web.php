@@ -64,6 +64,9 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
             ->middleware('website.permission:crm.create')
             ->name('leads.store');
 
+        Route::view('/leave-and-license', 'crm.leave-and-license.index')
+            ->middleware('website.permission:crm.view')
+            ->name('leave-and-license.index');
         Route::view('/leave-and-license/sop', 'crm.leave-and-license.sop')
             ->name('leave-and-license.sop');
     });
