@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use App\\Services\\Crm\\CrmNotificationInbox;
-use Illuminate\\Console\\Command;
+use App\Services\Crm\CrmNotificationInbox;
+use Illuminate\Console\Command;
 
 final class DispatchLeaveLicenseExpiryReminders extends Command
 {
