@@ -16,6 +16,7 @@ final class CrmNotificationInboxTest extends TestCase
     private const ORG_A = '00000000-0000-4000-8000-000000000001';
     private const ORG_B = '00000000-0000-4000-8000-000000000002';
     private const USER_A = '10000000-0000-4000-8000-000000000001';
+    private const USER_B = '10000000-0000-4000-8000-000000000002';
     private const MEMBER_A = '20000000-0000-4000-8000-000000000001';
     private const MEMBER_B = '20000000-0000-4000-8000-000000000002';
     private const FOLLOW_UP = '2026-12-01 10:00:00';
@@ -25,6 +26,8 @@ final class CrmNotificationInboxTest extends TestCase
         parent::setUp();
 
         foreach ([
+            'leave_license_agreements',
+            'properties',
             'pfre_crm_notifications',
             'pfre_team_member_accounts',
             'pfre_crm_leads',
@@ -41,6 +44,7 @@ final class CrmNotificationInboxTest extends TestCase
         Schema::create('organization_memberships', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('organization_id');
+            $table->uuid('user_id');
             $table->string('status');
         });
         Schema::create('pfre_team_members', function (Blueprint $table): void {
@@ -86,11 +90,28 @@ final class CrmNotificationInboxTest extends TestCase
             $table->json('metadata');
             $table->unique(['organization_id', 'recipient_membership_id', 'idempotency_key']);
         });
+        Schema::create('properties', function (Blueprint $table): void {
+            $table->string('id')->primary();
+            $table->uuid('organization_id');
+            $table->string('title');
+            $table->string('locality')->nullable();
+        });
+        Schema::create('leave_license_agreements', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('organization_id');
+            $table->string('property_id');
+            $table->string('agreement_ref')->nullable();
+            $table->string('status');
+            $table->date('expiry_date')->nullable();
+            $table->uuid('assigned_to_user_id')->nullable();
+            $table->uuid('created_by_user_id')->nullable();
+            $table->timestampTz('deleted_at')->nullable();
+        });
 
         DB::table('app_users')->insert(['id' => self::USER_A]);
         DB::table('organization_memberships')->insert([
-            ['id' => self::MEMBER_A, 'organization_id' => self::ORG_A, 'status' => 'active'],
-            ['id' => self::MEMBER_B, 'organization_id' => self::ORG_B, 'status' => 'active'],
+            ['id' => self::MEMBER_A, 'organization_id' => self::ORG_A, 'user_id' => self::USER_A, 'status' => 'active'],
+            ['id' => self::MEMBER_B, 'organization_id' => self::ORG_B, 'user_id' => self::USER_B, 'status' => 'active'],
         ]);
         DB::table('pfre_team_members')->insert([
             ['id' => 11, 'organization_id' => self::ORG_A, 'status' => 'active'],
@@ -177,6 +198,37 @@ final class CrmNotificationInboxTest extends TestCase
         $this->assertSame(0, $second['created']);
         $this->assertSame(1, $second['skipped']);
         $this->assertSame(1, DB::table('pfre_crm_notifications')->count());
+    }
+
+    public function test_leave_license_expiry_notifications_are_idempotent_and_tenant_scoped(): void
+    {
+        DB::table('properties')->insert([
+            'id' => 'property-a',
+            'organization_id' => self::ORG_A,
+            'title' => 'Test Property',
+            'locality' => 'Malad West',
+        ]);
+        DB::table('leave_license_agreements')->insert([
+            'id' => '30000000-0000-4000-8000-000000000001',
+            'organization_id' => self::ORG_A,
+            'property_id' => 'property-a',
+            'agreement_ref' => 'LL-TEST-001',
+            'status' => 'successfully_registered',
+            'expiry_date' => now()->addDays(6)->toDateString(),
+            'assigned_to_user_id' => self::USER_A,
+        ]);
+
+        $inbox = app(CrmNotificationInbox::class);
+        $first = $inbox->dispatchLeaveLicenseExpiryReminders();
+        $second = $inbox->dispatchLeaveLicenseExpiryReminders();
+
+        $this->assertSame(1, $first['scanned']);
+        $this->assertSame(2, $first['created']); // 30-day and 7-day thresholds
+        $this->assertSame(0, $second['created']);
+        $this->assertSame(2, $second['skipped']);
+        $this->assertSame(2, DB::table('pfre_crm_notifications')->where('category', 'leave_license_expiry')->count());
+        $this->assertSame(2, DB::table('pfre_crm_notifications')->where('recipient_membership_id', self::MEMBER_A)->count());
+        $this->assertSame(0, DB::table('pfre_crm_notifications')->where('recipient_membership_id', self::MEMBER_B)->count());
     }
 
     public function test_recipient_can_mark_only_own_notification_read(): void
