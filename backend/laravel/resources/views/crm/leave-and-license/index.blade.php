@@ -97,7 +97,7 @@
         alertBox.classList.remove('hidden');
     }
     async function loadProperties() {
-        const data = await request('/properties?limit=200');
+        const data = await request('/crm/leave-and-license/properties');
         const items = Array.isArray(data) ? data : (data.data || []);
         propertySelect.innerHTML = '<option value="">Select a Property 360 record</option>' + items.map(p => '<option value="' + esc(p.id) + '">' + esc(p.title || p.id) + (p.locality ? ' — ' + esc(p.locality) : '') + '</option>').join('');
         if (!items.length) propertySelect.innerHTML = '<option value="">No properties available in this organisation</option>';
