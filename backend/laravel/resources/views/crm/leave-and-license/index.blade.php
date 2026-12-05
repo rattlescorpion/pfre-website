@@ -6,6 +6,14 @@
     <x-page-header eyebrow="CRM" title="Leave & Licence Workspace" description="Manage agreement records linked to Property 360 and Contact 360. Complete government registration on the official IGR portal." />
     <section class="pfre-card p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-base font-semibold text-gray-900 dark:text-white">Renewal &amp; expiry watchlist</h2><p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Agreements expiring in the next 60 days. Review and contact the parties early.</p></div>
+            <span id="ll-expiry-count" class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">Loading…</span>
+        </div>
+        <div id="ll-expiry-items" class="mt-4 space-y-2 text-sm"><p class="text-gray-500">Loading expiry records…</p></div>
+    </section>
+
+    <section class="pfre-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="text-base font-semibold text-gray-900 dark:text-white">Agreement register</h2>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Tenant-scoped records and workflow status.</p>
@@ -102,6 +110,13 @@
         propertySelect.innerHTML = '<option value="">Select a Property 360 record</option>' + items.map(p => '<option value="' + esc(p.id) + '">' + esc(p.title || p.id) + (p.locality ? ' — ' + esc(p.locality) : '') + '</option>').join('');
         if (!items.length) propertySelect.innerHTML = '<option value="">No properties available in this organisation</option>';
     }
+    async function loadReminders() {
+        const data = await request('/crm/leave-and-license/reminders?days=60');
+        const items = Array.isArray(data) ? data : (data.data || []);
+        document.getElementById('ll-expiry-count').textContent = items.length + ' upcoming';
+        const target = document.getElementById('ll-expiry-items');
+        target.innerHTML = items.length ? items.map(a => '<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-100 p-3 dark:border-gray-700"><div><div class="font-semibold text-gray-900 dark:text-white">' + esc(a.property_title || 'Property') + '</div><div class="text-xs text-gray-500">' + esc(a.agreement_ref || a.id.slice(0,8)) + ' · ' + esc(a.expiry_date) + '</div></div><div class="text-right"><div class="font-semibold">' + esc(a.days_remaining) + ' days left</div><button type="button" data-open="' + esc(a.id) + '" class="text-xs font-semibold text-primary-700 hover:underline dark:text-primary-300">Open agreement</button></div></div>').join('') : '<p class="rounded-lg bg-gray-50 p-4 text-gray-500 dark:bg-gray-800">No agreements are due to expire in the next 60 days.</p>';
+    }
     async function loadAgreements() {
         const data = await request('/crm/leave-and-license?limit=100');
         const items = Array.isArray(data) ? data : (data.data || []);
@@ -178,7 +193,7 @@
         } catch (error) { showError(error.message); }
         finally { submit.disabled = false; }
     });
-    Promise.all([loadProperties(), loadAgreements()]).catch(error => showError(error.message));
+    Promise.all([loadProperties(), loadAgreements(), loadReminders()]).catch(error => showError(error.message));
 })();
 </script>
 @endsection
