@@ -11,7 +11,9 @@
 - Adds CRM sidebar entries for **Leave & Licence Workspace** and **Leave & Licence SOP**.
 - Adds a responsive Blade SOP page with the 10-stage operational workflow, pre-entry and closure checklists, official IGR portal, calculator and manual links.
 - Adds a tenant-scoped workspace to list agreements, create Draft records against an existing Property 360 property, inspect parties/activity/document metadata, and update lifecycle status through guarded transitions.
-- Adds tenant-scoped API endpoints for property selection, agreement listing/detail/creation/update and adding agreement parties. Creation always assigns the active organisation and authenticated user server-side.
+- Adds tenant-scoped API endpoints for property selection, agreement listing/detail/creation/update, party management and payment milestone recording. Creation always assigns the active organisation and authenticated user server-side.
+- Adds government registration references/dates, Sub-Registrar office and separate police-intimation status/reference/date fields, with changes written to the agreement activity timeline.
+- Adds payment milestone tracking for stamp duty, registration fee, police verification, service charges and other costs. Payment status/method/reference/amount/date are recorded for internal reconciliation only; PFRECRM does not collect or process the government payment.
 - Keeps the government portal as an external, human-operated workflow. The CRM page does not claim to submit, authenticate, execute or register an agreement.
 
 ## Existing architecture findings
@@ -19,7 +21,7 @@
 - The Laravel repository already has an e-Registration placeholder, a legacy `Lease` model and e-Registration API classes.
 - The old Laravel `e_registrations` migration assumes numeric property IDs and a non-tenant schema. It is not compatible with the current Neon Preview schema.
 - The current Neon Preview branch did not contain a dedicated Leave and Licence agreement/lease registration table before this integration.
-- A new additive schema is now applied to the Neon Preview branch only: `leave_license_agreements`, `leave_license_parties`, `leave_license_events`, and `leave_license_documents`.
+- A new additive schema is now applied to the Neon Preview branch only: `leave_license_agreements`, `leave_license_parties`, `leave_license_events`, `leave_license_documents`, and `leave_license_payments`.
 - Agreement-to-property and party-to-contact relationships use composite `(organization_id, record_id)` foreign keys. Agreement references are unique within an organisation. Status and financial values are constrained in PostgreSQL.
 - The Laravel migration is checked into the branch and skips creation if the Preview tables already exist, because the Preview schema was applied through the Neon migration runner.
 - The old e-Registration migration remains incompatible and is not used.
@@ -54,6 +56,7 @@ The current public IGR portal is the authoritative place for the actual registra
 - Verify no cross-tenant property/contact linking.
 - Verify private documents cannot be accessed by unauthorised users.
 - Validate the migration against the disposable Neon Preview branch only; this initial schema has been applied to Preview and must still pass the application deployment checks.
-- Verify the Render Preview workspace with an authenticated account before calling the UI fully tested.
+- Verify the latest Render Preview workspace with an authenticated account before calling the UI fully tested.
+- PostgreSQL CI uses canonical public-schema fixtures for the additive tenant-safe tables and includes cross-tenant and financial constraint assertions.
 - Keep PR #4 draft/unmerged and Production untouched until Preview end-to-end validation is complete.
 - Preserve the Vercel Hobby maximum of 12 API entrypoints.
