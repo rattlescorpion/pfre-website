@@ -167,10 +167,35 @@ final class LeaveLicenseController extends BaseApiController
             ->where('organization_id', $tenant['organization_id'])
             ->where('id', $agreementId)
             ->whereNull('deleted_at')
-            ->first(['status']);
+            ->first(['status', 'government_registration_number']);
 
         if ($current === null) {
             return $this->sendError('Agreement not found.', [], 404);
+        }
+
+        if (isset($data['status']) && $data['status'] !== $current->status) {
+            $transitions = [
+                'draft' => ['data_ready', 'cancelled'],
+                'data_ready' => ['draft_reviewed', 'draft', 'cancelled'],
+                'draft_reviewed' => ['awaiting_payment', 'data_ready', 'cancelled'],
+                'awaiting_payment' => ['payment_confirmed', 'draft_reviewed', 'cancelled'],
+                'payment_confirmed' => ['awaiting_execution', 'awaiting_payment', 'cancelled'],
+                'awaiting_execution' => ['executed', 'payment_confirmed', 'cancelled'],
+                'executed' => ['submitted', 'awaiting_execution', 'cancelled'],
+                'submitted' => ['objection_correction', 'successfully_registered'],
+                'objection_correction' => ['submitted', 'executed'],
+                'successfully_registered' => ['closed'],
+                'closed' => [],
+                'cancelled' => [],
+            ];
+            if (!in_array($data['status'], $transitions[$current->status] ?? [], true)) {
+                return $this->sendError('This status transition is not permitted.', [], 422);
+            }
+            if ($data['status'] === 'successfully_registered'
+                && empty($data['government_registration_number'])
+                && empty($current->government_registration_number)) {
+                return $this->sendError('Enter the government registration number before marking this agreement successfully registered.', [], 422);
+            }
         }
 
         DB::transaction(function () use ($tenant, $data, $agreementId, $current): void {
