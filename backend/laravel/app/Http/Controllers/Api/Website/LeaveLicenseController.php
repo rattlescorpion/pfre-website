@@ -13,6 +13,11 @@ use Illuminate\Support\Str;
 
 final class LeaveLicenseController extends BaseApiController
 {
+    private function igrPortalVersion(string $district): string
+    {
+        return in_array($district, ['Mumbai City', 'Mumbai Suburban', 'Pune'], true) ? '2.0' : '1.9';
+    }
+
     private function tenant(Request $request): array
     {
         $tenant = $request->attributes->get('website_tenant');
@@ -158,6 +163,16 @@ final class LeaveLicenseController extends BaseApiController
         $tenant = $this->tenant($request);
         $data = $request->validate([
             'property_id' => ['required', 'string', 'max:100'],
+            'property_district' => ['required', Rule::in([
+                'Ahilyanagar','Akola','Amravati','Beed','Bhandara','Buldhana','Chandrapur',
+                'Chhatrapati Sambhajinagar','Dharashiv','Dhule','Gadchiroli','Gondia','Hingoli',
+                'Jalgaon','Jalna','Kolhapur','Latur','Mumbai City','Mumbai Suburban','Nagpur',
+                'Nanded','Nandurbar','Nashik','Palghar','Parbhani','Pune','Raigad','Ratnagiri',
+                'Sangli','Satara','Sindhudurg','Solapur','Thane','Wardha','Washim','Yavatmal',
+            ])],
+            'village_name' => ['nullable', 'string', 'max:160'],
+            'taluka_name' => ['nullable', 'string', 'max:160'],
+            'police_station_name' => ['nullable', 'string', 'max:160'],
             'agreement_type' => ['required', Rule::in(['standard', 'heavy_deposit', 'commercial', 'other'])],
             'commencement_date' => ['nullable', 'date'],
             'expiry_date' => ['nullable', 'date', 'after_or_equal:commencement_date'],
@@ -197,6 +212,11 @@ final class LeaveLicenseController extends BaseApiController
                 'id' => $id,
                 'organization_id' => $tenant['organization_id'],
                 'property_id' => $data['property_id'],
+                'property_district' => $data['property_district'],
+                'igr_portal_version' => $this->igrPortalVersion($data['property_district']),
+                'village_name' => $data['village_name'] ?? null,
+                'taluka_name' => $data['taluka_name'] ?? null,
+                'police_station_name' => $data['police_station_name'] ?? null,
                 'agreement_type' => $data['agreement_type'],
                 'status' => 'draft',
                 'commencement_date' => $data['commencement_date'] ?? null,
@@ -244,6 +264,25 @@ final class LeaveLicenseController extends BaseApiController
         $data = $request->validate([
             'status' => ['sometimes', Rule::in(['data_ready','draft_reviewed','awaiting_payment','payment_confirmed','awaiting_execution','executed','submitted','objection_correction','successfully_registered','closed','cancelled'])],
             'agreement_ref' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'property_district' => ['sometimes', Rule::in([
+                'Ahilyanagar','Akola','Amravati','Beed','Bhandara','Buldhana','Chandrapur',
+                'Chhatrapati Sambhajinagar','Dharashiv','Dhule','Gadchiroli','Gondia','Hingoli',
+                'Jalgaon','Jalna','Kolhapur','Latur','Mumbai City','Mumbai Suburban','Nagpur',
+                'Nanded','Nandurbar','Nashik','Palghar','Parbhani','Pune','Raigad','Ratnagiri',
+                'Sangli','Satara','Sindhudurg','Solapur','Thane','Wardha','Washim','Yavatmal',
+            ])],
+            'village_name' => ['sometimes', 'nullable', 'string', 'max:160'],
+            'taluka_name' => ['sometimes', 'nullable', 'string', 'max:160'],
+            'police_station_name' => ['sometimes', 'nullable', 'string', 'max:160'],
+            'registration_receipt_number' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'registration_receipt_date' => ['sometimes', 'nullable', 'date'],
+            'registration_document_number' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'registration_article_type' => ['sometimes', 'nullable', 'string', 'max:160'],
+            'document_handling_charges' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'government_grn_prn' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'police_report_reference' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'police_report_generated_at' => ['sometimes', 'nullable', 'date'],
+            'cctns_available_on' => ['sometimes', 'nullable', 'date'],
             'execution_date' => ['sometimes', 'nullable', 'date'],
             'commencement_date' => ['sometimes', 'nullable', 'date'],
             'expiry_date' => ['sometimes', 'nullable', 'date', 'after_or_equal:commencement_date'],
@@ -313,6 +352,9 @@ final class LeaveLicenseController extends BaseApiController
 
         DB::transaction(function () use ($tenant, $data, $agreementId, $current): void {
             $changes = $data;
+            if (array_key_exists('property_district', $changes)) {
+                $changes['igr_portal_version'] = $this->igrPortalVersion($changes['property_district']);
+            }
             if (array_key_exists('charge_allocation', $changes)) {
                 $changes['charge_allocation'] = json_encode($changes['charge_allocation']);
             }
