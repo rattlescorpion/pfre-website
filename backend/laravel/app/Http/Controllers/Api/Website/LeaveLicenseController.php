@@ -59,6 +59,30 @@ final class LeaveLicenseController extends BaseApiController
         return $this->sendResponse($items, 'Upcoming Leave and Licence expiries retrieved.');
     }
 
+    public function pendingRegistration(Request $request): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $items = DB::table('public.leave_license_agreements as a')
+            ->join('public.properties as p', function ($join) {
+                $join->on('p.id', '=', 'a.property_id')->on('p.organization_id', '=', 'a.organization_id');
+            })
+            ->where('a.organization_id', $tenant['organization_id'])
+            ->whereNull('a.deleted_at')
+            ->whereIn('a.status', ['submitted', 'objection_correction'])
+            ->select([
+                'a.id', 'a.agreement_ref', 'a.status',
+                'a.government_registration_number', 'a.government_portal_submitted_at',
+                'a.updated_at', 'p.title as property_title', 'p.locality as property_locality',
+                DB::raw('GREATEST(0, CURRENT_DATE - COALESCE(a.government_portal_submitted_at::date, a.updated_at::date)) AS days_pending'),
+            ])
+            ->orderByDesc('days_pending')
+            ->orderBy('a.updated_at')
+            ->limit(100)
+            ->get();
+
+        return $this->sendResponse($items, 'Pending government registration follow-ups retrieved.');
+    }
+
     public function index(Request $request): JsonResponse
     {
         $tenant = $this->tenant($request);
