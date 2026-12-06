@@ -8,6 +8,19 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration {
     public function up(): void
     {
+        $constraintCount = DB::table('pg_constraint')
+            ->whereIn('conname', [
+                'leave_license_agreements_premises_use_ck',
+                'leave_license_agreements_escalation_type_ck',
+                'leave_license_agreements_escalation_ck',
+                'leave_license_agreements_responsibility_ck',
+                'leave_license_agreements_particulars_money_ck',
+                'leave_license_agreements_charge_allocation_object_ck',
+            ])->count();
+        if ($constraintCount === 6) {
+            return;
+        }
+
         DB::unprepared(<<<'SQL'
 ALTER TABLE public.leave_license_agreements
   ADD COLUMN IF NOT EXISTS premises_use varchar NOT NULL DEFAULT 'residential',
@@ -23,44 +36,13 @@ ALTER TABLE public.leave_license_agreements
   ADD COLUMN IF NOT EXISTS permitted_use text NULL,
   ADD COLUMN IF NOT EXISTS charge_allocation jsonb NOT NULL DEFAULT '{}'::jsonb;
 
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leave_license_agreements_premises_use_ck') THEN
-    ALTER TABLE public.leave_license_agreements ADD CONSTRAINT leave_license_agreements_premises_use_ck
-      CHECK (premises_use IN ('residential','non_residential','mixed','other'));
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leave_license_agreements_escalation_type_ck') THEN
-    ALTER TABLE public.leave_license_agreements ADD CONSTRAINT leave_license_agreements_escalation_type_ck
-      CHECK (escalation_type IN ('none','percentage','fixed_amount'));
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leave_license_agreements_escalation_ck') THEN
-    ALTER TABLE public.leave_license_agreements ADD CONSTRAINT leave_license_agreements_escalation_ck
-      CHECK (
-        (escalation_value IS NULL OR escalation_value >= 0) AND
-        (escalation_interval_months IS NULL OR escalation_interval_months BETWEEN 1 AND 600) AND
-        (escalation_type = 'none' OR (escalation_value IS NOT NULL AND escalation_interval_months IS NOT NULL))
-      );
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leave_license_agreements_responsibility_ck') THEN
-    ALTER TABLE public.leave_license_agreements ADD CONSTRAINT leave_license_agreements_responsibility_ck
-      CHECK (
-        maintenance_responsibility IN ('licensee','licensor','shared','as_agreed') AND
-        utilities_responsibility IN ('licensee','licensor','shared','as_agreed') AND
-        repairs_responsibility IN ('licensee','licensor','shared','as_agreed')
-      );
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leave_license_agreements_particulars_money_ck') THEN
-    ALTER TABLE public.leave_license_agreements ADD CONSTRAINT leave_license_agreements_particulars_money_ck
-      CHECK (
-        (refundable_deposit_amount IS NULL OR refundable_deposit_amount >= 0) AND
-        (non_refundable_deposit_amount IS NULL OR non_refundable_deposit_amount >= 0) AND
-        (maintenance_amount IS NULL OR maintenance_amount >= 0)
-      );
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leave_license_agreements_charge_allocation_object_ck') THEN
-    ALTER TABLE public.leave_license_agreements ADD CONSTRAINT leave_license_agreements_charge_allocation_object_ck CHECK (jsonb_typeof(charge_allocation) = 'object');
-  END IF;
-END $;
+ALTER TABLE public.leave_license_agreements
+  ADD CONSTRAINT leave_license_agreements_premises_use_ck CHECK (premises_use IN ('residential','non_residential','mixed','other')),
+  ADD CONSTRAINT leave_license_agreements_escalation_type_ck CHECK (escalation_type IN ('none','percentage','fixed_amount')),
+  ADD CONSTRAINT leave_license_agreements_escalation_ck CHECK ((escalation_value IS NULL OR escalation_value >= 0) AND (escalation_interval_months IS NULL OR escalation_interval_months BETWEEN 1 AND 600) AND (escalation_type = 'none' OR (escalation_value IS NOT NULL AND escalation_interval_months IS NOT NULL))),
+  ADD CONSTRAINT leave_license_agreements_responsibility_ck CHECK (maintenance_responsibility IN ('licensee','licensor','shared','as_agreed') AND utilities_responsibility IN ('licensee','licensor','shared','as_agreed') AND repairs_responsibility IN ('licensee','licensor','shared','as_agreed')),
+  ADD CONSTRAINT leave_license_agreements_particulars_money_ck CHECK ((refundable_deposit_amount IS NULL OR refundable_deposit_amount >= 0) AND (non_refundable_deposit_amount IS NULL OR non_refundable_deposit_amount >= 0) AND (maintenance_amount IS NULL OR maintenance_amount >= 0)),
+  ADD CONSTRAINT leave_license_agreements_charge_allocation_object_ck CHECK (jsonb_typeof(charge_allocation) = 'object');
 SQL);
     }
 
