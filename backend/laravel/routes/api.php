@@ -77,6 +77,7 @@ Route::prefix('website/v1')
         Route::middleware('website.permission:crm.view')->group(function () {
             Route::get('/crm/leave-and-license/properties', [LeaveLicenseController::class, 'properties'])->name('api.website.leave-license.properties');
             Route::get('/crm/leave-and-license/reminders', [LeaveLicenseController::class, 'reminders'])->name('api.website.leave-license.reminders');
+            Route::get('/crm/leave-and-license/pending-registration', [LeaveLicenseController::class, 'pendingRegistration'])->name('api.website.leave-license.pending-registration');
             Route::get('/crm/leave-and-license', [LeaveLicenseController::class, 'index'])->name('api.website.leave-license.index');
             Route::get('/crm/leave-and-license/{agreementId}', [LeaveLicenseController::class, 'show'])->whereUuid('agreementId')->name('api.website.leave-license.show');
 
