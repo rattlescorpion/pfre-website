@@ -192,7 +192,7 @@ final class LeaveLicenseController extends BaseApiController
                 'utilities_responsibility' => $data['utilities_responsibility'] ?? 'as_agreed',
                 'repairs_responsibility' => $data['repairs_responsibility'] ?? 'as_agreed',
                 'permitted_use' => $data['permitted_use'] ?? null,
-                'charge_allocation' => json_encode($data['charge_allocation'] ?? new \\stdClass()),
+                'charge_allocation' => json_encode($data['charge_allocation'] ?? new \stdClass()),
                 'internal_notes' => $data['internal_notes'] ?? null,
                 'created_by_user_id' => $tenant['user_id'],
                 'assigned_to_user_id' => $tenant['user_id'],
