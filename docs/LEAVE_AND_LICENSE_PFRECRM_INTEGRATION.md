@@ -15,6 +15,9 @@
 - Adds government registration references/dates, Sub-Registrar office and separate police-intimation status/reference/date fields, with changes written to the agreement activity timeline.
 - Adds payment milestone tracking for stamp duty, registration fee, police verification, service charges and other costs, including controlled status updates (pending/paid/failed/refunded), method, reference, amount and paid date. These records support internal reconciliation only; PFRECRM does not collect or process the government payment.
 - Adds structured agreement particulars for premises use, refundable/non-refundable deposit allocation, escalation type/value/interval, maintenance responsibility/amount, utilities and repairs responsibility, permitted use/restrictions, and JSON charge allocation. These fields are validated by Laravel and constrained in PostgreSQL; edits are written to the agreement activity timeline.
+- Adds district-based IGR portal routing: Mumbai City, Mumbai Suburban and Pune are assigned to eRegistration Leave & Licence 2.0; the remaining Maharashtra districts are assigned to 1.9, following the rollout scope supplied by PFRE. The server derives and stores the portal version from the required property-district selection; the browser does not submit a trusted portal-version value.
+- Adds receipt and police-output reconciliation fields based on the supplied completed examples: village/taluka/police station, receipt number/date, document number, article type, document-handling charges, GRN/PRN, police report reference/generated timestamp and CCTNS availability date.
+- Updates the SOP with both official portal links and district scope, plus separate reconciliation checklists for the registered agreement, registration receipt and Tenant Information for Police Records output.
 - Adds a tenant-scoped registration follow-up watchlist for Submitted and Objection / Correction agreements, showing the elapsed pending days and opening the agreement record for updates.
 - Adds an in-app 60-day agreement expiry watchlist.
 - Adds an idempotent tenant-scoped expiry-notification command for 30/7/1-day thresholds and schedules it for 9:10 AM India time. The current Render workspace has no Cron Job service, so automatic scheduled execution is not yet active; the command must be attached to a scheduler runner before notifications can be considered live.
@@ -48,6 +51,21 @@ The initial transaction register, party entry, payment milestone register, regis
 Do not reuse the old Laravel migration as-is. First reconcile the actual Neon Preview schema. The agreement aggregate must include `organization_id`, tenant-safe property/contact foreign keys, organisation-scoped uniqueness, soft deletion, audit attribution and private object-storage keys. Validate property/contact references inside the active organisation. Never accept tenant identity from the request body.
 
 Aadhaar/PAN data must be minimised, encrypted using an application-managed key, masked in normal responses and protected by specific audited permissions. Do not store OTPs, biometric templates or fingerprint images.
+
+## IGR portal routing and output references
+
+The PFRE operating rule supplied for this rollout is:
+- **2.0:** Mumbai City, Mumbai Suburban and Pune District — https://leaveandlicense.igrmaharashtra.gov.in/
+- **1.9:** all remaining Maharashtra districts — https://efilingigr.maharashtra.gov.in/ereg/
+
+The agreement stores the selected premises district and the server-derived portal version as a routing snapshot. Staff must confirm that the current IGR rollout scope still applies before starting a transaction; this implementation does not independently certify that the government's district rollout has not changed.
+
+The uploaded completed examples are used as output-reconciliation references only:
+- Registered agreement: parties/POA, dates, permitted use, licence term and fee, deposit, payment trail, charges, clauses, Schedule I, registration number/office, execution details and eKYC admission outcome.
+- Receipt: receipt/document number, date, article type, village, presenter, stamp duty, registration fee, handling charges and GRN/PRN.
+- Police tenant-information output: property and police station, licence period, parties, permanent/previous addresses, police station names, family details, report timestamp and CCTNS availability note.
+
+Do not copy any real person's PAN, Aadhaar reference, phone, email, address, photo or biometric information from the examples into CRM fixtures. Never store Aadhaar OTPs, fingerprint templates/images or biometric payloads. The sample's next-day CCTNS availability statement is a statement printed on that report, not a guaranteed turnaround for every transaction. The separate blank agreement/template PDF is still awaited; no operative agreement template or automated legal document is generated from these completed examples.
 
 ## External portal integration
 
