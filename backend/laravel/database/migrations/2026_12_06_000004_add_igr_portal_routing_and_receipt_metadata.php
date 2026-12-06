@@ -8,6 +8,15 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration {
     public function up(): void
     {
+        $constraintCount = DB::table('pg_constraint')
+            ->whereIn('conname', [
+                'leave_license_agreements_igr_portal_version_ck',
+                'leave_license_agreements_document_handling_charges_ck',
+            ])->count();
+        if ($constraintCount === 2) {
+            return;
+        }
+
         DB::unprepared(<<<'SQL'
 ALTER TABLE public.leave_license_agreements
   ADD COLUMN IF NOT EXISTS property_district varchar(80),
