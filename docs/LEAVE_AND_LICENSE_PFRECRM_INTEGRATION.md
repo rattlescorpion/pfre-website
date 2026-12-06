@@ -14,6 +14,7 @@
 - Adds tenant-scoped API endpoints for property selection, agreement listing/detail/creation/update, party management and payment milestone recording. Creation always assigns the active organisation and authenticated user server-side.
 - Adds government registration references/dates, Sub-Registrar office and separate police-intimation status/reference/date fields, with changes written to the agreement activity timeline.
 - Adds payment milestone tracking for stamp duty, registration fee, police verification, service charges and other costs, including controlled status updates (pending/paid/failed/refunded), method, reference, amount and paid date. These records support internal reconciliation only; PFRECRM does not collect or process the government payment.
+- Adds structured agreement particulars for premises use, refundable/non-refundable deposit allocation, escalation type/value/interval, maintenance responsibility/amount, utilities and repairs responsibility, permitted use/restrictions, and JSON charge allocation. These fields are validated by Laravel and constrained in PostgreSQL; edits are written to the agreement activity timeline.
 - Adds an in-app 60-day agreement expiry watchlist.
 - Adds an idempotent tenant-scoped expiry-notification command for 30/7/1-day thresholds and schedules it for 9:10 AM India time. The current Render workspace has no Cron Job service, so automatic scheduled execution is not yet active; the command must be attached to a scheduler runner before notifications can be considered live.
 - Keeps the government portal as an external, human-operated workflow. The CRM page does not claim to submit, authenticate, execute or register an agreement.
@@ -32,7 +33,7 @@
 
 The initial transaction register, party entry, payment milestone register, registration metadata and 60-day expiry watchlist are implemented. Continue with:
 
-1. Expand agreement particulars to cover residential/non-residential use, refundable/non-refundable deposits, escalation, maintenance, utilities, repairs, permitted use and charge allocation.
+1. Agreement particulars are now implemented in the Preview branch and Neon Preview schema; validate them through the authenticated CRM UI and automated tests.
 2. Add document generation from approved PFRE agreement templates with field validation and version history.
 3. Provision a private object-storage bucket and implement upload validation (allowed types, size limits, malware scanning), signed downloads, access logs and retention controls. Upload/download is deliberately not enabled while storage credentials and persistent storage are unavailable.
 4. Provision a Render Cron Job or other scheduler runner for `php artisan schedule:run` every minute; the command and India-time schedule are defined, but the current Render workspace only has the Laravel web service. Then add pending-registration notifications.
