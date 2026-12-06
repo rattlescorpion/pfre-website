@@ -147,7 +147,7 @@
         const data = {};
         const charges = {};
         for (const [key, value] of new FormData(targetForm).entries()) {
-            const match = key.match(/^charge_allocation\\[([^\\]]+)\\]$/);
+            const match = key.match(/^charge_allocation\[([^\]]+)\]$/);
             if (match) charges[match[1]] = value;
             else if (key === 'charge_allocation' && value.trim() !== '') {
                 try { data.charge_allocation = JSON.parse(value); }
