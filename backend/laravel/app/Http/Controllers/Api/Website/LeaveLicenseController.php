@@ -141,6 +141,19 @@ final class LeaveLicenseController extends BaseApiController
             'security_deposit' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
             'lock_in_months' => ['nullable', 'integer', 'min:0', 'max:600'],
             'notice_period_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
+            'premises_use' => ['nullable', Rule::in(['residential','non_residential','mixed','other'])],
+            'refundable_deposit_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'non_refundable_deposit_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'escalation_type' => ['nullable', Rule::in(['none','percentage','fixed_amount'])],
+            'escalation_value' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'escalation_interval_months' => ['nullable', 'integer', 'min:1', 'max:600'],
+            'maintenance_responsibility' => ['nullable', Rule::in(['licensee','licensor','shared','as_agreed'])],
+            'maintenance_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'utilities_responsibility' => ['nullable', Rule::in(['licensee','licensor','shared','as_agreed'])],
+            'repairs_responsibility' => ['nullable', Rule::in(['licensee','licensor','shared','as_agreed'])],
+            'permitted_use' => ['nullable', 'string', 'max:2000'],
+            'charge_allocation' => ['nullable', 'array'],
+            'charge_allocation.*' => ['nullable', Rule::in(['licensee','licensor','shared','as_agreed','not_applicable'])],
             'internal_notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
@@ -168,6 +181,18 @@ final class LeaveLicenseController extends BaseApiController
                 'security_deposit' => $data['security_deposit'] ?? null,
                 'lock_in_months' => $data['lock_in_months'] ?? null,
                 'notice_period_days' => $data['notice_period_days'] ?? null,
+                'premises_use' => $data['premises_use'] ?? 'residential',
+                'refundable_deposit_amount' => $data['refundable_deposit_amount'] ?? null,
+                'non_refundable_deposit_amount' => $data['non_refundable_deposit_amount'] ?? null,
+                'escalation_type' => $data['escalation_type'] ?? 'none',
+                'escalation_value' => $data['escalation_value'] ?? null,
+                'escalation_interval_months' => $data['escalation_interval_months'] ?? null,
+                'maintenance_responsibility' => $data['maintenance_responsibility'] ?? 'as_agreed',
+                'maintenance_amount' => $data['maintenance_amount'] ?? null,
+                'utilities_responsibility' => $data['utilities_responsibility'] ?? 'as_agreed',
+                'repairs_responsibility' => $data['repairs_responsibility'] ?? 'as_agreed',
+                'permitted_use' => $data['permitted_use'] ?? null,
+                'charge_allocation' => json_encode($data['charge_allocation'] ?? new stdClass()),
                 'internal_notes' => $data['internal_notes'] ?? null,
                 'created_by_user_id' => $tenant['user_id'],
                 'assigned_to_user_id' => $tenant['user_id'],
@@ -200,6 +225,20 @@ final class LeaveLicenseController extends BaseApiController
             'expiry_date' => ['sometimes', 'nullable', 'date', 'after_or_equal:commencement_date'],
             'monthly_license_fee' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'security_deposit' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'notice_period_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:3650'],
+            'premises_use' => ['sometimes', Rule::in(['residential','non_residential','mixed','other'])],
+            'refundable_deposit_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'non_refundable_deposit_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'escalation_type' => ['sometimes', Rule::in(['none','percentage','fixed_amount'])],
+            'escalation_value' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'escalation_interval_months' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:600'],
+            'maintenance_responsibility' => ['sometimes', Rule::in(['licensee','licensor','shared','as_agreed'])],
+            'maintenance_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
+            'utilities_responsibility' => ['sometimes', Rule::in(['licensee','licensor','shared','as_agreed'])],
+            'repairs_responsibility' => ['sometimes', Rule::in(['licensee','licensor','shared','as_agreed'])],
+            'permitted_use' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'charge_allocation' => ['sometimes', 'array'],
+            'charge_allocation.*' => ['nullable', Rule::in(['licensee','licensor','shared','as_agreed','not_applicable'])],
             'stamp_duty_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'registration_fee' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'government_registration_number' => ['sometimes', 'nullable', 'string', 'max:120'],
@@ -250,6 +289,9 @@ final class LeaveLicenseController extends BaseApiController
 
         DB::transaction(function () use ($tenant, $data, $agreementId, $current): void {
             $changes = $data;
+            if (array_key_exists('charge_allocation', $changes)) {
+                $changes['charge_allocation'] = json_encode($changes['charge_allocation']);
+            }
             $changes['updated_at'] = now();
             DB::table('public.leave_license_agreements')
                 ->where('organization_id', $tenant['organization_id'])
@@ -275,7 +317,7 @@ final class LeaveLicenseController extends BaseApiController
                     'organization_id' => $tenant['organization_id'],
                     'agreement_id' => $agreementId,
                     'event_type' => 'details_updated',
-                    'description' => 'Agreement registration or police-intimation details updated.',
+                    'description' => 'Agreement particulars, registration or police-intimation details updated.',
                     'metadata' => json_encode(['updated_fields' => $detailKeys]),
                     'actor_user_id' => $tenant['user_id'],
                     'created_at' => now(),
