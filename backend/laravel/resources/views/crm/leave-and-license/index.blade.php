@@ -60,6 +60,45 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Refundable security deposit (₹)
                 <input name="security_deposit" type="number" min="0" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
             </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Premises use
+                <select name="premises_use" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"><option value="residential">Residential</option><option value="non_residential">Non-residential</option><option value="mixed">Mixed use</option><option value="other">Other</option></select>
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Refundable deposit (₹)
+                <input name="refundable_deposit_amount" type="number" min="0" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Non-refundable deposit (₹)
+                <input name="non_refundable_deposit_amount" type="number" min="0" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Escalation type
+                <select name="escalation_type" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"><option value="none">No escalation recorded</option><option value="percentage">Percentage increase</option><option value="fixed_amount">Fixed amount increase</option></select>
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Escalation value (% or ₹)
+                <input name="escalation_value" type="number" min="0" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Escalation interval (months)
+                <input name="escalation_interval_months" type="number" min="1" max="600" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Maintenance responsibility
+                <select name="maintenance_responsibility" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"><option value="as_agreed">As agreed</option><option value="licensee">Licensee</option><option value="licensor">Licensor</option><option value="shared">Shared</option></select>
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Maintenance amount (₹)
+                <input name="maintenance_amount" type="number" min="0" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Utilities responsibility
+                <select name="utilities_responsibility" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"><option value="as_agreed">As agreed</option><option value="licensee">Licensee</option><option value="licensor">Licensor</option><option value="shared">Shared</option></select>
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Repairs responsibility
+                <select name="repairs_responsibility" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"><option value="as_agreed">As agreed</option><option value="licensee">Licensee</option><option value="licensor">Licensor</option><option value="shared">Shared</option></select>
+            </label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 sm:col-span-2 lg:col-span-3">Permitted use / restrictions
+                <textarea name="permitted_use" rows="2" maxlength="2000" placeholder="State the agreed permitted use and restrictions; do not assume legal terms." class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"></textarea>
+            </label>
+            <fieldset class="sm:col-span-2 lg:col-span-3 grid grid-cols-1 gap-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700 sm:grid-cols-3">
+                <legend class="px-1 text-sm font-semibold">Other charge allocation</legend>
+                <label class="text-sm">Society / building charges<select name="charge_allocation[society_charges]" class="mt-1 block w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-900"><option value="as_agreed">As agreed</option><option value="licensee">Licensee</option><option value="licensor">Licensor</option><option value="shared">Shared</option><option value="not_applicable">Not applicable</option></select></label>
+                <label class="text-sm">Property tax<select name="charge_allocation[property_tax]" class="mt-1 block w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-900"><option value="as_agreed">As agreed</option><option value="licensee">Licensee</option><option value="licensor">Licensor</option><option value="shared">Shared</option><option value="not_applicable">Not applicable</option></select></label>
+                <label class="text-sm">Electricity / water / gas<select name="charge_allocation[utilities]" class="mt-1 block w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-900"><option value="as_agreed">As agreed</option><option value="licensee">Licensee</option><option value="licensor">Licensor</option><option value="shared">Shared</option><option value="not_applicable">Not applicable</option></select></label>
+            </fieldset>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Lock-in (months)
                 <input name="lock_in_months" type="number" min="0" max="600" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white">
             </label>
@@ -103,6 +142,17 @@
     function showError(message) {
         alertBox.textContent = message;
         alertBox.classList.remove('hidden');
+    }
+    function collectFormData(targetForm) {
+        const data = {};
+        const charges = {};
+        for (const [key, value] of new FormData(targetForm).entries()) {
+            const match = key.match(/^charge_allocation\\[([^\\]]+)\\]$/);
+            if (match) charges[match[1]] = value;
+            else data[key] = value;
+        }
+        if (Object.keys(charges).length) data.charge_allocation = charges;
+        return data;
     }
     async function loadProperties() {
         const data = await request('/crm/leave-and-license/properties');
@@ -197,8 +247,8 @@
         event.preventDefault();
         alertBox.classList.add('hidden');
         submit.disabled = true;
-        const data = Object.fromEntries(new FormData(form).entries());
-        for (const key of ['monthly_license_fee','security_deposit','lock_in_months','notice_period_days']) if (data[key] === '') delete data[key];
+        const data = collectFormData(form);
+        for (const key of ['monthly_license_fee','security_deposit','lock_in_months','notice_period_days','refundable_deposit_amount','non_refundable_deposit_amount','escalation_value','escalation_interval_months','maintenance_amount']) if (data[key] === '') delete data[key];
         for (const key of ['commencement_date','expiry_date','internal_notes']) if (data[key] === '') delete data[key];
         try {
             await request('/crm/leave-and-license', {method:'POST', body:JSON.stringify(data)});
