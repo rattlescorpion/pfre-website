@@ -57,7 +57,10 @@ BEGIN
         (maintenance_amount IS NULL OR maintenance_amount >= 0)
       );
   END IF;
-END $$;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leave_license_agreements_charge_allocation_object_ck') THEN
+    ALTER TABLE public.leave_license_agreements ADD CONSTRAINT leave_license_agreements_charge_allocation_object_ck CHECK (jsonb_typeof(charge_allocation) = 'object');
+  END IF;
+END $;
 SQL);
     }
 
@@ -70,6 +73,7 @@ ALTER TABLE public.leave_license_agreements
   DROP CONSTRAINT IF EXISTS leave_license_agreements_escalation_ck,
   DROP CONSTRAINT IF EXISTS leave_license_agreements_responsibility_ck,
   DROP CONSTRAINT IF EXISTS leave_license_agreements_particulars_money_ck,
+  DROP CONSTRAINT IF EXISTS leave_license_agreements_charge_allocation_object_ck,
   DROP COLUMN IF EXISTS premises_use,
   DROP COLUMN IF EXISTS refundable_deposit_amount,
   DROP COLUMN IF EXISTS non_refundable_deposit_amount,
