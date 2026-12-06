@@ -14,6 +14,14 @@
 
     <section class="pfre-card p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-base font-semibold text-gray-900 dark:text-white">Registration follow-up</h2><p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Agreements marked Submitted or Objection / Correction. Follow up on the official portal and update the record after each action.</p></div>
+            <span id="ll-pending-count" class="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-900 dark:bg-sky-900/30 dark:text-sky-200">Loading…</span>
+        </div>
+        <div id="ll-pending-items" class="mt-4 space-y-2 text-sm"><p class="text-gray-500">Loading registration follow-ups…</p></div>
+    </section>
+
+    <section class="pfre-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="text-base font-semibold text-gray-900 dark:text-white">Agreement register</h2>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Tenant-scoped records and workflow status.</p>
@@ -170,6 +178,13 @@
         const target = document.getElementById('ll-expiry-items');
         target.innerHTML = items.length ? items.map(a => '<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-100 p-3 dark:border-gray-700"><div><div class="font-semibold text-gray-900 dark:text-white">' + esc(a.property_title || 'Property') + '</div><div class="text-xs text-gray-500">' + esc(a.agreement_ref || a.id.slice(0,8)) + ' · ' + esc(a.expiry_date) + '</div></div><div class="text-right"><div class="font-semibold">' + esc(a.days_remaining) + ' days left</div><button type="button" data-open="' + esc(a.id) + '" class="text-xs font-semibold text-primary-700 hover:underline dark:text-primary-300">Open agreement</button></div></div>').join('') : '<p class="rounded-lg bg-gray-50 p-4 text-gray-500 dark:bg-gray-800">No agreements are due to expire in the next 60 days.</p>';
     }
+    async function loadPendingRegistration() {
+        const data = await request('/crm/leave-and-license/pending-registration');
+        const items = Array.isArray(data) ? data : (data.data || []);
+        document.getElementById('ll-pending-count').textContent = items.length + ' pending';
+        const target = document.getElementById('ll-pending-items');
+        target.innerHTML = items.length ? items.map(a => '<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-100 p-3 dark:border-gray-700"><div><div class="font-semibold text-gray-900 dark:text-white">' + esc(a.property_title || 'Property') + '</div><div class="text-xs text-gray-500">' + esc(a.agreement_ref || a.id.slice(0,8)) + ' · ' + esc(a.status.replaceAll('_',' ')) + (a.government_registration_number ? ' · IGR: ' + esc(a.government_registration_number) : '') + '</div></div><div class="text-right"><div class="font-semibold">' + esc(a.days_pending) + ' days pending</div><button type="button" data-open="' + esc(a.id) + '" class="text-xs font-semibold text-primary-700 hover:underline dark:text-primary-300">Open agreement</button></div></div>').join('') : '<p class="rounded-lg bg-gray-50 p-4 text-gray-500 dark:bg-gray-800">No agreements are awaiting registration follow-up.</p>';
+    }
     async function loadAgreements() {
         const data = await request('/crm/leave-and-license?limit=100');
         const items = Array.isArray(data) ? data : (data.data || []);
@@ -260,6 +275,10 @@
         const button = event.target.closest('[data-open]');
         if (button) openDetail(button.dataset.open).catch(error => showError(error.message));
     });
+    document.getElementById('ll-pending-items').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-open]');
+        if (button) openDetail(button.dataset.open).catch(error => showError(error.message));
+    });
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         alertBox.classList.add('hidden');
@@ -274,7 +293,7 @@
         } catch (error) { showError(error.message); }
         finally { submit.disabled = false; }
     });
-    Promise.all([loadProperties(), loadAgreements(), loadReminders()]).catch(error => showError(error.message));
+    Promise.all([loadProperties(), loadAgreements(), loadReminders(), loadPendingRegistration()]).catch(error => showError(error.message));
 })();
 </script>
 @endsection
