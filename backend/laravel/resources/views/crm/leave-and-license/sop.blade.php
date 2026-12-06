@@ -18,6 +18,24 @@
     </section>
 
     <section class="pfre-card p-5 sm:p-6">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-white">Choose the correct IGR portal by property district</h2>
+        <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">Apply the current rollout scope supplied for PFRE operations. Select the district where the licensed premises are situated, not the party's residential district or the broker's office district.</p>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            <div class="rounded-lg border border-sky-200 bg-sky-50 p-4 dark:border-sky-900 dark:bg-sky-950/30">
+                <h3 class="font-semibold text-sky-950 dark:text-sky-100">eRegistration Leave &amp; Licence 2.0</h3>
+                <p class="mt-1 text-sm text-sky-900 dark:text-sky-200">Mumbai City · Mumbai Suburban · Pune District</p>
+                <a href="https://leaveandlicense.igrmaharashtra.gov.in/" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-sm font-semibold underline">Open 2.0 portal ↗</a>
+            </div>
+            <div class="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800">
+                <h3 class="font-semibold text-gray-900 dark:text-white">eRegistration Leave &amp; Licence 1.9</h3>
+                <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">All remaining Maharashtra districts under the rollout rule currently provided to PFRE.</p>
+                <a href="https://efilingigr.maharashtra.gov.in/ereg/" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-sm font-semibold underline">Open 1.9 portal ↗</a>
+            </div>
+        </div>
+        <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">The portal assignment is calculated from the selected property district and stored on the PFRECRM agreement as a routing snapshot. Reconfirm the district and the live IGR availability before starting each registration; rollout coverage can change.</p>
+    </section>
+
+    <section class="pfre-card p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="text-base font-semibold text-gray-900 dark:text-white">Registration workflow</h2>
@@ -73,6 +91,17 @@
                 <li>Documents delivered and PFRE file closed.</li>
             </ul>
         </div>
+    </section>
+
+    <section class="pfre-card p-5 sm:p-6">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-white">Output documents and PFRECRM reconciliation</h2>
+        <div class="mt-3 space-y-3 text-sm leading-6 text-gray-600 dark:text-gray-300">
+            <div><strong class="text-gray-900 dark:text-white">Registered agreement:</strong> reconcile the execution date and place, licensor/licensee and any power-of-attorney representative, residential or other permitted use, licence term, monthly compensation, refundable deposit, payment trail, maintenance/utilities allocation, clauses, Schedule I property particulars, registration number and Sub-Registrar office. The sample's execution pages also show party/identifier execution timestamps and eKYC admission results; PFRECRM must track completion without storing Aadhaar numbers, OTPs, fingerprints or biometric images.</div>
+            <div><strong class="text-gray-900 dark:text-white">Registration receipt:</strong> capture receipt number/date, document number, article type, village, presenter, stamp duty, registration fee, document-handling charges and GRN/PRN references. Keep each charge category separate for reconciliation; do not assume the sample's amounts apply to another transaction.</div>
+            <div><strong class="text-gray-900 dark:text-white">Tenant Information for Police Records:</strong> reconcile property details, village/taluka/district, police station, licence period, licensor/licensee, permanent and previous address, permanent/previous police station and family-member details where the portal output contains them. Capture the generated report reference/time and the stated CCTNS availability date where available.</div>
+            <div><strong class="text-gray-900 dark:text-white">Document handling:</strong> treat the registered agreement, receipt and police report as separate output artefacts with separate metadata and versioned document records. Verify QR/eSearch details using the IGR's official verification route. The sample states that its police tenant information becomes available in CCTNS on the next day of registration and cites a Maharashtra Police circular; treat that as the statement printed on this sample, not a universal service-level guarantee.</div>
+        </div>
+        <p class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">The uploaded PDFs are completed transaction examples, not blank templates or proof that every IGR screen follows the same field sequence. Use them for output reconciliation only. The PFRE-approved agreement template will be added when supplied.</p>
     </section>
 
     <section class="pfre-card p-5 sm:p-6">
