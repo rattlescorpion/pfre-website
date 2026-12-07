@@ -1,0 +1,158 @@
+# Omni 360° — implementation plan
+
+**Decision status:** Approved by the product owner on 7 December 2026  
+**Product name:** Omni 360°  
+**Initial organisation:** Property Finder Real Estate (PFRE)  
+**Initial industry vertical:** Real Estate  
+**Data sources:** Android Contacts, personal WhatsApp exports, WhatsApp Business  
+**Synchronisation policy:** Controlled; deduplication, staging, review and explicit approval  
+**Release boundary:** Existing PFRECRM data and behaviour must be preserved. No Production schema, data, credentials or deployment changes are authorised by this plan.
+
+## 1. Product identity and compatibility
+
+- Present the CRM product as **Omni 360°**. PFRE remains the first organisation/tenant and its real-estate business identity.
+- Do not replace PFRE's public brokerage identity, website brand, domain, legal name, customer-facing marketing or official PFRE logo.
+- Keep existing routes, API URLs, authentication/session cookies, permission keys, organisation IDs, contact IDs, database tables and integration contracts compatible.
+- Do not perform a global string replacement of PFRE/PFRECRM. Distinguish product branding from tenant/business branding, legacy identifiers and legal references.
+- Apply product branding through a central platform configuration and shared UI shell where practical; keep organisation branding tenant-configurable.
+- Do not rename database schemas or tables solely for branding.
+
+## 2. Current repository foundations observed
+
+Repository: `rattlescorpion/pfre-website`  
+Working branch: `consolidate-pfre-omni`  
+Existing review: PR #4, draft and unmerged.
+
+Relevant existing components include:
+- `contacts.html`, `api/contacts.js`, `lib/contact-normalized-sync.js`.
+- Existing contact master and normalized phone/email/name records.
+- Tenant-aware contact API and permission checks.
+- `backend/laravel/config/whatsapp.php`, with Meta WhatsApp Business Cloud API settings and template configuration.
+- Laravel website-tenant middleware and existing CRM routes.
+- `manifest.json` currently identifies the public PFRE website/PWA; it must not be blindly changed to Omni 360° because that manifest serves the public PFRE website.
+
+This plan is additive. Existing Contact 360° implementation and the in-progress Project/Property/Leave & License work remain intact.
+
+## 3. Integration boundaries and realistic device access
+
+### Android Contacts
+- A web page/PWA cannot silently read the Android address book or continuously monitor it.
+- Initial import will use a user-selected VCF/vCard file, selected through the Android file picker/share sheet.
+- A future native Android companion may request Android Contacts permission and read contacts through the Android Contacts Provider. Permission must be explicit, revocable and scoped to the import/sync purpose.
+- Do not request broad device permissions from the existing website without a separately reviewed native-app implementation.
+
+### Personal WhatsApp
+- There is no supported general-purpose API that grants this CRM access to the user's entire personal WhatsApp database.
+- Initial import is by user-exported chat TXT files, with optional media handled separately and only where required.
+- Exported personal chat data must be treated as sensitive personal information. Import only selected conversations for which the user has authority and a legitimate purpose.
+- Do not scrape WhatsApp, read private app databases, bypass Android sandboxing, collect OTPs or automate the personal WhatsApp UI.
+- Personal WhatsApp import is historical evidence/CRM context; it does not create a live personal-account sync.
+
+### WhatsApp Business
+- Use the official Meta WhatsApp Business Platform / Cloud API for supported ongoing business messaging, with webhooks for inbound events and delivery/read statuses.
+- Existing WhatsApp Business app history is not automatically available through the Cloud API. Historical messages require supported export/import or Meta-approved migration/coexistence capabilities; eligibility must be verified with the actual WABA/account.
+- Do not promise coexistence, historical backfill or app/API dual operation until Meta confirms eligibility and account configuration.
+- Keep template approval, customer opt-in, the service window, opt-out handling and Meta policy compliance in the sending workflow.
+
+## 4. Canonical data model and import pipeline
+
+Use one organisation-scoped Contact Master. Do not create a separate contact record for each source.
+
+Proposed logical records (reuse existing canonical tables where suitable; exact migration design requires schema inspection):
+- Import batch: organisation, source type, initiating user, file metadata, status, timestamps and checksum.
+- Import item: source row/message reference, parsed payload, validation state and review decision.
+- Source identity: source system, source account/device label, source-native identifier where available, and link to canonical contact.
+- Contact endpoint: normalized phone/email, endpoint type, primary flag, verification state and source provenance.
+- Conversation/message: external provider ID, channel/account, direction, timestamp, participants, content or approved reference, delivery state and retention classification.
+- Consent/preference: channel, purpose, evidence/source, granted/revoked time and scope.
+- Audit event: import, match, merge, approval, rejection, edit, send, opt-out and access events.
+
+Every imported field should preserve provenance (source, import batch, source timestamp, importer, and confidence). Do not treat a WhatsApp display name as verified legal identity.
+
+### Matching and duplicate resolution
+1. Normalize Indian and international phone numbers to E.164 where possible; preserve original raw value for review.
+2. Normalize email case and whitespace.
+3. Generate match candidates using exact normalized phone/email and existing source identities.
+4. Use names and other details only as secondary evidence; never auto-merge on name alone.
+5. If a source endpoint matches multiple contacts, or a contact has conflicting identity data, route to manual review.
+6. Show a field-level diff before approval.
+7. Append source records and new endpoints without deleting existing values.
+8. Merge only with explicit permission and approval; record reversible merge history and preserve original IDs/relationships.
+9. Never overwrite an existing verified value with an unverified import.
+
+## 5. Controlled synchronisation and approval policy
+
+- Imports first enter a staging/review queue; no bulk write directly into canonical Contacts.
+- The user can approve, reject, edit or defer each proposed contact match or field update.
+- Low-risk routine metadata updates may be applied only after the user configures an explicit rule. Identity, ownership, consent, communication and financial changes always require human approval.
+- WhatsApp inbound messages may be captured automatically after the business account and webhook are authorised, but contact linking and sensitive CRM actions must follow the configured review/permission policy.
+- Outbound messages require an approved template where applicable, valid channel consent, role permission and the configured approval threshold.
+- Opt-outs must suppress future marketing sends promptly and be auditable.
+- Provide dry-run preview, idempotency keys, retry handling, import rollback/compensation and a batch audit report.
+- Do not delete source contacts or messages when a CRM record is merged or archived.
+
+## 6. Security, privacy and governance
+
+- Enforce organisation isolation server-side on every import, endpoint, conversation, message and audit query.
+- Use least-privilege permissions for import, view, match, merge, export, approve and message-send actions.
+- Encrypt sensitive content and tokens at rest; keep Meta access tokens, webhook secrets and encryption keys in hosting secret storage, never in source control or browser code.
+- Redact phone numbers and message bodies from application logs and error traces.
+- Apply retention limits and deletion/export workflows appropriate to the source, user consent and applicable Indian privacy obligations.
+- Do not import PAN, Aadhaar, OTP, bank credentials, authentication tokens or unrelated personal conversation content into general contact notes.
+- Separate personal WhatsApp exports from official business conversations and clearly label source/account ownership.
+- Record access and export audit events; require re-authentication or elevated permission for bulk exports and merges.
+
+## 7. Delivery phases and release gates
+
+### Phase 0 — baseline and compatibility audit
+- Map current contact schema, APIs, permissions, audit facilities, tenant boundaries and existing WhatsApp code.
+- Inventory existing records and define non-destructive migration requirements.
+- Capture baseline tests for existing contact create/read/update/archive and CRM workflows.
+
+### Phase 1 — Omni 360° product identity
+- Add central product branding configuration and update CRM-only navigation, login and authenticated application shell.
+- Keep public PFRE website branding and PFRE organisation identity unchanged.
+- Verify existing links, API routes, auth/session and PWA public branding remain unchanged.
+
+### Phase 2 — import staging foundation
+- Design additive, organisation-scoped import batch/item/source-identity schema.
+- Add VCF parser, validation, preview, duplicate candidate detection and approval/rejection workflow.
+- Add unit, tenant-isolation, idempotency and rollback tests.
+- Run migrations only on disposable/approved Preview branch after review.
+
+### Phase 3 — personal WhatsApp export import
+- Support selected TXT export parsing, contact/participant mapping and timeline preview.
+- Treat attachments as optional, isolated and malware-scanned before storage.
+- Do not provide live personal WhatsApp synchronisation.
+
+### Phase 4 — WhatsApp Business Cloud API
+- Verify Meta Business Portfolio, WABA, phone number, permissions, webhook verification and account eligibility.
+- Implement signed webhook verification, idempotent event ingestion, provider message IDs, delivery states and consent/opt-out checks.
+- Test only with an authorised test number/account before enabling PFRE customer traffic.
+
+### Phase 5 — controlled sync and operations
+- Add configurable approval rules, outbound message approval, reconciliation dashboard, failure queue and audit exports.
+- Add monitoring, rate limits, retention enforcement and recovery procedures.
+
+### Phase 6 — production readiness
+- Complete authenticated end-to-end tests and organisation A/B negative tests.
+- Review privacy notices, consent capture, retention and user permissions.
+- Confirm backups/restore, secret rotation, webhook replay protection and incident handling.
+- Obtain a separate explicit production release approval. This plan itself does not authorise production changes.
+
+## 8. Acceptance criteria
+
+The implementation is not complete until:
+- Omni 360° is the authenticated CRM product name while PFRE remains the first tenant/business brand.
+- Existing PFRECRM users, contacts, properties, projects, agreements, permissions, API URLs and sessions continue to work.
+- VCF imports can be previewed and reconciled without silent duplicates or destructive overwrites.
+- Selected WhatsApp TXT exports can be parsed and staged without claiming unsupported live personal-account access.
+- WhatsApp Business Cloud API events are verified, idempotent, tenant-scoped and auditable.
+- Every merge and sensitive field update is reviewable and reversible.
+- No organisation can access another organisation's contacts or conversations.
+- Automated tests and authenticated Preview end-to-end tests pass.
+- Production remains unchanged until a separate release gate is approved.
+
+## 9. User-provided inputs needed at the relevant phase
+
+No mobile data or credentials are required to begin the architecture work. When Phase 2 is ready, the user will provide a selected VCF export through the ChatGPT file upload or Omni 360° import screen. For Phase 3, the user will select and export only the WhatsApp chats intended for CRM import. For Phase 4, the owner will connect/authorise the Meta Business Portfolio and provide configuration through secure hosting settings; secrets must not be sent in chat or committed to Git.
