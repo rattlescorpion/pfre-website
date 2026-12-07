@@ -176,6 +176,8 @@ No mobile data or credentials are required to begin the architecture work. When 
 
 - The Laravel Blade sign-in page, shared application title and navigation shell have also been moved to the Omni 360° product identity while retaining Property Finder Real Estate as the workspace context.
 
+- Added pure in-memory parsers for Android-selected VCF/vCard files and exported WhatsApp TXT chats, with Node tests for multiple phone/email endpoints, folded vCard lines, escaped values and multiline WhatsApp messages. Parsers do not write records, merge contacts or send messages; CI test execution is pending.
+
 ### Not yet implemented / release blockers
 - No import parser, review API, approval/merge transaction, UI, webhook receiver or live sync is enabled yet. No Android Contacts or WhatsApp data has been imported.
 - Before storing any imported payload, implement and configure application-level encryption and key-version handling. If the encryption key is unavailable, reject ingestion rather than storing plaintext.
