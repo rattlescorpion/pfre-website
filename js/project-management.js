@@ -340,7 +340,8 @@
         el('pmUnitCode').value = item.configuration_code || '';
         el('pmUnitSeries').value = item.series_label || '';
         el('pmUnitPlannedCount').value = item.planned_unit_count == null ? '' : item.planned_unit_count;
-        el('pmUnitRoomLayout').value = item.room_layout ? JSON.stringify(item.room_layout, null, 2) : '';
+        const savedLayout = typeof item.room_layout === 'string' ? JSON.parse(item.room_layout) : item.room_layout;
+        el('pmUnitRoomLayout').value = savedLayout ? JSON.stringify(savedLayout, null, 2) : '';
         el('pmUnitBedrooms').value = item.bedroom_count == null ? '' : item.bedroom_count;
         el('pmUnitArea').value = item.carpet_area_min == null ? '' : item.carpet_area_min;
         el('pmUnitPrice').value = item.price_min == null ? '' : item.price_min;
