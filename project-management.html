@@ -99,7 +99,8 @@
         <div class="pm-field"><label for="pmBuildingName">Building / Tower / Wing name *</label><input id="pmBuildingName" class="form-control" required maxlength="255"></div>
         <div class="pm-grid">
           <div class="pm-field"><label for="pmBuildingCode">Building code</label><input id="pmBuildingCode" class="form-control" maxlength="100"></div>
-          <div class="pm-field"><label for="pmBuildingType">Type</label><select id="pmBuildingType" class="form-control"><option value="tower">Tower</option><option value="wing">Wing</option><option value="block">Block</option><option value="phase">Phase</option><option value="other">Other</option></select></div>
+          <div class="pm-field"><label for="pmBuildingType">Type</label><select id="pmBuildingType" class="form-control"><option value="tower">Building / Tower</option><option value="wing">Wing</option><option value="block">Block</option><option value="phase">Phase</option><option value="other">Other</option></select></div>
+          <div class="pm-field" id="pmParentBuildingWrap" hidden><label for="pmParentBuilding">Parent building *</label><select id="pmParentBuilding" class="form-control"><option value="">Select parent building</option></select></div>
           <div class="pm-field"><label for="pmBuildingFloors">Total floors</label><input id="pmBuildingFloors" type="number" min="0" class="form-control"></div>
         </div>
         <div class="pm-field"><label for="pmBuildingStatus">Construction status</label><select id="pmBuildingStatus" class="form-control"><option value="unknown">Unknown</option><option value="planning">Planning</option><option value="upcoming">Upcoming</option><option value="under_construction">Under construction</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="on_hold">On hold</option></select></div>
@@ -129,7 +130,8 @@
     <div class="pm-modal-card">
       <div class="pm-row"><h2 id="pmUnitTitle">Add Exact Unit Configuration</h2><button type="button" class="btn btn-outline btn-sm" data-close-modal="pmUnitModal">Close</button></div>
       <form id="pmUnitForm">
-        <div class="pm-field"><label for="pmUnitName">Configuration *</label><input id="pmUnitName" class="form-control" required maxlength="255" placeholder="Example: 1BHK 465 sq. ft."></div>
+        <div class="pm-field"><label for="pmUnitName">Configuration *</label><input id="pmUnitName" class="form-control" required maxlength="255" placeholder="Example: 1BHK"></div>
+        <div class="pm-grid"><div class="pm-field"><label for="pmUnitCode">Configuration code</label><input id="pmUnitCode" class="form-control" maxlength="100" placeholder="e.g. 1BHK-A"></div><div class="pm-field"><label for="pmUnitSeries">Series / stack label</label><input id="pmUnitSeries" class="form-control" maxlength="120" placeholder="e.g. A / 01 stack"></div><div class="pm-field"><label for="pmUnitPlannedCount">Planned units in this series</label><input id="pmUnitPlannedCount" type="number" min="0" step="1" class="form-control"></div></div>
         <div class="pm-grid">
           <div class="pm-field"><label for="pmUnitBedrooms">Bedrooms</label><input id="pmUnitBedrooms" type="number" min="0" step="0.5" class="form-control"></div>
           <div class="pm-field"><label for="pmUnitArea">Carpet area (sq. ft.)</label><input id="pmUnitArea" type="number" min="0" step="0.01" class="form-control"></div>
@@ -141,6 +143,7 @@
           <div class="pm-field"><label for="pmUnitPrice">Starting price (₹)</label><input id="pmUnitPrice" type="number" min="0" step="1" class="form-control"></div>
         </div>
         <div class="pm-field"><label for="pmUnitVerification">Information verification</label><select id="pmUnitVerification" class="form-control"><option value="unverified">Unverified</option><option value="reported">Reported by source</option><option value="document_verified">Document verified</option><option value="government_record_verified">Government record verified</option><option value="disputed">Disputed</option></select></div>
+        <div class="pm-field"><label for="pmUnitRoomLayout">Room layout (JSON)</label><textarea id="pmUnitRoomLayout" rows="4" class="form-control" placeholder='{"living_room":{"length":0,"width":0,"unit":"ft"},"bedrooms":[],"bathrooms":0,"balconies":0,"kitchen":{}}'></textarea></div>
         <div class="pm-field"><label for="pmUnitSource">Source / verification notes</label><textarea id="pmUnitSource" rows="2" class="form-control"></textarea></div>
         <button type="submit" class="btn btn-primary btn-sm">Save Configuration</button>
       </form>
