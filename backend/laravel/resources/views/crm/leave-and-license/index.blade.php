@@ -157,6 +157,7 @@
     const rows = document.getElementById('ll-rows');
     const alertBox = document.getElementById('ll-alert');
     const propertySelect = document.getElementById('ll-property');
+    const propertyRecords = new Map();
     const empty = document.getElementById('ll-empty');
     const detail = document.getElementById('ll-detail');
     const form = document.getElementById('ll-create');
@@ -201,11 +202,27 @@
         if (Object.keys(charges).length) data.charge_allocation = charges;
         return data;
     }
+    function applyPropertyLocation() {
+        const property = propertyRecords.get(String(propertySelect.value));
+        if (property && property.district) {
+            districtSelect.value = property.district;
+            districtSelect.disabled = true;
+            districtSelect.title = 'Taken from Property 360. Update the property record to change its district.';
+        } else {
+            districtSelect.disabled = false;
+            districtSelect.title = 'Select the district where the licensed premises are situated.';
+        }
+        updatePortalRoute();
+    }
+    propertySelect.addEventListener('change', applyPropertyLocation);
     async function loadProperties() {
         const data = await request('/crm/leave-and-license/properties');
         const items = Array.isArray(data) ? data : (data.data || []);
-        propertySelect.innerHTML = '<option value="">Select a Property 360 record</option>' + items.map(p => '<option value="' + esc(p.id) + '">' + esc(p.title || p.id) + (p.locality ? ' — ' + esc(p.locality) : '') + '</option>').join('');
+        propertyRecords.clear();
+        items.forEach(p => propertyRecords.set(String(p.id), p));
+        propertySelect.innerHTML = '<option value="">Select a Property 360 record</option>' + items.map(p => '<option value="' + esc(p.id) + '">' + esc(p.title || p.id) + (p.locality ? ' — ' + esc(p.locality) : '') + (p.district ? ' · ' + esc(p.district) : '') + '</option>').join('');
         if (!items.length) propertySelect.innerHTML = '<option value="">No properties available in this organisation</option>';
+        applyPropertyLocation();
     }
     async function loadReminders() {
         const data = await request('/crm/leave-and-license/reminders?days=60');
