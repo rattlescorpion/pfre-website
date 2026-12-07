@@ -170,6 +170,11 @@ jobs:
             PRIMARY KEY (id),
             UNIQUE (organization_id, id)
           );
+          -- The existing location migration alters the canonical public.projects table.
+          CREATE TABLE public.projects (
+            id varchar PRIMARY KEY,
+            organization_id uuid NOT NULL REFERENCES public.organizations(id)
+          );
           CREATE TABLE public.contacts (
             id varchar NOT NULL,
             organization_id uuid NOT NULL REFERENCES public.organizations(id),
@@ -212,7 +217,7 @@ jobs:
             VALUES ('00000000-0000-4000-8000-000000000003',
                     '00000000-0000-4000-8000-000000000001',
                     '00000000-0000-4000-8000-000000000002');
-          CREATE TABLE public.projects (
+          CREATE TABLE IF NOT EXISTS public.projects (
             id varchar PRIMARY KEY,
             organization_id uuid NOT NULL
           );
