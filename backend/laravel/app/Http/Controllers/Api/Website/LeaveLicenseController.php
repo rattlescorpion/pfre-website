@@ -33,7 +33,7 @@ final class LeaveLicenseController extends BaseApiController
             ->where('is_deleted', false)
             ->orderBy('title')
             ->limit(200)
-            ->get(['id', 'title', 'locality']);
+            ->get(['id', 'title', 'locality', 'district', 'taluka', 'village']);
 
         return $this->sendResponse($properties, 'Properties available for Leave and Licence records.');
     }
@@ -163,7 +163,7 @@ final class LeaveLicenseController extends BaseApiController
         $tenant = $this->tenant($request);
         $data = $request->validate([
             'property_id' => ['required', 'string', 'max:100'],
-            'property_district' => ['required', Rule::in([
+            'property_district' => ['sometimes', 'nullable', Rule::in([
                 'Ahilyanagar','Akola','Amravati','Beed','Bhandara','Buldhana','Chandrapur',
                 'Chhatrapati Sambhajinagar','Dharashiv','Dhule','Gadchiroli','Gondia','Hingoli',
                 'Jalgaon','Jalna','Kolhapur','Latur','Mumbai City','Mumbai Suburban','Nagpur',
@@ -200,22 +200,32 @@ final class LeaveLicenseController extends BaseApiController
             ->where('organization_id', $tenant['organization_id'])
             ->where('id', $data['property_id'])
             ->where('is_deleted', false)
-            ->first(['id']);
+            ->first(['id', 'district', 'taluka', 'village']);
 
         if ($property === null) {
             return $this->sendError('Property not found in the active organisation.', [], 422);
         }
 
+        $propertyDistrict = $property->district ?: ($data['property_district'] ?? null);
+        if (!$propertyDistrict) {
+            return $this->sendError('Set the property district in Property 360 before creating its Leave and Licence agreement.', [], 422);
+        }
+        if (!empty($property->district) && !empty($data['property_district']) && $property->district !== $data['property_district']) {
+            return $this->sendError('The selected district does not match the linked property record. Update Property 360 first.', [], 422);
+        }
+        $villageName = $property->village ?: ($data['village_name'] ?? null);
+        $talukaName = $property->taluka ?: ($data['taluka_name'] ?? null);
+
         $id = (string) \Illuminate\Support\Str::uuid();
-        DB::transaction(function () use ($tenant, $data, $id): void {
+        DB::transaction(function () use ($tenant, $data, $id, $propertyDistrict, $villageName, $talukaName): void {
             DB::table('public.leave_license_agreements')->insert([
                 'id' => $id,
                 'organization_id' => $tenant['organization_id'],
                 'property_id' => $data['property_id'],
-                'property_district' => $data['property_district'],
-                'igr_portal_version' => $this->igrPortalVersion($data['property_district']),
-                'village_name' => $data['village_name'] ?? null,
-                'taluka_name' => $data['taluka_name'] ?? null,
+                'property_district' => $propertyDistrict,
+                'igr_portal_version' => $this->igrPortalVersion($propertyDistrict),
+                'village_name' => $villageName,
+                'taluka_name' => $talukaName,
                 'police_station_name' => $data['police_station_name'] ?? null,
                 'agreement_type' => $data['agreement_type'],
                 'status' => 'draft',
