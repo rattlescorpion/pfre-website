@@ -151,6 +151,11 @@
       '</div><div class="pm-grid mt-4"><div class="pm-card"><div class="pm-muted">Developer</div><strong>' + esc(project.developer_name || 'Not specified') + '</strong></div>' +
       '<div class="pm-card"><div class="pm-muted">Project status</div><strong>' + esc(project.project_status || 'unknown') + '</strong></div>' +
       '<div class="pm-card"><div class="pm-muted">RERA number</div><strong>' + esc(project.project_rera_id || 'Not recorded') + '</strong></div></div>' +
+      '<div class="pm-grid mt-2"><div class="pm-card"><div class="pm-muted">Buildings</div><strong>' + buildings.filter(function (b) { return !b.parent_building_id && b.building_type !== 'wing'; }).length + '</strong></div>' +
+      '<div class="pm-card"><div class="pm-muted">Wings</div><strong>' + buildings.filter(function (b) { return b.building_type === 'wing' && b.parent_building_id; }).length + '</strong></div>' +
+      '<div class="pm-card"><div class="pm-muted">Recorded Floors</div><strong>' + Object.keys(floorsByBuilding).reduce(function (sum, id) { return sum + (floorsByBuilding[id] || []).length; }, 0) + '</strong></div>' +
+      '<div class="pm-card"><div class="pm-muted">Unit Series / Configurations</div><strong>' + configurations.length + '</strong></div>' +
+      '<div class="pm-card"><div class="pm-muted">Planned Units (entered)</div><strong>' + configurations.reduce(function (sum, item) { return sum + (item.planned_unit_count == null ? 0 : Number(item.planned_unit_count)); }, 0) + '</strong><div class="pm-muted">Unknown counts are excluded; actual Property records are separate.</div></div></div>' +
       '<section class="mt-5"><div class="pm-row"><h3 class="text-md fw-bold">Buildings / Wings</h3><span class="pm-chip">' + buildings.length + '</span></div>' + buildingsHtml + '</section>' +
       '<section class="mt-5"><div class="pm-row"><h3 class="text-md fw-bold">Exact Unit Configurations</h3><span class="pm-chip">' + configurations.length + '</span></div>' + configsHtml + '</section>';
     const addBuilding = el('pmAddBuildingBtn');
