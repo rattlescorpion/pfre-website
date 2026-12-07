@@ -13,6 +13,40 @@ use Illuminate\Support\Facades\DB;
 
 final class ProjectStructureController extends BaseApiController
 {
+    public function inventorySummary(string $projectId, TenantContext $tenant): JsonResponse
+    {
+        $organizationId = $tenant->organizationId();
+        if (! $this->projectExists($projectId, $organizationId)) {
+            return $this->sendError('Project not found.', [], 404);
+        }
+
+        $buildings = $this->buildingQuery($organizationId)->where('project_id', $projectId);
+        $buildingCount = (clone $buildings)->whereNull('parent_building_id')->where('building_type', '<>', 'wing')->count();
+        $wingCount = (clone $buildings)->where('building_type', 'wing')->whereNotNull('parent_building_id')->count();
+        $buildingIds = (clone $buildings)->select('id');
+        $floorCount = $this->floorQuery($organizationId)->whereIn('building_id', $buildingIds)->count();
+
+        $configurations = $this->configurationQuery($organizationId)->where('project_id', $projectId);
+        $configurationCount = (clone $configurations)->count();
+        $plannedUnits = (clone $configurations)->sum('planned_unit_count');
+
+        $properties = DB::table('properties')
+            ->where('organization_id', $organizationId)
+            ->where('project_id', $projectId);
+        $actualPropertyRecords = (clone $properties)->count();
+        $activePropertyRecords = (clone $properties)->where('is_deleted', false)->count();
+
+        return $this->sendResponse([
+            'buildings' => $buildingCount,
+            'wings' => $wingCount,
+            'floors' => $floorCount,
+            'unit_configurations' => $configurationCount,
+            'planned_units' => (int) ($plannedUnits ?? 0),
+            'actual_property_records' => $actualPropertyRecords,
+            'active_property_records' => $activePropertyRecords,
+        ], 'Project inventory summary loaded.');
+    }
+
     public function storeBuilding(Request $request, string $projectId, TenantContext $tenant): JsonResponse
     {
         $data = $request->validate([
