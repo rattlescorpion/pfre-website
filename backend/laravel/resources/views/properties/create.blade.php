@@ -23,18 +23,51 @@
                 </div>
             </section>
             <section class="space-y-4">
-                <h2 class="pfre-section-title">Location</h2>
-                <div><label for="address" class="pfre-form-label">Full property address <span class="text-red-600">*</span></label><textarea id="address" name="address" rows="3" required maxlength="500" placeholder="Building, flat/unit, road and full address" class="pfre-form-control">{{ old('address') }}</textarea></div>
-                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div><label for="locality" class="pfre-form-label">Locality / Area</label><input id="locality" name="locality" value="{{ old('locality') }}" required maxlength="160" placeholder="e.g. Malad West" class="pfre-form-control"></div>
-                    <div><label for="district" class="pfre-form-label">Maharashtra district <span class="text-red-600">*</span></label><select id="district" name="district" required class="pfre-form-control"><option value="">Select district</option>@foreach (['Ahilyanagar','Akola','Amravati','Beed','Bhandara','Buldhana','Chandrapur','Chhatrapati Sambhajinagar','Dharashiv','Dhule','Gadchiroli','Gondia','Hingoli','Jalgaon','Jalna','Kolhapur','Latur','Mumbai City','Mumbai Suburban','Nagpur','Nanded','Nandurbar','Nashik','Palghar','Parbhani','Pune','Raigad','Ratnagiri','Sangli','Satara','Sindhudurg','Solapur','Thane','Wardha','Washim','Yavatmal'] as $district)<option value="{{ $district }}" @selected(old('district') === $district)>{{ $district }}</option>@endforeach</select></div>
-                    <div><label for="taluka" class="pfre-form-label">Taluka / Tehsil</label><input id="taluka" name="taluka" value="{{ old('taluka') }}" maxlength="160" class="pfre-form-control"></div>
-                    <div><label for="village" class="pfre-form-label">Village</label><input id="village" name="village" value="{{ old('village') }}" maxlength="160" class="pfre-form-control"></div>
-                    <div><label for="city" class="pfre-form-label">City</label><input id="city" name="city" value="{{ old('city', 'Mumbai') }}" maxlength="100" class="pfre-form-control"></div>
-                    <div><label for="state" class="pfre-form-label">State</label><input id="state" name="state" value="{{ old('state', 'Maharashtra') }}" maxlength="100" class="pfre-form-control"></div>
-                    <div><label for="pincode" class="pfre-form-label">PIN code</label><input id="pincode" name="pincode" value="{{ old('pincode') }}" maxlength="10" inputmode="numeric" placeholder="6-digit PIN code" class="pfre-form-control"></div>
+                <h2 class="pfre-section-title">Parent project &amp; unit address</h2>
+                <div>
+                    <label for="project_id" class="pfre-form-label">Project <span class="text-red-600">*</span></label>
+                    <select id="project_id" name="project_id" required class="pfre-form-control">
+                        <option value="">Select parent project</option>
+                        @foreach ($projects as $project)
+                            <option value="{{ $project->id }}" @selected(old('project_id') === (string) $project->id)>{{ $project->name }} — {{ $project->district ?: 'District not recorded' }}{{ $project->taluka ? ' · '.$project->taluka : '' }}{{ $project->village ? ' · '.$project->village : '' }}</option>
+                        @endforeach
+                    </select>
+                    @error('project_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                    @if ($projects->isEmpty())
+                        <p class="mt-2 text-sm text-amber-700">Create the Project 360 record first. A Property must belong to a Project.</p>
+                    @endif
+                </div>
+                <div id="project-location-preview" class="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200" aria-live="polite">
+                    Select a project to display its shared location details here.
+                </div>
+                <div>
+                    <label for="address" class="pfre-form-label">Property / unit-specific address details</label>
+                    <textarea id="address" name="address" rows="2" maxlength="2000" placeholder="Flat / shop / office number or other unit-specific detail" class="pfre-form-control">{{ old('address') }}</textarea>
+                    <p class="mt-1 text-xs text-gray-500">District, Taluka, Village, locality and project address are inherited from Project 360 and are not entered again here.</p>
                 </div>
             </section>
+            <script>
+                (() => {
+                    const projects = @json($projects->keyBy('id'));
+                    const picker = document.getElementById('project_id');
+                    const preview = document.getElementById('project-location-preview');
+                    const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]));
+                    const render = () => {
+                        const project = projects[picker.value];
+                        if (!project) { preview.textContent = 'Select a project to display its shared location details here.'; return; }
+                        const fields = [
+                            ['District', project.district], ['Taluka', project.taluka], ['Village', project.village],
+                            ['Locality / Area', project.locality], ['City', project.city], ['State', project.state],
+                            ['PIN Code', project.postal_code], ['Project Address', project.full_address]
+                        ];
+                        preview.innerHTML = '<div class="font-semibold mb-2">Inherited Project Location</div><dl class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+                            fields.map(([label,value]) => '<div><dt class="text-xs opacity-70">'+esc(label)+'</dt><dd class="font-medium">'+(value ? esc(value) : 'Not recorded in Project 360')+'</dd></div>').join('') +
+                            '</dl>';
+                    };
+                    picker.addEventListener('change', render);
+                    render();
+                })();
+            </script>
         </div>
         <div class="flex flex-col-reverse gap-3 border-t border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-700 dark:bg-gray-800/70 sm:flex-row sm:justify-end sm:px-7">
             <a href="{{ route('inventory.properties.index') }}" class="pfre-btn-secondary">Cancel</a>
