@@ -83,3 +83,17 @@ The current public IGR portal is the authoritative place for the actual registra
 - PostgreSQL CI uses canonical public-schema fixtures for the additive tenant-safe tables and includes cross-tenant and financial constraint assertions.
 - Keep PR #4 draft/unmerged and Production untouched until Preview end-to-end validation is complete.
 - Preserve the Vercel Hobby maximum of 12 API entrypoints.
+
+
+## Project to Property location ownership correction (2026-12-07)
+
+The canonical hierarchy is **Project → Property → Leave & Licence Agreement**. Shared location fields belong to the parent Project record, not to each Property.
+
+- Project 360 is the source of truth for district, taluka, village, locality, city, state, PIN code and project address. The Preview schema now includes the missing `projects.taluka` and `projects.village` columns; existing `projects.district` remains canonical.
+- A Property must be linked to a Project when created in the CRM inventory workflow. The Property form selects the parent Project and displays its shared location details; it no longer asks staff to re-enter district, taluka or village.
+- Property-specific address/unit identifiers remain on the Property record. Shared location values are read from the parent Project and displayed in Property Inventory and Project Structure.
+- Leave & Licence property lookup and agreement creation now derive district, taluka and village through the Property's `project_id`. IGR portal routing is based on the Project district, not duplicated Property location columns.
+- Existing `properties.district`, `properties.taluka` and `properties.village` columns are retained for backward compatibility and are no longer written by this Property creation flow. No existing records were overwritten or backfilled.
+- The new Project location columns were added to the Neon Preview branch only. Production remains untouched.
+
+Release follow-up: ensure Project 360's edit/create workflow exposes and persists taluka and village, and add authenticated end-to-end tests covering Project → Property → Leave & Licence inheritance. Do not treat the workflow as fully release-validated until those checks pass.
