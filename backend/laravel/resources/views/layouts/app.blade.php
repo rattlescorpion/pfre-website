@@ -16,7 +16,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'PFRE') | Property Finder Real Estate</title>
+    <title>@yield('title', 'Omni 360°') | Property Finder Real Estate</title>
     <script>
         (() => {
             try {
