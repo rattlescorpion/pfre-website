@@ -22,6 +22,9 @@ final class PropertyController extends Controller
                 'property_type as type',
                 'price_display as price',
                 'locality',
+                'district',
+                'taluka',
+                'village',
                 'intent',
             ])
             ->where('organization_id', $tenant->organizationId())
