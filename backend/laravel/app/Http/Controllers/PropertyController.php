@@ -15,30 +15,39 @@ final class PropertyController extends Controller
 {
     public function index(TenantContext $tenant): View
     {
-        $properties = DB::table('properties')
+        $properties = DB::table('properties as p')
+            ->leftJoin('projects as pr', function ($join) {
+                $join->on('pr.id', '=', 'p.project_id')->on('pr.organization_id', '=', 'p.organization_id');
+            })
             ->select([
-                'id',
-                'title as name',
-                'property_type as type',
-                'price_display as price',
-                'locality',
-                'district',
-                'taluka',
-                'village',
-                'intent',
+                'p.id',
+                'p.title as name',
+                'p.property_type as type',
+                'p.price_display as price',
+                'p.locality',
+                'pr.name as project_name',
+                'pr.district',
+                'pr.taluka',
+                'pr.village',
+                'p.intent',
             ])
-            ->where('organization_id', $tenant->organizationId())
-            ->where('is_deleted', false)
-            ->orderByDesc('created_at')
+            ->where('p.organization_id', $tenant->organizationId())
+            ->where('p.is_deleted', false)
+            ->orderByDesc('p.created_at')
             ->limit(200)
             ->get();
 
         return view('properties.index', compact('properties'));
     }
 
-    public function create(): View
+    public function create(TenantContext $tenant): View
     {
-        return view('properties.create');
+        $projects = DB::table('projects')
+            ->where('organization_id', $tenant->organizationId())
+            ->orderBy('name')
+            ->get(['id', 'name', 'district', 'taluka', 'village', 'locality', 'city', 'state', 'postal_code', 'full_address']);
+
+        return view('properties.create', compact('projects'));
     }
 
     public function store(Request $request, TenantContext $tenant): RedirectResponse
@@ -48,25 +57,24 @@ final class PropertyController extends Controller
             'type' => ['required', 'in:flat_apartment,shop,office,plot,villa'],
             'intent' => ['required', 'in:buy,rent,commercial,lease'],
             'price' => ['nullable', 'numeric', 'min:0'],
-            'address' => ['required', 'string', 'max:2000'],
-            'locality' => ['required', 'string', 'max:160'],
-            'district' => ['required', 'in:Ahilyanagar,Akola,Amravati,Beed,Bhandara,Buldhana,Chandrapur,Chhatrapati Sambhajinagar,Dharashiv,Dhule,Gadchiroli,Gondia,Hingoli,Jalgaon,Jalna,Kolhapur,Latur,Mumbai City,Mumbai Suburban,Nagpur,Nanded,Nandurbar,Nashik,Palghar,Parbhani,Pune,Raigad,Ratnagiri,Sangli,Satara,Sindhudurg,Solapur,Thane,Wardha,Washim,Yavatmal'],
-            'taluka' => ['nullable', 'string', 'max:160'],
-            'village' => ['nullable', 'string', 'max:160'],
-            'city' => ['nullable', 'string', 'max:100'],
-            'state' => ['nullable', 'string', 'max:100'],
-            'pincode' => ['nullable', 'string', 'max:10'],
+            'project_id' => ['required', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $project = DB::table('projects')
+            ->where('organization_id', $tenant->organizationId())
+            ->where('id', $data['project_id'])
+            ->first(['id', 'name', 'district', 'taluka', 'village', 'locality', 'full_address']);
+        if ($project === null) {
+            return back()->withErrors(['project_id' => 'Select a project belonging to your organisation.'])->withInput();
+        }
 
         $priceDisplay = isset($data['price']) && $data['price'] !== ''
             ? '₹' . number_format((float) $data['price'], 0, '.', ',')
             : 'Price on request';
 
-        $addressParts = [trim($data['address'])];
-        foreach (['city', 'state', 'pincode'] as $field) {
-            if (!empty($data[$field])) $addressParts[] = trim($data[$field]);
-        }
-        $fullAddress = implode(', ', $addressParts);
+        $unitAddress = trim((string) ($data['address'] ?? ''));
+        $fullAddress = $unitAddress !== '' ? $unitAddress : null;
 
         DB::table('properties')->insert([
             'id' => (string) Str::uuid(),
@@ -75,10 +83,8 @@ final class PropertyController extends Controller
             'intent' => $data['intent'],
             'property_type' => $data['type'],
             'property_category' => 'private',
-            'locality' => trim($data['locality']),
-            'district' => $data['district'],
-            'taluka' => $data['taluka'] ?? null,
-            'village' => $data['village'] ?? null,
+            'project_id' => $project->id,
+            'locality' => $project->locality ?? '',
             'address' => $fullAddress,
             'price_display' => $priceDisplay,
             'price_numeric' => isset($data['price']) ? (int) $data['price'] : 0,
