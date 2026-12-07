@@ -28,12 +28,18 @@ final class LeaveLicenseController extends BaseApiController
     public function properties(Request $request): JsonResponse
     {
         $tenant = $this->tenant($request);
-        $properties = DB::table('public.properties')
-            ->where('organization_id', $tenant['organization_id'])
-            ->where('is_deleted', false)
-            ->orderBy('title')
+        $properties = DB::table('public.properties as p')
+            ->leftJoin('public.projects as pr', function ($join) {
+                $join->on('pr.id', '=', 'p.project_id')->on('pr.organization_id', '=', 'p.organization_id');
+            })
+            ->where('p.organization_id', $tenant['organization_id'])
+            ->where('p.is_deleted', false)
+            ->orderBy('p.title')
             ->limit(200)
-            ->get(['id', 'title', 'locality', 'district', 'taluka', 'village']);
+            ->get([
+                'p.id', 'p.title', 'p.locality', 'p.project_id', 'pr.name as project_name',
+                'pr.district as district', 'pr.taluka as taluka', 'pr.village as village',
+            ]);
 
         return $this->sendResponse($properties, 'Properties available for Leave and Licence records.');
     }
@@ -196,11 +202,17 @@ final class LeaveLicenseController extends BaseApiController
             'internal_notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
-        $property = DB::table('public.properties')
-            ->where('organization_id', $tenant['organization_id'])
-            ->where('id', $data['property_id'])
-            ->where('is_deleted', false)
-            ->first(['id', 'district', 'taluka', 'village']);
+        $property = DB::table('public.properties as p')
+            ->leftJoin('public.projects as pr', function ($join) {
+                $join->on('pr.id', '=', 'p.project_id')->on('pr.organization_id', '=', 'p.organization_id');
+            })
+            ->where('p.organization_id', $tenant['organization_id'])
+            ->where('p.id', $data['property_id'])
+            ->where('p.is_deleted', false)
+            ->first([
+                'p.id', 'p.project_id', 'pr.district as district',
+                'pr.taluka as taluka', 'pr.village as village',
+            ]);
 
         if ($property === null) {
             return $this->sendError('Property not found in the active organisation.', [], 422);
@@ -208,10 +220,10 @@ final class LeaveLicenseController extends BaseApiController
 
         $propertyDistrict = $property->district ?: ($data['property_district'] ?? null);
         if (!$propertyDistrict) {
-            return $this->sendError('Set the property district in Property 360 before creating its Leave and Licence agreement.', [], 422);
+            return $this->sendError('Set the district on the parent Project 360 record before creating this Leave and Licence agreement.', [], 422);
         }
         if (!empty($property->district) && !empty($data['property_district']) && $property->district !== $data['property_district']) {
-            return $this->sendError('The selected district does not match the linked property record. Update Property 360 first.', [], 422);
+            return $this->sendError('The selected district does not match the parent Project 360 location. Update the Project 360 record first.', [], 422);
         }
         $villageName = $property->village ?: ($data['village_name'] ?? null);
         $talukaName = $property->taluka ?: ($data['taluka_name'] ?? null);
