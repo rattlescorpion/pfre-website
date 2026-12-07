@@ -129,7 +129,7 @@
     const buildingsHtml = buildings.length ? buildings.map(function (building) {
       const floors = floorsByBuilding[building.id] || [];
       return '<article class="pm-card"><div class="pm-row"><div><h3>' + esc(building.building_name) + '</h3>' +
-        '<span class="pm-muted">' + esc(building.building_type) + ' · ' + esc(building.construction_status) +
+        '<span class="pm-muted">' + esc(building.building_type) + (building.parent_building_id ? ' under ' + esc((buildings.find(function (parent) { return String(parent.id) === String(building.parent_building_id); }) || {}).building_name || 'parent building') : '') + ' · ' + esc(building.construction_status) +
         (building.total_floor_count != null ? ' · ' + esc(building.total_floor_count) + ' floors' : '') + ' · ' + esc(building.verification_status || 'unverified') + '</span>' + (building.possession_text ? '<div class="pm-muted">Possession: ' + esc(building.possession_text) + '</div>' : '') + '</div>' +
         (canManage() ? '<div class="pm-actions"><button type="button" class="btn btn-outline btn-sm" data-edit-building="' + esc(building.id) + '">Edit building</button><button type="button" class="btn btn-outline btn-sm" data-add-floor="' + esc(building.id) + '">+ Add floor</button></div>' : '') +
         '</div><div class="pm-floor-list">' + (floors.length ? floors.map(function (floor) {
@@ -141,8 +141,8 @@
       configurations.map(function (item) {
         const area = item.carpet_area_min != null ? (item.carpet_area_min === item.carpet_area_max || item.carpet_area_max == null
           ? item.carpet_area_min : item.carpet_area_min + '–' + item.carpet_area_max) : 'Not specified';
-        return '<tr><td><strong>' + esc(item.configuration_name) + '</strong></td><td>' + esc(item.bedroom_count == null ? '—' : item.bedroom_count) +
-          '</td><td>' + esc(area) + ' ' + esc(item.area_unit || 'sq_ft') + '</td><td>' + esc(item.availability_status || 'unknown') + '</td><td><span class="pm-chip">' + esc(item.verification_status || 'unverified') + '</span></td>' + (canManage() ? '<td><button type="button" class="btn btn-outline btn-sm" data-edit-unit="' + esc(item.id) + '">Edit</button></td>' : '') + '</tr>';
+        return '<tr><td><strong>' + esc(item.configuration_name) + '</strong><div class="pm-muted">' + esc([item.configuration_code, item.series_label].filter(Boolean).join(' · ') || 'No series label') + '</div></td><td>' + esc(item.bedroom_count == null ? '—' : item.bedroom_count) +
+          '</td><td>' + esc(area) + ' ' + esc(item.area_unit || 'sq_ft') + '</td><td>' + esc(item.planned_unit_count == null ? '—' : item.planned_unit_count) + '</td><td>' + esc(item.availability_status || 'unknown') + '</td><td><span class="pm-chip">' + esc(item.verification_status || 'unverified') + '</span></td>' + (canManage() ? '<td><button type="button" class="btn btn-outline btn-sm" data-edit-unit="' + esc(item.id) + '">Edit</button></td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>' : '<div class="pm-empty">No unit configurations have been added yet.</div>';
 
     el('pmProjectDetail').innerHTML =
@@ -155,7 +155,7 @@
       '<section class="mt-5"><div class="pm-row"><h3 class="text-md fw-bold">Exact Unit Configurations</h3><span class="pm-chip">' + configurations.length + '</span></div>' + configsHtml + '</section>';
     const addBuilding = el('pmAddBuildingBtn');
     if (addBuilding) addBuilding.addEventListener('click', function () {
-      el('pmBuildingForm').reset(); el('pmBuildingForm').dataset.editId = '';
+      el('pmBuildingForm').reset(); el('pmBuildingForm').dataset.editId = ''; populateBuildingParents(); toggleParentBuilding();
       el('pmBuildingTitle').textContent = 'Add Building / Wing'; showModal('pmBuildingModal');
     });
     const addUnit = el('pmAddUnitBtn');
@@ -163,6 +163,16 @@
       el('pmUnitForm').reset(); el('pmUnitForm').dataset.editId = '';
       el('pmUnitTitle').textContent = 'Add Exact Unit Configuration'; populateUnitParents(); showModal('pmUnitModal');
     });
+  }
+
+  function populateBuildingParents(excludeId) {
+    const eligible = buildings.filter(function (building) { return !building.parent_building_id && ['tower','block','phase','other'].includes(building.building_type) && String(building.id) !== String(excludeId || ''); });
+    el('pmParentBuilding').innerHTML = '<option value="">Select parent building</option>' + eligible.map(function (building) { return '<option value="' + esc(building.id) + '">' + esc(building.building_name) + '</option>'; }).join('');
+  }
+  function toggleParentBuilding() {
+    const isWing = el('pmBuildingType').value === 'wing';
+    el('pmParentBuildingWrap').hidden = !isWing;
+    el('pmParentBuilding').required = isWing;
   }
 
   function populateUnitParents() {
@@ -189,6 +199,7 @@
         building_name: el('pmBuildingName').value.trim(),
         building_code: el('pmBuildingCode').value.trim() || null,
         building_type: el('pmBuildingType').value,
+        parent_building_id: el('pmBuildingType').value === 'wing' && el('pmParentBuilding').value ? Number(el('pmParentBuilding').value) : null,
         construction_status: el('pmBuildingStatus').value,
         verification_status: el('pmBuildingVerification').value,
         total_floor_count: el('pmBuildingFloors').value === '' ? null : Number(el('pmBuildingFloors').value)
@@ -245,6 +256,10 @@
         price_currency: 'INR',
         availability_status: el('pmUnitAvailability').value,
         verification_status: el('pmUnitVerification').value,
+        configuration_code: el('pmUnitCode').value.trim() || null,
+        series_label: el('pmUnitSeries').value.trim() || null,
+        planned_unit_count: el('pmUnitPlannedCount').value === '' ? null : Number(el('pmUnitPlannedCount').value),
+        room_layout: el('pmUnitRoomLayout').value.trim() ? JSON.parse(el('pmUnitRoomLayout').value) : null,
         building_id: el('pmUnitBuilding').value ? Number(el('pmUnitBuilding').value) : null,
         floor_id: el('pmUnitFloor').value ? Number(el('pmUnitFloor').value) : null,
         source_text: el('pmUnitSource').value.trim() || null
@@ -281,10 +296,13 @@
         const item = buildings.find(function (b) { return String(b.id) === editBuilding.getAttribute('data-edit-building'); });
         if (!item) return;
         el('pmBuildingForm').dataset.editId = item.id;
+        populateBuildingParents(item.id);
         el('pmBuildingTitle').textContent = 'Edit Building / Wing';
         el('pmBuildingName').value = item.building_name || '';
         el('pmBuildingCode').value = item.building_code || '';
         el('pmBuildingType').value = item.building_type || 'tower';
+        el('pmParentBuilding').value = item.parent_building_id || '';
+        toggleParentBuilding();
         el('pmBuildingFloors').value = item.total_floor_count == null ? '' : item.total_floor_count;
         el('pmBuildingStatus').value = item.construction_status || 'unknown';
         el('pmBuildingVerification').value = item.verification_status || 'unverified';
@@ -314,6 +332,10 @@
         el('pmUnitForm').dataset.editId = item.id;
         el('pmUnitTitle').textContent = 'Edit Unit Configuration';
         el('pmUnitName').value = item.configuration_name || '';
+        el('pmUnitCode').value = item.configuration_code || '';
+        el('pmUnitSeries').value = item.series_label || '';
+        el('pmUnitPlannedCount').value = item.planned_unit_count == null ? '' : item.planned_unit_count;
+        el('pmUnitRoomLayout').value = item.room_layout ? JSON.stringify(item.room_layout, null, 2) : '';
         el('pmUnitBedrooms').value = item.bedroom_count == null ? '' : item.bedroom_count;
         el('pmUnitArea').value = item.carpet_area_min == null ? '' : item.carpet_area_min;
         el('pmUnitPrice').value = item.price_min == null ? '' : item.price_min;
@@ -327,6 +349,7 @@
       }
     });
     el('pmUnitBuilding').addEventListener('change', populateUnitFloors);
+    el('pmBuildingType').addEventListener('change', toggleParentBuilding);
     document.querySelectorAll('.pm-modal').forEach(function (modal) {
       modal.addEventListener('click', function (event) {
         if (event.target === modal) closeModal(modal.id);
