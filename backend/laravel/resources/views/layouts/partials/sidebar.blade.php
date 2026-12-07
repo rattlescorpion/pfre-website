@@ -5,9 +5,9 @@
     x-cloak
 >
     <div class="flex min-h-[76px] shrink-0 items-center justify-between border-b border-gray-100 px-5 dark:border-gray-700">
-        <a href="{{ route('dashboard') }}" class="flex min-w-0 flex-col leading-tight" aria-label="Property Finder Real Estate dashboard">
-            <span class="truncate text-[15px] font-extrabold tracking-[-.04em] text-primary-700 dark:text-primary-400">PROPERTY FINDER</span>
-            <span class="mt-1 text-[10px] font-bold tracking-[.24em] text-gray-500 dark:text-gray-400">REAL ESTATE</span>
+        <a href="{{ route('dashboard') }}" class="flex min-w-0 flex-col leading-tight" aria-label="Omni 360° dashboard">
+            <span class="truncate text-[15px] font-extrabold tracking-[-.04em] text-primary-700 dark:text-primary-400">OMNI 360°</span>
+            <span class="mt-1 text-[10px] font-bold tracking-[.12em] text-gray-500 dark:text-gray-400">PROPERTY FINDER REAL ESTATE</span>
         </a>
         <button type="button" @click="sidebarOpen = false" class="ml-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white lg:hidden" aria-label="Close navigation">
             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 6 12 12M18 6 6 18"/></svg>
@@ -36,8 +36,8 @@
         <div class="flex items-center gap-2.5">
             <span class="grid h-8 w-8 place-items-center rounded-lg bg-primary-50 text-xs font-extrabold text-primary-700 dark:bg-primary-900/30 dark:text-primary-300">PF</span>
             <div class="min-w-0">
-                <p class="truncate text-xs font-bold text-gray-700 dark:text-gray-200">PFRE Operations</p>
-                <p class="text-[10px] text-gray-400">Property workspace</p>
+                <p class="truncate text-xs font-bold text-gray-700 dark:text-gray-200">Omni 360°</p>
+                <p class="text-[10px] text-gray-400">Property Finder Real Estate workspace</p>
             </div>
         </div>
     </div>
