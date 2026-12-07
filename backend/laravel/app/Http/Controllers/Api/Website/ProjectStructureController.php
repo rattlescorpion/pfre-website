@@ -19,6 +19,7 @@ final class ProjectStructureController extends BaseApiController
             'building_name' => ['required', 'string', 'max:255'],
             'building_code' => ['sometimes', 'nullable', 'string', 'max:100'],
             'building_type' => ['sometimes', 'string', 'in:tower,wing,block,phase,other'],
+            'parent_building_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'construction_status' => ['sometimes', 'string', 'in:unknown,planning,upcoming,under_construction,ready,completed,on_hold'],
             'total_floor_count' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'ground_floor_included' => ['sometimes', 'boolean'],
@@ -33,6 +34,12 @@ final class ProjectStructureController extends BaseApiController
 
         if (! $this->projectExists($projectId, $tenant->organizationId())) {
             return $this->sendError('Project not found.', [], 404);
+        }
+
+        $parentId = $data['parent_building_id'] ?? null;
+        $buildingType = $data['building_type'] ?? 'tower';
+        if (! $this->validBuildingParent($projectId, $parentId, $buildingType, $tenant->organizationId())) {
+            return $this->sendError('A wing must reference a parent building in the same project and organization; parent must be a top-level building.', [], 422);
         }
 
         $now = now();
@@ -56,6 +63,7 @@ final class ProjectStructureController extends BaseApiController
             'building_name' => ['sometimes', 'required', 'string', 'max:255'],
             'building_code' => ['sometimes', 'nullable', 'string', 'max:100'],
             'building_type' => ['sometimes', 'string', 'in:tower,wing,block,phase,other'],
+            'parent_building_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'construction_status' => ['sometimes', 'string', 'in:unknown,planning,upcoming,under_construction,ready,completed,on_hold'],
             'total_floor_count' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'ground_floor_included' => ['sometimes', 'boolean'],
@@ -67,6 +75,13 @@ final class ProjectStructureController extends BaseApiController
             'notes' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'verification_status' => ['sometimes', 'string', 'in:unverified,reported,document_verified,government_record_verified,disputed'],
         ]);
+        $current = $this->buildingQuery($tenant->organizationId())->where('id', $buildingId)->first();
+        if ($current === null) return $this->sendError('Building not found.', [], 404);
+        $parentId = array_key_exists('parent_building_id', $data) ? $data['parent_building_id'] : $current->parent_building_id;
+        $buildingType = $data['building_type'] ?? $current->building_type;
+        if (! $this->validBuildingParent((string) $current->project_id, $parentId, $buildingType, $tenant->organizationId(), $buildingId)) {
+            return $this->sendError('A wing must reference a different top-level building in the same project and organization.', [], 422);
+        }
         return $this->updateScoped('project_buildings', $buildingId, $data, 'Building', $tenant->organizationId());
     }
 
@@ -110,6 +125,10 @@ final class ProjectStructureController extends BaseApiController
             'building_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'floor_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'configuration_name' => ['required', 'string', 'max:255'],
+            'configuration_code' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'series_label' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'room_layout' => ['sometimes', 'nullable', 'array'],
+            'planned_unit_count' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'bedroom_count' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'carpet_area_min' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'carpet_area_max' => ['sometimes', 'nullable', 'numeric', 'min:0'],
@@ -152,6 +171,10 @@ final class ProjectStructureController extends BaseApiController
             'building_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'floor_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'configuration_name' => ['sometimes', 'required', 'string', 'max:255'],
+            'configuration_code' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'series_label' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'room_layout' => ['sometimes', 'nullable', 'array'],
+            'planned_unit_count' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'bedroom_count' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'carpet_area_min' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'carpet_area_max' => ['sometimes', 'nullable', 'numeric', 'min:0'],
@@ -204,6 +227,18 @@ final class ProjectStructureController extends BaseApiController
     private function projectExists(string $projectId, string $organizationId): bool
     {
         return DB::table('projects')->where('organization_id', $organizationId)->where('id', $projectId)->exists();
+    }
+
+    private function validBuildingParent(string $projectId, mixed $parentId, string $buildingType, string $organizationId, ?int $currentId = null): bool
+    {
+        if ($buildingType !== 'wing') return $parentId === null;
+        if ($parentId === null || ($currentId !== null && (int) $parentId === $currentId)) return false;
+        return $this->buildingQuery($organizationId)
+            ->where('id', $parentId)
+            ->where('project_id', $projectId)
+            ->whereNull('parent_building_id')
+            ->whereIn('building_type', ['tower', 'block', 'phase', 'other'])
+            ->exists();
     }
 
     private function validUnitParents(string $projectId, mixed $buildingId, mixed $floorId, string $organizationId): bool
