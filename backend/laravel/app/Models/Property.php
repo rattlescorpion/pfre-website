@@ -14,7 +14,7 @@ class Property extends Model
 
     protected $fillable = [
         'prop_no', 'listing_type', 'property_type', 'config',
-        'address', 'locality', 'landmark', 'city', 'district', 'taluka', 'village', 'pincode', 'latitude', 'longitude',
+        'project_id', 'address', 'locality', 'landmark', 'city', 'pincode', 'latitude', 'longitude',
         'society_name', 'building_name', 'wing', 'floor_no', 'total_floors', 'flat_no',
         'carpet_sqft', 'builtup_sqft', 'superbuiltup_sqft', 'plot_sqft',
         'asking_price', 'price_negotiable',
