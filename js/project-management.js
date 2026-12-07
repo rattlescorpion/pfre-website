@@ -47,7 +47,7 @@
     if (!document.querySelector('.pm-modal.open')) document.body.classList.remove('pm-modal-open');
   };
   const locationText = function (project) {
-    return [project.locality, project.area_name, project.city, project.state].filter(Boolean).join(', ');
+    return [project.district, project.taluka, project.village, project.locality, project.area_name, project.city, project.state].filter(Boolean).join(', ');
   };
 
   function renderProjectList() {
