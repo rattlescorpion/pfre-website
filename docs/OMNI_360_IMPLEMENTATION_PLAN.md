@@ -171,12 +171,12 @@ No mobile data or credentials are required to begin the architecture work. When 
 - PR #4 title and review thread now describe the Omni 360° consolidation; the PR remains draft and unmerged.
 - Added additive migration `migrations/20261207_create_omni_import_staging.sql` defining tenant-scoped import batches, staged items, source identities and append-oriented audit events. The staging design stores imported raw payloads only as application-encrypted ciphertext; safe previews are a separate allowlisted JSON field.
 - The migration was prepared and executed successfully on a disposable Neon migration branch for SQL validation, then that validation branch was discarded. It was not applied to the shared Preview branch or Production.
-- PostgreSQL CI now includes this migration in its path filters and applies it twice against isolated fixtures to check creation and idempotency. CI results are pending after the workflow commit.
+- PostgreSQL CI now includes this migration in its path filters and applies it twice against isolated fixtures to check creation and idempotency. The PostgreSQL CI job passed the migration twice against isolated fixtures; the Laravel source-validation job also passed. Render container image build was still running at the latest status check.
 
 
 - The Laravel Blade sign-in page, shared application title and navigation shell have also been moved to the Omni 360° product identity while retaining Property Finder Real Estate as the workspace context.
 
-- Added pure in-memory parsers for Android-selected VCF/vCard files and exported WhatsApp TXT chats, with Node tests for multiple phone/email endpoints, folded vCard lines, escaped values and multiline WhatsApp messages. Parsers do not write records, merge contacts or send messages; CI test execution is pending.
+- Added pure in-memory parsers for Android-selected VCF/vCard files and exported WhatsApp TXT chats, with Node tests for multiple phone/email endpoints, folded vCard lines, escaped values and multiline WhatsApp messages. Parsers do not write records, merge contacts or send messages. GitHub Actions Laravel source-validation job passed with these tests.
 
 ### Not yet implemented / release blockers
 - No import parser, review API, approval/merge transaction, UI, webhook receiver or live sync is enabled yet. No Android Contacts or WhatsApp data has been imported.
