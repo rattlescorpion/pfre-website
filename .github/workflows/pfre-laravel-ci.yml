@@ -10,6 +10,7 @@ on:
       - "api/**"
       - "tests/**"
       - "migrations/drafts/**"
+      - "migrations/20261207_create_omni_import_staging.sql"
       - "vercel.json"
       - ".github/workflows/pfre-laravel-ci.yml"
   push:
@@ -24,6 +25,7 @@ on:
       - "api/**"
       - "tests/**"
       - "migrations/drafts/**"
+      - "migrations/20261207_create_omni_import_staging.sql"
       - "vercel.json"
       - ".github/workflows/pfre-laravel-ci.yml"
 
@@ -184,6 +186,12 @@ jobs:
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "CREATE TABLE public.project_configurations (id BIGSERIAL PRIMARY KEY, project_id TEXT NOT NULL);"
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261119_extend_project_unit_configurations.sql
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261119_extend_project_unit_configurations.sql
+
+      - name: Validate Omni 360 controlled import staging migration twice
+        run: |
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261207_create_omni_import_staging.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261207_create_omni_import_staging.sql
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('omni_import_batches','omni_import_items','omni_source_identities','omni_import_audit_events');")" = "4"
 
       - name: Validate Preview-only ownership SQL against isolated canonical-schema fixtures
         working-directory: .
