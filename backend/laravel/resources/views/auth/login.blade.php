@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#1155CC">
-    <title>Sign in | Property Finder Real Estate</title>
+    <title>Sign in | Omni 360°</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=montserrat:400,500,600,700,800" rel="stylesheet">
     @vite(['resources/css/app.css'])
@@ -37,12 +37,12 @@
 <body>
     <main class="login-shell">
         <header class="login-brand">
-            <div class="brand-main">PROPERTY FINDER</div>
-            <div class="brand-sub">REAL ESTATE</div>
+            <div class="brand-main">OMNI 360°</div>
+            <div class="brand-sub">PROPERTY FINDER REAL ESTATE</div>
         </header>
         <section class="login-card" aria-labelledby="login-title">
             <h1 id="login-title">Welcome back</h1>
-            <p class="intro">Sign in to your PFRE workspace.</p>
+            <p class="intro">Sign in to Omni 360° for your Property Finder Real Estate workspace.</p>
             @if (session('status'))
                 <div role="status" aria-live="polite" class="alert" style="border-color:#bbf7d0;background:#f0fdf4;color:#166534">{{ session('status') }}</div>
             @endif
@@ -61,7 +61,7 @@
                 </div>
                 <button type="submit" class="submit">Sign in to workspace <span aria-hidden="true">&nbsp;→</span></button>
             </form>
-            <p class="access-note">Secure sign-in for your PFRE workspace. Sessions expire after 12 hours.</p>
+            <p class="access-note">Secure sign-in for your Omni 360° workspace. Sessions expire after 12 hours.</p>
         </section>
         <p class="copyright">&copy; {{ date('Y') }} Property Finder Real Estate. All rights reserved.</p>
     </main>
