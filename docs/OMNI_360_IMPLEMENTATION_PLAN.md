@@ -6,16 +6,19 @@
 **Initial industry vertical:** Real Estate  
 **Data sources:** Android Contacts, personal WhatsApp exports, WhatsApp Business  
 **Synchronisation policy:** Controlled; deduplication, staging, review and explicit approval  
-**Release boundary:** Existing PFRECRM data and behaviour must be preserved. No Production schema, data, credentials or deployment changes are authorised by this plan.
+**Consolidation decision:** PFRECRM is to be absorbed into Omni 360° as its sole successor. Do not maintain PFRECRM as a separate product, parallel CRM, independently branded application or competing navigation experience. Preserve all existing PFRECRM data, capabilities, workflows and integrations inside Omni 360°. No Production schema, data, credentials or deployment changes are authorised by this plan.
 
-## 1. Product identity and compatibility
+## 1. Product consolidation, identity and compatibility
 
-- Present the CRM product as **Omni 360°**. PFRE remains the first organisation/tenant and its real-estate business identity.
-- Do not replace PFRE's public brokerage identity, website brand, domain, legal name, customer-facing marketing or official PFRE logo.
-- Keep existing routes, API URLs, authentication/session cookies, permission keys, organisation IDs, contact IDs, database tables and integration contracts compatible.
-- Do not perform a global string replacement of PFRE/PFRECRM. Distinguish product branding from tenant/business branding, legacy identifiers and legal references.
-- Apply product branding through a central platform configuration and shared UI shell where practical; keep organisation branding tenant-configurable.
-- Do not rename database schemas or tables solely for branding.
+- **Omni 360° is the one and only CRM product going forward. PFRECRM is not to remain as a separate product or parallel CRM.**
+- Absorb the existing PFRECRM application, modules, workflows, permissions, integrations and data into Omni 360°. Reuse and refactor existing code rather than rebuilding equivalent features from scratch.
+- Migrate the authenticated CRM interface, navigation, product references, login/application shell and internal documentation to Omni 360° in a staged, tested manner. Remove obsolete PFRECRM product branding from CRM surfaces once their Omni 360° replacements are verified.
+- PFRE remains the first organisation/tenant and its real-estate business identity. Do not replace PFRE's public brokerage identity, website brand, domain, legal name, customer-facing marketing or official PFRE logo.
+- Keep existing routes, API URLs, authentication/session cookies, permission keys, organisation IDs, contact IDs, database tables and integration contracts compatible during and after consolidation. Where a legacy route or identifier must remain for compatibility, treat it as an internal compatibility alias, not a separately supported product.
+- Do not perform a blind global string replacement of PFRE/PFRECRM. Distinguish product branding from tenant/business branding, legacy identifiers, legal references and public website content.
+- Apply product branding through a central platform configuration and shared authenticated UI shell; keep organisation branding tenant-configurable.
+- Do not rename database schemas or tables solely for branding. Preserve data and stable identifiers; use additive migrations and reversible rollout steps.
+- After feature parity and migration are verified, retire obsolete PFRECRM-specific product entry points and duplicated UI surfaces. Do not delete historical records, code needed for compatibility, or audit evidence as part of brand retirement.
 
 ## 2. Current repository foundations observed
 
@@ -31,7 +34,7 @@ Relevant existing components include:
 - Laravel website-tenant middleware and existing CRM routes.
 - `manifest.json` currently identifies the public PFRE website/PWA; it must not be blindly changed to Omni 360° because that manifest serves the public PFRE website.
 
-This plan is additive. Existing Contact 360° implementation and the in-progress Project/Property/Leave & License work remain intact.
+This is a consolidation into one product, not a second CRM build. Existing Contact 360° implementation and the in-progress Project/Property/Leave & License work become Omni 360° capabilities and must remain intact.
 
 ## 3. Integration boundaries and realistic device access
 
@@ -110,9 +113,10 @@ Every imported field should preserve provenance (source, import batch, source ti
 - Capture baseline tests for existing contact create/read/update/archive and CRM workflows.
 
 ### Phase 1 — Omni 360° product identity
-- Add central product branding configuration and update CRM-only navigation, login and authenticated application shell.
+- Add central Omni 360° product branding configuration and migrate the authenticated CRM navigation, login and application shell to the single Omni 360° identity.
+- Consolidate existing PFRECRM screens and workflows into the Omni 360° navigation; do not expose PFRECRM as a second product or parallel CRM.
 - Keep public PFRE website branding and PFRE organisation identity unchanged.
-- Verify existing links, API routes, auth/session and PWA public branding remain unchanged.
+- Verify existing links, API routes, auth/session and public PFRE PWA branding remain unchanged; retain legacy technical aliases only where required for compatibility.
 
 ### Phase 2 — import staging foundation
 - Design additive, organisation-scoped import batch/item/source-identity schema.
@@ -143,8 +147,9 @@ Every imported field should preserve provenance (source, import batch, source ti
 ## 8. Acceptance criteria
 
 The implementation is not complete until:
-- Omni 360° is the authenticated CRM product name while PFRE remains the first tenant/business brand.
-- Existing PFRECRM users, contacts, properties, projects, agreements, permissions, API URLs and sessions continue to work.
+- Omni 360° is the sole authenticated CRM product identity; PFRECRM no longer exists as a separate product or parallel CRM.
+- All existing PFRECRM capabilities, users, contacts, properties, projects, agreements, permissions, API URLs, sessions and business workflows are available within Omni 360° without loss.
+- PFRE remains the first tenant/business brand and its public website identity is unchanged.
 - VCF imports can be previewed and reconciled without silent duplicates or destructive overwrites.
 - Selected WhatsApp TXT exports can be parsed and staged without claiming unsupported live personal-account access.
 - WhatsApp Business Cloud API events are verified, idempotent, tenant-scoped and auditable.
