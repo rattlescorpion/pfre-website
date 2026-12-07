@@ -36,6 +36,7 @@ final class ProjectStructureControllerTest extends TestCase
             $table->string('project_id');
             $table->string('organization_id');
             $table->string('building_name');
+            $table->unsignedBigInteger('parent_building_id')->nullable();
             $table->string('building_code')->nullable();
             $table->string('building_type');
             $table->string('construction_status');
@@ -112,6 +113,53 @@ final class ProjectStructureControllerTest extends TestCase
         $this->assertSame(self::ORG_A, $floorData['organization_id']);
         $this->assertSame((int) $buildingData['id'], (int) $floorData['building_id']);
         $this->assertSame('Ground Floor', $floorData['floor_label']);
+    }
+
+    public function test_wing_creation_requires_and_persists_a_parent_building(): void
+    {
+        $controller = app(ProjectStructureController::class);
+        $parentRequest = Request::create('/api/website/v1/projects/'.self::PROJECT_A.'/buildings', 'POST', [
+            'building_name' => 'Tower A',
+            'building_type' => 'tower',
+        ]);
+        $parentRequest->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+        $parent = $controller->storeBuilding($parentRequest, self::PROJECT_A, new TenantContext($parentRequest));
+        $parentId = (int) $parent->getData(true)['data']['id'];
+
+        $wingRequest = Request::create('/api/website/v1/projects/'.self::PROJECT_A.'/buildings', 'POST', [
+            'building_name' => 'Wing A',
+            'building_type' => 'wing',
+            'parent_building_id' => $parentId,
+        ]);
+        $wingRequest->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+        $wing = $controller->storeBuilding($wingRequest, self::PROJECT_A, new TenantContext($wingRequest));
+
+        $this->assertSame(201, $wing->getStatusCode());
+        $this->assertSame($parentId, (int) $wing->getData(true)['data']['parent_building_id']);
+    }
+
+    public function test_wing_cannot_reference_a_parent_from_another_organization(): void
+    {
+        $parentId = DB::table('project_buildings')->insertGetId([
+            'project_id' => 'project-org-b',
+            'organization_id' => self::ORG_B,
+            'building_name' => 'Tenant B Tower',
+            'building_type' => 'tower',
+            'construction_status' => 'unknown',
+            'ground_floor_included' => true,
+            'verification_status' => 'unverified',
+        ]);
+
+        $request = Request::create('/api/website/v1/projects/'.self::PROJECT_A.'/buildings', 'POST', [
+            'building_name' => 'Unauthorized Wing',
+            'building_type' => 'wing',
+            'parent_building_id' => $parentId,
+        ]);
+        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+        $response = app(ProjectStructureController::class)->storeBuilding($request, self::PROJECT_A, new TenantContext($request));
+
+        $this->assertSame(422, $response->getStatusCode());
+        $this->assertSame(1, DB::table('project_buildings')->count());
     }
 
     public function test_building_creation_rejects_a_project_owned_by_another_organization(): void
