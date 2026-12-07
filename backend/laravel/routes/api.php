@@ -55,6 +55,7 @@ Route::prefix('website/v1')
         Route::middleware('website.permission:real_estate_projects.view')->group(function () {
             Route::get('/projects', [TenantReadController::class, 'projects']);
             Route::get('/projects/{projectId}', [TenantReadController::class, 'project']);
+            Route::get('/projects/{projectId}/inventory-summary', [ProjectStructureController::class, 'inventorySummary'])->name('api.website.projects.inventory-summary');
             Route::get('/projects/{projectId}/buildings', [TenantReadController::class, 'buildings']);
             Route::get('/buildings/{buildingId}/floors', [TenantReadController::class, 'floors'])->whereNumber('buildingId');
             Route::get('/projects/{projectId}/unit-configurations', [TenantReadController::class, 'unitConfigurations']);
