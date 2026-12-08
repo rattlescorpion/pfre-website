@@ -21,6 +21,7 @@
     'project-management.html': ['super_admin', 'admin', 'agent'],
     'property-ownership.html': ['super_admin', 'admin', 'agent'],
     'contacts.html': ['super_admin', 'admin', 'agent'],
+    'omni-import.html': ['super_admin', 'admin'],
     'finance.html': ['super_admin'],
     'hrms.html': ['super_admin', 'admin'],
     'schedule.html': ['super_admin', 'admin', 'agent'],
@@ -37,6 +38,7 @@
 
   const ROUTE_PERMISSION_KEYS = {
     'company-360.html': 'companies.view',
+    'omni-import.html': 'contacts.view',
     'property-360.html': 'crm.view',
     'team-directory.html': 'employees.view',
     'project-management.html': 'real_estate_projects.view',
