@@ -221,3 +221,11 @@ This section supersedes earlier status statements above where they differ.
 - The file is not transmitted, staged, saved or merged. Clear preview removes the rendered results and file selection.
 - Vercel Preview deployment for commit `d9ee8bc3f296d3064b0a191e14f1c1a1c7cd2032` reached READY. HTTP fetch verification returned 200 for `/contacts.html`, `/lib/omni-import-parsers.js` and `/project-360.html`. This confirms static delivery only, not interactive browser execution or authenticated E2E.
 - Encrypted server-side staging, duplicate-candidate review, approve/reject/commit workflow and the required encryption key remain pending. The import staging tables are present on Neon Preview, but no import batches/items or source data have been written.
+
+
+### Final recheck — 8 Dec 2026
+- Neon Preview re-query confirms 95 West: 1 building record, 0 linked wings, 0 floors, 3 configurations, 0 planned units, 0 actual Property records. Marve Royal: 0 building records, 0 floors, 2 configurations, 0 planned units, 0 actual Property records. These are CRM record counts, not developer availability.
+- All four import staging tables exist and contain zero rows. No VCF or WhatsApp file was uploaded or imported.
+- Render Preview deployment for commit `d9ee8bc3f296d3064b0a191e14f1c1a1c7cd2032` is Live. Vercel Preview deployment for commit `ad67adc8650814e439d1e2175405cbc8cfcc85cd` is READY. HTTP checks of Contacts 360° and its parser module returned 200.
+- GitHub Actions returned no workflow runs for the latest branch head; Render/Vercel deployment success is not a substitute for automated tests. Automated feature tests and authenticated interactive browser E2E remain pending.
+- Next implementation step is encrypted server-side import ingestion plus duplicate review and explicit approval. Do not begin ingestion until encryption/key configuration and security tests are complete.
