@@ -31,19 +31,26 @@ test('Omni 360° authenticated navigation has valid, non-nested links', () => {
   const admin = read('../admin.html');
   const contacts = read('../contacts.html');
   const crm = read('../crm.html');
-  const adminStart = admin.indexOf('<div id="dashboardApp">');
-  const adminNav = sidebar(admin, adminStart);
+  const ownership = read('../property-ownership.html');
+  const projectManagement = read('../project-management.html');
+  const adminNav = sidebar(admin, admin.indexOf('<div id="dashboardApp">'));
   const contactsNav = sidebar(contacts);
   const crmNav = sidebar(crm);
+  const ownershipNav = sidebar(ownership);
+  const projectNav = sidebar(projectManagement);
 
   assertNoNestedAnchors(adminNav, 'admin.html');
   assertNoNestedAnchors(contactsNav, 'contacts.html');
   assertNoNestedAnchors(crmNav, 'crm.html');
+  assertNoNestedAnchors(ownershipNav, 'property-ownership.html');
+  assertNoNestedAnchors(projectNav, 'project-management.html');
 
   for (const [file, nav] of [
     ['admin.html', adminNav],
     ['contacts.html', contactsNav],
-    ['crm.html', crmNav]
+    ['crm.html', crmNav],
+    ['property-ownership.html', ownershipNav],
+    ['project-management.html', projectNav]
   ]) {
     for (const route of ['/contacts.html', '/company-360.html', '/project-360.html', '/property-360.html']) {
       assert.ok(nav.includes(route), `${file}: missing Omni 360° module link ${route}`);
@@ -51,6 +58,22 @@ test('Omni 360° authenticated navigation has valid, non-nested links', () => {
   }
   assert.ok(adminNav.includes('crm.html'), 'admin.html: lead pipeline route must remain available');
   assert.ok(crmNav.includes('crm.html'), 'crm.html: lead pipeline route must remain available');
+});
+
+test('CRM and 360° modules use Omni branding, not the retired PFRECRM product identity', () => {
+  const pages = [
+    '../admin.html', '../login.html', '../contacts.html', '../crm.html',
+    '../company-360.html', '../project-360.html', '../property-360.html',
+    '../property-ownership.html', '../project-management.html', '../team-directory.html'
+  ];
+  for (const page of pages) {
+    const html = read(page);
+    assert.doesNotMatch(html, /PFRECRM/i, `${page}: retired PFRECRM product label remains`);
+  }
+  assert.match(read('../property-360.html'), /Property 360° \| Omni 360°/);
+  assert.match(read('../property-ownership.html'), /Property Owners & Relationships \| Omni 360°/);
+  assert.match(read('../project-management.html'), /Project Structure \| Omni 360°/);
+  assert.match(read('../team-directory.html'), /Team Directory \| Omni 360°/);
 });
 
 test('Omni 360° sign-in is branded without changing PFRE public PWA identity', () => {
