@@ -29,6 +29,10 @@
       "destination": "/api/contacts?__pfre_resource=companies"
     },
     {
+      "source": "/api/omni-import",
+      "destination": "/api/contacts?__pfre_resource=omni-import"
+    },
+    {
       "source": "/api/projects/phases",
       "destination": "/api/projects?__pfre_resource=phases"
     },
