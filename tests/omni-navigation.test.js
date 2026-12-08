@@ -58,6 +58,15 @@ test('Omni 360° authenticated navigation has valid, non-nested links', () => {
   }
   assert.ok(adminNav.includes('crm.html'), 'admin.html: lead pipeline route must remain available');
   assert.ok(crmNav.includes('crm.html'), 'crm.html: lead pipeline route must remain available');
+  for (const [file, path] of [
+    ['company-360.html', '../company-360.html'],
+    ['project-360.html', '../project-360.html']
+  ]) {
+    const html = read(path);
+    for (const route of ['/contacts.html', '/property-360.html']) {
+      assert.ok(html.includes(route), `${file}: missing master-data link ${route}`);
+    }
+  }
 });
 
 test('CRM and 360° modules use Omni branding, not the retired PFRECRM product identity', () => {
