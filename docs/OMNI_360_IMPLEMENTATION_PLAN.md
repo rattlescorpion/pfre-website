@@ -183,3 +183,33 @@ No mobile data or credentials are required to begin the architecture work. When 
 - Before storing any imported payload, implement and configure application-level encryption and key-version handling. If the encryption key is unavailable, reject ingestion rather than storing plaintext.
 - The source-specific Android VCF, personal WhatsApp TXT and official WhatsApp Business Cloud API adapters remain to be implemented and tested separately.
 - No shared Preview or Production schema has been changed by the new staging migration. Production remains untouched.
+
+
+## 12. Status correction and Preview checkpoint — 8 December 2026
+
+This section supersedes earlier status statements above where they differ.
+
+### 95 West brochure reconciliation
+- Reopened the original four-page `95-west-brochure.pdf` from the Library. Page 2 describes a “ground +22 storeyed tower including Podium”; this conflicts with the original user marketing message stating G+14 and other previously noted developer/public descriptions. The brochure wording is retained as a reported claim only; no numeric floor or podium records are inferred from it.
+- Page 3 labels the typical 1 BHK at 365 sq ft and typical 2 BHK at 530 sq ft and provides room-dimension schedules for those typical layouts. Those schedules are stored as brochure-reported room-layout JSON on the matching configuration rows. The 311 sq ft 1 BHK remains a separate reported configuration with no invented room dimensions.
+- Page 3 also depicts other floor-plan variants/areas. No separate room schedule or stack/series assignment is inferred for those variants.
+- Page 4 supplies the brochure site address, developer, architect/RCC consultant, legal advisor, elevation architect and printed MahaRERA number. The address has been added to the Preview Project record. The brochure disclaimer says the information is indicative and the proposed development is subject to competent-authority approvals; address, RERA status, floor count and actual approved plan remain subject to official verification.
+- The brochure does not supply a current dated price sheet, unit-wise availability schedule, stack-wise inventory, floor-by-floor unit counts or a possession date. The user-provided prices remain separately sourced marketing claims.
+
+### Project 360 inventory and actual Property summary
+- Preview Project masters remain separate: 95 West and Marve Royal / Royal Marve. Marve Royal's RERA remains blank and no brochure was supplied; its provisional details are retained without fabricating approvals or inventory.
+- The 95 West Preview record now includes one tower/building record, no derived floor records, and the three user-supplied configuration/price rows. The 365 sq ft 1 BHK and 530 sq ft 2 BHK rows contain page-3 brochure room-layout JSON; the 311 sq ft row has no inferred layout.
+- The tenant-scoped `GET /api/website/v1/projects/{projectId}/inventory-summary` endpoint returns building, linked-wing, floor, configuration, planned-unit, actual-Property and active-Property counts. Project 360 consumes the endpoint and keeps planned inventory separate from saved Property records.
+- Preview currently has zero actual Property records for both 95 West and Marve Royal. Do not interpret this as evidence that the developer has no sale inventory; it means no individual unit records have been entered in Omni 360°.
+
+### Omni import staging migration
+- Corrected the additive staging migration to add the logically redundant unique candidate key `contacts(organization_id,id)`, required by PostgreSQL to enforce the tenant-scoped composite foreign keys in the staging tables. The existing contacts primary key on `id` already guarantees uniqueness; this index adds no data mutation.
+- Applied `migrations/20261207_create_omni_import_staging.sql` to Neon Preview branch `br-jolly-morning-bev7eorj` only. Created `omni_import_batches`, `omni_import_items`, `omni_source_identities`, and `omni_import_audit_events`; re-ran the migration successfully to verify idempotent creation.
+- No rows were inserted into import staging. No contact records were modified, merged, or imported. Production remains untouched.
+- Import parser code is in-memory only. Before any import payload can be persisted, server-side application encryption and key-version handling must be implemented and configured. If the key is absent, ingestion must fail closed; never store plaintext VCF or WhatsApp exports.
+
+### Validation / release status
+- The Render Preview service has a successful Live deployment for commit `ce73355648c35e44f8fb913c6e94b0d3bbf3be73` at the last recorded check. Commits made after that deployment (including the migration FK correction and the inventory-summary route test) must be rechecked for deployment status.
+- Prior CI checks validated the earlier parser and migration fixture commits. The latest migration correction and route-test commit still require fresh CI execution; no passing result is claimed for those changes.
+- Authenticated browser E2E for Project 360 inventory summary and Project → Building → Wing → Floor → Configuration → Property remains pending.
+- Keep PR #4 draft and unmerged. Do not deploy to Production or apply any schema changes to Production without a separate explicit approval.
