@@ -272,6 +272,7 @@ This section supersedes earlier status statements above where they differ.
 - New VCF-created Contacts 360 records now write field provenance entries inside the same transaction as contact creation and endpoint/timeline synchronisation.
 - Added the authenticated `omni-import.html` review workspace. The server-verified route guard requires an admin role and `contacts.view`; each API action also enforces its own permission.
 - Added explicit **Link to existing** handling for duplicate candidates. It stores the selected same-organisation contact ID and an audit event without changing or merging canonical contact fields. New-contact creation remains blocked when candidate IDs exist.
+- Both new-contact commits and explicit duplicate links now record a tenant-scoped `omni_source_identities` entry using the selected export item's fingerprint. The unique source identity is insert-only (`ON CONFLICT DO NOTHING`) and does not reassign a prior identity to a different contact.
 - Corrected the provenance unit-test assertion after CI exposed an incorrect parameter-index assumption.
 - Latest Preview deployment is generated from the current `consolidate-pfre-omni` branch. Automated CI is being rerun after the test correction and duplicate-link workflow changes; do not consider this checkpoint fully validated until that run completes successfully.
 - Reversible merge, merge restoration, import rollback/compensation, field-level review/verification UI, WhatsApp Business webhooks, and live sync remain unimplemented.
