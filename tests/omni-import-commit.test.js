@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCanonicalContactFromVCard } from '../lib/omni-import-commit.js';
+import { createCanonicalContactFromVCard, recordOmniSourceIdentity } from '../lib/omni-import-commit.js';
 
 function fakeClient() {
   const calls = [];
@@ -50,4 +50,23 @@ test('refuses unnamed VCF payloads without creating a contact', async () => {
     /NAME_REQUIRED/
   );
   assert.equal(client.calls.some(call => call.sql.includes('INSERT INTO contacts')), false);
+});
+
+test('records a tenant-scoped source identity without reassigning an existing identity', async () => {
+  const client = fakeClient();
+  await recordOmniSourceIdentity(client, {
+    organizationId: 'org-1',
+    contactId: 'c-existing',
+    sourceType: 'android_contacts_vcf',
+    itemFingerprint: 'a'.repeat(64),
+    batchId: 'batch-1'
+  });
+  const call = client.calls.find(entry => entry.sql.includes('INSERT INTO omni_source_identities'));
+  assert.ok(call);
+  assert.match(call.sql, /ON CONFLICT .* DO NOTHING/s);
+  assert.deepEqual(call.values, ['org-1', 'c-existing', 'android_contacts_vcf', 'a'.repeat(64), 'batch-1']);
+  await assert.rejects(recordOmniSourceIdentity(client, {
+    organizationId: 'org-1', contactId: 'c-existing', sourceType: 'android_contacts_vcf',
+    itemFingerprint: 'not-a-hash', batchId: 'batch-1'
+  }), /OMNI_IMPORT_SOURCE_IDENTITY_INVALID/);
 });
