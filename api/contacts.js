@@ -8,6 +8,7 @@ import { getTenantContext } from '../lib/auth/tenant-context.js';
 import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
 import legacyContactsHandler from '../lib/legacy-contacts-handler.js';
 import companyHandler from '../lib/companies-handler.js';
+import omniImportHandler from '../lib/omni-import-handler.js';
 import handleContactIdentityDocuments from '../lib/contact-identity-documents-handler.js';
 import { syncContactNormalizedDetails } from '../lib/contact-normalized-sync.js';
 import { hasUnencryptedIdentityNumber } from '../lib/security/identity-input-guard.js';
@@ -175,6 +176,19 @@ export default async function handler(req, res) {
       return res.status(503).json({ success:false, code:'COMPANY_360_NOT_ENABLED', error:'Company 360 is not enabled in this environment.' });
     }
     return companyHandler(req, res);
+  }
+
+  if (resource === 'omni-import') {
+    // Encrypted import staging remains fail-closed until the dedicated
+    // OMNI_IMPORT_ENCRYPTION_KEY is configured in the Preview environment.
+    if (process.env.VERCEL_ENV === 'production') {
+      return res.status(503).json({
+        success:false,
+        code:'OMNI_IMPORT_NOT_ENABLED',
+        error:'Omni import staging is not enabled in Production.'
+      });
+    }
+    return omniImportHandler(req, res);
   }
 
   if (resource === 'identity-documents') {
