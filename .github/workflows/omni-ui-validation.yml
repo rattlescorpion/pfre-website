@@ -15,7 +15,10 @@ on:
       - "property-360.html"
       - "login.html"
       - "manifest.json"
+      - "lib/omni-import-*.js"
+      - "lib/security/omni-import-encryption.js"
       - "tests/omni-navigation.test.js"
+      - "tests/omni-import-*.test.js"
       - ".github/workflows/omni-ui-validation.yml"
   push:
     branches:
@@ -50,4 +53,4 @@ jobs:
         with:
           node-version: "20"
       - name: Validate Omni 360° navigation and import parsers
-        run: node --test tests/omni-navigation.test.js tests/omni-import-parsers.test.js
+        run: node --test tests/omni-navigation.test.js tests/omni-import-parsers.test.js tests/omni-import-matching.test.js tests/omni-import-encryption.test.js
