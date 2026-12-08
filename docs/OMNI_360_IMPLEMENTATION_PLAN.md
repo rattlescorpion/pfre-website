@@ -256,3 +256,12 @@ This section supersedes earlier status statements above where they differ.
 - The import staging tables were previously applied to Neon Preview and last verified empty. No source file has been uploaded or staged by this implementation. No canonical contacts have been changed.
 - The latest code changes are committed to `consolidate-pfre-omni` / PR #4 only. Static Omni navigation CI has passed; the current PFRE Laravel CI run must finish before treating the encrypted import API and candidate matching tests as validated. Authenticated browser review tests and a real Preview import with the key configured remain pending.
 - Remaining Phase 2 work: complete the encrypted commit transaction with append-only field provenance, verified-value protection, reversible merge history and rollback; add an edit/defer workflow; verify tenant A/B isolation against the Preview database; and run authenticated browser E2E. Do not enable imports in Production.
+
+## 15. Validation result — 8 December 2026
+
+- Omni UI validation passed for the expanded navigation checks, including the Property 360°, Property Ownership, Project Structure, Company 360° and Project 360° module links.
+- PFRE Laravel source validation passed: PHP syntax, Laravel tests, Blade compilation, frontend asset build, identity-security tests, VCF/WhatsApp parser tests, Omni AES-256-GCM encryption tests and duplicate-candidate matching tests.
+- PostgreSQL CI passed the full Laravel migration set and re-ran the Omni staging migration twice against isolated fixtures to verify idempotent creation.
+- The Render Preview container image build is still running in the same CI workflow; this job builds an image only and does not push or deploy it.
+- Vercel Preview Comments check passed for the latest documentation checkpoint. No Production deployment, Production database migration, Production secret change or PR merge was performed.
+- The candidate-matching test initially exposed a test-mock branch-order issue (the email query also contained a shared CTE marker). The mock was corrected to distinguish the email query first; the subsequent source-validation run passed all tests.
