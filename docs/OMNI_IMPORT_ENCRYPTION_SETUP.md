@@ -38,11 +38,23 @@ The import endpoint checks the key before parsing or persisting an export. If th
 2. Select a small, non-sensitive test VCF containing synthetic data.
 3. Use **Stage encrypted for review**.
 4. Confirm the batch appears in the import review queue and exact phone/email candidates are shown only as review suggestions.
-5. Approve or reject one synthetic item. Approval records a review decision only; it does not yet write to canonical Contacts.
-6. Verify that no canonical contact was created or modified by staging or review.
+5. Open the **Import review** workspace at `/omni-import.html` and select the staged batch.
+6. Approve or reject a synthetic item. Approval records a review decision only; it does not yet write to canonical Contacts.
+7. For an approved item with no possible match, use **Create new Contact 360°** to create a new record.
+8. For an item with candidates, select **Link to [contact]** only after confirming the correct existing record. Linking records the source association and does not merge or overwrite contact fields.
+9. Verify that staging and approval alone did not create or modify a canonical contact.
 
 Do not use real customer or personal exports until authenticated Preview tests, encryption configuration, retention and backup/recovery checks have passed.
 
 ## Key rotation
 
 Do not replace the Preview key casually. Existing staged payloads are encrypted with the key version recorded on each item. Rotation requires a reviewed key-version lookup/decryption plan and a tested re-encryption migration. Never discard an old key while encrypted records still depend on it.
+
+
+## Controlled duplicate resolution
+
+- The review workspace is protected by the server-verified session guard and the `contacts.view` permission; the API separately enforces `contacts.create` or `contacts.update` for each action.
+- Possible duplicate candidates are limited to records in the active organisation and are displayed for human review.
+- `Link to existing` records the chosen canonical contact ID on the staged item and appends an audit event. It does not merge records, copy fields, or overwrite values.
+- `Create new Contact 360°` is available only for approved VCF contact items with no candidate IDs.
+- Reversible merge is not implemented yet. Do not treat linking as merging or use it to consolidate two existing contacts.
