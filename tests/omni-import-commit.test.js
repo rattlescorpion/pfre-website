@@ -26,7 +26,7 @@ test('creates a new canonical Contact 360 record from approved VCF data and sync
     organization: 'Example Realty',
     birthday: '1980-01-02',
     notes: 'Imported note'
-  });
+  }, { batchId: 'batch-1', itemId: 'item-1', sourceType: 'android_contacts_vcf', actorUserId: 'user-1' });
   assert.match(result.id, /^c-/);
   assert.equal(result.displayName, 'Amit Patil');
   const insert = client.calls.find(call => call.sql.includes('INSERT INTO contacts'));
@@ -36,6 +36,11 @@ test('creates a new canonical Contact 360 record from approved VCF data and sync
   assert.ok(client.calls.some(call => call.sql.includes('INSERT INTO contact_phone_numbers')));
   assert.ok(client.calls.some(call => call.sql.includes('INSERT INTO contact_email_addresses')));
   assert.ok(client.calls.some(call => call.sql.includes('INSERT INTO contact_timeline_events')));
+  const provenance = client.calls.filter(call => call.sql.includes('INSERT INTO omni_contact_field_provenance'));
+  assert.ok(provenance.length >= 6);
+  assert.ok(provenance.every(call => call.values[0] === 'org-1' && call.values[4] === 'batch-1' && call.values[5] === 'item-1'));
+  assert.ok(provenance.every(call => /^[a-f0-9]{64}$/.test(call.values[6])));
+  assert.ok(provenance.every(call => call.values[7] === 'unverified'));
 });
 
 test('refuses unnamed VCF payloads without creating a contact', async () => {
