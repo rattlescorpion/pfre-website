@@ -343,6 +343,23 @@
       </header>
 
       <main id="contactsMain" class="admin-content p-6">
+        <section id="omniImportPreview" class="calc-widget p-4 mb-6" aria-labelledby="omniImportTitle">
+          <div class="d-flex justify-between items-center flex-wrap gap-3">
+            <div>
+              <h2 id="omniImportTitle" class="text-sm fw-bold mb-1">Omni 360° controlled import preview</h2>
+              <p class="text-xs text-muted mb-0">Preview a selected Android Contacts VCF or WhatsApp TXT export locally before any import decision.</p>
+            </div>
+            <span class="badge badge-amber">Local preview only</span>
+          </div>
+          <div class="d-flex items-center flex-wrap gap-3 mt-3">
+            <label for="omniImportFile" class="text-xs fw-bold">Choose one export file</label>
+            <input id="omniImportFile" type="file" accept=".vcf,.vcard,.txt,text/vcard,text/plain" class="form-control" style="max-width:420px">
+            <button id="omniImportClear" type="button" class="btn btn-outline btn-sm" disabled>Clear preview</button>
+          </div>
+          <p class="text-xs text-muted mt-2 mb-0">Privacy: the selected file is parsed in this browser tab only. This preview does not upload, save, merge or modify contacts. Message text is not displayed. Encrypted staging and approval are separate steps and are not enabled yet.</p>
+          <div id="omniImportStatus" class="text-xs mt-3" role="status" aria-live="polite">No file selected.</div>
+          <div id="omniImportResults" class="mt-3" hidden></div>
+        </section>
         <!-- Search and Categorization Toolbar -->
         <div class="calc-widget p-4 mb-6">
           <div class="d-flex justify-between items-center flex-wrap gap-4">
@@ -1081,6 +1098,100 @@
         bindEvents();
         loadContacts();
       });
+    })();
+  </script>
+  <script type="module">
+    import { parseVCard, parseWhatsAppText } from '/lib/omni-import-parsers.js';
+
+    (() => {
+      const fileInput = document.getElementById('omniImportFile');
+      const clearButton = document.getElementById('omniImportClear');
+      const status = document.getElementById('omniImportStatus');
+      const results = document.getElementById('omniImportResults');
+      if (!fileInput || !clearButton || !status || !results) return;
+
+      function clearPreview(message = 'Preview cleared. No source file was uploaded or saved.') {
+        fileInput.value = '';
+        results.replaceChildren();
+        results.hidden = true;
+        clearButton.disabled = true;
+        status.textContent = message;
+      }
+
+      function addText(parent, tag, value, className = '') {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        node.textContent = String(value ?? '');
+        parent.appendChild(node);
+        return node;
+      }
+
+      function renderVCard(cards, fileName) {
+        const heading = addText(results, 'h3', 'Android Contacts preview', 'text-sm fw-bold mb-2');
+        heading.setAttribute('aria-label', 'Android Contacts preview');
+        addText(results, 'p', fileName + ' · ' + cards.length + ' contact cards parsed. No contacts have been imported.', 'text-xs text-muted');
+        const list = document.createElement('div');
+        list.className = 'd-grid gap-2';
+        cards.slice(0, 50).forEach((card, index) => {
+          const item = document.createElement('div');
+          item.className = 'bg-secondary rounded p-2';
+          addText(item, 'strong', (index + 1) + '. ' + card.name.displayName, 'text-xs');
+          addText(item, 'div', card.phones.length + ' phone number(s) · ' + card.emails.length + ' email(s)', 'text-xs text-muted');
+          list.appendChild(item);
+        });
+        results.appendChild(list);
+        if (cards.length > 50) addText(results, 'p', 'Showing the first 50 of ' + cards.length + ' parsed contacts.', 'text-xs text-muted mt-2');
+      }
+
+      function renderWhatsApp(messages, fileName) {
+        const senders = [...new Set(messages.map(message => message.sender).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+        addText(results, 'h3', 'WhatsApp TXT preview', 'text-sm fw-bold mb-2');
+        addText(results, 'p', fileName + ' · ' + messages.length + ' message/system entries parsed. Message contents are intentionally not shown.', 'text-xs text-muted');
+        addText(results, 'p', senders.length + ' distinct sender labels detected.', 'text-xs');
+        const list = document.createElement('div');
+        list.className = 'd-flex flex-wrap gap-2';
+        senders.slice(0, 40).forEach(sender => {
+          const chip = addText(list, 'span', sender, 'badge badge-gray');
+          chip.title = 'Unverified WhatsApp display label';
+        });
+        results.appendChild(list);
+        if (senders.length > 40) addText(results, 'p', 'Showing 40 of ' + senders.length + ' sender labels.', 'text-xs text-muted mt-2');
+      }
+
+      fileInput.addEventListener('change', async () => {
+        clearPreview('Reading selected file locally…');
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        if (file.size > 10 * 1024 * 1024) {
+          clearPreview('File exceeds the 10 MB local-preview limit. No data was uploaded.');
+          return;
+        }
+        const extension = file.name.split('.').pop().toLowerCase();
+        if (!['vcf', 'vcard', 'txt'].includes(extension)) {
+          clearPreview('Unsupported file type. Choose a .vcf, .vcard or WhatsApp .txt export.');
+          return;
+        }
+        try {
+          const content = await file.text();
+          results.replaceChildren();
+          if (extension === 'vcf' || extension === 'vcard') {
+            const cards = parseVCard(content);
+            if (!cards.length) throw new Error('No valid vCard contacts were detected.');
+            renderVCard(cards, file.name);
+            status.textContent = 'Local parse complete. Review the summary; nothing has been saved.';
+          } else {
+            const messages = parseWhatsAppText(content);
+            if (!messages.length) throw new Error('No supported WhatsApp export messages were detected.');
+            renderWhatsApp(messages, file.name);
+            status.textContent = 'Local parse complete. Message text was not displayed or transmitted.';
+          }
+          results.hidden = false;
+          clearButton.disabled = false;
+        } catch (error) {
+          clearPreview((error?.message || 'Could not parse this export.') + ' No data was uploaded or saved.');
+        }
+      });
+      clearButton.addEventListener('click', () => clearPreview());
     })();
   </script>
 </body>
