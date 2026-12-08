@@ -36,5 +36,11 @@ final class ProjectStructureApiRouteTest extends TestCase
         $route = Route::getRoutes()->match(\Illuminate\Http\Request::create('/api/website/v1/projects', 'GET'));
         $this->assertContains('website.tenant', $route->gatherMiddleware());
         $this->assertContains('website.permission:real_estate_projects.view', $route->gatherMiddleware());
+
+        $summary = Route::getRoutes()->getByName('api.website.projects.inventory-summary');
+        $this->assertNotNull($summary, 'Missing project inventory summary route');
+        $this->assertContains('GET', $summary->methods());
+        $this->assertContains('website.tenant', $summary->gatherMiddleware());
+        $this->assertContains('website.permission:real_estate_projects.view', $summary->gatherMiddleware());
     }
 }
