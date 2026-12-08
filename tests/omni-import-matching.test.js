@@ -24,8 +24,8 @@ test('collects exact phone/email candidates without merging or changing canonica
   const client = {
     async query(sql, values) {
       calls.push({ sql, values });
-      if (sql.includes('WITH endpoints')) return { rows: [{ contact_id: 'contact-1', match_key: '919876543210' }] };
       if (sql.includes('contact_email_addresses')) return { rows: [{ contact_id: 'contact-2', match_key: 'user@example.com' }] };
+      if (sql.includes('WITH endpoints')) return { rows: [{ contact_id: 'contact-1', match_key: '919876543210' }] };
       return { rows: [] };
     }
   };
