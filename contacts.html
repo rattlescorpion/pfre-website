@@ -363,6 +363,8 @@
           <p class="text-xs text-muted mt-2 mb-0">Privacy: preview parsing stays in this browser tab. Staging is a separate, explicit upload to the authenticated Omni endpoint; the server must have the dedicated encryption key configured or it rejects the request without saving the file. Staging never creates or merges canonical contacts. WhatsApp message bodies are not displayed in this page.</p>
           <div id="omniImportStatus" class="text-xs mt-3" role="status" aria-live="polite">No file selected.</div>
           <div id="omniImportResults" class="mt-3" hidden></div>
+          <div id="omniImportQueue" class="mt-4" hidden></div>
+          <div id="omniImportReview" class="mt-4" hidden></div>
         </section>
         <!-- Search and Categorization Toolbar -->
         <div class="calc-widget p-4 mb-6">
@@ -1113,7 +1115,9 @@
       const stageButton = document.getElementById('omniImportStage');
       const status = document.getElementById('omniImportStatus');
       const results = document.getElementById('omniImportResults');
-      if (!fileInput || !clearButton || !stageButton || !status || !results) return;
+      const queue = document.getElementById('omniImportQueue');
+      const reviewPanel = document.getElementById('omniImportReview');
+      if (!fileInput || !clearButton || !stageButton || !status || !results || !queue || !reviewPanel) return;
 
       let selectedContent = null;
       let selectedSourceType = null;
@@ -1137,6 +1141,116 @@
         node.textContent = String(value ?? '');
         parent.appendChild(node);
         return node;
+      }
+
+      async function loadRecentBatches() {
+        try {
+          const response = await fetch('/api/omni-import', { credentials: 'same-origin' });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.success) return;
+          queue.replaceChildren();
+          if (!data.batches?.length) {
+            queue.hidden = true;
+            return;
+          }
+          queue.hidden = false;
+          addText(queue, 'h3', 'Recent staged imports', 'text-sm fw-bold mb-2');
+          data.batches.forEach(batch => {
+            const row = document.createElement('div');
+            row.className = 'd-flex justify-between items-center flex-wrap gap-2 bg-secondary rounded p-2 mb-2';
+            const source = batch.source_type === 'android_contacts_vcf' ? 'Android Contacts' : 'Personal WhatsApp';
+            addText(row, 'span', source + ' · ' + batch.item_count + ' item(s) · ' + batch.status, 'text-xs');
+            const button = addText(row, 'button', 'Review', 'btn btn-outline btn-sm');
+            button.type = 'button';
+            button.addEventListener('click', () => loadBatchReview(batch.id));
+            queue.appendChild(row);
+          });
+        } catch {
+          // A failed queue read must not interrupt ordinary Contacts 360° use.
+        }
+      }
+
+      async function loadBatchReview(batchId) {
+        try {
+          const response = await fetch('/api/omni-import?batchId=' + encodeURIComponent(batchId), {
+            credentials: 'same-origin'
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.success) {
+            status.textContent = data.error || 'Could not load this import review.';
+            return;
+          }
+          renderBatchReview(data);
+        } catch {
+          status.textContent = 'Could not reach the import review service.';
+        }
+      }
+
+      function renderBatchReview(data) {
+        reviewPanel.replaceChildren();
+        reviewPanel.hidden = false;
+        addText(reviewPanel, 'h3', 'Import review · ' + data.batch.source_type.replaceAll('_', ' '), 'text-sm fw-bold mb-2');
+        addText(reviewPanel, 'p', data.items.length + ' staged item(s). Approving or rejecting an item records your decision only; canonical Contacts are not changed in this step.', 'text-xs text-muted mb-3');
+        data.items.forEach(item => {
+          const card = document.createElement('article');
+          card.className = 'bg-secondary rounded p-3 mb-2';
+          const preview = item.safe_preview || {};
+          const isContact = item.source_item_type === 'contact';
+          const heading = isContact
+            ? (preview.displayName || 'Unnamed contact')
+            : ((preview.senderLabel || 'System') + ' · ' + (preview.timestampLabel || 'timestamp unavailable'));
+          addText(card, 'strong', heading, 'text-xs');
+          if (isContact) {
+            addText(card, 'p', (preview.phoneCount || 0) + ' phone number(s) · ' + (preview.emailCount || 0) + ' email(s)', 'text-xs text-muted mt-1');
+          } else {
+            addText(card, 'p', 'Message body is encrypted and is not displayed in this review list.', 'text-xs text-muted mt-1');
+          }
+          const candidates = Array.isArray(item.candidate_contacts) ? item.candidate_contacts : [];
+          if (candidates.length) {
+            addText(card, 'p', 'Possible existing contact(s): ' + candidates.map(candidate => candidate.displayName).join(', '), 'text-xs mt-2');
+          }
+          if (item.match_signals?.nameOnlyCandidate) {
+            addText(card, 'p', 'Name-only candidate: weak evidence. Verify manually; this is never an automatic merge.', 'text-xs text-muted mt-1');
+          }
+          addText(card, 'p', 'Review status: ' + item.review_status, 'text-xs text-muted mt-1');
+          if (['staged', 'needs_review'].includes(item.review_status)) {
+            const actions = document.createElement('div');
+            actions.className = 'd-flex gap-2 mt-2';
+            const approve = addText(actions, 'button', 'Approve item', 'btn btn-primary btn-sm');
+            approve.type = 'button';
+            approve.addEventListener('click', () => decideImportItem(data.batch.id, item.id, 'approve'));
+            const reject = addText(actions, 'button', 'Reject item', 'btn btn-outline btn-sm');
+            reject.type = 'button';
+            reject.addEventListener('click', () => decideImportItem(data.batch.id, item.id, 'reject'));
+            card.appendChild(actions);
+          } else if (item.review_status === 'approved') {
+            addText(card, 'p', 'Approved for the later commit step; not yet written to canonical Contacts.', 'text-xs text-muted mt-1');
+          }
+          reviewPanel.appendChild(card);
+        });
+      }
+
+      async function decideImportItem(batchId, itemId, action) {
+        try {
+          const response = await fetch('/api/omni-import', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ batchId, itemId, action })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.success) {
+            status.textContent = data.error || 'The review decision could not be saved.';
+            return;
+          }
+          status.textContent = action === 'approve'
+            ? 'Item approved. No canonical contact has been changed.'
+            : 'Item rejected. The encrypted source remains in the audit trail.';
+          await loadBatchReview(batchId);
+          await loadRecentBatches();
+        } catch {
+          status.textContent = 'Could not save the review decision.';
+        }
       }
 
       function renderVCard(cards, fileName) {
@@ -1233,11 +1347,15 @@
             clearButton.disabled = false;
             return;
           }
+          clearButton.disabled = false;
           if (result.duplicateBatch) {
             status.textContent = result.message || 'This export has already been staged. No duplicate batch was created.';
+            await loadBatchReview(result.batch.id);
           } else {
             status.textContent = 'Encrypted export staged for review. Batch: ' + result.batch.id + '. No canonical contacts or messages were changed.';
+            await loadBatchReview(result.batch.id);
           }
+          await loadRecentBatches();
         } catch {
           status.textContent = 'Could not reach secure staging. The preview remains local; no canonical contacts were changed.';
           stageButton.disabled = false;
@@ -1245,6 +1363,7 @@
         }
       });
       clearButton.addEventListener('click', () => clearPreview());
+      loadRecentBatches();
     })();
   </script>
 </body>
