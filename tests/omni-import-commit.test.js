@@ -40,7 +40,7 @@ test('creates a new canonical Contact 360 record from approved VCF data and sync
   assert.ok(provenance.length >= 6);
   assert.ok(provenance.every(call => call.values[0] === 'org-1' && call.values[4] === 'batch-1' && call.values[5] === 'item-1'));
   assert.ok(provenance.every(call => /^[a-f0-9]{64}$/.test(call.values[6])));
-  assert.ok(provenance.every(call => call.values[7] === 'unverified'));
+  assert.ok(provenance.every(call => call.sql.includes("'unverified'")));
 });
 
 test('refuses unnamed VCF payloads without creating a contact', async () => {
