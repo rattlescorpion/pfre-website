@@ -18,6 +18,12 @@ CREATE TABLE IF NOT EXISTS public.omni_import_batches (
   completed_at timestamptz NULL,
   UNIQUE (organization_id, id)
 );
+-- Contacts.id is the canonical primary key. Add the organisation/id candidate key
+-- required by tenant-scoped composite foreign keys below; this is logically
+-- redundant with the primary key but lets Postgres enforce organisation linkage.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_contacts_organization_id_id
+  ON public.contacts (organization_id, id);
+
 CREATE INDEX IF NOT EXISTS idx_omni_import_batches_org_status_created
   ON public.omni_import_batches (organization_id, status, created_at DESC);
 CREATE TABLE IF NOT EXISTS public.omni_import_items (
