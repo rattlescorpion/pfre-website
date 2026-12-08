@@ -213,3 +213,11 @@ This section supersedes earlier status statements above where they differ.
 - Prior CI checks validated the earlier parser and migration fixture commits. The latest migration correction and route-test commit still require fresh CI execution; no passing result is claimed for those changes.
 - Authenticated browser E2E for Project 360 inventory summary and Project → Building → Wing → Floor → Configuration → Property remains pending.
 - Keep PR #4 draft and unmerged. Do not deploy to Production or apply any schema changes to Production without a separate explicit approval.
+
+
+### Local import preview UI — 8 Dec 2026
+- Added a Contacts 360° local-only preview panel for user-selected `.vcf`, `.vcard` and WhatsApp `.txt` exports.
+- The panel parses the selected file in the browser using the existing in-memory parsers, caps local preview input at 10 MB, shows VCF contact names and endpoint counts, and shows WhatsApp message counts and sender labels without rendering message bodies.
+- The file is not transmitted, staged, saved or merged. Clear preview removes the rendered results and file selection.
+- Vercel Preview deployment for commit `d9ee8bc3f296d3064b0a191e14f1c1a1c7cd2032` reached READY. HTTP fetch verification returned 200 for `/contacts.html`, `/lib/omni-import-parsers.js` and `/project-360.html`. This confirms static delivery only, not interactive browser execution or authenticated E2E.
+- Encrypted server-side staging, duplicate-candidate review, approve/reject/commit workflow and the required encryption key remain pending. The import staging tables are present on Neon Preview, but no import batches/items or source data have been written.
