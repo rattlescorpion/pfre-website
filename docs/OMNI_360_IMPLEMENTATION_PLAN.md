@@ -265,3 +265,14 @@ This section supersedes earlier status statements above where they differ.
 - The Render Preview container image build is still running in the same CI workflow; this job builds an image only and does not push or deploy it.
 - Vercel Preview Comments check passed for the latest documentation checkpoint. No Production deployment, Production database migration, Production secret change or PR merge was performed.
 - The candidate-matching test initially exposed a test-mock branch-order issue (the email query also contained a shared CTE marker). The mock was corrected to distinguish the email query first; the subsequent source-validation run passed all tests.
+
+## 13. Import review implementation checkpoint — 8 December 2026
+
+- Added the organisation-scoped `omni_contact_field_provenance` table. It stores SHA-256 hashes of imported field values with source type, batch, item, contact and actor linkage; imported values default to `unverified`.
+- New VCF-created Contacts 360 records now write field provenance entries inside the same transaction as contact creation and endpoint/timeline synchronisation.
+- Added the authenticated `omni-import.html` review workspace. The server-verified route guard requires an admin role and `contacts.view`; each API action also enforces its own permission.
+- Added explicit **Link to existing** handling for duplicate candidates. It stores the selected same-organisation contact ID and an audit event without changing or merging canonical contact fields. New-contact creation remains blocked when candidate IDs exist.
+- Corrected the provenance unit-test assertion after CI exposed an incorrect parameter-index assumption.
+- Latest Preview deployment is generated from the current `consolidate-pfre-omni` branch. Automated CI is being rerun after the test correction and duplicate-link workflow changes; do not consider this checkpoint fully validated until that run completes successfully.
+- Reversible merge, merge restoration, import rollback/compensation, field-level review/verification UI, WhatsApp Business webhooks, and live sync remain unimplemented.
+- Preview encryption key remains a manual setup dependency. Production remains untouched; PR #4 remains draft and unmerged.
