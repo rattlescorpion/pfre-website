@@ -36,6 +36,9 @@ on:
       - "property-360.html"
       - "login.html"
       - "manifest.json"
+      - "lib/omni-import-*.js"
+      - "lib/security/omni-import-encryption.js"
+      - "tests/omni-import-*.test.js"
       - "tests/omni-navigation.test.js"
       - ".github/workflows/omni-ui-validation.yml"
 
