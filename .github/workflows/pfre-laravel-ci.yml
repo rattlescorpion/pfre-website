@@ -96,7 +96,7 @@ jobs:
         run: npm run build
 
       - name: Test identity security modules and validation
-        run: node --test ../../tests/identity-encryption.test.js ../../tests/identity-input-guard.test.js ../../tests/contact-identity-documents-handler.test.js ../../tests/identity-reveal-rate-limit.test.js ../../tests/public-property-catalogue.test.js ../../tests/omni-import-parsers.test.js ../../tests/omni-import-encryption.test.js ../../tests/omni-import-matching.test.js
+        run: node --test ../../tests/identity-encryption.test.js ../../tests/identity-input-guard.test.js ../../tests/contact-identity-documents-handler.test.js ../../tests/identity-reveal-rate-limit.test.js ../../tests/public-property-catalogue.test.js ../../tests/omni-import-parsers.test.js ../../tests/omni-import-encryption.test.js ../../tests/omni-import-matching.test.js ../../tests/omni-import-commit.test.js
 
 
   postgres-migrations:
@@ -196,7 +196,7 @@ jobs:
         run: |
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261207_create_omni_import_staging.sql
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261207_create_omni_import_staging.sql
-          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('omni_import_batches','omni_import_items','omni_source_identities','omni_import_audit_events');")" = "4"
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('omni_import_batches','omni_import_items','omni_source_identities','omni_import_audit_events','omni_contact_field_provenance');")" = "5"
 
       - name: Validate Preview-only ownership SQL against isolated canonical-schema fixtures
         working-directory: .
