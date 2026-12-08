@@ -98,3 +98,30 @@ CREATE TABLE IF NOT EXISTS public.omni_import_audit_events (
 );
 CREATE INDEX IF NOT EXISTS idx_omni_import_audit_org_time
   ON public.omni_import_audit_events (organization_id, created_at DESC);
+
+-- Field-level lineage for values created by controlled imports.
+-- Store hashes rather than a second plaintext copy of imported personal data.
+CREATE TABLE IF NOT EXISTS public.omni_contact_field_provenance (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  organization_id uuid NOT NULL,
+  contact_id varchar(64) NOT NULL,
+  field_path varchar(160) NOT NULL,
+  source_type varchar(40) NOT NULL CHECK (source_type IN ('android_contacts_vcf','personal_whatsapp_export','whatsapp_business_cloud')),
+  source_batch_id uuid NOT NULL,
+  source_item_id uuid NOT NULL,
+  source_value_sha256 char(64) NOT NULL,
+  verification_status varchar(24) NOT NULL DEFAULT 'unverified'
+    CHECK (verification_status IN ('unverified','verified','rejected')),
+  recorded_by_user_id uuid NULL REFERENCES public.app_users(id) ON DELETE SET NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (organization_id, contact_id)
+    REFERENCES public.contacts (organization_id, id) ON DELETE RESTRICT,
+  FOREIGN KEY (organization_id, source_batch_id)
+    REFERENCES public.omni_import_batches (organization_id, id) ON DELETE RESTRICT,
+  FOREIGN KEY (organization_id, source_item_id)
+    REFERENCES public.omni_import_items (organization_id, id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS idx_omni_contact_field_provenance_contact
+  ON public.omni_contact_field_provenance (organization_id, contact_id, field_path, recorded_at DESC);
+CREATE INDEX IF NOT EXISTS idx_omni_contact_field_provenance_source
+  ON public.omni_contact_field_provenance (organization_id, source_batch_id, source_item_id);
