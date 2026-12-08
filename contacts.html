@@ -1329,15 +1329,15 @@
         clearButton.disabled = true;
         status.textContent = 'Submitting selected export for encrypted staging…';
         try {
-          const response = await fetch('/api/omni-import', {
+          const query = new URLSearchParams({
+            sourceType: selectedSourceType,
+            fileName: selectedFileName
+          });
+          const response = await fetch('/api/omni-import?' + query.toString(), {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              sourceType: selectedSourceType,
-              fileName: selectedFileName,
-              rawText: selectedContent
-            })
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            body: selectedContent
           });
           const result = await response.json().catch(() => ({}));
           if (!response.ok || !result.success) {
