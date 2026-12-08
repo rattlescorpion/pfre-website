@@ -357,9 +357,10 @@
           <div class="d-flex items-center flex-wrap gap-3 mt-3">
             <label for="omniImportFile" class="text-xs fw-bold">Choose one export file</label>
             <input id="omniImportFile" type="file" accept=".vcf,.vcard,.txt,text/vcard,text/plain" class="form-control" style="max-width:420px">
+            <button id="omniImportStage" type="button" class="btn btn-primary btn-sm" disabled>Stage encrypted for review</button>
             <button id="omniImportClear" type="button" class="btn btn-outline btn-sm" disabled>Clear preview</button>
           </div>
-          <p class="text-xs text-muted mt-2 mb-0">Privacy: the selected file is parsed in this browser tab only. This preview does not upload, save, merge or modify contacts. Message text is not displayed. Encrypted staging and approval are separate steps and are not enabled yet.</p>
+          <p class="text-xs text-muted mt-2 mb-0">Privacy: preview parsing stays in this browser tab. Staging is a separate, explicit upload to the authenticated Omni endpoint; the server must have the dedicated encryption key configured or it rejects the request without saving the file. Staging never creates or merges canonical contacts. WhatsApp message bodies are not displayed in this page.</p>
           <div id="omniImportStatus" class="text-xs mt-3" role="status" aria-live="polite">No file selected.</div>
           <div id="omniImportResults" class="mt-3" hidden></div>
         </section>
@@ -1109,15 +1110,24 @@
     (() => {
       const fileInput = document.getElementById('omniImportFile');
       const clearButton = document.getElementById('omniImportClear');
+      const stageButton = document.getElementById('omniImportStage');
       const status = document.getElementById('omniImportStatus');
       const results = document.getElementById('omniImportResults');
-      if (!fileInput || !clearButton || !status || !results) return;
+      if (!fileInput || !clearButton || !stageButton || !status || !results) return;
+
+      let selectedContent = null;
+      let selectedSourceType = null;
+      let selectedFileName = null;
 
       function clearPreview(message = 'Preview cleared. No source file was uploaded or saved.') {
         fileInput.value = '';
+        selectedContent = null;
+        selectedSourceType = null;
+        selectedFileName = null;
         results.replaceChildren();
         results.hidden = true;
         clearButton.disabled = true;
+        stageButton.disabled = true;
         status.textContent = message;
       }
 
@@ -1181,17 +1191,57 @@
             const cards = parseVCard(content);
             if (!cards.length) throw new Error('No valid vCard contacts were detected.');
             renderVCard(cards, file.name);
+            selectedSourceType = 'android_contacts_vcf';
             status.textContent = 'Local parse complete. Review the summary; nothing has been saved.';
           } else {
             const messages = parseWhatsAppText(content);
             if (!messages.length) throw new Error('No supported WhatsApp export messages were detected.');
             renderWhatsApp(messages, file.name);
+            selectedSourceType = 'personal_whatsapp_export';
             status.textContent = 'Local parse complete. Message text was not displayed or transmitted.';
           }
+          selectedContent = content;
+          selectedFileName = file.name;
           results.hidden = false;
           clearButton.disabled = false;
+          stageButton.disabled = false;
         } catch (error) {
           clearPreview((error?.message || 'Could not parse this export.') + ' No data was uploaded or saved.');
+        }
+      });
+      stageButton.addEventListener('click', async () => {
+        if (!selectedContent || !selectedSourceType || !selectedFileName) return;
+        stageButton.disabled = true;
+        clearButton.disabled = true;
+        status.textContent = 'Submitting selected export for encrypted staging…';
+        try {
+          const response = await fetch('/api/omni-import', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sourceType: selectedSourceType,
+              fileName: selectedFileName,
+              rawText: selectedContent
+            })
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || !result.success) {
+            const message = result.error || 'Secure staging is unavailable.';
+            status.textContent = message + ' No canonical contacts were changed.';
+            stageButton.disabled = false;
+            clearButton.disabled = false;
+            return;
+          }
+          if (result.duplicateBatch) {
+            status.textContent = result.message || 'This export has already been staged. No duplicate batch was created.';
+          } else {
+            status.textContent = 'Encrypted export staged for review. Batch: ' + result.batch.id + '. No canonical contacts or messages were changed.';
+          }
+        } catch {
+          status.textContent = 'Could not reach secure staging. The preview remains local; no canonical contacts were changed.';
+          stageButton.disabled = false;
+          clearButton.disabled = false;
         }
       });
       clearButton.addEventListener('click', () => clearPreview());
