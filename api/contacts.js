@@ -10,6 +10,7 @@ import legacyContactsHandler from '../lib/legacy-contacts-handler.js';
 import companyHandler from '../lib/companies-handler.js';
 import omniImportHandler from '../lib/omni-import-handler.js';
 import handleContactIdentityDocuments from '../lib/contact-identity-documents-handler.js';
+import contactMergePreviewHandler from '../lib/contact-merge-preview-handler.js';
 import { syncContactNormalizedDetails } from '../lib/contact-normalized-sync.js';
 import { hasUnencryptedIdentityNumber } from '../lib/security/identity-input-guard.js';
 
@@ -169,6 +170,10 @@ export default async function handler(req, res) {
   const resource = Array.isArray(req.query?.__pfre_resource)
     ? req.query.__pfre_resource[0]
     : req.query?.__pfre_resource;
+  if (resource === 'contact-merge-preview') {
+    return contactMergePreviewHandler(req, res);
+  }
+
   if (resource === 'companies') {
     // Company 360 is Preview-only until Production has its own approved schema
     // migration and tenant-auth rollout. Never query missing SaaS tables in Production.
