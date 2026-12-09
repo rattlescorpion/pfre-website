@@ -21,6 +21,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/contact-merge-preview",
+      "destination": "/api/contacts?__pfre_resource=contact-merge-preview"
+    },
+    {
       "source": "/api/contact-identity-documents",
       "destination": "/api/contacts?__pfre_resource=identity-documents"
     },
