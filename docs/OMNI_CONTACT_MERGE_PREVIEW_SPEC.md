@@ -59,3 +59,17 @@ Provide an authenticated, organisation-scoped, non-mutating preview before any C
 - No actual contact merges in this phase.
 - No raw personal exports or sensitive identity data in test fixtures.
 - The merge feature remains disabled until preview, transaction, rollback and restoration tests pass.
+
+
+## Additional catalog/reference inventory — 9 December 2026
+
+- Re-enumerated all indexes and constraints on `contacts` plus every FK-dependent table. The catalog returned 90 indexes: 54 non-unique and 36 unique. Eight non-unique indexes are partial; no unique index in this inspected set is partial or expression-based. The endpoint must still detect collisions against the exact unique keys and recheck the catalog at implementation time.
+- Rechecked all user-defined triggers across the same relation set. The only user-defined triggers returned are the two immutable identity-document access-event triggers recorded above.
+- The FK-dependent relation set and `contacts` all report RLS disabled. No tenant security can be inferred from database policies.
+- Read-only JSON key inventory found the following top-level `contacts.raw_json` keys in existing rows: `addresses`, `createdAt`, `dates`, `emails`, `groups`, `id`, `name`, `notes`, `organization`, `phones`, `relationship`, `rems`, `updatedAt`, and `websites`. No raw values were selected or exported. Preserve this payload byte-for-byte during any future merge unless a separately reviewed field-level reconciliation is approved; do not treat arbitrary nested content as safe to rewrite.
+- No populated rows were returned for the inspected family-audit `changed_fields`, identity-access `metadata`, or Omni import JSON metadata key scans, so their future key structures remain unknown and must be treated as opaque historical payloads.
+- `omni_import_items.candidate_contact_ids` currently has zero populated arrays in Preview. When populated, preserve candidate lists as historical matching evidence; do not rewrite them during merge. `resolved_contact_id` and source identity records retain their own explicit attribution policies.
+- Application-level review confirms the existing JavaScript Contacts API derives organisation and actor from `getTenantContext`, and checks permissions with `requirePermission`. The Laravel website API uses a separate signed-session principal and middleware. The proposed preview endpoint must be placed in the correct deployed API surface and must not mix these authentication models.
+- The JavaScript permission context is populated from database `permissions.permission_key` via role assignments. A dedicated `contacts.merge.preview` permission therefore requires a reviewed seed/grant path; do not silently substitute `contacts.update`.
+- The existing Contacts API has a shared Vercel function/resource dispatcher and a Production legacy fallback. Any new resource route must be Preview-only/fail-closed until its own schema, auth and tests are verified.
+- This remains a catalog and source review only. No schema/data writes, API changes, contact merges or Production operations were performed.
