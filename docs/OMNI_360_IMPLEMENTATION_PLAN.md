@@ -308,3 +308,13 @@ This section supersedes earlier status statements above where they differ.
 - Added `docs/OMNI_CONTACT_MERGE_PREVIEW_SPEC.md` defining a proposed authenticated, tenant-scoped, repeatable-read, read-only `POST /api/contact-merge-preview` contract. It returns counts and blockers only, never sensitive endpoint/document values, and must default to `mergeAllowed: false`.
 - No API endpoint, merge tables, migration, contact data, or production resources were changed in this checkpoint. PR #4 remains draft and unmerged.
 - Next: complete the remaining schema/reference inventory, implement and test the read-only preview endpoint, then seek review before separately designing encrypted merge snapshots and reversible writes.
+
+
+## 17. Additional merge safety findings — 9 December 2026
+
+- Extended the Preview catalog inspection to RLS, triggers, policies, constraints and views for the 25 dependent tables.
+- RLS is disabled and no policies are defined on all 27 inspected contact/dependent tables (including contacts). The application must therefore enforce organisation scope on every endpoint/query; the merge preview cannot rely on RLS.
+- Found two user-defined immutable triggers on `contact_identity_document_access_events`: UPDATE/DELETE and TRUNCATE are blocked. Access history must remain immutable and must not be reassigned during a merge.
+- No public views referencing `contacts` were returned. Non-FK JSON/array/text references remain to be audited, including contacts.raw_json, family audit changed_fields, identity-access metadata and Omni import candidate_contact_ids.
+- Corrected the merge-preview specification with these findings. This supersedes the earlier provisional note that no user-defined triggers were returned.
+- No data, schema, RLS policy, trigger, or production resource was changed.
