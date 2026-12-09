@@ -328,3 +328,14 @@ This section supersedes earlier status statements above where they differ.
 - Preview has no populated omni_import_items.candidate_contact_ids arrays yet. Candidate lists, when present, are historical match evidence and must not be rewritten by merge.
 - Inspected the current JS Contacts API auth path: tenant context is signed-session-derived and permissions are loaded from permissions.permission_key. A dedicated contacts.merge.preview grant requires a reviewed permission seed/grant mechanism. Laravel website-session auth is a distinct stack and must not be mixed into the JS API.
 - The read-only preview endpoint is not yet implemented. Before coding, choose the correct API surface, add a narrowly scoped permission through the existing role/permission mechanism, and write tenant-isolation tests. No API, schema, or data changes were made in this follow-up.
+
+
+## Contact merge preview implementation checkpoint — 9 Dec 2026
+
+- Read-only Preview endpoint is implemented at `POST /api/contact-merge-preview` and routed through the shared Contacts serverless function.
+- Tenant and actor come only from the signed session; the dedicated `contacts.merge.preview` permission is granted only to PFRE's owner role in Neon Preview. No other role is granted access.
+- Relationship counts are derived from PostgreSQL FK metadata and scoped by `organization_id`; known address-link and source-identity unique collisions are checked. All reads use a read-only repeatable-read transaction.
+- The endpoint returns `mergeAllowed: false` and explicit blockers. It does not update, delete, archive, or reassign any records.
+- Unit tests cover identifier validation and identifier quoting. CI is pending; authenticated end-to-end tests and deeper conflict/cycle tests remain release gates.
+- The Preview-only import encryption key is now configured in Vercel for `consolidate-pfre-omni`; the key value remains secret. A redeployment with the key was created and the latest code deployment reached READY.
+- Production remains untouched. No contacts were merged or imported.
