@@ -287,3 +287,12 @@ This section supersedes earlier status statements above where they differ.
 - The full PFRE Laravel CI workflow for that commit is still running; do not treat the latest source/migration/Render checks as passed until all jobs complete.
 - Preview environment inspection still reports no configured OMNI_IMPORT_ENCRYPTION_KEY. Encrypted import staging therefore remains unavailable by design. Production and production data remain untouched.
 - PR #4 remains open and draft. Reversible merge/restore is still not implemented; the next implementation stage must begin with a reviewed relationship inventory and non-mutating merge preview before any merge writes are enabled.
+
+## 15. Reversible Contact 360 merge — prerequisite inventory — 9 December 2026
+
+- Read-only inspection of the Neon Preview branch found 30 foreign-key constraints referencing public.contacts across 25 dependent tables, including family/adoption/marriage relationships, company/employment links, identity documents and access events, timeline, Leave & Licence parties, property/project associations, Omni import items, and source identities.
+- Added docs/OMNI_CONTACT_MERGE_RELATIONSHIP_INVENTORY.md with the observed FK map, delete rules, merge policy, and safety requirements.
+- The inventory explicitly protects historical audit/timeline/legal attribution and requires a dry-run conflict report, tenant checks, snapshots, deterministic row locking, idempotency, and tested restoration before enabling any merge writes.
+- The inspection also flagged that omni_contact_field_provenance was not present in the inspected Preview schema result; verify migration status before merge implementation.
+- This checkpoint is read-only: no Preview or Production records were changed and no migration was applied.
+- Next implementation step: build a read-only merge preview against this relationship map, then implement transactionally reversible merge/undo only after every table's unique constraints, triggers, and non-FK references have been inventoried and covered by tests.
