@@ -1,6 +1,6 @@
 # Omni 360° Contact Merge Preview — Read-only API specification
 
-**Status:** Design checkpoint; no endpoint, merge writes, or database migration is enabled.  
+**Status:** Read-only Preview endpoint implemented on the consolidation branch; integration/security tests and permission verification remain pending. No merge writes are enabled.  
 **Environment inspected:** Neon Preview branch `br-jolly-morning-bev7eorj`, project `nameless-morning-40071811`.  
 **Date:** 9 December 2026.
 
@@ -73,3 +73,16 @@ Provide an authenticated, organisation-scoped, non-mutating preview before any C
 - The JavaScript permission context is populated from database `permissions.permission_key` via role assignments. A dedicated `contacts.merge.preview` permission therefore requires a reviewed seed/grant path; do not silently substitute `contacts.update`.
 - The existing Contacts API has a shared Vercel function/resource dispatcher and a Production legacy fallback. Any new resource route must be Preview-only/fail-closed until its own schema, auth and tests are verified.
 - This remains a catalog and source review only. No schema/data writes, API changes, contact merges or Production operations were performed.
+
+
+## Read-only endpoint implementation checkpoint — 9 December 2026
+
+- Added `POST /api/contact-merge-preview`, routed through the existing shared Contacts serverless function to avoid consuming another Vercel Function slot.
+- The handler derives organisation and actor from the signed-session tenant context and requires the dedicated `contacts.merge.preview` permission. It does not alias `contacts.update`.
+- The handler is fail-closed in Production, validates distinct contact IDs, checks both contacts in the active organisation and rejects archived contacts.
+- All relationship reads run in one PostgreSQL `REPEATABLE READ READ ONLY` transaction. The endpoint discovers FK references from PostgreSQL catalog metadata, counts each referencing contact column separately and applies organisation scoping to every count.
+- The preview reports protected-history references and checks the known address-link and source-identity unique-key collisions. It returns only internal IDs, display names, counts, a deterministic preview hash, blockers and `mergeAllowed: false`; it does not return endpoint values, identity-document values, raw JSON or message bodies.
+- Added the permission catalog entry in Neon Preview branch `br-jolly-morning-bev7eorj` and granted it only to PFRE's `owner` role. No admin/member/agent role grant was added. The matching Preview-only SQL seed is committed at `database/neon/preview-only/006_contacts_merge_preview_permission.sql`.
+- Read-only verification confirmed the FK catalog query returns 30 contact-reference mappings and that all 30 referencing tables expose `organization_id`. Preview contacts currently have `life_status='unknown'`; that field describes the person's life status, not whether the contact record is active, so the endpoint uses `deleted_at` for archive eligibility.
+- Important limitations: self-reference/cycle analysis, complete unique-index evaluation, unsupported-index detection, fixture/integration tests and authenticated browser verification remain pending. The endpoint deliberately includes blockers for these gaps and for the absence of reversible merge writes/snapshots.
+- No contact rows were changed, no merge was performed, and Production was not accessed or modified. Keep the PR draft/unmerged.
