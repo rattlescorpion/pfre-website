@@ -277,3 +277,13 @@ This section supersedes earlier status statements above where they differ.
 - Latest Preview deployment is generated from the current `consolidate-pfre-omni` branch. Automated CI is being rerun after the test correction and duplicate-link workflow changes; do not consider this checkpoint fully validated until that run completes successfully.
 - Reversible merge, merge restoration, import rollback/compensation, field-level review/verification UI, WhatsApp Business webhooks, and live sync remain unimplemented.
 - Preview encryption key remains a manual setup dependency. Production remains untouched; PR #4 remains draft and unmerged.
+
+## 14. Source-identity conflict hardening — 9 December 2026
+
+- Tightened recordOmniSourceIdentity: a repeated export identity may refresh last_seen_at only when it is already associated with the same canonical contact.
+- If the same organisation/source identity is already attached to a different contact, the insert/update returns no row and raises OMNI_IMPORT_SOURCE_IDENTITY_CONFLICT. The caller's transaction rolls back; the staged item cannot be marked committed against the wrong contact.
+- Added a regression test for the conflicting-contact case and strengthened assertions for the conditional upsert.
+- Latest Vercel Preview deployment is READY from commit 569560999980269d5b4a943d0ba08ec5deb35cef; the Omni UI validation workflow passed on that commit.
+- The full PFRE Laravel CI workflow for that commit is still running; do not treat the latest source/migration/Render checks as passed until all jobs complete.
+- Preview environment inspection still reports no configured OMNI_IMPORT_ENCRYPTION_KEY. Encrypted import staging therefore remains unavailable by design. Production and production data remain untouched.
+- PR #4 remains open and draft. Reversible merge/restore is still not implemented; the next implementation stage must begin with a reviewed relationship inventory and non-mutating merge preview before any merge writes are enabled.
