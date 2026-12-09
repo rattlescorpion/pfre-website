@@ -86,3 +86,5 @@ Provide an authenticated, organisation-scoped, non-mutating preview before any C
 - Read-only verification confirmed the FK catalog query returns 30 contact-reference mappings and that all 30 referencing tables expose `organization_id`. Preview contacts currently have `life_status='unknown'`; that field describes the person's life status, not whether the contact record is active, so the endpoint uses `deleted_at` for archive eligibility.
 - Important limitations: self-reference/cycle analysis, complete unique-index evaluation, unsupported-index detection, fixture/integration tests and authenticated browser verification remain pending. The endpoint deliberately includes blockers for these gaps and for the absence of reversible merge writes/snapshots.
 - No contact rows were changed, no merge was performed, and Production was not accessed or modified. Keep the PR draft/unmerged.
+
+- Tenant-isolation hardening: every FK count now checks both the referencing row's `organization_id` (when present) and the referenced contact's `organization_id`, covering legacy single-column FKs as well as composite tenant FKs.
