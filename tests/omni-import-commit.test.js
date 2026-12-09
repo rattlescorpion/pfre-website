@@ -9,6 +9,7 @@ function fakeClient() {
     async query(sql, values = []) {
       calls.push({ sql, values });
       if (sql.includes('INSERT INTO contacts')) return { rowCount: 1, rows: [{ id: values[1] }] };
+      if (sql.includes('INSERT INTO omni_source_identities')) return { rowCount: 1, rows: [{ contact_id: values[1] }] };
       if (sql.includes('SELECT id FROM contact_names')) return { rowCount: 0, rows: [] };
       if (sql.includes('SELECT id FROM contact_phone_numbers')) return { rowCount: 0, rows: [] };
       if (sql.includes('SELECT id FROM contact_email_addresses')) return { rowCount: 0, rows: [] };
@@ -63,10 +64,31 @@ test('records a tenant-scoped source identity without reassigning an existing id
   });
   const call = client.calls.find(entry => entry.sql.includes('INSERT INTO omni_source_identities'));
   assert.ok(call);
-  assert.match(call.sql, /ON CONFLICT .* DO NOTHING/s);
+  assert.match(call.sql, /ON CONFLICT .* DO UPDATE SET last_seen_at=now\(\)/s);
+  assert.match(call.sql, /WHERE omni_source_identities\.contact_id = EXCLUDED\.contact_id/);
+  assert.match(call.sql, /RETURNING contact_id/);
   assert.deepEqual(call.values, ['org-1', 'c-existing', 'android_contacts_vcf', 'a'.repeat(64), 'batch-1']);
   await assert.rejects(recordOmniSourceIdentity(client, {
     organizationId: 'org-1', contactId: 'c-existing', sourceType: 'android_contacts_vcf',
     itemFingerprint: 'not-a-hash', batchId: 'batch-1'
   }), /OMNI_IMPORT_SOURCE_IDENTITY_INVALID/);
+});
+
+
+test('refuses to commit a source identity already associated with a different contact', async () => {
+  const client = fakeClient();
+  client.query = async (sql, values = []) => {
+    client.calls.push({ sql, values });
+    if (sql.includes('INSERT INTO omni_source_identities')) {
+      return { rowCount: 0, rows: [] }; // Conflict WHERE clause prevented reassignment.
+    }
+    return { rowCount: 1, rows: [] };
+  };
+  await assert.rejects(recordOmniSourceIdentity(client, {
+    organizationId: 'org-1',
+    contactId: 'c-new-target',
+    sourceType: 'android_contacts_vcf',
+    itemFingerprint: 'b'.repeat(64),
+    batchId: 'batch-2'
+  }), /OMNI_IMPORT_SOURCE_IDENTITY_CONFLICT/);
 });
