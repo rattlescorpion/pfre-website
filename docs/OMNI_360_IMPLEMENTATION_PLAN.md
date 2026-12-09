@@ -318,3 +318,13 @@ This section supersedes earlier status statements above where they differ.
 - No public views referencing `contacts` were returned. Non-FK JSON/array/text references remain to be audited, including contacts.raw_json, family audit changed_fields, identity-access metadata and Omni import candidate_contact_ids.
 - Corrected the merge-preview specification with these findings. This supersedes the earlier provisional note that no user-defined triggers were returned.
 - No data, schema, RLS policy, trigger, or production resource was changed.
+
+
+### Contact merge catalog/reference follow-up — 9 December 2026
+- Completed another read-only pass over all indexes, constraints and triggers for contacts plus the 25 FK-dependent relations: 90 indexes (54 non-unique, 36 unique); eight non-unique partial indexes; no partial or expression unique indexes in this inspected set.
+- Reconfirmed only two user-defined triggers in scope, both protecting immutable identity-document access events.
+- Top-level keys in populated contacts.raw_json were enumerated without selecting payload values. The field is a legacy composite payload and must remain opaque/unchanged until a field-level reconciliation policy is reviewed.
+- Family audit changed_fields, identity-document access metadata and Omni import JSON metadata had no populated rows in the inspected Preview; their structures remain unknown and must be preserved as opaque history.
+- Preview has no populated omni_import_items.candidate_contact_ids arrays yet. Candidate lists, when present, are historical match evidence and must not be rewritten by merge.
+- Inspected the current JS Contacts API auth path: tenant context is signed-session-derived and permissions are loaded from permissions.permission_key. A dedicated contacts.merge.preview grant requires a reviewed permission seed/grant mechanism. Laravel website-session auth is a distinct stack and must not be mixed into the JS API.
+- The read-only preview endpoint is not yet implemented. Before coding, choose the correct API surface, add a narrowly scoped permission through the existing role/permission mechanism, and write tenant-isolation tests. No API, schema, or data changes were made in this follow-up.
