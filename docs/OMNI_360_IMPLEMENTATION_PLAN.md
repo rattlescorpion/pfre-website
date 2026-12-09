@@ -296,3 +296,15 @@ This section supersedes earlier status statements above where they differ.
 - The inspection also flagged that omni_contact_field_provenance was not present in the inspected Preview schema result; verify migration status before merge implementation.
 - This checkpoint is read-only: no Preview or Production records were changed and no migration was applied.
 - Next implementation step: build a read-only merge preview against this relationship map, then implement transactionally reversible merge/undo only after every table's unique constraints, triggers, and non-FK references have been inventoried and covered by tests.
+
+
+## 16. Contact merge preview specification — 9 December 2026
+
+- Rechecked the Preview PostgreSQL catalog read-only. It confirms 30 foreign-key constraints across 25 dependent tables and 45 individual FK column mappings after expanding composite constraints.
+- Identified legacy single-column FKs alongside organisation-composite FKs. Preview queries must scope every result to the active organisation; a simple count by contact ID alone is not sufficient.
+- Verified the address-link unique collision key `(contact_id,address_record_id,address_role)` and Omni source identity key `(organization_id,source_type,source_account_key,source_identity_hash)`. These require explicit conflict reporting.
+- No user-defined triggers were returned for the inspected FK-dependent tables. Trigger, RLS, policy, exclusion-constraint, view, partition and non-FK JSON/text reference checks remain required before implementation.
+- `omni_contact_field_provenance` is absent from the inspected Preview table listing even though current import-commit code references it. This schema/code mismatch is a blocker for import commit and provenance-aware merge; resolve it before enabling either.
+- Added `docs/OMNI_CONTACT_MERGE_PREVIEW_SPEC.md` defining a proposed authenticated, tenant-scoped, repeatable-read, read-only `POST /api/contact-merge-preview` contract. It returns counts and blockers only, never sensitive endpoint/document values, and must default to `mergeAllowed: false`.
+- No API endpoint, merge tables, migration, contact data, or production resources were changed in this checkpoint. PR #4 remains draft and unmerged.
+- Next: complete the remaining schema/reference inventory, implement and test the read-only preview endpoint, then seek review before separately designing encrypted merge snapshots and reversible writes.
