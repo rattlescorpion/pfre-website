@@ -108,3 +108,12 @@ Provide an authenticated, organisation-scoped, non-mutating preview before any C
 - Added the test to the branch CI Node test command. This is unit coverage for the permission primitive, not a substitute for signed-session/API integration tests or an authenticated browser test.
 - Read-only Preview data check found zero rows in `contact_relationships`, `contact_employment_links`, `contact_adoptions` and `contact_marriages`. No relationship-type values are available to establish directionality for the generic relationship table. Therefore multi-hop cycle analysis remains a blocker; no speculative relationship semantics have been introduced.
 - No contact data or Production resources were changed. Import and merge operations remain disabled; PR #4 remains draft/unmerged.
+
+
+## 10 Dec 2026 continuation — isolated API-handler coverage
+
+- Refactored the read-only preview handler to expose a dependency-injected factory for deterministic tests; the deployed default export continues to use the real PostgreSQL pool, signed-session tenant resolver and environment configuration.
+- Added synthetic-fixture handler tests for unauthenticated and insufficient-permission denial before database access, Production fail-closed behaviour, malformed/identical IDs, tenant-scoped contact lookup, read-only transaction boundaries, absence of mutation SQL, safe response fields and client release.
+- The test injects a controlled tenant-context resolver and a fake PostgreSQL client. It validates handler permission enforcement and tenant scoping, but it does **not** exercise cryptographic signed-session verification or a live PostgreSQL instance. Those remain explicit authenticated integration/E2E gates.
+- Updated CI to install the root API runtime dependencies before the Node handler suite, then include the new handler tests. Run 48593569874 passed all three jobs before this test was added. The new current-head workflow run must pass before treating this change as validated.
+- No production data, Preview contact data, imports or merge operations were changed. mergeAllowed remains false; PR #4 remains draft/unmerged.
