@@ -529,7 +529,7 @@
     en: {
       'brand.name': 'Property Finder Real Estate',
       'brand.tagline': 'Your Trusted Real Estate Partner in Mumbai',
-      'brand.rera': 'MahaRERA: A51800000412',
+      'brand.rera': 'MahaRERA Training Certificate: MRAT114639204',
       'brand.established': 'Established 2018',
 
       'nav.home': 'Home',
@@ -587,7 +587,7 @@
       'btn.decline': 'Decline',
       'btn.learn_more': 'Learn More',
 
-      'hero.badge': 'MahaRERA Registered Real Estate Consultant',
+      'hero.badge': 'MahaRERA Agent Training Completed',
       'hero.title': 'Find Your Ideal Home in Mumbai',
       'hero.subtitle': 'Verified residential apartments, outright resale flats, and commercial workspaces across Mumbai Western Suburbs.',
       'hero.search_placeholder': 'Search locality, project, or landmark…',
@@ -737,7 +737,7 @@
     hi: {
       'brand.name': 'प्रॉपर्टी फाइंडर रियल एस्टेट',
       'brand.tagline': 'मुंबई में आपका विश्वसनीय रियल एस्टेट पार्टनर',
-      'brand.rera': 'महारेरा: A51800000412',
+      'brand.rera': 'महारेरा प्रशिक्षण प्रमाणपत्र: MRAT114639204',
       'brand.established': 'स्थापना २०१८',
 
       'nav.home': 'मुख्य पृष्ठ',
@@ -945,7 +945,7 @@
     mr: {
       'brand.name': 'प्रॉपर्टी फाइंडर रिअल इस्टेट',
       'brand.tagline': 'मुंबईतील आपला विश्वासू रिअल इस्टेट भागीदार',
-      'brand.rera': 'महारेरा: A51800000412',
+      'brand.rera': 'महारेरा प्रशिक्षण प्रमाणपत्र: MRAT114639204',
       'brand.established': 'स्थापना २०१८',
 
       'nav.home': 'मुख्य पान',
