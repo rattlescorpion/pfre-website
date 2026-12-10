@@ -88,3 +88,15 @@ Provide an authenticated, organisation-scoped, non-mutating preview before any C
 - No contact rows were changed, no merge was performed, and Production was not accessed or modified. Keep the PR draft/unmerged.
 
 - Tenant-isolation hardening: every FK count now checks both the referencing row's `organization_id` (when present) and the referenced contact's `organization_id`, covering legacy single-column FKs as well as composite tenant FKs.
+
+
+## 10 Dec 2026 continuation — CI correction and provenance schema
+
+- Fixed the prior CI failure: the unit test imported the full handler, which imports the PostgreSQL pool and requires the `pg` package. Extracted pure ID-validation and SQL-identifier quoting helpers into `lib/contact-merge-preview-utils.js`; tests now import the database-free module.
+- The next workflow run reached successful completion for the Laravel/PostgreSQL migration validation job and the source/unit-test job, including the 38-test Node suite. The independent Render container build was still running at the last check. This run predates the newest self-reference scan and provenance migration commits, so it is not the final branch-head CI result.
+- Added a read-only self-reference risk scan for contact relationships with multiple contact foreign keys (adoptions, employment reporting, marriages and contact relationships). Counts are organisation-scoped. Any found risk is surfaced; transitive multi-hop cycle analysis remains a blocker.
+- Completed a fresh unique-index review across the dependent tables. The contact-related collision keys requiring explicit merge policy are the address-link key and Omni source-identity key; both are checked by the endpoint. Primary-key-only indexes and import/provenance idempotency keys do not change when a contact reference is replaced.
+- Added `migrations/20261210_create_omni_contact_field_provenance.sql`. It stores source attribution and a SHA-256 digest only, never the imported plaintext value. It has organisation-scoped FKs to Contact, Import Batch and Import Item, actor FK, verification-state checks and source-field idempotency.
+- Applied the provenance table and indexes to Neon Preview branch `br-jolly-morning-bev7eorj` only, then verified all 11 columns, 20 constraints, both indexes and the composite tenant FKs. The table is empty. No contact/import rows were created.
+- The import commit's prior missing-table reference is now aligned with the Preview schema. Import remains disabled pending authenticated end-to-end tests, encryption round-trip through the actual API, provenance insertion rollback tests and final branch-head CI.
+- No Production schema or data was changed. PR #4 remains draft/unmerged. Merge writes remain disabled; `mergeAllowed` remains false.
