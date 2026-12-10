@@ -339,3 +339,12 @@ This section supersedes earlier status statements above where they differ.
 - Unit tests cover identifier validation and identifier quoting. CI is pending; authenticated end-to-end tests and deeper conflict/cycle tests remain release gates.
 - The Preview-only import encryption key is now configured in Vercel for `consolidate-pfre-omni`; the key value remains secret. A redeployment with the key was created and the latest code deployment reached READY.
 - Production remains untouched. No contacts were merged or imported.
+
+
+## 10 Dec 2026 — Contact Merge Preview and Import Provenance continuation
+
+- CI failure root cause was isolated to the test importing the database-backed handler without the `pg` package. Extracted database-free validation helpers and updated the test import. The latest observed run passed source/unit-test and Laravel/PostgreSQL migration jobs; the Render container build was still in progress and this run predates the newest changes.
+- The merge preview handler now counts potential self-reference risks across multi-contact relationship tables (adoption parent/child, employee/reporting contact, marriage person/spouse and generic relationship person/related contact), scoped to the active organisation. Multi-hop cycle detection is still outstanding and remains a blocker.
+- Audited all unique indexes on the contact-FK dependent tables. The known contact merge collision policies are explicit for address links and source identities; immutable history, import idempotency and provenance source-field keys are preserved rather than reassigned.
+- Added and applied the hash-only `omni_contact_field_provenance` schema to Neon Preview. The schema stores source type, batch/item references, field path, SHA-256 digest and verification status, never plaintext imported values. All FKs and indexes were verified. No rows inserted.
+- Production remains untouched. Continue with current branch-head CI, authenticated API security tests, import encryption/staging/commit round-trip tests and multi-hop relationship-cycle analysis before enabling any data-changing workflow.
