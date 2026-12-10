@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   isValidContactId,
   quoteIdentifier
-} from '../lib/contact-merge-preview-handler.js';
+} from '../lib/contact-merge-preview-utils.js';
 
 test('accepts canonical PFRE contact identifiers and rejects malformed values', () => {
   assert.equal(isValidContactId('c-abc123'), true);
