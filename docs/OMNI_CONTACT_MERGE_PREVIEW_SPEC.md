@@ -100,3 +100,11 @@ Provide an authenticated, organisation-scoped, non-mutating preview before any C
 - Applied the provenance table and indexes to Neon Preview branch `br-jolly-morning-bev7eorj` only, then verified all 11 columns, 20 constraints, both indexes and the composite tenant FKs. The table is empty. No contact/import rows were created.
 - The import commit's prior missing-table reference is now aligned with the Preview schema. Import remains disabled pending authenticated end-to-end tests, encryption round-trip through the actual API, provenance insertion rollback tests and final branch-head CI.
 - No Production schema or data was changed. PR #4 remains draft/unmerged. Merge writes remain disabled; `mergeAllowed` remains false.
+
+
+## 10 Dec 2026 continuation — permission unit-test coverage
+
+- Added isolated tests for the dedicated `contacts.merge.preview` permission check. They verify that `contacts.update` does not authorise merge preview, an explicit grant does, and missing/malformed permission contexts fail closed.
+- Added the test to the branch CI Node test command. This is unit coverage for the permission primitive, not a substitute for signed-session/API integration tests or an authenticated browser test.
+- Read-only Preview data check found zero rows in `contact_relationships`, `contact_employment_links`, `contact_adoptions` and `contact_marriages`. No relationship-type values are available to establish directionality for the generic relationship table. Therefore multi-hop cycle analysis remains a blocker; no speculative relationship semantics have been introduced.
+- No contact data or Production resources were changed. Import and merge operations remain disabled; PR #4 remains draft/unmerged.
