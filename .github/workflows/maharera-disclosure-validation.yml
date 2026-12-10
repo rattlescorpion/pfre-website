@@ -1,0 +1,54 @@
+name: MahaRERA disclosure validation
+
+on:
+  pull_request:
+    paths:
+      - "js/config.js"
+      - "js/i18n.js"
+      - "js/layout.js"
+      - "about.html"
+      - "services.html"
+      - "contact.html"
+      - "post-property.html"
+      - "index.html"
+      - "privacy.html"
+      - "terms.html"
+      - "hrms.html"
+      - "email-templates.html"
+      - "public/documents/maharera-training-completion-certificate.pdf"
+      - "tests/maharera-disclosure.test.js"
+      - ".github/workflows/maharera-disclosure-validation.yml"
+  push:
+    branches:
+      - main
+      - fix/maharera-training-disclosure-2026-12-10
+    paths:
+      - "js/config.js"
+      - "js/i18n.js"
+      - "js/layout.js"
+      - "about.html"
+      - "services.html"
+      - "contact.html"
+      - "post-property.html"
+      - "index.html"
+      - "privacy.html"
+      - "terms.html"
+      - "hrms.html"
+      - "email-templates.html"
+      - "public/documents/maharera-training-completion-certificate.pdf"
+      - "tests/maharera-disclosure.test.js"
+      - ".github/workflows/maharera-disclosure-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate MahaRERA disclosure and certificate
+        run: node --test tests/maharera-disclosure.test.js
