@@ -1,5 +1,5 @@
 -- Preview-only permission catalog entry for the read-only Contact Merge Preview API.
--- Deliberately does not grant this permission to any role or user.
+-- Grants this preview-only permission to the PFRE owner role only.
 INSERT INTO public.permissions (permission_key, description, module_key)
 SELECT
   'contacts.merge.preview',
