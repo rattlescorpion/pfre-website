@@ -126,7 +126,7 @@
           <div class="footer-logo">
             <div class="footer-logo-text">
               <div class="brand">${BRAND.name}</div>
-              <div class="sub">MAHARERA AGENT REGISTRATION: NOT YET OBTAINED</div>
+              <div class="sub">MAHARERA AGENT TRAINING COMPLETED · MRAT114639204</div>
             </div>
           </div>
           <p class="tagline">Your Trusted Real Estate Partner in Mumbai</p>
@@ -180,7 +180,7 @@
       </div>
 
       <div class="footer-bottom">
-        <div>&copy; 2018–2026 ${BRAND.name}. All rights reserved. MahaRERA agent registration not yet obtained; training in progress</div>
+        <div>&copy; 2018–2026 ${BRAND.name}. All rights reserved. MahaRERA 20-hour agent training completed; certificate MRAT114639204 · agent registration number not verified</div>
         <div style="display:flex;gap:16px;flex-wrap:wrap">
           <a href="/privacy-policy.html">Privacy Policy</a>
           <a href="/terms.html">Terms of Service</a>
