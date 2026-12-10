@@ -11,7 +11,7 @@ test('PFRE publishes the training certificate without claiming agent registratio
   assert.match(config, /agent registration number not verified/i);
 
   const about = await read('about.html');
-  assert.match(about, /href="\/documents\/maharera-training-completion-certificate\.pdf"[^>]*target="_blank"/i);
+  assert.match(about, /href="\/public\/documents\/maharera-training-completion-certificate\.pdf"[^>]*target="_blank"/i);
   assert.doesNotMatch(about, /download\s*=/i);
   assert.match(about, /MRAT114639204/);
 
