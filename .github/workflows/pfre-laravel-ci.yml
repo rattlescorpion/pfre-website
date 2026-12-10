@@ -98,7 +98,7 @@ jobs:
         run: npm run build
 
       - name: Test identity security modules and validation
-        run: node --test ../../tests/identity-encryption.test.js ../../tests/identity-input-guard.test.js ../../tests/contact-identity-documents-handler.test.js ../../tests/identity-reveal-rate-limit.test.js ../../tests/public-property-catalogue.test.js ../../tests/omni-import-parsers.test.js ../../tests/omni-import-encryption.test.js ../../tests/omni-import-matching.test.js ../../tests/omni-import-commit.test.js ../../tests/omni-import-ui.test.js ../../tests/contact-merge-preview-handler.test.js
+        run: node --test ../../tests/identity-encryption.test.js ../../tests/identity-input-guard.test.js ../../tests/contact-identity-documents-handler.test.js ../../tests/identity-reveal-rate-limit.test.js ../../tests/public-property-catalogue.test.js ../../tests/omni-import-parsers.test.js ../../tests/omni-import-encryption.test.js ../../tests/omni-import-matching.test.js ../../tests/omni-import-commit.test.js ../../tests/omni-import-ui.test.js ../../tests/contact-merge-preview-handler.test.js ../../tests/contact-merge-preview-permissions.test.js
 
 
   postgres-migrations:
