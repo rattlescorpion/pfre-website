@@ -93,6 +93,35 @@ The inspected Preview database did not expose `public.migrations`. The repositor
 
 Decision: establish a single reproducible baseline and migration ledger in a disposable Neon branch before attempting a reset, replay, or production migration. Never run `migrate:fresh`, `db:wipe`, destructive rollback, or a legacy create-table migration against Preview/Production as a shortcut.
 
+## Route and call-site inventory
+
+The registered route declarations were inspected in `routes/web.php` and `routes/api.php`.
+
+### Registered paths already using canonical tables
+
+| Route group | Active handler | Canonical persistence |
+|---|---|---|
+| Web CRM lead create/store | `LeadController` | `pfre_crm_leads` |
+| API CRM lead list/detail/create/update/delete/activity | `TenantReadController` / `CrmLeadController` | `pfre_crm_leads`, `pfre_crm_lead_activity` |
+| Web property inventory list/create/store | `PropertyController` | `properties`, `projects` |
+| API projects/buildings/floors/configurations | `TenantReadController` / `ProjectStructureController` | `projects`, `project_buildings`, `project_floors`, `project_unit_configurations` |
+| API property and contact reads | `TenantReadController` | `properties`, `contacts` via tenant-scoped Neon repositories |
+| API property/contact ownership links | `PropertyOwnershipController` | `property_contact_links`, `properties`, `contacts` |
+| API Leave & License | `LeaveLicenseController` | `leave_license_agreements`, parties, payments and documents/events |
+| Web HRMS directory | `EmployeeController` → `EmployeeService` | `pfre_team_members` through `TeamMemberRepository` on this feature branch |
+
+### Legacy paths requiring a second-pass usage audit
+
+- `LeadService` / generic `LeadRepository` still target the legacy `leads` table; the registered website/API lead routes do not use them.
+- `PropertyService` / generic `PropertyRepository` retain old property field allowlists; the registered web property routes use `PropertyController` directly.
+- `TaskController` / `TaskService` / `TaskRepository` target `tasks`; no task route is declared in the inspected web/API route files.
+- `InventoryController` / `InventoryService` / `InventoryRepository` target `inventory_items`; no inventory-items route is declared in the inspected web/API route files.
+- `ClientRepository` targets absent `clients`; no registered route in the inspected route files calls it.
+- `EmployeeRepository` targets legacy `employees`; the registered HRMS directory no longer uses it after this branch's read-path migration.
+- `LeadRepository::getNextAgentInQueue()` still queries legacy `employees`; it must not be used for canonical team assignment.
+
+Absence from `routes/web.php` and `routes/api.php` does not prove a class is unused: scheduled commands, event listeners, jobs, service-container bindings, tests, views or external callers may still reference it. Do not delete or disable these classes until those references are checked.
+
 ## Implementation progress
 
 ### HRMS directory read path — implemented on this feature branch
