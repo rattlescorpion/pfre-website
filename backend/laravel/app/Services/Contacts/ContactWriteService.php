@@ -119,15 +119,15 @@ final class ContactWriteService
                 }
             }
 
-            if (array_key_exists('first_name', $changes) || array_key_exists('last_name', $changes)) {
+            if (array_key_exists('first_name', $changes) || array_key_exists('last_name', $changes) || (array_key_exists('display_name', $changes) && trim((string) $changes['display_name']) === '')) {
                 $first = $changes['first_name'] ?? $current->first_name;
                 $last = $changes['last_name'] ?? $current->last_name;
-                if (!array_key_exists('display_name', $changes)) {
+                if (!array_key_exists('display_name', $changes) || trim((string) ($changes['display_name'] ?? '')) === '') {
                     $changes['display_name'] = trim($first.' '.($last ?? ''));
                 }
             }
 
-            $changes['updated_at'] = now();
+            if (isset($changes['life_status']) && $changes['life_status'] === 'alive' && !array_key_exists('death_date', $changes)) {\n                $changes['death_date'] = null;\n            }\n\n            $changes['updated_at'] = now();
             $query->update($changes);
 
             if (array_key_exists('primary_phone', $data)) {
