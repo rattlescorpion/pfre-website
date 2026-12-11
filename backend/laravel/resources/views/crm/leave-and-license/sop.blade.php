@@ -19,7 +19,7 @@
 
     <section class="pfre-card p-5 sm:p-6">
         <h2 class="text-base font-semibold text-gray-900 dark:text-white">Choose the correct IGR portal by property district</h2>
-        <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">Apply the current rollout scope supplied for PFRE operations. Select the district where the licensed premises are situated, not the party's residential district or the broker's office district.</p>
+        <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">Apply the current rollout scope supplied for PFRE operations. The district, taluka and village are inherited from the parent Project 360 record; do not override them in the agreement. If the Project 360 location is incomplete, correct the parent project before creating or updating the agreement. The licensed premises district—not a party's residential district or the broker's office district—determines the portal.</p>
         <div class="mt-4 grid gap-3 sm:grid-cols-2">
             <div class="rounded-lg border border-sky-200 bg-sky-50 p-4 dark:border-sky-900 dark:bg-sky-950/30">
                 <h3 class="font-semibold text-sky-950 dark:text-sky-100">eRegistration Leave &amp; Licence 2.0</h3>
