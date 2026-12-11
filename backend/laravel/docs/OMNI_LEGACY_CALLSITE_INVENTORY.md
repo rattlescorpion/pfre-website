@@ -68,11 +68,21 @@ Regression coverage verifies:
 
 The first test iteration exposed incomplete SQLite fixtures. Those fixtures were aligned with the actual canonical Preview schema, and the corrected current-head test suite passed.
 
-## Contact 360° migration boundary
+## Contact 360° write commands — implemented on this feature branch
 
-The canonical ContactRepository is read-only and allowlists ordinary contact fields. It intentionally excludes PAN and raw JSON. No write repository/service was introduced by this phase.
+The API ContactController now delegates create, update and archive commands to `App\\Services\\Contacts\\ContactWriteService`. The service:
+- derives organization scope from authenticated `TenantContext` only;
+- writes the canonical `contacts` aggregate and normalized primary/WhatsApp phone and primary email rows transactionally;
+- records internal `contact_timeline_events` for create, update and archive;
+- checks assigned team members against the same organization;
+- detects duplicate candidates using both legacy contact columns and normalized phone/email tables; requires explicit confirmation to create a separate matching record and never auto-merges;
+- retains channel history when primary contact channels change;
+- keeps PAN and raw JSON out of ordinary ContactRepository/API reads;
+- preserves deceased contacts as active historical records; archiving is a separate soft-delete operation.
 
-Before implementing Contact create/update/import:
+Regression tests cover channel normalization, duplicate confirmation, normalized-only duplicate matches, lifecycle handling, tenant isolation and team assignment isolation. This is an application write-path change; it does not migrate historical contacts or modify the database schema.
+
+Before expanding Contact import and identity/name/address workflows:
 - use organization ID from authenticated TenantContext only;
 - model person/company identity separately from contact roles and relationship links;
 - preserve multiple phone/email/name/address values using normalized extension tables;
@@ -85,7 +95,7 @@ Before implementing Contact create/update/import:
 ## Next task order
 
 1. Extract shared tenant-scoped Lead write service for web and API endpoints, including activity logging and regression tests.
-2. Add controlled Contact 360° write commands and tests using existing normalized tables.
+2. Expand Contact 360° import and identity/name/address workflows only after provenance, privacy and matching rules are documented and tested.
 3. Inventory every task route, job, view, notification and repository call site; redesign tasks with `organization_id`, membership/team assignment and permissions before exposing them.
 4. Complete PropertyController read/write review, especially Project → Property inherited location fields and project/building/floor consistency.
 5. Search all Laravel source, Blade, JS, scheduled jobs and command handlers for remaining references to legacy `leads`, `clients`, `employees`, `invoices`, `leases` and `tasks`.
