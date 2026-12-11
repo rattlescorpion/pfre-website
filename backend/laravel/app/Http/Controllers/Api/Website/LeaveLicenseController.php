@@ -294,7 +294,7 @@ final class LeaveLicenseController extends BaseApiController
                 'Ahilyanagar','Akola','Amravati','Beed','Bhandara','Buldhana','Chandrapur',
                 'Chhatrapati Sambhajinagar','Dharashiv','Dhule','Gadchiroli','Gondia','Hingoli',
                 'Jalgaon','Jalna','Kolhapur','Latur','Mumbai City','Mumbai Suburban','Nagpur',
-                'Nanded','Nandurbar','Nashik','Palghar','Parbhani','Pune','Raigad','Ratnagiri',
+                'Nanded','Nandurbar','Nashik','Palghar','Parbhani','Pune','Pune District','Raigad','Ratnagiri',
                 'Sangli','Satara','Sindhudurg','Solapur','Thane','Wardha','Washim','Yavatmal',
             ])],
             'village_name' => ['sometimes', 'nullable', 'string', 'max:160'],
