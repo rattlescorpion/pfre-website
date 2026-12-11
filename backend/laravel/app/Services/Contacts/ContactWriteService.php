@@ -127,7 +127,11 @@ final class ContactWriteService
                 }
             }
 
-            if (isset($changes['life_status']) && $changes['life_status'] === 'alive' && !array_key_exists('death_date', $changes)) {\n                $changes['death_date'] = null;\n            }\n\n            $changes['updated_at'] = now();
+            if (isset($changes['life_status']) && $changes['life_status'] === 'alive' && !array_key_exists('death_date', $changes)) {
+                $changes['death_date'] = null;
+            }
+
+            $changes['updated_at'] = now();
             $query->update($changes);
 
             if (array_key_exists('primary_phone', $data)) {
