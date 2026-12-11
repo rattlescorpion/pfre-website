@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Api\Website\ContactController;
 use App\Repositories\Neon\ContactRepository;
 use App\Services\Contacts\ContactWriteService;
 use App\Tenancy\TenantContext;
