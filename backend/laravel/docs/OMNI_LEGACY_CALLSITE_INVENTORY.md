@@ -88,9 +88,10 @@ The API ContactController now delegates create, update and archive commands to `
 - detects duplicate candidates using both legacy contact columns and normalized phone/email tables; requires explicit confirmation to create a separate matching record and never auto-merges;
 - retains channel history when primary contact channels change;
 - keeps PAN and raw JSON out of ordinary ContactRepository/API reads;
+- exposes a tenant-scoped Contact 360 timeline endpoint that returns internal events only; restricted/customer-visible event streams remain outside this permission boundary;
 - preserves deceased contacts as active historical records; archiving is a separate soft-delete operation.
 
-Regression tests cover channel normalization, duplicate confirmation, normalized-only duplicate matches, lifecycle handling, tenant isolation and team assignment isolation. This is an application write-path change; it does not migrate historical contacts or modify the database schema.
+Regression tests cover channel normalization, duplicate confirmation, normalized-only duplicate matches, lifecycle handling, tenant isolation, team assignment isolation, and timeline tenant/visibility isolation. This is an application write-path change; it does not migrate historical contacts or modify the database schema.
 
 Before expanding Contact import and identity/name/address workflows:
 - use organization ID from authenticated TenantContext only;
