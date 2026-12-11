@@ -40,6 +40,7 @@ final class ContactRepository extends TenantScopedReadRepository
             'created_at',
             'updated_at',
             'assigned_team_member_id',
+            'deleted_at',
         ]);
     }
 
