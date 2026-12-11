@@ -75,6 +75,12 @@ Route::prefix('website/v1')
             Route::get('/contacts/{contactId}', [TenantReadController::class, 'contact']);
         });
 
+        Route::middleware('website.permission:contacts.manage')->group(function () {
+            Route::post('/contacts', [ContactController::class, 'store'])->name('api.website.contacts.store');
+            Route::patch('/contacts/{contactId}', [ContactController::class, 'update'])->name('api.website.contacts.update');
+            Route::delete('/contacts/{contactId}', [ContactController::class, 'destroy'])->name('api.website.contacts.archive');
+        });
+
         Route::middleware('website.permission:crm.view')->group(function () {
             Route::get('/crm/leave-and-license/properties', [LeaveLicenseController::class, 'properties'])->name('api.website.leave-license.properties');
             Route::get('/crm/leave-and-license/reminders', [LeaveLicenseController::class, 'reminders'])->name('api.website.leave-license.reminders');
