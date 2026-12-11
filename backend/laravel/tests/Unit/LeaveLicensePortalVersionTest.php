@@ -21,6 +21,37 @@ final class LeaveLicensePortalVersionTest extends TestCase
         self::assertSame($expected, $method->invoke($controller, $district));
     }
 
+    public function test_agreement_location_snapshot_uses_parent_project_values_and_routes_portal(): void
+    {
+        $controller = new LeaveLicenseController();
+        $method = new ReflectionMethod($controller, 'projectLocationSnapshot');
+        $method->setAccessible(true);
+
+        self::assertSame([
+            'property_district' => 'Pune',
+            'igr_portal_version' => '2.0',
+            'village_name' => 'Baner',
+            'taluka_name' => 'Haveli',
+        ], $method->invoke($controller, (object) [
+            'district' => 'Pune',
+            'village' => 'Baner',
+            'taluka' => 'Haveli',
+        ]));
+    }
+
+    public function test_agreement_location_snapshot_requires_parent_project_district(): void
+    {
+        $controller = new LeaveLicenseController();
+        $method = new ReflectionMethod($controller, 'projectLocationSnapshot');
+        $method->setAccessible(true);
+
+        self::assertNull($method->invoke($controller, (object) [
+            'district' => null,
+            'village' => 'Baner',
+            'taluka' => 'Haveli',
+        ]));
+    }
+
     public static function portalDistricts(): array
     {
         return [
