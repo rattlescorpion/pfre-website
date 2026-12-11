@@ -15,11 +15,13 @@
       proprietor: 'Saurav Ganesh Chowdhury',
       established: '2018',
 
-      // MahaRERA agent registration
-      // Registration has not yet been applied for or obtained.
+      // MahaRERA training credential. This is not an agent registration number.
       reraNumber: '',
-      reraStatus: 'Not yet applied for or obtained; training in progress',
-      licenseType: 'MahaRERA agent registration not yet obtained',
+      reraStatus: '20-hour training completed; certificate MRAT114639204 issued 4 November 2026; agent registration number not verified.',
+      trainingCertificateNumber: 'MRAT114639204',
+      trainingCertificateIssuedOn: '2026-11-04',
+      trainingCertificateUrl: '/documents/maharera-training-completion-certificate.pdf',
+      licenseType: 'MahaRERA Real Estate Agent Training Completion Certificate; not agent registration.',
 
       // Contact details
       phone: '+919326990050',
