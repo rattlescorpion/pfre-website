@@ -196,3 +196,17 @@ DROP TRIGGER IF EXISTS omni_contact_field_provenance_no_truncate ON public.omni_
 CREATE TRIGGER omni_contact_field_provenance_no_truncate
 BEFORE TRUNCATE ON public.omni_contact_field_provenance
 FOR EACH STATEMENT EXECUTE FUNCTION public.omni_reject_append_only_mutation();
+
+-- Immutable event rows cannot coexist with ON DELETE SET NULL actor FKs:
+-- preserve the actor reference and require user soft-deletion instead.
+ALTER TABLE public.omni_import_audit_events
+  DROP CONSTRAINT IF EXISTS omni_import_audit_events_actor_user_id_fkey;
+ALTER TABLE public.omni_import_audit_events
+  ADD CONSTRAINT omni_import_audit_events_actor_user_id_fkey
+  FOREIGN KEY (actor_user_id) REFERENCES public.app_users(id) ON DELETE RESTRICT;
+
+ALTER TABLE public.omni_contact_field_provenance
+  DROP CONSTRAINT IF EXISTS omni_contact_field_provenance_actor_fk;
+ALTER TABLE public.omni_contact_field_provenance
+  ADD CONSTRAINT omni_contact_field_provenance_actor_fk
+  FOREIGN KEY (recorded_by_user_id) REFERENCES public.app_users(id) ON DELETE RESTRICT;
