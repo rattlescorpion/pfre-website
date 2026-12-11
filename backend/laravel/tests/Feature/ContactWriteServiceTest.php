@@ -289,4 +289,40 @@ final class ContactWriteServiceTest extends TestCase
     }
 
 
+
+    public function test_contact_timeline_returns_only_internal_events_for_the_current_tenant(): void
+    {
+        $created = $this->service(self::ORG_A)->create($this->tenant(self::ORG_A), [
+            'first_name' => 'Timeline Contact',
+        ]);
+        $contactId = $created['contact']['id'];
+
+        DB::table('contact_timeline_events')->insert([
+            'organization_id' => self::ORG_A,
+            'contact_id' => $contactId,
+            'event_type' => 'restricted_note',
+            'title' => 'Restricted event',
+            'visibility' => 'restricted',
+            'occurred_at' => now()->addMinute(),
+            'created_at' => now(),
+        ]);
+        DB::table('contact_timeline_events')->insert([
+            'organization_id' => self::ORG_B,
+            'contact_id' => $contactId,
+            'event_type' => 'other_tenant_event',
+            'title' => 'Other tenant event',
+            'visibility' => 'internal',
+            'occurred_at' => now()->addMinutes(2),
+            'created_at' => now(),
+        ]);
+
+        $timeline = (new ContactRepository($this->tenant(self::ORG_A)))->timeline($contactId);
+
+        $this->assertCount(1, $timeline);
+        $this->assertSame('contact_created', $timeline->first()->event_type);
+        $this->assertSame('Contact created', $timeline->first()->title);
+        $this->assertCount(0, (new ContactRepository($this->tenant(self::ORG_B)))->timeline($contactId));
+    }
+
+
 }
