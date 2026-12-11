@@ -8,7 +8,7 @@ use App\Repositories\Neon\ContactRepository;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use RuntimeException;
+use Illuminate\Validation\ValidationException;
 
 final class ContactWriteService
 {
