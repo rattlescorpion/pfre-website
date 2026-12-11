@@ -73,6 +73,10 @@ class ResolveWebsiteTenantTest extends TestCase
             $table->string('intent');
             $table->string('locality');
             $table->string('price_display');
+            $table->string('project_id')->nullable();
+            $table->string('district')->nullable();
+            $table->string('taluka')->nullable();
+            $table->string('village')->nullable();
             $table->boolean('is_deleted')->default(false);
             $table->timestamps();
         });
@@ -81,6 +85,16 @@ class ResolveWebsiteTenantTest extends TestCase
             $table->string('id')->primary();
             $table->uuid('organization_id');
             $table->string('name');
+            $table->string('district')->nullable();
+            $table->string('taluka')->nullable();
+            $table->string('village')->nullable();
+            $table->string('locality')->nullable();
+            $table->string('area_name')->nullable();
+            $table->string('city')->nullable();
+            $table->string('state')->nullable();
+            $table->string('country')->nullable();
+            $table->string('postal_code')->nullable();
+            $table->string('full_address')->nullable();
             $table->timestamps();
         });
 
