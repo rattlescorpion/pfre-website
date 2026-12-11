@@ -13,6 +13,8 @@ on:
       - "tests/**"
       - "migrations/drafts/**"
       - "migrations/20261207_create_omni_import_staging.sql"
+      - "migrations/20261212_guard_omni_import_integrity.sql"
+      - "migrations/20261212_guard_omni_import_integrity.down.sql"
       - "vercel.json"
       - ".github/workflows/pfre-laravel-ci.yml"
   push:
@@ -28,6 +30,8 @@ on:
       - "tests/**"
       - "migrations/drafts/**"
       - "migrations/20261207_create_omni_import_staging.sql"
+      - "migrations/20261212_guard_omni_import_integrity.sql"
+      - "migrations/20261212_guard_omni_import_integrity.down.sql"
       - "vercel.json"
       - ".github/workflows/pfre-laravel-ci.yml"
 
@@ -203,6 +207,31 @@ jobs:
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261207_create_omni_import_staging.sql
           psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261207_create_omni_import_staging.sql
           test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('omni_import_batches','omni_import_items','omni_source_identities','omni_import_audit_events','omni_contact_field_provenance');")" = "5"
+
+      - name: Validate Omni import integrity guardrails twice
+        working-directory: .
+        run: |
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f migrations/20261212_guard_omni_import_integrity.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f migrations/20261212_guard_omni_import_integrity.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO public.organizations (id) VALUES ('00000000-0000-4000-8000-000000000011');
+          INSERT INTO public.app_users (id) VALUES ('00000000-0000-4000-8000-000000000012');
+          INSERT INTO public.omni_import_batches (id, organization_id, source_type, status, item_count)
+            VALUES ('00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000011', 'android_contacts_vcf', 'staged', 1);
+          INSERT INTO public.omni_import_items (id, organization_id, batch_id, source_item_type, item_fingerprint)
+            VALUES ('00000000-0000-4000-8000-000000000014', '00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000013', 'contact', repeat('a',64));
+          INSERT INTO public.omni_import_audit_events (organization_id, batch_id, item_id, actor_user_id, event_type)
+            VALUES ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000014', '00000000-0000-4000-8000-000000000012', 'batch_created');
+          SQL
+          if psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "UPDATE public.omni_import_audit_events SET event_type='item_edited';" >/dev/null 2>&1; then echo "Audit mutation unexpectedly succeeded"; exit 1; fi
+          if psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "UPDATE public.omni_import_batches SET status='completed' WHERE id='00000000-0000-4000-8000-000000000013';" >/dev/null 2>&1; then echo "Invalid batch transition unexpectedly succeeded"; exit 1; fi
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "UPDATE public.omni_import_batches SET status='processing' WHERE id='00000000-0000-4000-8000-000000000013';"
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "UPDATE public.omni_import_batches SET status='ready_for_review', approved_count=1 WHERE id='00000000-0000-4000-8000-000000000013';"
+          if psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "UPDATE public.omni_import_batches SET approved_count=0 WHERE id='00000000-0000-4000-8000-000000000013';" >/dev/null 2>&1; then echo "Counter decrement unexpectedly succeeded"; exit 1; fi
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "UPDATE public.omni_import_items SET review_status='needs_review' WHERE id='00000000-0000-4000-8000-000000000014';"
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "UPDATE public.omni_import_items SET review_status='approved', encrypted_payload=decode('0102','hex'), encryption_key_version='ci-key-v1' WHERE id='00000000-0000-4000-8000-000000000014';"
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "UPDATE public.omni_import_items SET review_status='committed', committed_at=CURRENT_TIMESTAMP WHERE id='00000000-0000-4000-8000-000000000014';"
+          if psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "UPDATE public.omni_import_items SET safe_preview='{"tampered":true}'::jsonb WHERE id='00000000-0000-4000-8000-000000000014';" >/dev/null 2>&1; then echo "Terminal item mutation unexpectedly succeeded"; exit 1; fi
 
       - name: Validate Preview-only ownership SQL against isolated canonical-schema fixtures
         working-directory: .
