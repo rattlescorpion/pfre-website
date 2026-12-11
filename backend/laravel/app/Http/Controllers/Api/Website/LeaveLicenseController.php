@@ -15,7 +15,11 @@ final class LeaveLicenseController extends BaseApiController
 {
     private function igrPortalVersion(string $district): string
     {
-        return in_array($district, ['Mumbai City', 'Mumbai Suburban', 'Pune'], true) ? '2.0' : '1.9';
+        $district = mb_strtolower(trim($district));
+
+        return in_array($district, ['mumbai city', 'mumbai suburban', 'pune', 'pune district'], true)
+            ? '2.0'
+            : '1.9';
     }
 
     private function tenant(Request $request): array
@@ -173,7 +177,7 @@ final class LeaveLicenseController extends BaseApiController
                 'Ahilyanagar','Akola','Amravati','Beed','Bhandara','Buldhana','Chandrapur',
                 'Chhatrapati Sambhajinagar','Dharashiv','Dhule','Gadchiroli','Gondia','Hingoli',
                 'Jalgaon','Jalna','Kolhapur','Latur','Mumbai City','Mumbai Suburban','Nagpur',
-                'Nanded','Nandurbar','Nashik','Palghar','Parbhani','Pune','Raigad','Ratnagiri',
+                'Nanded','Nandurbar','Nashik','Palghar','Parbhani','Pune','Pune District','Raigad','Ratnagiri',
                 'Sangli','Satara','Sindhudurg','Solapur','Thane','Wardha','Washim','Yavatmal',
             ])],
             'village_name' => ['nullable', 'string', 'max:160'],
