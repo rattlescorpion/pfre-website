@@ -21,6 +21,7 @@ final class PropertyRepository extends TenantScopedReadRepository
     protected function query(): Builder
     {
         return parent::query()
+            ->select('properties.*')
             ->addSelect([
                 DB::raw("(SELECT pr.name FROM projects pr WHERE pr.id = properties.project_id AND pr.organization_id = properties.organization_id LIMIT 1) AS project_name"),
                 DB::raw("COALESCE((SELECT NULLIF(pr.district, '') FROM projects pr WHERE pr.id = properties.project_id AND pr.organization_id = properties.organization_id LIMIT 1), NULLIF(properties.district, '')) AS display_district"),
