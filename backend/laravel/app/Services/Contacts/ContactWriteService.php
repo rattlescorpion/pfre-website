@@ -217,7 +217,7 @@ final class ContactWriteService
             ->exists();
 
         if (!$exists) {
-            throw new RuntimeException('Assigned team member must belong to the same organization.');
+            throw ValidationException::withMessages(['assigned_team_member_id' => 'Select a team member belonging to your organization.']);
         }
     }
 
@@ -241,7 +241,7 @@ final class ContactWriteService
             ->first();
 
         if ($existing !== null) {
-            DB::table('contact_phone_numbers')->where('id', $existing->id)->update(['is_primary' => true]);
+            DB::table('contact_phone_numbers')->where('organization_id', $organizationId)->where('contact_id', $contactId)->where('id', $existing->id)->update(['is_primary' => true]);
             return;
         }
 
@@ -260,6 +260,12 @@ final class ContactWriteService
     private function syncWhatsappPhone(string $organizationId, string $contactId, mixed $phone): void
     {
         $phone = $this->nullableTrim($phone);
+        DB::table('contact_phone_numbers')
+            ->where('organization_id', $organizationId)
+            ->where('contact_id', $contactId)
+            ->where('is_whatsapp', true)
+            ->update(['is_whatsapp' => false]);
+
         if ($phone === null) {
             return;
         }
@@ -271,7 +277,7 @@ final class ContactWriteService
             ->first();
 
         if ($existing !== null) {
-            DB::table('contact_phone_numbers')->where('id', $existing->id)->update(['is_whatsapp' => true]);
+            DB::table('contact_phone_numbers')->where('organization_id', $organizationId)->where('contact_id', $contactId)->where('id', $existing->id)->update(['is_whatsapp' => true]);
             return;
         }
 
@@ -307,7 +313,7 @@ final class ContactWriteService
             ->first();
 
         if ($existing !== null) {
-            DB::table('contact_email_addresses')->where('id', $existing->id)->update(['is_primary' => true]);
+            DB::table('contact_email_addresses')->where('organization_id', $organizationId)->where('contact_id', $contactId)->where('id', $existing->id)->update(['is_primary' => true]);
             return;
         }
 
