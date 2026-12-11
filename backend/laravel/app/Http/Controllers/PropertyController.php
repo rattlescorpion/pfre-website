@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Repositories\Neon\PropertyRepository;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,31 +14,18 @@ use Illuminate\View\View;
 
 final class PropertyController extends Controller
 {
-    public function index(TenantContext $tenant): View
+    public function index(PropertyRepository $properties): View
     {
-        $properties = DB::table('properties as p')
-            ->leftJoin('projects as pr', function ($join) {
-                $join->on('pr.id', '=', 'p.project_id')->on('pr.organization_id', '=', 'p.organization_id');
-            })
-            ->select([
-                'p.id',
-                'p.title as name',
-                'p.property_type as type',
-                'p.price_display as price',
-                'p.locality',
-                'pr.name as project_name',
-                'pr.district',
-                'pr.taluka',
-                'pr.village',
-                'p.intent',
-            ])
-            ->where('p.organization_id', $tenant->organizationId())
-            ->where('p.is_deleted', false)
-            ->orderByDesc('p.created_at')
-            ->limit(200)
-            ->get();
+        $rows = $properties->list(200);
+        $list = $rows->map(static function ($property): object {
+            $property->name = $property->title;
+            $property->type = $property->property_type;
+            $property->price = $property->price_display;
+            $property->locality = $property->display_locality;
+            return $property;
+        });
 
-        return view('properties.index', compact('properties'));
+        return view('properties.index', ['properties' => $list]);
     }
 
     public function create(TenantContext $tenant): View
