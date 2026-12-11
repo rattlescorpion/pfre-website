@@ -160,11 +160,11 @@
     const districtSelect = document.getElementById('ll-district');
     const portalVersion = document.getElementById('ll-portal-version');
     const portalDescription = document.getElementById('ll-portal-description');
-    const version20Districts = new Set(['Mumbai City', 'Mumbai Suburban', 'Pune']);
+    const version20Districts = new Set(['mumbai city', 'mumbai suburban', 'pune', 'pune district']);
     function updatePortalRoute() {
-        const district = districtSelect.value;
-        if (!district) { portalVersion.textContent = 'Select a district'; return; }
-        const version = version20Districts.has(district) ? '2.0' : '1.9';
+        const district = districtSelect.value.trim();
+        if (!district) { portalVersion.textContent = 'Select a property with Project 360 district'; return; }
+        const version = version20Districts.has(district.toLowerCase()) ? '2.0' : '1.9';
         portalVersion.textContent = version;
         portalDescription.textContent = version === '2.0'
             ? district + ' is currently routed to eRegistration Leave & Licence 2.0.'
