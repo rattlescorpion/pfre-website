@@ -236,18 +236,20 @@ final class ContactWriteServiceTest extends TestCase
 
         $request = Request::create('/api/website/v1/contacts', 'POST', $payload);
         $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
-        $created = (new ContactController($this->service(self::ORG_A)))->store($request, new TenantContext($request));
+        $tenant = $this->tenant(self::ORG_A);
+        $controller = new ContactController($this->service(self::ORG_A));
+        $created = $controller->store($request, $tenant);
         $this->assertSame(201, $created->getStatusCode());
 
         $duplicateRequest = Request::create('/api/website/v1/contacts', 'POST', $payload);
         $duplicateRequest->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
-        $duplicate = (new ContactController($this->service(self::ORG_A)))->store($duplicateRequest, new TenantContext($duplicateRequest));
+        $duplicate = $controller->store($duplicateRequest, $tenant);
         $this->assertSame(409, $duplicate->getStatusCode());
         $this->assertArrayHasKey('duplicate_candidates', $duplicate->getData(true)['errors']);
 
         $confirmedRequest = Request::create('/api/website/v1/contacts', 'POST', $payload + ['confirm_duplicate' => true]);
         $confirmedRequest->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
-        $confirmed = (new ContactController($this->service(self::ORG_A)))->store($confirmedRequest, new TenantContext($confirmedRequest));
+        $confirmed = $controller->store($confirmedRequest, $tenant);
         $this->assertSame(201, $confirmed->getStatusCode());
         $this->assertSame(2, DB::table('contacts')->where('organization_id', self::ORG_A)->count());
     }
