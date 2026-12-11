@@ -66,7 +66,7 @@ Regression coverage verifies:
 - A same-ID project in another organization is never joined into the property response.
 - Existing property tenant isolation and soft-delete behavior remain intact.
 
-The first test iteration exposed incomplete SQLite fixtures. Those fixtures were aligned with the actual canonical Preview schema, and the corrected current-head test suite passed.
+The first test iteration exposed incomplete SQLite fixtures. Those fixtures were aligned with the actual canonical Preview schema, and the corrected current-head test suite passed. The property create action also enforces a same-organization parent Project and stores only the unit-specific address; a regression test now covers the parent link, project locality, and cross-tenant project rejection.
 
 ## Task module audit — legacy code is not route-wired
 
