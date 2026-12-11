@@ -54,6 +54,20 @@ A regression test now verifies that the web lead form uses the shared writer and
 
 This is an application write-path consolidation only; it does not alter the canonical database schema or migrate historical rows.
 
+## Project → Property inherited location — implemented on this feature branch
+
+The canonical `PropertyRepository` now returns Project 360-derived location fields using organization-matched correlated lookups. Project values take precedence over any stale property-level copied values. The property inventory now reads through that repository and displays the effective district, taluka and village; the website API property list/detail also uses the same repository and receives the additional effective location fields.
+
+The unit-specific property address remains separate from the parent project's full address. No duplicate administrative location values are written during this read-path change.
+
+Regression coverage verifies:
+- Project district/taluka/village/locality override stale property copies.
+- Project PIN and full address are exposed as inherited project fields.
+- A same-ID project in another organization is never joined into the property response.
+- Existing property tenant isolation and soft-delete behavior remain intact.
+
+The first test iteration exposed incomplete SQLite fixtures. Those fixtures were aligned with the actual canonical Preview schema, and the corrected current-head test suite passed.
+
 ## Contact 360° migration boundary
 
 The canonical ContactRepository is read-only and allowlists ordinary contact fields. It intentionally excludes PAN and raw JSON. No write repository/service was introduced by this phase.
