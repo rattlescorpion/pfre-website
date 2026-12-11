@@ -22,6 +22,9 @@ final class PropertyStoreTest extends TestCase
         parent::setUp();
 
         Schema::dropIfExists('properties');
+        Schema::dropIfExists('project_unit_configurations');
+        Schema::dropIfExists('project_floors');
+        Schema::dropIfExists('project_buildings');
         Schema::dropIfExists('projects');
 
         Schema::create('projects', function (Blueprint $table): void {
@@ -39,6 +42,28 @@ final class PropertyStoreTest extends TestCase
             $table->timestamps();
         });
 
+        Schema::create('project_buildings', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->string('project_id');
+            $table->uuid('organization_id');
+            $table->string('building_name');
+            $table->string('building_type')->default('tower');
+        });
+        Schema::create('project_floors', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->unsignedBigInteger('building_id');
+            $table->uuid('organization_id');
+            $table->string('floor_label');
+            $table->integer('floor_number')->nullable();
+        });
+        Schema::create('project_unit_configurations', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->string('project_id');
+            $table->uuid('organization_id');
+            $table->unsignedBigInteger('building_id')->nullable();
+            $table->unsignedBigInteger('floor_id')->nullable();
+            $table->string('configuration_name');
+        });
         Schema::create('properties', function (Blueprint $table): void {
             $table->string('id')->primary();
             $table->uuid('organization_id');
@@ -47,6 +72,9 @@ final class PropertyStoreTest extends TestCase
             $table->string('property_type');
             $table->string('property_category');
             $table->string('project_id')->nullable();
+            $table->unsignedBigInteger('building_id')->nullable();
+            $table->unsignedBigInteger('floor_id')->nullable();
+            $table->unsignedBigInteger('unit_configuration_id')->nullable();
             $table->string('locality');
             $table->text('address')->nullable();
             $table->string('price_display');
@@ -63,6 +91,9 @@ final class PropertyStoreTest extends TestCase
     protected function tearDown(): void
     {
         Schema::dropIfExists('properties');
+        Schema::dropIfExists('project_unit_configurations');
+        Schema::dropIfExists('project_floors');
+        Schema::dropIfExists('project_buildings');
         Schema::dropIfExists('projects');
         parent::tearDown();
     }
@@ -85,12 +116,19 @@ final class PropertyStoreTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        DB::table('project_buildings')->insert(['id' => 10, 'project_id' => 'project-a', 'organization_id' => self::ORG_A, 'building_name' => 'B Wing', 'building_type' => 'wing']);
+        DB::table('project_floors')->insert(['id' => 100, 'building_id' => 10, 'organization_id' => self::ORG_A, 'floor_label' => '12th Floor', 'floor_number' => 12]);
+        DB::table('project_unit_configurations')->insert(['id' => 1000, 'project_id' => 'project-a', 'organization_id' => self::ORG_A, 'building_id' => 10, 'floor_id' => 100, 'configuration_name' => '2 BHK']);
+
         $request = Request::create('/inventory/properties', 'POST', [
             'name' => '2 BHK Apartment',
             'type' => 'flat_apartment',
             'intent' => 'buy',
             'price' => '12500000',
             'project_id' => 'project-a',
+            'building_id' => 10,
+            'floor_id' => 100,
+            'unit_configuration_id' => 1000,
             'address' => 'Flat 1204, B Wing',
         ]);
         $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
@@ -103,6 +141,44 @@ final class PropertyStoreTest extends TestCase
         $this->assertSame('project-a', $property->project_id);
         $this->assertSame('Malad West', $property->locality);
         $this->assertSame('Flat 1204, B Wing', $property->address);
+        $this->assertSame(10, (int) $property->building_id);
+        $this->assertSame(100, (int) $property->floor_id);
+        $this->assertSame(1000, (int) $property->unit_configuration_id);
+    }
+
+
+    public function test_property_creation_rejects_a_floor_from_a_different_building(): void
+    {
+        DB::table('projects')->insert([
+            'id' => 'project-a',
+            'organization_id' => self::ORG_A,
+            'name' => 'Project A',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('project_buildings')->insert([
+            ['id' => 10, 'project_id' => 'project-a', 'organization_id' => self::ORG_A, 'building_name' => 'Tower A'],
+            ['id' => 11, 'project_id' => 'project-a', 'organization_id' => self::ORG_A, 'building_name' => 'Tower B'],
+        ]);
+        DB::table('project_floors')->insert([
+            'id' => 100, 'building_id' => 11, 'organization_id' => self::ORG_A, 'floor_label' => '10th Floor',
+        ]);
+
+        $request = Request::create('/inventory/properties', 'POST', [
+            'name' => 'Invalidly linked unit',
+            'type' => 'flat_apartment',
+            'intent' => 'buy',
+            'project_id' => 'project-a',
+            'building_id' => 10,
+            'floor_id' => 100,
+        ]);
+        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+
+        $response = app(PropertyController::class)->store($request, new TenantContext($request));
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame(0, DB::table('properties')->count());
+        $this->assertNotNull(session('errors')->first('floor_id'));
     }
 
     public function test_property_creation_rejects_a_project_owned_by_another_organization(): void
