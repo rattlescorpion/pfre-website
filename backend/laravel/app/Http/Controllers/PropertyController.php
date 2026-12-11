@@ -35,7 +35,24 @@ final class PropertyController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'district', 'taluka', 'village', 'locality', 'city', 'state', 'postal_code', 'full_address']);
 
-        return view('properties.create', compact('projects'));
+        $buildings = DB::table('project_buildings')
+            ->where('organization_id', $tenant->organizationId())
+            ->orderBy('building_name')
+            ->get(['id', 'project_id', 'building_name', 'building_type', 'parent_building_id']);
+        $floors = DB::table('project_floors')
+            ->join('project_buildings', function ($join) use ($tenant): void {
+                $join->on('project_buildings.id', '=', 'project_floors.building_id')
+                    ->where('project_buildings.organization_id', '=', $tenant->organizationId());
+            })
+            ->where('project_floors.organization_id', $tenant->organizationId())
+            ->orderBy('project_floors.floor_number')
+            ->get(['project_floors.id', 'project_floors.building_id', 'project_floors.floor_label', 'project_floors.floor_number']);
+        $configurations = DB::table('project_unit_configurations')
+            ->where('organization_id', $tenant->organizationId())
+            ->orderBy('configuration_name')
+            ->get(['id', 'project_id', 'building_id', 'floor_id', 'configuration_name', 'series_label', 'bedroom_count', 'configuration_code']);
+
+        return view('properties.create', compact('projects', 'buildings', 'floors', 'configurations'));
     }
 
     public function store(Request $request, TenantContext $tenant): RedirectResponse
@@ -46,6 +63,9 @@ final class PropertyController extends Controller
             'intent' => ['required', 'in:buy,rent,commercial,lease'],
             'price' => ['nullable', 'numeric', 'min:0'],
             'project_id' => ['required', 'string', 'max:255'],
+            'building_id' => ['nullable', 'integer', 'min:1'],
+            'floor_id' => ['nullable', 'integer', 'min:1'],
+            'unit_configuration_id' => ['nullable', 'integer', 'min:1'],
             'address' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -55,6 +75,40 @@ final class PropertyController extends Controller
             ->first(['id', 'name', 'district', 'taluka', 'village', 'locality', 'full_address']);
         if ($project === null) {
             return back()->withErrors(['project_id' => 'Select a project belonging to your organisation.'])->withInput();
+        }
+
+        $buildingId = $data['building_id'] ?? null;
+        $floorId = $data['floor_id'] ?? null;
+        $configurationId = $data['unit_configuration_id'] ?? null;
+
+        if ($floorId !== null && $buildingId === null) {
+            return back()->withErrors(['floor_id' => 'Select a building before selecting a floor.'])->withInput();
+        }
+        if ($buildingId !== null && ! DB::table('project_buildings')
+            ->where('organization_id', $tenant->organizationId())
+            ->where('project_id', $project->id)
+            ->where('id', $buildingId)
+            ->exists()) {
+            return back()->withErrors(['building_id' => 'Select a building belonging to the selected project.'])->withInput();
+        }
+        if ($floorId !== null && ! DB::table('project_floors')
+            ->where('organization_id', $tenant->organizationId())
+            ->where('building_id', $buildingId)
+            ->where('id', $floorId)
+            ->exists()) {
+            return back()->withErrors(['floor_id' => 'Select a floor belonging to the selected building.'])->withInput();
+        }
+        if ($configurationId !== null) {
+            $configuration = DB::table('project_unit_configurations')
+                ->where('organization_id', $tenant->organizationId())
+                ->where('project_id', $project->id)
+                ->where('id', $configurationId)
+                ->first();
+            if ($configuration === null
+                || ($configuration->building_id !== null && (string) $configuration->building_id !== (string) $buildingId)
+                || ($configuration->floor_id !== null && (string) $configuration->floor_id !== (string) $floorId)) {
+                return back()->withErrors(['unit_configuration_id' => 'Select a unit configuration consistent with the selected project, building and floor.'])->withInput();
+            }
         }
 
         $priceDisplay = isset($data['price']) && $data['price'] !== ''
@@ -72,6 +126,9 @@ final class PropertyController extends Controller
             'property_type' => $data['type'],
             'property_category' => 'private',
             'project_id' => $project->id,
+            'building_id' => $buildingId,
+            'floor_id' => $floorId,
+            'unit_configuration_id' => $configurationId,
             'locality' => $project->locality ?? '',
             'address' => $fullAddress,
             'price_display' => $priceDisplay,
