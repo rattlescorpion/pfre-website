@@ -118,6 +118,9 @@ final class ContactWriteService
                     $changes[$field] = trim($changes[$field]);
                 }
             }
+            if (array_key_exists('primary_phone', $changes)) {
+                $changes['primary_phone'] = trim((string) ($changes['primary_phone'] ?? ''));
+            }
 
             if (array_key_exists('first_name', $changes) || array_key_exists('last_name', $changes) || (array_key_exists('display_name', $changes) && trim((string) $changes['display_name']) === '')) {
                 $first = $changes['first_name'] ?? $current->first_name;
