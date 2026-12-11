@@ -22,6 +22,21 @@ final class LeaveLicenseController extends BaseApiController
             : '1.9';
     }
 
+    private function projectLocationSnapshot(object $project): ?array
+    {
+        $district = trim((string) ($project->district ?? ''));
+        if ($district === '') {
+            return null;
+        }
+
+        return [
+            'property_district' => $district,
+            'igr_portal_version' => $this->igrPortalVersion($district),
+            'village_name' => $project->village ?: null,
+            'taluka_name' => $project->taluka ?: null,
+        ];
+    }
+
     private function tenant(Request $request): array
     {
         $tenant = $request->attributes->get('website_tenant');
@@ -173,15 +188,6 @@ final class LeaveLicenseController extends BaseApiController
         $tenant = $this->tenant($request);
         $data = $request->validate([
             'property_id' => ['required', 'string', 'max:100'],
-            'property_district' => ['sometimes', 'nullable', Rule::in([
-                'Ahilyanagar','Akola','Amravati','Beed','Bhandara','Buldhana','Chandrapur',
-                'Chhatrapati Sambhajinagar','Dharashiv','Dhule','Gadchiroli','Gondia','Hingoli',
-                'Jalgaon','Jalna','Kolhapur','Latur','Mumbai City','Mumbai Suburban','Nagpur',
-                'Nanded','Nandurbar','Nashik','Palghar','Parbhani','Pune','Pune District','Raigad','Ratnagiri',
-                'Sangli','Satara','Sindhudurg','Solapur','Thane','Wardha','Washim','Yavatmal',
-            ])],
-            'village_name' => ['nullable', 'string', 'max:160'],
-            'taluka_name' => ['nullable', 'string', 'max:160'],
             'police_station_name' => ['nullable', 'string', 'max:160'],
             'agreement_type' => ['required', Rule::in(['standard', 'heavy_deposit', 'commercial', 'other'])],
             'commencement_date' => ['nullable', 'date'],
@@ -222,26 +228,21 @@ final class LeaveLicenseController extends BaseApiController
             return $this->sendError('Property not found in the active organisation.', [], 422);
         }
 
-        $propertyDistrict = $property->district ?: ($data['property_district'] ?? null);
-        if (!$propertyDistrict) {
+        $location = $this->projectLocationSnapshot($property);
+        if ($location === null) {
             return $this->sendError('Set the district on the parent Project 360 record before creating this Leave and Licence agreement.', [], 422);
         }
-        if (!empty($property->district) && !empty($data['property_district']) && $property->district !== $data['property_district']) {
-            return $this->sendError('The selected district does not match the parent Project 360 location. Update the Project 360 record first.', [], 422);
-        }
-        $villageName = $property->village ?: ($data['village_name'] ?? null);
-        $talukaName = $property->taluka ?: ($data['taluka_name'] ?? null);
 
         $id = (string) \Illuminate\Support\Str::uuid();
-        DB::transaction(function () use ($tenant, $data, $id, $propertyDistrict, $villageName, $talukaName): void {
+        DB::transaction(function () use ($tenant, $data, $id, $location): void {
             DB::table('public.leave_license_agreements')->insert([
                 'id' => $id,
                 'organization_id' => $tenant['organization_id'],
                 'property_id' => $data['property_id'],
-                'property_district' => $propertyDistrict,
-                'igr_portal_version' => $this->igrPortalVersion($propertyDistrict),
-                'village_name' => $villageName,
-                'taluka_name' => $talukaName,
+                'property_district' => $location['property_district'],
+                'igr_portal_version' => $location['igr_portal_version'],
+                'village_name' => $location['village_name'],
+                'taluka_name' => $location['taluka_name'],
                 'police_station_name' => $data['police_station_name'] ?? null,
                 'agreement_type' => $data['agreement_type'],
                 'status' => 'draft',
@@ -290,15 +291,6 @@ final class LeaveLicenseController extends BaseApiController
         $data = $request->validate([
             'status' => ['sometimes', Rule::in(['data_ready','draft_reviewed','awaiting_payment','payment_confirmed','awaiting_execution','executed','submitted','objection_correction','successfully_registered','closed','cancelled'])],
             'agreement_ref' => ['sometimes', 'nullable', 'string', 'max:120'],
-            'property_district' => ['sometimes', Rule::in([
-                'Ahilyanagar','Akola','Amravati','Beed','Bhandara','Buldhana','Chandrapur',
-                'Chhatrapati Sambhajinagar','Dharashiv','Dhule','Gadchiroli','Gondia','Hingoli',
-                'Jalgaon','Jalna','Kolhapur','Latur','Mumbai City','Mumbai Suburban','Nagpur',
-                'Nanded','Nandurbar','Nashik','Palghar','Parbhani','Pune','Pune District','Raigad','Ratnagiri',
-                'Sangli','Satara','Sindhudurg','Solapur','Thane','Wardha','Washim','Yavatmal',
-            ])],
-            'village_name' => ['sometimes', 'nullable', 'string', 'max:160'],
-            'taluka_name' => ['sometimes', 'nullable', 'string', 'max:160'],
             'police_station_name' => ['sometimes', 'nullable', 'string', 'max:160'],
             'registration_receipt_number' => ['sometimes', 'nullable', 'string', 'max:120'],
             'registration_receipt_date' => ['sometimes', 'nullable', 'date'],
@@ -341,14 +333,33 @@ final class LeaveLicenseController extends BaseApiController
             'internal_notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
 
-        $current = DB::table('public.leave_license_agreements')
-            ->where('organization_id', $tenant['organization_id'])
-            ->where('id', $agreementId)
-            ->whereNull('deleted_at')
-            ->first(['status', 'government_registration_number']);
+        $current = DB::table('public.leave_license_agreements as a')
+            ->join('public.properties as p', function ($join) {
+                $join->on('p.id', '=', 'a.property_id')->on('p.organization_id', '=', 'a.organization_id');
+            })
+            ->leftJoin('public.projects as pr', function ($join) {
+                $join->on('pr.id', '=', 'p.project_id')->on('pr.organization_id', '=', 'p.organization_id');
+            })
+            ->where('a.organization_id', $tenant['organization_id'])
+            ->where('a.id', $agreementId)
+            ->whereNull('a.deleted_at')
+            ->where('p.is_deleted', false)
+            ->first([
+                'a.status', 'a.government_registration_number',
+                'pr.district as project_district', 'pr.taluka as project_taluka', 'pr.village as project_village',
+            ]);
 
         if ($current === null) {
             return $this->sendError('Agreement not found.', [], 404);
+        }
+
+        $location = $this->projectLocationSnapshot((object) [
+            'district' => $current->project_district,
+            'taluka' => $current->project_taluka,
+            'village' => $current->project_village,
+        ]);
+        if ($location === null) {
+            return $this->sendError('Set the district on the parent Project 360 record before updating this Leave and Licence agreement.', [], 422);
         }
 
         if (isset($data['status']) && $data['status'] !== $current->status) {
@@ -376,11 +387,12 @@ final class LeaveLicenseController extends BaseApiController
             }
         }
 
-        DB::transaction(function () use ($tenant, $data, $agreementId, $current): void {
+        DB::transaction(function () use ($tenant, $data, $agreementId, $current, $location): void {
             $changes = $data;
-            if (array_key_exists('property_district', $changes)) {
-                $changes['igr_portal_version'] = $this->igrPortalVersion($changes['property_district']);
-            }
+            $changes['property_district'] = $location['property_district'];
+            $changes['igr_portal_version'] = $location['igr_portal_version'];
+            $changes['village_name'] = $location['village_name'];
+            $changes['taluka_name'] = $location['taluka_name'];
             if (array_key_exists('charge_allocation', $changes)) {
                 $changes['charge_allocation'] = json_encode($changes['charge_allocation']);
             }
