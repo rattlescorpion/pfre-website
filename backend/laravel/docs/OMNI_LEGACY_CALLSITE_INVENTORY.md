@@ -68,6 +68,12 @@ Regression coverage verifies:
 
 The first test iteration exposed incomplete SQLite fixtures. Those fixtures were aligned with the actual canonical Preview schema, and the corrected current-head test suite passed. The property create action also enforces a same-organization parent Project and stores only the unit-specific address; a regression test now covers the parent link, project locality, and cross-tenant project rejection.
 
+## Leave & License portal district routing — corrected on this feature branch
+
+The agreement workflow derives its district from the linked property's parent Project 360 record. The IGR portal selector now routes Mumbai City, Mumbai Suburban, Pune and Pune District to portal 2.0; all other validated Maharashtra districts remain on portal 1.9. Both Pune labels are accepted to preserve compatibility with existing records while supporting the explicit district label. The selector trims whitespace and compares case-insensitively. A focused unit test covers the supported districts and a legacy-portal district.
+
+The portal selector is guidance metadata only; it does not submit agreements to either government portal or claim that registration is complete. The agreement remains governed by its explicit workflow status and government registration evidence.
+
 ## Task module audit — legacy code is not route-wired
 
 The current Laravel `routes/web.php` and `routes/api.php` do not register the legacy `Crm\\TaskController` or any task endpoints. The legacy controller, request, service and repository still reference incompatible tables/columns:
@@ -108,7 +114,7 @@ Before expanding Contact import and identity/name/address workflows:
 1. Extract shared tenant-scoped Lead write service for web and API endpoints, including activity logging and regression tests.
 2. Expand Contact 360° import and identity/name/address workflows only after provenance, privacy and matching rules are documented and tested.
 3. Review `OMNI_TASK_360_DESIGN.md`, then implement only after permission, assignment and reminder semantics are approved; keep legacy task classes and the April 2026 migration isolated.
-4. Complete PropertyController read/write review, especially Project → Property inherited location fields and project/building/floor consistency.
+4. Complete PropertyController read/write review, especially Project → Property inherited location fields and project/building/floor consistency; keep the Leave & License portal district routing covered by regression tests.
 5. Search all Laravel source, Blade, JS, scheduled jobs and command handlers for remaining references to legacy `leads`, `clients`, `employees`, `invoices`, `leases` and `tasks`.
 6. Remove legacy repositories/models only after reference inventory, data reconciliation, regression tests and deployment evidence are complete.
 
