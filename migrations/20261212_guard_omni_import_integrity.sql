@@ -208,6 +208,8 @@ ALTER TABLE public.omni_import_audit_events
 ALTER TABLE public.omni_contact_field_provenance
   DROP CONSTRAINT IF EXISTS omni_contact_field_provenance_actor_fk;
 ALTER TABLE public.omni_contact_field_provenance
+  DROP CONSTRAINT IF EXISTS omni_contact_field_provenance_recorded_by_user_id_fkey;
+ALTER TABLE public.omni_contact_field_provenance
   ADD CONSTRAINT omni_contact_field_provenance_actor_fk
   FOREIGN KEY (recorded_by_user_id) REFERENCES public.app_users(id) ON DELETE RESTRICT;
 
