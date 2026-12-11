@@ -14,7 +14,7 @@ The Neon Preview branch `br-jolly-morning-bev7eorj` already contains the followi
 - `omni_source_identities`
 - `omni_contact_field_provenance`
 
-All five tables had zero rows at audit time. Their existing constraints enforce supported source types, batch/item tenant consistency, contact ownership, idempotency within a batch, allowed review states, source-identity uniqueness and SHA-256 value hashes. Do not recreate these tables or introduce a parallel import schema.
+All five tables had zero rows at audit time. Their existing constraints enforce supported source types, batch/item tenant consistency, contact ownership, idempotency within a batch, allowed review states, source-identity uniqueness and SHA-256 value hashes. Audit event ID is identity-generated. A trigger inspection found no non-internal triggers on these tables; immutability, legal state transitions and counter consistency therefore need application enforcement and a separate database-hardening gate. Do not recreate these tables or introduce a parallel import schema.
 
 The same read-only aggregate check found zero rows in legacy `pfre_leads` and one row in canonical `pfre_crm_leads` for the inspected Preview database. This is a Preview-only observation, not a statement about Production or other branches. It means there is currently no legacy lead population on this Preview branch to reconcile; preserve the legacy table and repeat the report against the intended target before any future migration.
 
@@ -52,7 +52,7 @@ Status transitions must be enforced by the application; clients must not set cou
 
 ### Audit, identity and field provenance
 
-- Append an `omni_import_audit_events` row for each batch/item creation, review decision, edit, commit, merge approval/reversal and terminal batch transition. Audit events are append-only.
+- Append an `omni_import_audit_events` row for each batch/item creation, review decision, edit, commit, merge approval/reversal and terminal batch transition. Its `id` is database-generated identity. The Preview audit found no non-internal triggers on these five tables, so append-only behavior is **not database-enforced** by a trigger in this branch; enforce it through application permissions/repositories and add a database-level immutability control before Production release.
 - `omni_source_identities` uniquely binds one source account + source identity hash to one tenant Contact. Never infer a cross-account identity match solely from a phone number.
 - `omni_contact_field_provenance` records the source batch/item and SHA-256 of the normalized source value for each field path. Verification state is one of `unverified`, `verified`, `rejected`.
 
