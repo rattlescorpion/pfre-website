@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Website\PropertyStructureController;
 use App\Http\Controllers\Api\Website\ProjectStructureController;
 use App\Http\Controllers\Api\Website\TenantReadController;
 use App\Http\Controllers\Api\Website\CrmLeadController;
+use App\Http\Controllers\Api\Website\ContactController;
 use App\Http\Controllers\Api\Website\CrmNotificationController;
 use App\Http\Controllers\Api\Website\LeaveLicenseController;
 use Illuminate\Http\Request;
