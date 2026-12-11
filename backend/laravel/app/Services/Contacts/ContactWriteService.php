@@ -196,13 +196,35 @@ final class ContactWriteService
             ->select(['id', 'display_name', 'primary_phone', 'email', 'contact_type', 'life_status'])
             ->where('organization_id', $organizationId)
             ->whereNull('deleted_at')
-            ->where(function ($query) use ($phone, $email): void {
+            ->where(function ($matches) use ($organizationId, $phone, $email): void {
                 if ($phone !== '') {
-                    $query->where('primary_phone', $phone)->orWhere('wa_phone', $phone);
+                    $matches->where(function ($phoneMatch) use ($organizationId, $phone): void {
+                        $phoneMatch
+                            ->where('primary_phone', $phone)
+                            ->orWhere('wa_phone', $phone)
+                            ->orWhereExists(function ($normalized) use ($organizationId, $phone): void {
+                                $normalized->selectRaw('1')
+                                    ->from('contact_phone_numbers as cpn')
+                                    ->whereColumn('cpn.contact_id', 'contacts.id')
+                                    ->where('cpn.organization_id', $organizationId)
+                                    ->where('cpn.phone_number', $phone);
+                            });
+                    });
                 }
+
                 if ($email !== '') {
-                    $method = $phone !== '' ? 'orWhereRaw' : 'whereRaw';
-                    $query->{$method}('LOWER(email) = ?', [$email]);
+                    $method = $phone !== '' ? 'orWhere' : 'where';
+                    $matches->{$method}(function ($emailMatch) use ($organizationId, $email): void {
+                        $emailMatch
+                            ->whereRaw('LOWER(email) = ?', [$email])
+                            ->orWhereExists(function ($normalized) use ($organizationId, $email): void {
+                                $normalized->selectRaw('1')
+                                    ->from('contact_email_addresses as cea')
+                                    ->whereColumn('cea.contact_id', 'contacts.id')
+                                    ->where('cea.organization_id', $organizationId)
+                                    ->whereRaw('LOWER(cea.email_address) = ?', [$email]);
+                            });
+                    });
                 }
             })
             ->orderBy('display_name')
