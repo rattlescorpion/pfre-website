@@ -134,7 +134,7 @@
                 <textarea name="internal_notes" rows="2" maxlength="5000" class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"></textarea>
             </label>
             <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-3">
-                <button type="submit" id="ll-submit" class="inline-flex items-center rounded-lg bg-primary-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-800 disabled:opacity-50">Create Draft Record</button>
+                <button type="submit" id="ll-submit" disabled class="inline-flex items-center rounded-lg bg-primary-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-800 disabled:opacity-50">Create Draft Record</button>
                 <span class="text-xs text-gray-500">PAN, Aadhaar OTPs and biometric data are not collected in this workspace.</span>
             </div>
         </form>
@@ -339,6 +339,7 @@
         try {
             await request('/crm/leave-and-license', {method:'POST', body:JSON.stringify(data)});
             form.reset();
+            applyPropertyLocation();
             await loadAgreements();
         } catch (error) { showError(error.message); }
         finally { submit.disabled = false; }
