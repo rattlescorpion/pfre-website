@@ -40,6 +40,20 @@ Two confirmed live controllers write to the same canonical `pfre_crm_leads` tabl
 
 Next change should extract a tenant-aware Lead command/write service with explicit input DTOs for web and API, normalize budget/locality/follow-up fields, and write the lead plus activity event in one transaction. Preserve each endpoint's external request/response contract. Do not route through the old `LeadRepository`.
 
+## CRM Lead shared write service — implemented on this feature branch
+
+The web lead form and API now call `App\\Services\\Crm\\CrmLeadWriteService` for create, update and archive operations. The service:
+- derives tenant scope only from the injected `TenantContext`;
+- writes to `pfre_crm_leads` and records activity in `pfre_crm_lead_activity` in the same transaction;
+- normalizes web-form budget bounds and locality before calling the service, preserving the web form's request contract;
+- preserves API validation and response envelopes;
+- normalizes follow-up instants to UTC while retaining the Asia/Kolkata calendar date;
+- locks the tenant-scoped lead row before update/archive and preserves soft-delete behavior.
+
+A regression test now verifies that the web lead form uses the shared writer and creates an activity record. Existing API tests continue to cover create/update/archive, tenant isolation, follow-up time conversion and private legacy-payload field filtering.
+
+This is an application write-path consolidation only; it does not alter the canonical database schema or migrate historical rows.
+
 ## Contact 360° migration boundary
 
 The canonical ContactRepository is read-only and allowlists ordinary contact fields. It intentionally excludes PAN and raw JSON. No write repository/service was introduced by this phase.
