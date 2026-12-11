@@ -243,7 +243,7 @@ final class ContactWriteServiceTest extends TestCase
         $duplicateRequest->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
         $duplicate = app(ContactController::class)->store($duplicateRequest, new TenantContext($duplicateRequest));
         $this->assertSame(409, $duplicate->getStatusCode());
-        $this->assertArrayHasKey('duplicate_candidates', $duplicate->getData(true)['data']);
+        $this->assertArrayHasKey('duplicate_candidates', $duplicate->getData(true)['errors']);
 
         $confirmedRequest = Request::create('/api/website/v1/contacts', 'POST', $payload + ['confirm_duplicate' => true]);
         $confirmedRequest->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
