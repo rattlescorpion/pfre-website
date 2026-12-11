@@ -8,6 +8,7 @@ use App\Repositories\Neon\TeamMemberRepository;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -92,7 +93,7 @@ final class TeamMemberRepositoryTest extends TestCase
         string $department = 'sales',
         string $status = 'active'
     ): void {
-        Illuminate\Support\Facades\DB::table('pfre_team_members')->insert([
+        DB::table('pfre_team_members')->insert([
             'employee_code' => $employeeCode,
             'full_name' => $fullName,
             'department' => $department,
