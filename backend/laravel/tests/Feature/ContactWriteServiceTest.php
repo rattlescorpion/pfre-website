@@ -255,4 +255,38 @@ final class ContactWriteServiceTest extends TestCase
     }
 
 
+
+    public function test_duplicate_detection_checks_normalized_phone_and_email_channels(): void
+    {
+        $service = $this->service(self::ORG_A);
+        $existing = $service->create($this->tenant(self::ORG_A), [
+            'first_name' => 'Normalized Only',
+            'primary_phone' => '+919999000001',
+            'email' => 'normalized@example.com',
+        ]);
+
+        DB::table('contacts')->where('id', $existing['contact']['id'])->update([
+            'primary_phone' => '',
+            'wa_phone' => null,
+            'email' => null,
+        ]);
+
+        $duplicate = $service->create($this->tenant(self::ORG_A), [
+            'first_name' => 'Second Record',
+            'primary_phone' => '+919999000001',
+        ]);
+
+        $this->assertFalse($duplicate['created']);
+        $this->assertSame($existing['contact']['id'], $duplicate['duplicates'][0]['id']);
+
+        $emailDuplicate = $service->create($this->tenant(self::ORG_A), [
+            'first_name' => 'Third Record',
+            'email' => 'NORMALIZED@example.com',
+        ]);
+
+        $this->assertFalse($emailDuplicate['created']);
+        $this->assertSame($existing['contact']['id'], $emailDuplicate['duplicates'][0]['id']);
+    }
+
+
 }
