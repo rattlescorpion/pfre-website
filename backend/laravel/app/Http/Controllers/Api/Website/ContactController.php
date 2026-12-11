@@ -12,11 +12,7 @@ use Illuminate\Http\Request;
 
 final class ContactController extends BaseApiController
 {
-    public function __construct(private ContactWriteService $contacts)
-    {
-    }
-
-    public function store(Request $request, TenantContext $tenant): JsonResponse
+    public function store(Request $request, TenantContext $tenant, ContactWriteService $contacts): JsonResponse
     {
         $data = $request->validate([
             'prefix' => ['sometimes', 'nullable', 'string', 'max:40'],
@@ -43,7 +39,7 @@ final class ContactController extends BaseApiController
         ]);
 
         [$actorId] = $this->actor($request);
-        $result = $this->contacts->create(
+        $result = $contacts->create(
             $tenant,
             $data,
             $actorId,
@@ -61,7 +57,7 @@ final class ContactController extends BaseApiController
         return $this->sendResponse($result['contact'], 'Contact created.', 201);
     }
 
-    public function update(Request $request, string $contactId, TenantContext $tenant): JsonResponse
+    public function update(Request $request, string $contactId, TenantContext $tenant, ContactWriteService $contacts): JsonResponse
     {
         $data = $request->validate([
             'prefix' => ['sometimes', 'nullable', 'string', 'max:40'],
@@ -91,21 +87,21 @@ final class ContactController extends BaseApiController
         }
 
         [$actorId] = $this->actor($request);
-        $contact = $this->contacts->update($tenant, $contactId, $data, $actorId);
+        $contact = $contacts->update($tenant, $contactId, $data, $actorId);
 
         return $contact === null
             ? $this->sendError('Contact not found.', [], 404)
             : $this->sendResponse($contact, 'Contact updated.');
     }
 
-    public function destroy(Request $request, string $contactId, TenantContext $tenant): JsonResponse
+    public function destroy(Request $request, string $contactId, TenantContext $tenant, ContactWriteService $contacts): JsonResponse
     {
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:500'],
         ]);
 
         [$actorId] = $this->actor($request);
-        $archived = $this->contacts->archive($tenant, $contactId, $data['reason'], $actorId);
+        $archived = $contacts->archive($tenant, $contactId, $data['reason'], $actorId);
 
         return $archived
             ? $this->sendResponse(['id' => $contactId, 'archived' => true], 'Contact archived.')
