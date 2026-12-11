@@ -119,6 +119,26 @@ final class TenantReadController extends BaseApiController
             : $this->sendResponse($contact, 'Contact retrieved.');
     }
 
+    public function contactTimeline(
+        Request $request,
+        string $contactId,
+        ContactRepository $contacts
+    ): JsonResponse {
+        $limit = $this->validatedLimit($request);
+        if ($limit instanceof JsonResponse) {
+            return $limit;
+        }
+
+        if ($contacts->find($contactId) === null) {
+            return $this->sendError('Contact not found.', [], 404);
+        }
+
+        return $this->sendResponse(
+            $contacts->timeline($contactId, $limit),
+            'Contact timeline retrieved.'
+        );
+    }
+
     public function leads(Request $request, CrmLeadRepository $leads): JsonResponse
     {
         $limit = $this->validatedLimit($request);
