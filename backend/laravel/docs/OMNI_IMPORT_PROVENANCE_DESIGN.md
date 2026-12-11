@@ -68,7 +68,7 @@ Item identity fields cannot be changed; encrypted payload and key version are wr
 - `omni_import_audit_events` is append-only at the database boundary: UPDATE, DELETE and TRUNCATE are rejected. Its actor foreign key uses RESTRICT so deleting an app user cannot mutate an immutable event. Prefer soft-deletion of app users.
 - Append an audit row for each batch/item creation, review decision, edit, commit, merge approval/reversal and terminal batch transition.
 - `omni_source_identities` uniquely binds one source account + source identity hash to one tenant Contact. Never infer a cross-account identity match solely from a phone number.
-- `omni_contact_field_provenance` records source batch/item and SHA-256 of the normalized source value. Source attribution is immutable; `verification_status` may move once from `unverified` to `verified` or `rejected`. Its actor foreign key uses RESTRICT. Record each verification decision in the append-only audit stream.
+- `omni_contact_field_provenance` records source batch/item and SHA-256 of the normalized source value. Source attribution is immutable; `verification_status` may move once from `unverified` to `verified` or `rejected`. Its actor foreign key uses RESTRICT. Item reviewer references also use RESTRICT so terminal review records retain their reviewer. Prefer soft-deletion of app users. Record each verification decision in the append-only audit stream.
 
 ## 3. Guardrail rehearsal results
 
