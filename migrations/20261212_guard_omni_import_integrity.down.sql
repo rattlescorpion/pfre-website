@@ -26,3 +26,9 @@ ALTER TABLE public.omni_contact_field_provenance
 ALTER TABLE public.omni_contact_field_provenance
   ADD CONSTRAINT omni_contact_field_provenance_actor_fk
   FOREIGN KEY (recorded_by_user_id) REFERENCES public.app_users(id) ON DELETE SET NULL;
+
+ALTER TABLE public.omni_import_items
+  DROP CONSTRAINT IF EXISTS omni_import_items_reviewed_by_user_id_fkey;
+ALTER TABLE public.omni_import_items
+  ADD CONSTRAINT omni_import_items_reviewed_by_user_id_fkey
+  FOREIGN KEY (reviewed_by_user_id) REFERENCES public.app_users(id) ON DELETE SET NULL;
