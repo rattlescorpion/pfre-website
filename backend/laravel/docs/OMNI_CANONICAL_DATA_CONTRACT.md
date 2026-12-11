@@ -93,6 +93,21 @@ The inspected Preview database did not expose `public.migrations`. The repositor
 
 Decision: establish a single reproducible baseline and migration ledger in a disposable Neon branch before attempting a reset, replay, or production migration. Never run `migrate:fresh`, `db:wipe`, destructive rollback, or a legacy create-table migration against Preview/Production as a shortcut.
 
+## Implementation progress
+
+### HRMS directory read path — implemented on this feature branch
+
+The authenticated HRMS employee directory previously called the generic `EmployeeRepository`, which queried a legacy `employees` table and did not apply tenant scoping. Preview instead has `pfre_team_members`.
+
+This feature branch now:
+- adds `TeamMemberRepository`, extending the existing organization-scoped Neon read repository;
+- selects only directory-safe fields and excludes account/identity data;
+- updates `EmployeeService` to use the canonical repository;
+- updates the HRMS view to render `employee_code` and `full_name` from the canonical schema;
+- adds tests for organization isolation, field allowlisting and active sales-agent filtering.
+
+This is a read-path migration only. Employee creation, status mutation, payroll and HR identity workflows remain out of scope and must be designed separately. The old generic EmployeeRepository remains present until all its call sites are inventoried.
+
 ## Implementation order
 
 1. Freeze this contract and capture the current Preview schema as a versioned baseline.
@@ -120,4 +135,4 @@ No schema migration or Production deployment is authorized by this audit documen
 
 ## Immediate next engineering task
 
-Produce the route/service/job/view call-site inventory and identify which legacy model/repository paths are still reachable. Then migrate one module at a time, beginning with CRM leads and Contacts, without changing the existing canonical Preview tables.
+Complete the route/service/job/view call-site inventory for remaining legacy model/repository paths. Then migrate CRM leads and Contacts one module at a time, without changing the existing canonical Preview tables. HRMS directory read-path changes on this branch require CI verification before merge.
