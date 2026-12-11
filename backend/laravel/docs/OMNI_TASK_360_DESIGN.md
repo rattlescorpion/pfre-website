@@ -31,7 +31,7 @@ Suggested fields:
 - `created_by_membership_id uuid null`, `updated_by_membership_id uuid null`.
 - `created_at`, `updated_at`, `archived_at timestamptz null`, `archive_reason text null`.
 
-Tenant composite FKs should bind membership references through `(organization_id, membership_id)`. Store timestamps in UTC; display using the organization's configured timezone (Mumbai deployments default to Asia/Kolkata, not a hard-coded conversion in persistence).
+Tenant composite FKs should bind membership references through `(organization_id, membership_id)`. Store timestamps in UTC; display using `organizations.timezone` (Preview currently defaults to `Asia/Kolkata`, but each tenant may configure its own timezone).
 
 ### 2. `omni_task_assignments`
 
@@ -66,7 +66,7 @@ Append-only audit timeline:
 
 ## Authorization model
 
-Use explicit permission keys, at minimum:
+Register explicit permission keys in the existing `permissions` and `role_permissions` model, at minimum:
 - `tasks.view`, `tasks.create`, `tasks.update`, `tasks.assign`, `tasks.complete`, `tasks.archive`.
 - Add scoped policies for own tasks, assigned team, department and organization-wide administration. Do not assume `crm.view` implies task access.
 - Every read/write derives organization scope from `TenantContext`. Reject any payload `organization_id` or mismatched assignment.
