@@ -74,6 +74,7 @@ Route::prefix('website/v1')
         Route::middleware('website.permission:contacts.view')->group(function () {
             Route::get('/contacts', [TenantReadController::class, 'contacts']);
             Route::get('/contacts/{contactId}', [TenantReadController::class, 'contact']);
+            Route::get('/contacts/{contactId}/timeline', [TenantReadController::class, 'contactTimeline']);
         });
 
         Route::middleware('website.permission:contacts.manage')->group(function () {
