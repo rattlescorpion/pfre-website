@@ -68,6 +68,16 @@ Regression coverage verifies:
 
 The first test iteration exposed incomplete SQLite fixtures. Those fixtures were aligned with the actual canonical Preview schema, and the corrected current-head test suite passed.
 
+## Task module audit — legacy code is not route-wired
+
+The current Laravel `routes/web.php` and `routes/api.php` do not register the legacy `Crm\\TaskController` or any task endpoints. The legacy controller, request, service and repository still reference incompatible tables/columns:
+- `TaskRepository` targets `tasks`, with fields such as `due_date`, `assigned_by`, `lead_id`, `property_id`, `reminder_sent` and `completed_at`.
+- `StoreTaskRequest` validates foreign keys against legacy `employees`, `leads` and `properties`.
+- The April 2026 migration creates a legacy `tasks` table with `due_at`, `users` assignment and enum values that differ from both the repository and request.
+- The inspected canonical Neon Preview has no `tasks` or `pfre_crm_tasks` table. It does have `pfre_crm_lead_activity`, which is an audit timeline, not a task store.
+
+Disposition: keep the legacy task endpoints unwired. Do not run the old migration against a canonical database, do not create a shadow `tasks` table, and do not attach tasks to the legacy lead/property tables. A tenant-scoped Omni Task 360 design needs its own organization-owned task aggregate, membership/team assignment model, polymorphic or typed entity links to canonical contacts/leads/projects/properties, permission matrix, reminder/outbox semantics and lifecycle audit before implementation.
+
 ## Contact 360° write commands — implemented on this feature branch
 
 The API ContactController now delegates create, update and archive commands to `App\\Services\\Contacts\\ContactWriteService`. The service:
@@ -96,7 +106,7 @@ Before expanding Contact import and identity/name/address workflows:
 
 1. Extract shared tenant-scoped Lead write service for web and API endpoints, including activity logging and regression tests.
 2. Expand Contact 360° import and identity/name/address workflows only after provenance, privacy and matching rules are documented and tested.
-3. Inventory every task route, job, view, notification and repository call site; redesign tasks with `organization_id`, membership/team assignment and permissions before exposing them.
+3. Design Omni Task 360° as a canonical tenant-scoped aggregate before exposing routes or running migrations; keep legacy task classes and the April 2026 migration isolated.
 4. Complete PropertyController read/write review, especially Project → Property inherited location fields and project/building/floor consistency.
 5. Search all Laravel source, Blade, JS, scheduled jobs and command handlers for remaining references to legacy `leads`, `clients`, `employees`, `invoices`, `leases` and `tasks`.
 6. Remove legacy repositories/models only after reference inventory, data reconciliation, regression tests and deployment evidence are complete.
