@@ -1,35 +1,32 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace App\Services\Hrms;
 
-use App\Services\BaseService;
-use App\Repositories\Hrms\EmployeeRepository;
+use App\Repositories\Neon\TeamMemberRepository;
+use Illuminate\Support\Collection;
 
-class EmployeeService extends BaseService
+/**
+ * Read-only HRMS directory facade over the canonical, tenant-scoped team
+ * member table. Employment profile and login-account administration remain
+ * separate workflows.
+ */
+final class EmployeeService
 {
-    /**
-     * Dependency Injection: Laravel automatically provides the EmployeeRepository.
-     */
-    public function __construct(EmployeeRepository $repo)
+    public function __construct(private TeamMemberRepository $teamMembers)
     {
-        // We must call parent::__construct() to initialize the AuditService from the Base
-        parent::__construct();
-        $this->repository = $repo;
     }
 
-    /**
-     * Custom Logic: Get only active sales agents for the Lead Rotation.
-     */
-    public function getActiveSalesAgents()
+    /** @return Collection<int, object> */
+    public function getAll(): Collection
     {
-        return $this->repository->getByDepartment('sales', 'active');
+        return $this->teamMembers->list(200);
     }
 
-    /**
-     * Custom Logic: Mark an employee as 'On Leave' or 'Resigned'.
-     */
-    public function updateStatus(int $id, string $status): bool
+    /** @return Collection<int, object> */
+    public function getActiveSalesAgents(): Collection
     {
-        return $this->update($id, ['status' => $status]);
+        return $this->teamMembers->activeSalesAgents(200);
     }
 }
