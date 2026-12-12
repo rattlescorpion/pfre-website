@@ -211,7 +211,7 @@ final class CompanyRepositoryTest extends TestCase
         $detail = $this->repository(self::ORG_A)->detail($companyId);
 
         $this->assertNotNull($detail);
-        $this->assertSame('****F1Z5', $detail['registrations'][0]['registration_number_masked']);
+        $this->assertSame('***********F1Z5', $detail['registrations'][0]['registration_number_masked']);
         $this->assertArrayNotHasKey('registration_number', $detail['registrations'][0]);
         $this->assertSame('s***@example.com', $detail['communication'][0]['masked_value']);
         $serialized = json_encode($detail, JSON_THROW_ON_ERROR);
