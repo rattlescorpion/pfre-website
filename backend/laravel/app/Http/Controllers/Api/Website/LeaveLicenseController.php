@@ -167,6 +167,8 @@ final class LeaveLicenseController extends BaseApiController
             ->where('organization_id', $tenant['organization_id'])
             ->where('agreement_id', $agreementId)
             ->whereNull('deleted_at')
+            // Identity-supporting documents require a dedicated restricted-access workflow.
+            ->where('document_type', '<>', 'identity_supporting')
             ->select(['id', 'document_type', 'original_filename', 'mime_type', 'byte_size', 'created_at'])
             ->orderByDesc('created_at')->get();
 
@@ -558,7 +560,7 @@ final class LeaveLicenseController extends BaseApiController
             return $this->sendError('Private document storage is not configured for this runtime. Configure durable S3-compatible private storage before uploading.', [], 503);
         }
         $data = $request->validate([
-            'document_type' => ['required', Rule::in(['draft_agreement','executed_agreement','registration_receipt','index_ii','payment_receipt','police_intimation','identity_supporting','other'])],
+            'document_type' => ['required', Rule::in(['draft_agreement','executed_agreement','registration_receipt','index_ii','payment_receipt','police_intimation','other'])],
             'file' => ['required', 'file', 'max:15360', 'mimes:pdf,jpg,jpeg,png'],
         ]);
 
@@ -636,6 +638,8 @@ final class LeaveLicenseController extends BaseApiController
             ->where('agreement_id', $agreementId)
             ->where('id', $documentId)
             ->whereNull('deleted_at')
+            // Never expose identity-supporting files through the general CRM document permission.
+            ->where('document_type', '<>', 'identity_supporting')
             ->first(['storage_key', 'original_filename', 'mime_type']);
 
         if ($document === null) {
