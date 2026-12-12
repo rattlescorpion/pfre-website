@@ -100,3 +100,24 @@ Detailed evidence: [Stages 2–4 rehearsal report](OMNI_PRODUCTION_COMPATIBILITY
 ## 8. Remaining gates
 
 The rehearsal SQL was executed transactionally through direct Neon SQL calls. The committed Stage 2–4 SQL baseline files still require exact semantic reconciliation against the executed DDL and canonical Preview schema. Do not run those files against Production. Next, replay the exact committed artifacts in order on a fresh disposable Production clone, test cross-tenant rejection with a second synthetic organization, and exercise the actual Laravel repositories/controllers against that branch. Inspect the live website listing read path and authorized publication flow before enabling a published-only feed. Production migration, deployment, and PR merge remain blocked pending these gates.
+
+
+## 9. Fresh artifact replay and tenant-isolation verification
+
+The committed Stage 1–4 SQL files were replayed in order on a second fresh disposable branch, `br-lingering-breeze-b5z58xtq`, created directly from the untouched Production parent. All four files completed successfully.
+
+A second synthetic organization was used to test cross-tenant Project link, Team Member assignment, Contact phone, Contact email and Contact timeline inserts. All five invalid references were rejected by foreign keys; follow-up counts were zero. Synthetic data was deleted.
+
+All four original Property IDs and original field values matched the Production parent. Final replay branch counts were 4 Properties and 0 Contacts, Projects, Buildings, Floors, Unit Configurations, Team Members, phone/email/timeline records or publication events. The one PFRE organization exists only on the disposable replay branch. Production remains 0 Contacts, 4 Properties, and no Organizations table.
+
+The public catalogue code was inspected. `api/properties.js` selects database records only when `publication_status='published'`, but also reads and merges the four-entry checked-in `data/properties.json` catalogue. The four JSON catalogue IDs match the four Production Property IDs. The rehearsal's `draft` status therefore keeps DB rows out of the published feed without removing the currently curated JSON entries. `api/manage-property.js` continues to list non-deleted tenant properties for administrators and has a row-locked publish/unpublish action with event logging.
+
+Detailed evidence: [Stages 2–4 rehearsal report](OMNI_PRODUCTION_COMPATIBILITY_REHEARSAL_STAGES_2_TO_4_2026-12-12.md).
+
+## 10. Remaining gates
+
+- Run Laravel repositories/controllers and API integration tests against the replay branch, including tenant scoping and the existing public catalogue fallback.
+- Validate area/price semantics end-to-end. Current public write handlers accept whole-number area values and the UI labels them sq.ft.; preserve those semantics unless a coordinated API/UI change is implemented.
+- Complete import/identity encryption configuration, S3 private storage, Leave & License payment/document gates and audit trails.
+- Review the final migration sequence and rollback plan with a complete backup/restore rehearsal.
+- Keep Production migration, deployment, and PR merge blocked until all application, security, storage, release and explicit approval gates are met.
