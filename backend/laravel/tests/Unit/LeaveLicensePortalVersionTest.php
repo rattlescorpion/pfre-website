@@ -94,6 +94,18 @@ final class LeaveLicensePortalVersionTest extends TestCase
         ));
     }
 
+    public function test_payment_refund_is_blocked_after_agreement_payment_confirmation(): void
+    {
+        $controller = new LeaveLicenseController();
+        $method = new ReflectionMethod($controller, 'paymentRefundBlocked');
+        $method->setAccessible(true);
+
+        self::assertTrue($method->invoke($controller, 'payment_confirmed'));
+        self::assertTrue($method->invoke($controller, 'successfully_registered'));
+        self::assertFalse($method->invoke($controller, 'awaiting_payment'));
+        self::assertFalse($method->invoke($controller, 'draft_reviewed'));
+    }
+
     public static function portalDistricts(): array
     {
         return [
