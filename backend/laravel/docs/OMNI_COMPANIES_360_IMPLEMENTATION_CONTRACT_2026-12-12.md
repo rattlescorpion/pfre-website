@@ -70,7 +70,7 @@ Company records have `deleted_at` for soft deletion. Registration records have v
 11. **Finance remains separate.** Bank accounts, invoices, tax returns, statutory filings, share capital, share transfers, journal entries and financial statements require separately approved models and permissions.
 12. **Industry-neutral core, industry-specific extensions.** Common legal identity, registrations, branches, contacts and projects are shared. Real-estate promoter, manufacturing plant, trading outlet, service office, clinic, hotel or dealer-specific attributes belong in extension tables/modules, not a growing set of nullable columns on `companies`.
 
-## 4. Companies 360° screen contract
+## 4. Naming convention\n\n- **Companies 360°** is the module name used in navigation, module headings, API documentation and permission namespaces.\n- **Company 360°** is the detail/profile view for one selected company.\n- This plural-module / singular-record convention is consistent with Contacts 360°, Projects 360° and Properties 360°.\n\n## 5. Companies 360° screen contract
 
 ### Overview
 - Legal name, trade name, short name, entity type and business status.
@@ -91,7 +91,7 @@ Company records have `deleted_at` for soft deletion. Registration records have v
 8. **Corporate Structure** — planned, not enabled until company-to-company relationship schema is reviewed.
 9. **Documents & Compliance** — planned integration with private document storage; do not expose public object URLs.
 
-## 5. Permissions
+## 6. Permissions
 
 Introduce explicit granular permissions (exact keys to be reconciled with the canonical permissions catalogue before implementation):
 - `companies.view`
@@ -108,7 +108,7 @@ Introduce explicit granular permissions (exact keys to be reconciled with the ca
 
 Do not reuse `contacts.manage` or `employees.manage` as a blanket company permission. A user with view-only access must not reveal encrypted endpoints or edit registration data.
 
-## 6. Validation and integrity
+## 7. Validation and integrity
 
 - Require legal name and a supported entity type.
 - Normalize legal-name search using case-insensitive matching; do not assume legal name is globally unique.
@@ -120,7 +120,7 @@ Do not reuse `contacts.manage` or `employees.manage` as a blanket company permis
 - Do not auto-merge duplicate companies. Produce a comparison/reconciliation preview and require authorized confirmation with an audit event.
 - Do not delete historical companies with linked registrations, projects or contacts; archive/lifecycle status is preferred.
 
-## 7. Implementation sequence
+## 8. Implementation sequence
 
 ### Phase 0 — completed audit / contract
 - Confirmed Preview company schema and table counts.
@@ -158,7 +158,7 @@ Do not reuse `contacts.manage` or `employees.manage` as a blanket company permis
 - Keep PR draft until review and release gates pass.
 - Production rollout requires a separate explicit approval.
 
-## 8. Immediate engineering guardrails
+## 9. Immediate engineering guardrails
 
 - Do not create a second companies table or parallel CRM company master.
 - Do not alter the existing PFRE Head Office branch record.
