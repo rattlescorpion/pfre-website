@@ -52,3 +52,37 @@ The successful GitHub CI run for a PR head does not mean Render is running that 
 ## Audit conclusion
 
 The Production payment audit was blocked because the payment table does not exist in the actual Production project. The discrepancy is traced to a project-level separation between the two-table legacy Production project and the richer Preview project. The next task is to design and rehearse a safe legacy-to-Omni Production baseline migration, not to apply the Preview migration set blindly.
+
+
+## Migration collision findings — actual Production rehearsal branch
+
+A read-only schema inspection was completed on rehearsal branch `br-old-king-b5kfx1w6`, created from Production branch `br-rough-shape-b5wlkrbs`.
+
+### Legacy schema facts
+
+- `public.contacts` has 22 columns, a string primary key, and no rows. It contains legacy flat contact fields including `first_name`, `display_name`, `primary_phone`, `email`, `pan_number`, address, notes, and a JSON payload.
+- `public.properties` has 39 columns, a string primary key, and 4 rows. Its fields describe public listings (title, intent, BHK, locality, display/numeric price, areas, images, amenities, rental preferences and soft-delete metadata). It has no `project_id`, organization ID, or tenant FK.
+- The four current property rows are all active rental listings in Malad West or Kandivali West. The audit intentionally did not expose their primary keys or inspect identity/contact data.
+
+### Laravel migration collision
+
+The current Laravel migration directory contains 49 migration files. The earliest application migrations include:
+
+- `2026_04_14_000001_create_projects_table.php`: creates a new integer-ID `projects` table.
+- `2026_04_14_000002_create_properties_table.php`: creates a new `properties` table with an integer primary key and mandatory `project_id` foreign key, plus unit number, carpet area, base price, type and status.
+
+The actual Production `public.properties` table already exists with a string primary key and a different 39-column listing schema. Therefore, running the current Laravel migration set against the legacy Production schema without a compatibility/baseline strategy will fail at `Schema::create('properties')` (or otherwise require a destructive rename/drop that is not authorized). This is a hard migration blocker, not a routine missing-table issue.
+
+### Safe migration design constraints
+
+1. Do not run the Laravel migration set directly against the legacy Production schema.
+2. Do not drop, truncate, overwrite, or repurpose the existing `public.properties` table.
+3. Preserve the four legacy property records, including their original IDs and all source fields. A reversible legacy archive/bridge or explicit staged import is required before any canonical cutover.
+4. Do not fabricate Project or organization ownership. The four rows are standalone rental listings and have no source Project relationship. They must remain in a clearly identified legacy/staging state until an authorized tenant/organization and any required Project relationships are explicitly mapped.
+5. Do not mark migrations as already run by inserting a blanket `migrations` ledger. First define a reviewed baseline that accurately accounts for each pre-existing object and each migration's actual effect.
+6. Rehearse the complete, ordered baseline and migration sequence on `br-old-king-b5kfx1w6`, verify row counts and field-level reconciliation, and prove rollback/recovery before considering any Production change.
+7. The contacts table is empty today, but its structure and potential future use must still be preserved or explicitly retired through a reviewed compatibility plan; do not assume it is safe to drop.
+
+### Current result
+
+This was a read-only inspection. The rehearsal branch still has the original two tables, 0 contacts, 4 properties, and no migration ledger. No SQL DDL/DML, migration, Render deployment, or Production mutation was performed. The immediate next engineering task is to prepare a non-destructive legacy-to-Omni baseline/bridge migration and test it only on the disposable rehearsal branch.
