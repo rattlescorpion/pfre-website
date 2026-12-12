@@ -1111,7 +1111,7 @@
               </div>
               <svg id="main-chart" width="100%" height="180"
                    viewBox="0 0 540 180" preserveAspectRatio="none"
-                   role="img" aria-label="Lead and property trend chart">
+                   role="img" aria-label="Weekly recorded lead activity bar chart">
                 <defs>
                   <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#3B82F6" stop-opacity=".25"/>
@@ -1122,12 +1122,7 @@
                 <line x1="0" y1="72" x2="540" y2="72" class="grid-line"/>
                 <line x1="0" y1="108" x2="540" y2="108" class="grid-line"/>
                 <line x1="0" y1="144" x2="540" y2="144" class="grid-line"/>
-                <text x="0" y="32">Peak</text>
-                <text x="0" y="175">Week 1</text>
-                <text x="460" y="175">Current</text>
-                <path id="chart-area-path" class="chart-area"></path>
-                <path id="chart-line-path" class="chart-line"></path>
-                <path id="chart-line2-path" class="chart-line chart-line-green"></path>
+                <g id="weekly-lead-bars"></g>
               </svg>
             </div>
 
@@ -2314,53 +2309,48 @@
     function renderMainChart(allLeads) {
       const width = 540;
       const height = 160;
-      const padTop = 10;
-      const padBottom = 20;
+      const padTop = 12;
+      const padBottom = 24;
       const weeks = 8;
       const now = Date.now();
-
       const leadCounts = Array.from({ length: weeks }, (_, index) => {
         const start = now - (weeks - index) * 7 * 86400000;
         const end = start + 7 * 86400000;
-
         return allLeads.filter(lead => {
-          const timestamp = new Date(
-            lead.createdAt || lead.ts || 0
-          ).getTime();
-
-          return Number.isFinite(timestamp) &&
-            timestamp >= start && timestamp < end;
+          const timestamp = new Date(lead.createdAt || lead.ts || 0).getTime();
+          return Number.isFinite(timestamp) && timestamp >= start && timestamp < end;
         }).length;
       });
-
-      // Property history is not available from the count endpoint.
-      // Do not fabricate historical inventory values.
-      const propertyCounts = Array(weeks).fill(0);
-      const maxValue = Math.max(...leadCounts, ...propertyCounts, 1);
-
-      const toPoints = values => values.map((value, index) => [
-        Math.round(index * (width / (weeks - 1))),
-        Math.round(
-          padTop +
-          (height - padTop - padBottom) * (1 - value / maxValue)
-        )
-      ]);
-
-      const leadPoints = toPoints(leadCounts);
-      const propertyPoints = toPoints(propertyCounts);
-
-      const toPath = points => points.map((point, index) =>
-        `${index === 0 ? 'M' : 'L'}${point[0]} ${point[1]}`
-      ).join(' ');
-
-      const leadPath = toPath(leadPoints);
-      const propertyPath = toPath(propertyPoints);
-      const areaPath =
-        `${leadPath} L${width} ${height - padBottom} L0 ${height - padBottom} Z`;
-
-      $('chart-line-path').setAttribute('d', leadPath);
-      $('chart-line2-path').setAttribute('d', propertyPath);
-      $('chart-area-path').setAttribute('d', areaPath);
+      const maxValue = Math.max(...leadCounts, 1);
+      const group = $('weekly-lead-bars');
+      if (!group) return;
+      const svgNS = 'http://www.w3.org/2000/svg';
+      group.replaceChildren();
+      const slot = width / weeks;
+      leadCounts.forEach((count, index) => {
+        const barHeight = count ? Math.max(3, (count / maxValue) * (height - padTop - padBottom)) : 2;
+        const rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('x', String(index * slot + (slot - 34) / 2));
+        rect.setAttribute('y', String(height - padBottom - barHeight));
+        rect.setAttribute('width', '34');
+        rect.setAttribute('height', String(barHeight));
+        rect.setAttribute('rx', '5');
+        rect.setAttribute('fill', 'var(--blue)');
+        rect.setAttribute('opacity', count ? '0.9' : '0.16');
+        group.appendChild(rect);
+        const value = document.createElementNS(svgNS, 'text');
+        value.setAttribute('x', String(index * slot + slot / 2));
+        value.setAttribute('y', String(Math.max(10, height - padBottom - barHeight - 7)));
+        value.setAttribute('text-anchor', 'middle');
+        value.textContent = String(count);
+        group.appendChild(value);
+        const label = document.createElementNS(svgNS, 'text');
+        label.setAttribute('x', String(index * slot + slot / 2));
+        label.setAttribute('y', String(height - 4));
+        label.setAttribute('text-anchor', 'middle');
+        label.textContent = 'W' + (index + 1);
+        group.appendChild(label);
+      });
     }
 
     async function loadPropertyFormDropdowns() {
