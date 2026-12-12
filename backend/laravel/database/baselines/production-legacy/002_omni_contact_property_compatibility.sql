@@ -65,7 +65,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_contacts_org_id ON public.contacts (organiz
 
 ALTER TABLE public.properties
   ADD COLUMN IF NOT EXISTS organization_id uuid,
-  ADD COLUMN IF NOT EXISTS project_id varchar(96),
+  ADD COLUMN IF NOT EXISTS project_id varchar,
   ADD COLUMN IF NOT EXISTS building_id bigint,
   ADD COLUMN IF NOT EXISTS floor_id bigint,
   ADD COLUMN IF NOT EXISTS unit_configuration_id bigint,
@@ -89,8 +89,8 @@ ALTER TABLE public.properties
   ADD COLUMN IF NOT EXISTS village varchar(160);
 
 ALTER TABLE public.properties
-  ALTER COLUMN carpet_area TYPE numeric USING carpet_area::numeric,
-  ALTER COLUMN built_up_area TYPE numeric USING built_up_area::numeric,
+  ALTER COLUMN carpet_area TYPE numeric(12,2) USING carpet_area::numeric,
+  ALTER COLUMN built_up_area TYPE numeric(12,2) USING built_up_area::numeric,
   ALTER COLUMN bhk SET DEFAULT 2,
   ALTER COLUMN price_numeric SET DEFAULT 0,
   ALTER COLUMN carpet_area SET DEFAULT 0,
