@@ -38,4 +38,13 @@ final class LeaveLicenseDocumentRouteTest extends TestCase
         $this->assertNull($disk['url'] ?? null);
         $this->assertFalse(str_starts_with($disk['root'], public_path()));
     }
+
+    public function test_identity_supporting_documents_are_excluded_from_general_crm_access(): void
+    {
+        $controller = file_get_contents(app_path('Http/Controllers/Api/Website/LeaveLicenseController.php'));
+
+        $this->assertStringContainsString("->where('document_type', '<>', 'identity_supporting')", $controller);
+        $this->assertStringContainsString("->where('document_type', '<>', 'identity_supporting')", $controller);
+        $this->assertStringNotContainsString("'police_intimation','identity_supporting','other'", $controller);
+    }
 }
