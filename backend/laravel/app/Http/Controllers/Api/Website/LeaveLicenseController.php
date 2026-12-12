@@ -523,7 +523,7 @@ final class LeaveLicenseController extends BaseApiController
                     'agreement_id' => $agreementId,
                     'document_type' => $data['document_type'],
                     'storage_key' => $storageKey,
-                    'original_filename' => mb_substr(str_replace(["\\r", "\\n", "\\0"], '', basename($file->getClientOriginalName())), 0, 255),
+                    'original_filename' => mb_substr(str_replace(["\r", "\n", "\0"], '', basename($file->getClientOriginalName())), 0, 255),
                     'mime_type' => $mimeType,
                     'byte_size' => $file->getSize(),
                     'sha256_checksum' => hash_file('sha256', $file->getRealPath()),
