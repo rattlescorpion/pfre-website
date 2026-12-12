@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\BaseApiController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 
@@ -345,7 +346,8 @@ final class LeaveLicenseController extends BaseApiController
             ->whereNull('a.deleted_at')
             ->where('p.is_deleted', false)
             ->first([
-                'a.status', 'a.government_registration_number',
+                'a.status', 'a.government_registration_number', 'a.stamp_duty_amount', 'a.registration_fee',
+                'a.execution_date', 'a.government_portal_submitted_at', 'a.government_registered_at',
                 'pr.district as project_district', 'pr.taluka as project_taluka', 'pr.village as project_village',
             ]);
 
@@ -380,10 +382,41 @@ final class LeaveLicenseController extends BaseApiController
             if (!in_array($data['status'], $transitions[$current->status] ?? [], true)) {
                 return $this->sendError('This status transition is not permitted.', [], 422);
             }
-            if ($data['status'] === 'successfully_registered'
-                && empty($data['government_registration_number'])
-                && empty($current->government_registration_number)) {
-                return $this->sendError('Enter the government registration number before marking this agreement successfully registered.', [], 422);
+            if ($data['status'] === 'payment_confirmed') {
+                $paidTotals = DB::table('public.leave_license_payments')
+                    ->where('organization_id', $tenant['organization_id'])
+                    ->where('agreement_id', $agreementId)
+                    ->where('payment_status', 'paid')
+                    ->selectRaw('payment_category, SUM(amount) AS paid_total')
+                    ->groupBy('payment_category')
+                    ->pluck('paid_total', 'payment_category');
+
+                foreach ([
+                    'stamp_duty' => $current->stamp_duty_amount,
+                    'registration_fee' => $current->registration_fee,
+                ] as $category => $requiredAmount) {
+                    if ($requiredAmount !== null && $this->moneyToCents($paidTotals[$category] ?? '0') < $this->moneyToCents($requiredAmount)) {
+                        return $this->sendError('Payment confirmation is blocked: paid ' . str_replace('_', ' ', $category) . ' milestones must cover the recorded agreement amount.', ['payment_category' => $category], 422);
+                    }
+                }
+            }
+            if ($data['status'] === 'executed'
+                && empty($data['execution_date'])
+                && empty($current->execution_date)) {
+                return $this->sendError('Enter the execution date before marking this agreement executed.', [], 422);
+            }
+            if ($data['status'] === 'submitted'
+                && empty($data['government_portal_submitted_at'])
+                && empty($current->government_portal_submitted_at)) {
+                return $this->sendError('Record the government portal submission date before marking this agreement submitted.', [], 422);
+            }
+            if ($data['status'] === 'successfully_registered') {
+                if (empty($data['government_registration_number']) && empty($current->government_registration_number)) {
+                    return $this->sendError('Enter the government registration number before marking this agreement successfully registered.', [], 422);
+                }
+                if (empty($data['government_registered_at']) && empty($current->government_registered_at)) {
+                    return $this->sendError('Record the government registration date before marking this agreement successfully registered.', [], 422);
+                }
             }
         }
 
@@ -430,6 +463,153 @@ final class LeaveLicenseController extends BaseApiController
         });
 
         return $this->sendResponse(['id' => $agreementId], 'Leave and Licence record updated.');
+    }
+
+    private function moneyToCents(mixed $amount): int
+    {
+        $normalized = number_format((float) $amount, 2, '.', '');
+        [$whole, $fraction] = array_pad(explode('.', $normalized, 2), 2, '00');
+
+        return ((int) $whole * 100) + (int) str_pad(substr($fraction, 0, 2), 2, '0');
+    }
+
+    private function documentDisk(): string
+    {
+        return 'leave_license_private';
+    }
+
+    public function uploadDocument(Request $request, string $agreementId): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $data = $request->validate([
+            'document_type' => ['required', Rule::in(['draft_agreement','executed_agreement','registration_receipt','index_ii','payment_receipt','police_intimation','identity_supporting','other'])],
+            'file' => ['required', 'file', 'max:15360', 'mimes:pdf,jpg,jpeg,png'],
+        ]);
+
+        $agreementExists = DB::table('public.leave_license_agreements')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('id', $agreementId)
+            ->whereNull('deleted_at')
+            ->exists();
+        if (!$agreementExists) {
+            return $this->sendError('Agreement not found.', [], 404);
+        }
+
+        $file = $data['file'];
+        $mimeType = $file->getMimeType();
+        $extensions = [
+            'application/pdf' => 'pdf',
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+        ];
+        if (!isset($extensions[$mimeType])) {
+            return $this->sendError('Only genuine PDF, JPEG and PNG documents are accepted.', [], 422);
+        }
+
+        $documentId = (string) Str::uuid();
+        $directory = 'organizations/' . $tenant['organization_id'] . '/agreements/' . $agreementId;
+        $storageKey = $directory . '/' . $documentId . '.' . $extensions[$mimeType];
+        $disk = Storage::disk($this->documentDisk());
+        $stored = $disk->putFileAs($directory, $file, basename($storageKey), ['visibility' => 'private']);
+        if ($stored === false) {
+            return $this->sendError('The document could not be stored. Check private storage configuration.', [], 500);
+        }
+
+        try {
+            DB::transaction(function () use ($tenant, $agreementId, $data, $file, $mimeType, $documentId, $storageKey): void {
+                DB::table('public.leave_license_documents')->insert([
+                    'id' => $documentId,
+                    'organization_id' => $tenant['organization_id'],
+                    'agreement_id' => $agreementId,
+                    'document_type' => $data['document_type'],
+                    'storage_key' => $storageKey,
+                    'original_filename' => mb_substr(str_replace(["\\r", "\\n", "\\0"], '', basename($file->getClientOriginalName())), 0, 255),
+                    'mime_type' => $mimeType,
+                    'byte_size' => $file->getSize(),
+                    'sha256_checksum' => hash_file('sha256', $file->getRealPath()),
+                    'uploaded_by_user_id' => $tenant['user_id'],
+                    'created_at' => now(),
+                ]);
+
+                DB::table('public.leave_license_events')->insert([
+                    'organization_id' => $tenant['organization_id'],
+                    'agreement_id' => $agreementId,
+                    'event_type' => 'document_uploaded',
+                    'description' => 'A Leave and Licence document was uploaded.',
+                    'metadata' => json_encode(['document_id' => $documentId, 'document_type' => $data['document_type']]),
+                    'actor_user_id' => $tenant['user_id'],
+                    'created_at' => now(),
+                ]);
+            });
+        } catch (\\Throwable $exception) {
+            $disk->delete($storageKey);
+            throw $exception;
+        }
+
+        return $this->sendResponse(['id' => $documentId, 'document_type' => $data['document_type']], 'Private agreement document uploaded.', 201);
+    }
+
+    public function downloadDocument(Request $request, string $agreementId, string $documentId)
+    {
+        $tenant = $this->tenant($request);
+        $document = DB::table('public.leave_license_documents')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('agreement_id', $agreementId)
+            ->where('id', $documentId)
+            ->whereNull('deleted_at')
+            ->first(['storage_key', 'original_filename', 'mime_type']);
+
+        if ($document === null) {
+            return $this->sendError('Agreement document not found.', [], 404);
+        }
+
+        $disk = Storage::disk($this->documentDisk());
+        if (!$disk->exists($document->storage_key)) {
+            return $this->sendError('The stored document is unavailable. Contact an administrator.', [], 404);
+        }
+
+        return $disk->download($document->storage_key, $document->original_filename, [
+            'Content-Type' => $document->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Pragma' => 'no-cache',
+        ]);
+    }
+
+    public function deleteDocument(Request $request, string $agreementId, string $documentId): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $document = DB::table('public.leave_license_documents')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('agreement_id', $agreementId)
+            ->where('id', $documentId)
+            ->whereNull('deleted_at')
+            ->first(['id']);
+
+        if ($document === null) {
+            return $this->sendError('Agreement document not found.', [], 404);
+        }
+
+        DB::transaction(function () use ($tenant, $agreementId, $documentId): void {
+            DB::table('public.leave_license_documents')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('agreement_id', $agreementId)
+                ->where('id', $documentId)
+                ->whereNull('deleted_at')
+                ->update(['deleted_at' => now()]);
+
+            DB::table('public.leave_license_events')->insert([
+                'organization_id' => $tenant['organization_id'],
+                'agreement_id' => $agreementId,
+                'event_type' => 'document_archived',
+                'description' => 'A Leave and Licence document was archived.',
+                'metadata' => json_encode(['document_id' => $documentId]),
+                'actor_user_id' => $tenant['user_id'],
+                'created_at' => now(),
+            ]);
+        });
+
+        return $this->sendResponse(['id' => $documentId, 'archived' => true], 'Agreement document archived.');
     }
 
     public function storePayment(Request $request, string $agreementId): JsonResponse
