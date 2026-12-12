@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 
   <script>
-    document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.setAttribute('data-theme', (() => { try { return localStorage.getItem('omni-dashboard-theme') || 'light'; } catch { return 'light'; } })());
   </script>
 
   <style>
@@ -852,6 +852,7 @@
     }
   </style>
   <link rel="stylesheet" href="/css/pfre-design-system.css">
+  <link rel="stylesheet" href="/css/omni-dashboard.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -986,6 +987,7 @@
         <div class="topbar-title" id="page-title">📊 Dashboard</div>
         <div class="topbar-right">
           <span id="clock" style="font-size:12px;color:var(--text-3);font-family:var(--mono)"></span>
+          <button class="topbar-btn" id="themeToggle" type="button" onclick="toggleDashboardTheme()" aria-label="Switch dashboard theme" title="Switch dashboard theme">☾</button>
           <button class="topbar-btn" onclick="refreshDashboard()" type="button">
             ↻ Refresh
           </button>
@@ -1001,6 +1003,10 @@
       <div class="content">
         <!-- Dashboard -->
         <section class="view-panel active" id="view-dashboard">
+          <section class="omni-welcome" aria-label="Dashboard welcome">
+            <div><h1 id="dashboardGreeting">Good day</h1><p>Your property operations and activity at a glance.</p></div>
+            <div class="welcome-date" id="dashboardDate"></div>
+          </section>
           <div class="stats-grid">
             <div class="stat-card">
               <div class="sc-header">
@@ -1100,8 +1106,8 @@
           <div class="charts-grid">
             <div class="chart-card">
               <div class="chart-header">
-                <div class="chart-title">Lead &amp; Property Trajectory</div>
-                <div class="chart-period">Last 8 Weeks</div>
+                <div class="chart-title">Lead Activity</div>
+                <div class="chart-period">Last 8 Weeks · recorded leads</div>
               </div>
               <svg id="main-chart" width="100%" height="180"
                    viewBox="0 0 540 180" preserveAspectRatio="none"
@@ -1127,15 +1133,14 @@
 
             <div class="chart-card">
               <div class="chart-header">
-                <div class="chart-title">Top Micro-Markets</div>
-                <div class="chart-period">Illustrative</div>
+                <div class="chart-title">Lead Distribution</div>
+                <div class="chart-period">Current CRM records</div>
               </div>
-              <div id="localities-chart">
-                <div class="locality-item"><div class="loc-name">Malad West</div><div class="loc-bar"><div class="loc-fill" style="width:90%"></div></div><div class="loc-val">90%</div></div>
-                <div class="locality-item"><div class="loc-name">Goregaon East</div><div class="loc-bar"><div class="loc-fill" style="width:68%"></div></div><div class="loc-val">68%</div></div>
-                <div class="locality-item"><div class="loc-name">Andheri West</div><div class="loc-bar"><div class="loc-fill" style="width:52%"></div></div><div class="loc-val">52%</div></div>
-                <div class="locality-item"><div class="loc-name">Kandivali West</div><div class="loc-bar"><div class="loc-fill" style="width:38%"></div></div><div class="loc-val">38%</div></div>
-                <div class="locality-item"><div class="loc-name">Borivali West</div><div class="loc-bar"><div class="loc-fill" style="width:28%"></div></div><div class="loc-val">28%</div></div>
+              <div class="omni-donut-layout">
+                <div class="omni-donut" id="lead-distribution-donut" role="img" aria-label="Lead distribution by pipeline stage">
+                  <div class="omni-donut-center"><strong id="lead-distribution-total">—</strong><span>total leads</span></div>
+                </div>
+                <div class="omni-legend" id="lead-distribution-legend"><div class="omni-empty">Loading recorded lead stages…</div></div>
               </div>
             </div>
           </div>
@@ -2114,6 +2119,7 @@
         renderRecentLeads(allLeads);
         renderActivityFeed(leads, enquiries);
         renderMainChart(allLeads);
+        renderLeadDistribution(allLeads);
 
         // Inventory is fetched separately from the server.
         await loadPropertyInventory();
@@ -2241,6 +2247,68 @@
           <circle cx="${last[0]}" cy="${last[1]}" r="2.5"
             fill="var(--blue)"/>
         </svg>`;
+    }
+
+
+    function renderLeadDistribution(allLeads) {
+      const donut = $('lead-distribution-donut');
+      const legend = $('lead-distribution-legend');
+      const totalNode = $('lead-distribution-total');
+      if (!donut || !legend || !totalNode) return;
+      const stages = [
+        { key: 'new', label: 'New', color: '#1155cc' },
+        { key: 'contacted', label: 'Contacted', color: '#16a477' },
+        { key: 'site_visit', label: 'Site visit', color: '#8b5cf6' },
+        { key: 'negotiation', label: 'Negotiation', color: '#d69b2d' },
+        { key: 'closed_won', label: 'Closed won', color: '#0f9f83' },
+        { key: 'closed_lost', label: 'Closed lost', color: '#9aa4b2' }
+      ];
+      const counts = stages.map(stage => allLeads.filter(lead => String(lead.stage || 'new').toLowerCase() === stage.key).length);
+      const total = counts.reduce((sum, count) => sum + count, 0);
+      totalNode.textContent = String(total);
+      if (!total) {
+        donut.style.background = 'conic-gradient(var(--border) 0deg 360deg)';
+        legend.innerHTML = '<div class="omni-empty">No lead records available yet. The chart will populate from recorded CRM stages.</div>';
+        return;
+      }
+      let angle = 0;
+      const segments = stages.map((stage, index) => {
+        const start = angle;
+        angle += (counts[index] / total) * 360;
+        return counts[index] ? stage.color + ' ' + start.toFixed(2) + 'deg ' + angle.toFixed(2) + 'deg' : null;
+      }).filter(Boolean);
+      donut.style.background = 'conic-gradient(' + segments.join(',') + ')';
+      legend.innerHTML = stages.map((stage, index) => counts[index] ? (
+        '<div class="omni-legend-item"><span class="omni-legend-dot" style="background:' + stage.color + '"></span><span>' + stage.label + '</span><strong>' + counts[index] + '</strong></div>'
+      ) : '').join('') || '<div class="omni-empty">No categorized leads available.</div>';
+    }
+
+    function toggleDashboardTheme() {
+      const root = document.documentElement;
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('omni-dashboard-theme', next); } catch {}
+      const button = $('themeToggle');
+      if (button) {
+        button.textContent = next === 'light' ? '☾' : '☀';
+        button.title = next === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+        button.setAttribute('aria-label', button.title);
+      }
+    }
+
+    function updateDashboardGreeting() {
+      const hour = new Date().getHours();
+      const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+      const firstName = String(pfreSessionUser?.name || pfreSessionUser?.displayName || '').trim().split(/\\s+/)[0];
+      setText('dashboardGreeting', greeting + (firstName ? ', ' + firstName : ''));
+      setText('dashboardDate', new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' }));
+      const button = $('themeToggle');
+      if (button) {
+        const theme = document.documentElement.getAttribute('data-theme') || 'light';
+        button.textContent = theme === 'light' ? '☾' : '☀';
+        button.title = theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+        button.setAttribute('aria-label', button.title);
+      }
     }
 
     function renderMainChart(allLeads) {
@@ -2582,6 +2650,7 @@
       if (!sessionVerified) return;
 
       updateClock();
+      updateDashboardGreeting();
       loadStats();
     }
   </script>
