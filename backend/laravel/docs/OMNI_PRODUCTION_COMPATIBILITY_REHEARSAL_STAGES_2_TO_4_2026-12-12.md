@@ -1,0 +1,72 @@
+# Omni 360° Production Compatibility Rehearsal — Stages 2–4
+
+Date: 2026-12-12
+
+## Environment boundary
+
+All DDL/DML described here was executed only on the disposable Neon child branch:
+
+- Project: `spring-surf-95212426`
+- Parent Production branch: `br-rough-shape-b5wlkrbs`
+- Rehearsal branch: `br-snowy-block-b5xyjpk0` (`omni-prod-compatibility-rehearsal-2026-12-12`)
+
+The Production parent was not modified. At final verification it still had only `contacts` and `properties`, with 0 contacts and 4 properties; `organizations` remained absent. No migration ledger was created. No Render or Production deployment occurred.
+
+## Stage 2 — legacy Contact/Property compatibility
+
+Added tenant ownership to the existing legacy tables, preserving their original table names and IDs. Added nullable Project/building/floor/unit references and canonical scalar fields. Legacy area columns `carpet_area` and `built_up_area` were widened from integer to numeric. Contacts gained the six canonical compatibility fields, including `organization_id` and team-member assignment.
+
+The rehearsal organization is a PFRE tenant created on this branch only. Do not reuse its UUID on Production; the Production bootstrap must create and verify its own organization identity.
+
+### Data preservation
+
+- Properties: 4 rows before and after; 4 distinct original IDs.
+- All 4 rows assigned to the rehearsal PFRE tenant; 0 unowned.
+- All 4 remain active under legacy `is_deleted=false`.
+- All 4 have `project_id`, `building_id`, `floor_id`, and `unit_configuration_id` NULL.
+- All 4 have `publication_status='draft'`; 0 active rows are exposed by a `publication_status='published'` feed query.
+- Contacts remain 0 rows.
+- Comparing every original property field after excluding the newly added fields showed no value differences. The aggregate JSONB MD5 changed after integer-to-numeric type widening, so the earlier exact byte-hash comparison is not a valid equality proof for this stage. Use stable IDs plus field-by-field value reconciliation and numeric-scale-aware comparisons in any future release rehearsal.
+
+The conservative `draft` state avoids falsely claiming the legacy records passed the new publication workflow. It also means a new canonical published-only feed would return no listings until an authorized publication action occurs. Do not switch the live website to a published-only filter until the four listings have been reviewed and deliberately published.
+
+## Stage 3 — Project 360° and team prerequisites
+
+Created empty tenant-scoped tables for:
+
+- `projects`
+- `project_buildings`
+- `project_floors`
+- `project_unit_configurations`
+- `pfre_team_members`
+
+Added composite organization-aware foreign keys from Properties to Project/building/floor/unit configuration and from Contacts to assigned team members. No actual PFRE project, building, floor, unit configuration or team member was fabricated. Final rehearsal counts for all five tables were zero.
+
+A synthetic chain was inserted and queried successfully: Project → Building → Floor → Unit Configuration → Property. The synthetic rows were then deleted. The final counts for all five tables were zero.
+
+## Stage 4 — Contact 360° communication channels and timeline
+
+Created tenant-scoped `contact_phone_numbers`, `contact_email_addresses`, and `contact_timeline_events` tables. Their contact foreign keys include `organization_id`, preventing a child record from linking to a contact in another tenant.
+
+A synthetic Contact with one phone, one email and one internal timeline event was inserted and queried successfully. All synthetic records were then deleted. Final counts for Contacts and all three child tables were zero. PAN and raw identity payloads were not copied into the channel/timeline tables.
+
+## Verification and CI
+
+Exact current PR head at verification: `391f6414fdf5e1c0eacae6d3fcccf6889a9f1ace`.
+
+- Laravel backend tests: success — run [48945626429](https://github.com/rattlescorpion/pfre-website/actions/runs/48945626429).
+- PFRE Laravel CI: success — run [48945626502](https://github.com/rattlescorpion/pfre-website/actions/runs/48945626502).
+- Vercel check: success — [deployment/check](https://vercel.com/rattlescorpion/pfre-website/J2KU8mRj1G5hEF2zy7rPCpTsDouQ).
+- PR #9 remains draft, open, unmerged.
+
+These CI results validate the repository head's configured workflows. They do not prove that the manually executed rehearsal DDL is identical to every committed SQL baseline artifact or that a Render deployment occurred.
+
+## Outstanding engineering gates
+
+1. Reconcile the committed Stage 2–4 SQL baseline files byte-for-byte and semantically with the actual rehearsal DDL and the canonical Preview schema. The rehearsal was executed through transactional SQL calls; do not represent the current baseline files as production-ready or fully validated until this reconciliation is completed.
+2. Run the exact committed SQL artifacts, in order, on a newly created disposable branch from the untouched Production parent. Validate idempotency only if explicitly designed, rollback, all FKs/checks, and application compatibility.
+3. Add a second synthetic organization and test that cross-tenant Project, Property, Contact, phone/email, timeline, and team assignment references are rejected.
+4. Exercise the actual Laravel repository/controller paths against the rehearsal database; SQL-only relationship smoke tests are not a substitute.
+5. Trace the live public website's current listing read filters and document how listings will be republished through the authorized workflow. The draft state is intentionally conservative.
+6. Reconcile area units/casts and display-price semantics before mapping numeric values into public feeds.
+7. Keep Production DDL/DML, PR merge, Render deployment, and Vercel Production deployment gated. No release authorization is implied by this rehearsal report.
