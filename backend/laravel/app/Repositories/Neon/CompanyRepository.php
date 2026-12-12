@@ -103,17 +103,11 @@ final class CompanyRepository extends TenantScopedReadRepository
                 'issued_on', 'expires_on', 'status', 'verified_at',
                 'verification_source', 'created_at', 'updated_at',
             ])
-            ->map(function (object $registration) use ($organizationId, $companyId): array {
-                $number = DB::table('company_registrations')
-                    ->where('organization_id', $organizationId)
-                    ->where('company_id', $companyId)
-                    ->where('id', $registration->id)
-                    ->value('registration_number');
-
+            ->map(function (object $registration): array {
                 return [
                     'id' => $registration->id,
                     'registration_type' => $registration->registration_type,
-                    'registration_number_masked' => $this->maskIdentifier((string) $number),
+                    'registration_number_masked' => $this->maskIdentifier((string) $registration->registration_number),
                     'jurisdiction' => $registration->jurisdiction,
                     'state_code' => $registration->state_code,
                     'issued_on' => $registration->issued_on,
