@@ -143,7 +143,7 @@
     <section id="ll-detail" class="pfre-card hidden p-5 sm:p-6" aria-live="polite"></section>
 
     <section class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
-        <strong>Registration boundary:</strong> PFRECRM tracks the agreement and supporting milestones. Payment on the IGR portal, Aadhaar authentication, biometrics, signing, Sub-Registrar processing and certificate issuance remain government-portal actions. Upload/download of agreement files will be enabled only after private document storage and access controls are configured.
+        <strong>Registration boundary:</strong> PFRE tracks the agreement and supporting milestones. Payment on the IGR portal, Aadhaar authentication, biometrics, signing, Sub-Registrar processing and certificate issuance remain government-portal actions. Agreement documents use private, organisation-scoped storage routes; Production uploads remain disabled until durable S3-compatible storage is configured.
     </section>
 </div>
 <script>
