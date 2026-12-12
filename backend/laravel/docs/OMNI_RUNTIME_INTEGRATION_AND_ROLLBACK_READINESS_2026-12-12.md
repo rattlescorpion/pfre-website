@@ -75,3 +75,40 @@ Until every gate passes, keep PR #9 draft/open, keep the Production database unc
 ## Immediate next execution step
 
 Build a sanitized legacy PostgreSQL fixture and a dedicated CI job that replays the exact baseline scripts before running Laravel's selected integration tests. The current CI success is a source/unit/migration validation result, not proof that this runtime integration objective has been met.
+
+## Execution evidence — 2026-12-12
+
+### PostgreSQL Laravel runtime integration
+
+- Added CI job: `Replay legacy baseline and run Laravel PostgreSQL integration tests`.
+- The job provisions a synthetic legacy Production-shape `contacts` and `properties` schema, seeds four synthetic property rows, and replays the exact committed scripts 001–004 with `ON_ERROR_STOP=1`.
+- Verified `current_schema() = public` and `search_path = "$user", public` before Laravel starts.
+- The first runtime execution completed with 4 passing tests and 2 PHPUnit warnings. The warnings were not application failures: Laravel's test bootstrap attempted to read a missing CI `.env` file. The workflow was amended to create an empty `.env` before the test command; the follow-up CI run is required to confirm the warning-free result.
+- Runtime assertions covered Contact 360° creation and normalized channels, internal timeline filtering, duplicate detection, Project-to-Property location inheritance, cross-tenant team assignment rejection, and database rejection of cross-tenant Contact channel and Project/Property references.
+- The synthetic CI database was destroyed with its PostgreSQL service at job cleanup. No live Production rows were used.
+
+### Clean-branch restore rehearsal
+
+- Created a new disposable Neon branch from the untouched Production parent:
+  - Project: `spring-surf-95212426`
+  - Parent Production branch: `br-rough-shape-b5wlkrbs`
+  - Restore rehearsal branch: `br-frosty-forest-b5cwa65w`
+  - Branch name: `omni-prod-restore-rehearsal-2026-12-12`
+  - Parent LSN: `0/27C5870`
+  - Branch ready: 2026-12-12T15:00:47Z
+- Compared all four property rows as complete JSONB objects, ordered by original ID. Exact equality: **true**.
+- Original property IDs retained: `pfre-mvo31cwg`, `pfre-mvo7uaqc`, `pfre-mvocnxu7`, `pfre-mvovkyiz`.
+- Contact row count remains 0; `public.organizations` remains absent.
+- The contacts/properties schema fingerprint matches the Production parent exactly: `8e6ddf318498cdffd981cef063cbe868` across 61 columns.
+- This proves a clean branch can be recreated from the pre-change Production parent with all original property values and schema intact. It is a branch-from-parent recovery rehearsal, not a provider PITR restore of a post-migration snapshot and not a measured full disaster-recovery RTO/RPO exercise.
+
+### Updated status
+
+- [x] Exact legacy baseline scripts replayed in isolated PostgreSQL CI.
+- [x] Laravel runtime integration executed against the replayed schema.
+- [x] Cross-tenant application and PostgreSQL constraints exercised.
+- [x] Clean branch recreation and exact row/schema comparison completed.
+- [ ] Confirm warning-free runtime test result after empty CI `.env` setup.
+- [ ] Full backup/PITR restore and measured recovery-time exercise.
+- [ ] Private Leave & License storage E2E and identity encryption-key provisioning.
+- [ ] Final Production release sequence and explicit release approval.
