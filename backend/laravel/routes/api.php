@@ -71,7 +71,12 @@ Route::prefix('website/v1')
             Route::get('/properties/{propertyId}', [TenantReadController::class, 'property']);
         });
 
-        Route::middleware('website.permission:companies.view')->group(function () {\n            Route::get('/companies', [TenantReadController::class, 'companies'])->name('api.website.companies.index');\n            Route::get('/companies/{companyId}', [TenantReadController::class, 'company'])->whereUuid('companyId')->name('api.website.companies.show');\n        });\n\n        Route::middleware('website.permission:contacts.view')->group(function () {
+        Route::middleware('website.permission:companies.view')->group(function () {
+            Route::get('/companies', [TenantReadController::class, 'companies'])->name('api.website.companies.index');
+            Route::get('/companies/{companyId}', [TenantReadController::class, 'company'])->whereUuid('companyId')->name('api.website.companies.show');
+        });
+
+        Route::middleware('website.permission:contacts.view')->group(function () {
             Route::get('/contacts', [TenantReadController::class, 'contacts']);
             Route::get('/contacts/{contactId}', [TenantReadController::class, 'contact']);
             Route::get('/contacts/{contactId}/timeline', [TenantReadController::class, 'contactTimeline']);
