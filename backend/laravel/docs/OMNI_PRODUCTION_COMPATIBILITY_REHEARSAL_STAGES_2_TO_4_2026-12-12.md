@@ -119,3 +119,15 @@ Final artifact-replay branch counts: 1 PFRE organization; 4 original Properties;
 Production parent re-check remained unchanged: 0 Contacts, 4 Properties, no Organizations table. No Production DDL/DML occurred.
 
 This proves that the committed baseline scripts execute in order on a fresh clone and that the tested tenant foreign keys reject the listed cross-tenant references. It does not yet prove Laravel application integration, a complete public feed cutover, or Production release readiness.
+
+
+## Application query compatibility checks
+
+The SQL statements used by the repository's public and tenant-admin paths were also executed against the exact artifact-replay branch:
+
+- The PostgreSQL public feed projection from `api/properties.js` executed successfully and returned zero DB rows, as expected while all four legacy listings remain `draft`.
+- The tenant-admin property list query returned all four original non-deleted PFRE properties, with their original IDs and draft status.
+- The Project 360 inherited-location query executed successfully. All four standalone legacy properties correctly returned NULL project-derived location values while preserving their own legacy locality fields.
+- The Contact 360 tenant-scoped read executed successfully and returned zero rows, matching the empty legacy Contact table.
+
+The repository already has Laravel feature tests for Project location inheritance, cross-tenant Project lookup, Contact channel/timeline writes, Project structure controllers and Team Member reads. CI runs those tests, but the CI test database is not this disposable Neon replay branch. Therefore these checks are SQL/query-shape compatibility checks, not a full Laravel runtime integration test against Neon.
