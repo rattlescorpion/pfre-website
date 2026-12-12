@@ -81,3 +81,22 @@ Before adding any project/unit foreign keys, reconcile the old Laravel migration
 ## 6. Explicitly not done
 
 No Stage 2 DDL/DML, project creation, unit hierarchy creation, publication-state update, migration ledger insertion, Production migration, or deployment has been performed.
+
+
+## 7. Rehearsal execution update — Stages 2–4 (2026-12-12)
+
+The previously design-only Stage 2 work has now been executed on the fresh disposable branch `br-snowy-block-b5xyjpk0` only. The Production parent remains unchanged (0 contacts, 4 properties, no organizations table).
+
+- Stage 2 added tenant ownership and legacy-compatible fields to Contacts and Properties. Four existing Properties remain present with their original IDs and values; all four are PFRE-owned on the rehearsal branch and all Project/unit references remain NULL. Contacts remain empty.
+- `carpet_area` and `built_up_area` were widened to numeric. Field-by-field JSON value comparison across the original property fields found no differences. The aggregate JSONB MD5 differs after type widening, so do not cite the previous byte-hash check as an exact Stage 2 equality proof.
+- All four legacy listings are conservatively marked `draft`. The published-only feed therefore returns zero rows. This prevents accidental publication but requires an authorized republish workflow before a published-only website feed can be enabled.
+- Stage 3 created empty tenant-scoped Projects, Buildings, Floors, Unit Configurations and Team Members tables with organization-aware foreign keys. A synthetic Project → Building → Floor → Unit Configuration → Property chain passed, then all synthetic records were deleted.
+- Stage 4 created tenant-scoped phone, email and Contact timeline tables. A synthetic Contact with one phone, one email and one internal timeline event passed, then all synthetic records were deleted.
+- Final rehearsal counts: 4 Properties; 0 Contacts; 0 Projects/buildings/floors/unit configurations/team members; 0 phone/email/timeline rows.
+- Exact current PR head CI succeeded: backend tests run [48945626429](https://github.com/rattlescorpion/pfre-website/actions/runs/48945626429) and full Laravel CI run [48945626502](https://github.com/rattlescorpion/pfre-website/actions/runs/48945626502). Vercel check succeeded. PR #9 remains draft and unmerged.
+
+Detailed evidence: [Stages 2–4 rehearsal report](OMNI_PRODUCTION_COMPATIBILITY_REHEARSAL_STAGES_2_TO_4_2026-12-12.md).
+
+## 8. Remaining gates
+
+The rehearsal SQL was executed transactionally through direct Neon SQL calls. The committed Stage 2–4 SQL baseline files still require exact semantic reconciliation against the executed DDL and canonical Preview schema. Do not run those files against Production. Next, replay the exact committed artifacts in order on a fresh disposable Production clone, test cross-tenant rejection with a second synthetic organization, and exercise the actual Laravel repositories/controllers against that branch. Inspect the live website listing read path and authorized publication flow before enabling a published-only feed. Production migration, deployment, and PR merge remain blocked pending these gates.
