@@ -541,7 +541,7 @@ final class LeaveLicenseController extends BaseApiController
                     'created_at' => now(),
                 ]);
             });
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $disk->delete($storageKey);
             throw $exception;
         }
