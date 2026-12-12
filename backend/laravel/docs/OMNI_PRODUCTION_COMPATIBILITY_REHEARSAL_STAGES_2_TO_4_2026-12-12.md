@@ -70,3 +70,18 @@ These CI results validate the repository head's configured workflows. They do no
 5. Trace the live public website's current listing read filters and document how listings will be republished through the authorized workflow. The draft state is intentionally conservative.
 6. Reconcile area units/casts and display-price semantics before mapping numeric values into public feeds.
 7. Keep Production DDL/DML, PR merge, Render deployment, and Vercel Production deployment gated. No release authorization is implied by this rehearsal report.
+
+
+## Public catalogue read-path inspection
+
+The repository's active public read path was traced after the rehearsal:
+
+- `api/properties.js` reads PostgreSQL rows only when `publication_status='published'` and `is_deleted=FALSE`. If the publication column is absent, it fails closed for PostgreSQL and uses the curated catalogue.
+- The same endpoint separately reads `data/properties.json`, merges it with eligible PostgreSQL rows by immutable property ID, and removes IDs marked deleted in PostgreSQL.
+- The current checked-in JSON catalogue contains exactly four active entries. Its four IDs match the four existing Production property IDs.
+- Therefore, the rehearsal's conservative `draft` status does not remove these four entries from the current public JSON catalogue. It does mean the PostgreSQL source contributes zero of the four until an authorized publish action is performed.
+- `api/manage-property.js` admin list filters by tenant and `is_deleted=FALSE`; it does not require publication status for the admin list. Its publish/unpublish action uses a row lock, updates publication timestamps/status, and inserts a publication event.
+
+This supports retaining the JSON catalogue as the public source during migration. Do not remove that fallback or switch catalogue source until all four IDs and their public details have been reconciled and a controlled publish path has been tested.
+
+The website write handlers currently validate `carpetArea` and `builtUpArea` as whole integers. The new database numeric types are a safe widening for existing integer values, but accepting fractional area values would require coordinated handler, validation, and UI changes. Keep area units explicit (the current UI labels these values as sq.ft.) and do not reinterpret legacy values as another area unit.
