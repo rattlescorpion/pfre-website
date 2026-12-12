@@ -70,6 +70,7 @@ ALTER TABLE public.properties
   ADD COLUMN IF NOT EXISTS floor_id bigint,
   ADD COLUMN IF NOT EXISTS unit_configuration_id bigint,
   ADD COLUMN IF NOT EXISTS flat_number varchar(100),
+  ADD COLUMN IF NOT EXISTS rental_arrangement varchar(64) NOT NULL DEFAULT 'standard_rent',
   ADD COLUMN IF NOT EXISTS plot_area numeric,
   ADD COLUMN IF NOT EXISTS usable_area numeric,
   ADD COLUMN IF NOT EXISTS mofa_area numeric,
