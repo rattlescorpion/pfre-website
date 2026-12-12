@@ -176,3 +176,25 @@ A second, fresh disposable child branch has been created directly from the untou
 - No Stage 2 schema or row changes have been made on this branch.
 
 The Stage 1 tenant-ownership rehearsal remains separate on `br-old-king-b5kfx1w6`. A detailed Stage 2 field-delta and execution-gate plan is documented in `OMNI_PRODUCTION_LEGACY_COMPATIBILITY_PLAN_2026-12-12.md`. The plan explicitly blocks publication-state defaults that could hide existing listings, dummy Project/unit records, and the obsolete integer-ID Laravel Project migration.
+
+
+## Production-derived compatibility rehearsal — Stages 2–4 and exact artifact replay
+
+The fresh compatibility rehearsal was executed only on disposable child branches of the actual Production branch. Stage 2–4 details, exact SQL replay evidence, public listing-source inspection and cross-tenant negative tests are recorded in [OMNI_PRODUCTION_COMPATIBILITY_REHEARSAL_STAGES_2_TO_4_2026-12-12.md](OMNI_PRODUCTION_COMPATIBILITY_REHEARSAL_STAGES_2_TO_4_2026-12-12.md).
+
+A second fresh branch `br-lingering-breeze-b5z58xtq` replayed the exact committed Stage 1–4 baseline SQL files in order. All scripts succeeded. Five cross-tenant invalid references (Project, Team Member assignment, Contact phone, Contact email, Contact timeline) were rejected. Synthetic test records were deleted. Four original Property IDs and original field values matched the Production parent.
+
+The actual Production parent remains unchanged: `contacts=0`, `properties=4`, and no `organizations` table. The rehearsal branches are not Production, and the rehearsal PFRE organization UUID must not be reused on Production.
+
+Public catalogue inspection confirmed that `api/properties.js` only includes PostgreSQL records with `publication_status='published'`, while merging the four current active records from `data/properties.json`. Those four catalogue IDs match the four Production Property IDs. Admin listing reads use tenant scope and `is_deleted=FALSE`; publication is a separate authorized, row-locked action. The legacy website's curated JSON source remains the safe public fallback during compatibility work.
+
+## Updated status
+
+- Stage 1 tenant ownership rehearsal: complete on its own disposable branch.
+- Stage 2 Contact/Property compatibility: complete on disposable branches.
+- Stage 3 Project/Building/Floor/Unit Configuration and Team Member prerequisites: complete on disposable branches; no real records fabricated.
+- Stage 4 Contact phone/email/timeline prerequisites: complete on disposable branches.
+- Exact committed baseline replay: successful on a second fresh Production clone.
+- Cross-tenant FK rejection tests: successful for five tested relationship classes.
+- Application-level integration against the replay branch: still pending.
+- Production migration, Render deployment, Vercel Production deployment and PR merge: not performed and remain gated.
