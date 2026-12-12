@@ -44,6 +44,14 @@ return [
             'throw' => false,
         ],
 
+        // Never expose agreement identity, signed agreements or receipts through the public disk.
+        'leave_license_private' => [
+            'driver' => env('LEAVE_LICENSE_STORAGE_DRIVER', 'local'),
+            'root' => storage_path('app/private/leave-license'),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
