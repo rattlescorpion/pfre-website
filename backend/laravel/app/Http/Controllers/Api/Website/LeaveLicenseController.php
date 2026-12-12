@@ -699,7 +699,8 @@ final class LeaveLicenseController extends BaseApiController
         if (!in_array($nextStatus, $allowed[$current->payment_status] ?? [], true)) {
             return $this->sendError('This payment status transition is not permitted.', [], 422);
         }
-        if ($nextStatus === 'paid' && empty($data['paid_at']) && empty($current->paid_at)) {
+        $effectivePaidAt = array_key_exists('paid_at', $data) ? $data['paid_at'] : $current->paid_at;
+        if ($nextStatus === 'paid' && empty($effectivePaidAt)) {
             return $this->sendError('Enter the payment date before marking this milestone as paid.', [], 422);
         }
 
