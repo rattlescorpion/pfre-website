@@ -101,7 +101,7 @@ final class CompanyRepository extends TenantScopedReadRepository
             ->get([
                 'id', 'registration_type', 'jurisdiction', 'state_code',
                 'issued_on', 'expires_on', 'status', 'verified_at',
-                'verification_source', 'created_at', 'updated_at',
+                'verification_source', 'registration_number', 'created_at', 'updated_at',
             ])
             ->map(function (object $registration): array {
                 return [
