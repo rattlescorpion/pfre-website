@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 
   <script>
-    document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.setAttribute('data-theme', (() => { try { return localStorage.getItem('omni-dashboard-theme') || 'light'; } catch { return 'light'; } })());
   </script>
 
   <style>
@@ -852,6 +852,7 @@
     }
   </style>
   <link rel="stylesheet" href="/css/pfre-design-system.css">
+  <link rel="stylesheet" href="/css/omni-dashboard.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -986,6 +987,7 @@
         <div class="topbar-title" id="page-title">📊 Dashboard</div>
         <div class="topbar-right">
           <span id="clock" style="font-size:12px;color:var(--text-3);font-family:var(--mono)"></span>
+          <button class="topbar-btn" id="themeToggle" type="button" onclick="toggleDashboardTheme()" aria-label="Switch dashboard theme" title="Switch dashboard theme">☾</button>
           <button class="topbar-btn" onclick="refreshDashboard()" type="button">
             ↻ Refresh
           </button>
@@ -1001,6 +1003,10 @@
       <div class="content">
         <!-- Dashboard -->
         <section class="view-panel active" id="view-dashboard">
+          <section class="omni-welcome" aria-label="Dashboard welcome">
+            <div><h1 id="dashboardGreeting">Good day</h1><p>Your property operations and activity at a glance.</p></div>
+            <div class="welcome-date" id="dashboardDate"></div>
+          </section>
           <div class="stats-grid">
             <div class="stat-card">
               <div class="sc-header">
@@ -1100,12 +1106,12 @@
           <div class="charts-grid">
             <div class="chart-card">
               <div class="chart-header">
-                <div class="chart-title">Lead &amp; Property Trajectory</div>
-                <div class="chart-period">Last 8 Weeks</div>
+                <div class="chart-title">Lead Activity</div>
+                <div class="chart-period">Last 8 Weeks · recorded leads</div>
               </div>
               <svg id="main-chart" width="100%" height="180"
                    viewBox="0 0 540 180" preserveAspectRatio="none"
-                   role="img" aria-label="Lead and property trend chart">
+                   role="img" aria-label="Weekly recorded lead activity bar chart">
                 <defs>
                   <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#3B82F6" stop-opacity=".25"/>
@@ -1116,26 +1122,20 @@
                 <line x1="0" y1="72" x2="540" y2="72" class="grid-line"/>
                 <line x1="0" y1="108" x2="540" y2="108" class="grid-line"/>
                 <line x1="0" y1="144" x2="540" y2="144" class="grid-line"/>
-                <text x="0" y="32">Peak</text>
-                <text x="0" y="175">Week 1</text>
-                <text x="460" y="175">Current</text>
-                <path id="chart-area-path" class="chart-area"></path>
-                <path id="chart-line-path" class="chart-line"></path>
-                <path id="chart-line2-path" class="chart-line chart-line-green"></path>
+                <g id="weekly-lead-bars"></g>
               </svg>
             </div>
 
             <div class="chart-card">
               <div class="chart-header">
-                <div class="chart-title">Top Micro-Markets</div>
-                <div class="chart-period">Illustrative</div>
+                <div class="chart-title">Lead Distribution</div>
+                <div class="chart-period">Current CRM records</div>
               </div>
-              <div id="localities-chart">
-                <div class="locality-item"><div class="loc-name">Malad West</div><div class="loc-bar"><div class="loc-fill" style="width:90%"></div></div><div class="loc-val">90%</div></div>
-                <div class="locality-item"><div class="loc-name">Goregaon East</div><div class="loc-bar"><div class="loc-fill" style="width:68%"></div></div><div class="loc-val">68%</div></div>
-                <div class="locality-item"><div class="loc-name">Andheri West</div><div class="loc-bar"><div class="loc-fill" style="width:52%"></div></div><div class="loc-val">52%</div></div>
-                <div class="locality-item"><div class="loc-name">Kandivali West</div><div class="loc-bar"><div class="loc-fill" style="width:38%"></div></div><div class="loc-val">38%</div></div>
-                <div class="locality-item"><div class="loc-name">Borivali West</div><div class="loc-bar"><div class="loc-fill" style="width:28%"></div></div><div class="loc-val">28%</div></div>
+              <div class="omni-donut-layout">
+                <div class="omni-donut" id="lead-distribution-donut" role="img" aria-label="Lead distribution by pipeline stage">
+                  <div class="omni-donut-center"><strong id="lead-distribution-total">—</strong><span>total leads</span></div>
+                </div>
+                <div class="omni-legend" id="lead-distribution-legend"><div class="omni-empty">Loading recorded lead stages…</div></div>
               </div>
             </div>
           </div>
@@ -2114,6 +2114,7 @@
         renderRecentLeads(allLeads);
         renderActivityFeed(leads, enquiries);
         renderMainChart(allLeads);
+        renderLeadDistribution(allLeads);
 
         // Inventory is fetched separately from the server.
         await loadPropertyInventory();
@@ -2243,56 +2244,113 @@
         </svg>`;
     }
 
+
+    function renderLeadDistribution(allLeads) {
+      const donut = $('lead-distribution-donut');
+      const legend = $('lead-distribution-legend');
+      const totalNode = $('lead-distribution-total');
+      if (!donut || !legend || !totalNode) return;
+      const stages = [
+        { key: 'new', label: 'New', color: '#1155cc' },
+        { key: 'contacted', label: 'Contacted', color: '#16a477' },
+        { key: 'site_visit', label: 'Site visit', color: '#8b5cf6' },
+        { key: 'negotiation', label: 'Negotiation', color: '#d69b2d' },
+        { key: 'closed_won', label: 'Closed won', color: '#0f9f83' },
+        { key: 'closed_lost', label: 'Closed lost', color: '#9aa4b2' }
+      ];
+      const counts = stages.map(stage => allLeads.filter(lead => String(lead.stage || 'new').toLowerCase() === stage.key).length);
+      const total = counts.reduce((sum, count) => sum + count, 0);
+      totalNode.textContent = String(total);
+      if (!total) {
+        donut.style.background = 'conic-gradient(var(--border) 0deg 360deg)';
+        legend.innerHTML = '<div class="omni-empty">No lead records available yet. The chart will populate from recorded CRM stages.</div>';
+        return;
+      }
+      let angle = 0;
+      const segments = stages.map((stage, index) => {
+        const start = angle;
+        angle += (counts[index] / total) * 360;
+        return counts[index] ? stage.color + ' ' + start.toFixed(2) + 'deg ' + angle.toFixed(2) + 'deg' : null;
+      }).filter(Boolean);
+      donut.style.background = 'conic-gradient(' + segments.join(',') + ')';
+      legend.innerHTML = stages.map((stage, index) => counts[index] ? (
+        '<div class="omni-legend-item"><span class="omni-legend-dot" style="background:' + stage.color + '"></span><span>' + stage.label + '</span><strong>' + counts[index] + '</strong></div>'
+      ) : '').join('') || '<div class="omni-empty">No categorized leads available.</div>';
+    }
+
+    function toggleDashboardTheme() {
+      const root = document.documentElement;
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('omni-dashboard-theme', next); } catch {}
+      const button = $('themeToggle');
+      if (button) {
+        button.textContent = next === 'light' ? '☾' : '☀';
+        button.title = next === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+        button.setAttribute('aria-label', button.title);
+      }
+    }
+
+    function updateDashboardGreeting() {
+      const hour = new Date().getHours();
+      const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+      const firstName = String(pfreSessionUser?.name || pfreSessionUser?.displayName || '').trim().split(/\s+/)[0];
+      setText('dashboardGreeting', greeting + (firstName ? ', ' + firstName : ''));
+      setText('dashboardDate', new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' }));
+      const button = $('themeToggle');
+      if (button) {
+        const theme = document.documentElement.getAttribute('data-theme') || 'light';
+        button.textContent = theme === 'light' ? '☾' : '☀';
+        button.title = theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+        button.setAttribute('aria-label', button.title);
+      }
+    }
+
     function renderMainChart(allLeads) {
       const width = 540;
       const height = 160;
-      const padTop = 10;
-      const padBottom = 20;
+      const padTop = 12;
+      const padBottom = 24;
       const weeks = 8;
       const now = Date.now();
-
       const leadCounts = Array.from({ length: weeks }, (_, index) => {
         const start = now - (weeks - index) * 7 * 86400000;
         const end = start + 7 * 86400000;
-
         return allLeads.filter(lead => {
-          const timestamp = new Date(
-            lead.createdAt || lead.ts || 0
-          ).getTime();
-
-          return Number.isFinite(timestamp) &&
-            timestamp >= start && timestamp < end;
+          const timestamp = new Date(lead.createdAt || lead.ts || 0).getTime();
+          return Number.isFinite(timestamp) && timestamp >= start && timestamp < end;
         }).length;
       });
-
-      // Property history is not available from the count endpoint.
-      // Do not fabricate historical inventory values.
-      const propertyCounts = Array(weeks).fill(0);
-      const maxValue = Math.max(...leadCounts, ...propertyCounts, 1);
-
-      const toPoints = values => values.map((value, index) => [
-        Math.round(index * (width / (weeks - 1))),
-        Math.round(
-          padTop +
-          (height - padTop - padBottom) * (1 - value / maxValue)
-        )
-      ]);
-
-      const leadPoints = toPoints(leadCounts);
-      const propertyPoints = toPoints(propertyCounts);
-
-      const toPath = points => points.map((point, index) =>
-        `${index === 0 ? 'M' : 'L'}${point[0]} ${point[1]}`
-      ).join(' ');
-
-      const leadPath = toPath(leadPoints);
-      const propertyPath = toPath(propertyPoints);
-      const areaPath =
-        `${leadPath} L${width} ${height - padBottom} L0 ${height - padBottom} Z`;
-
-      $('chart-line-path').setAttribute('d', leadPath);
-      $('chart-line2-path').setAttribute('d', propertyPath);
-      $('chart-area-path').setAttribute('d', areaPath);
+      const maxValue = Math.max(...leadCounts, 1);
+      const group = $('weekly-lead-bars');
+      if (!group) return;
+      const svgNS = 'http://www.w3.org/2000/svg';
+      group.replaceChildren();
+      const slot = width / weeks;
+      leadCounts.forEach((count, index) => {
+        const barHeight = count ? Math.max(3, (count / maxValue) * (height - padTop - padBottom)) : 2;
+        const rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('x', String(index * slot + (slot - 34) / 2));
+        rect.setAttribute('y', String(height - padBottom - barHeight));
+        rect.setAttribute('width', '34');
+        rect.setAttribute('height', String(barHeight));
+        rect.setAttribute('rx', '5');
+        rect.setAttribute('fill', 'var(--blue)');
+        rect.setAttribute('opacity', count ? '0.9' : '0.16');
+        group.appendChild(rect);
+        const value = document.createElementNS(svgNS, 'text');
+        value.setAttribute('x', String(index * slot + slot / 2));
+        value.setAttribute('y', String(Math.max(10, height - padBottom - barHeight - 7)));
+        value.setAttribute('text-anchor', 'middle');
+        value.textContent = String(count);
+        group.appendChild(value);
+        const label = document.createElementNS(svgNS, 'text');
+        label.setAttribute('x', String(index * slot + slot / 2));
+        label.setAttribute('y', String(height - 4));
+        label.setAttribute('text-anchor', 'middle');
+        label.textContent = 'W' + (index + 1);
+        group.appendChild(label);
+      });
     }
 
     async function loadPropertyFormDropdowns() {
@@ -2582,6 +2640,7 @@
       if (!sessionVerified) return;
 
       updateClock();
+      updateDashboardGreeting();
       loadStats();
     }
   </script>

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Repositories\Neon;
 
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 final class ContactRepository extends TenantScopedReadRepository
 {
@@ -40,9 +42,46 @@ final class ContactRepository extends TenantScopedReadRepository
             'created_at',
             'updated_at',
             'assigned_team_member_id',
+            'deleted_at',
         ]);
     }
 
     // Deceased contacts remain visible for legal/ownership history; life_status
     // is a lifecycle attribute, not a deletion marker.
+
+    /**
+     * Return internal CRM timeline entries only. Restricted/customer-visible
+     * events require a separate permissioned surface and are not exposed here.
+     *
+     * @return Collection<int, object>
+     */
+    public function timeline(string $contactId, int $limit = 50): Collection
+    {
+        $this->assertLimit($limit);
+
+        if ($this->find($contactId) === null) {
+            return collect();
+        }
+
+        return DB::table('contact_timeline_events')
+            ->where('organization_id', $this->tenant->organizationId())
+            ->where('contact_id', $contactId)
+            ->where('visibility', 'internal')
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get([
+                'id',
+                'event_type',
+                'title',
+                'description',
+                'occurred_at',
+                'source_type',
+                'source_id',
+                'created_by',
+                'created_at',
+            ]);
+    }
+
+
 }

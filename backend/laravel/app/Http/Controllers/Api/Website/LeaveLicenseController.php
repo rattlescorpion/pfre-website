@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\BaseApiController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 
@@ -15,7 +16,26 @@ final class LeaveLicenseController extends BaseApiController
 {
     private function igrPortalVersion(string $district): string
     {
-        return in_array($district, ['Mumbai City', 'Mumbai Suburban', 'Pune'], true) ? '2.0' : '1.9';
+        $district = mb_strtolower(trim($district));
+
+        return in_array($district, ['mumbai city', 'mumbai suburban', 'pune', 'pune district'], true)
+            ? '2.0'
+            : '1.9';
+    }
+
+    private function projectLocationSnapshot(object $project): ?array
+    {
+        $district = trim((string) ($project->district ?? ''));
+        if ($district === '') {
+            return null;
+        }
+
+        return [
+            'property_district' => $district,
+            'igr_portal_version' => $this->igrPortalVersion($district),
+            'village_name' => $project->village ?: null,
+            'taluka_name' => $project->taluka ?: null,
+        ];
     }
 
     private function tenant(Request $request): array
@@ -147,6 +167,8 @@ final class LeaveLicenseController extends BaseApiController
             ->where('organization_id', $tenant['organization_id'])
             ->where('agreement_id', $agreementId)
             ->whereNull('deleted_at')
+            // Identity-supporting documents require a dedicated restricted-access workflow.
+            ->where('document_type', '<>', 'identity_supporting')
             ->select(['id', 'document_type', 'original_filename', 'mime_type', 'byte_size', 'created_at'])
             ->orderByDesc('created_at')->get();
 
@@ -169,15 +191,6 @@ final class LeaveLicenseController extends BaseApiController
         $tenant = $this->tenant($request);
         $data = $request->validate([
             'property_id' => ['required', 'string', 'max:100'],
-            'property_district' => ['sometimes', 'nullable', Rule::in([
-                'Ahilyanagar','Akola','Amravati','Beed','Bhandara','Buldhana','Chandrapur',
-                'Chhatrapati Sambhajinagar','Dharashiv','Dhule','Gadchiroli','Gondia','Hingoli',
-                'Jalgaon','Jalna','Kolhapur','Latur','Mumbai City','Mumbai Suburban','Nagpur',
-                'Nanded','Nandurbar','Nashik','Palghar','Parbhani','Pune','Raigad','Ratnagiri',
-                'Sangli','Satara','Sindhudurg','Solapur','Thane','Wardha','Washim','Yavatmal',
-            ])],
-            'village_name' => ['nullable', 'string', 'max:160'],
-            'taluka_name' => ['nullable', 'string', 'max:160'],
             'police_station_name' => ['nullable', 'string', 'max:160'],
             'agreement_type' => ['required', Rule::in(['standard', 'heavy_deposit', 'commercial', 'other'])],
             'commencement_date' => ['nullable', 'date'],
@@ -218,26 +231,21 @@ final class LeaveLicenseController extends BaseApiController
             return $this->sendError('Property not found in the active organisation.', [], 422);
         }
 
-        $propertyDistrict = $property->district ?: ($data['property_district'] ?? null);
-        if (!$propertyDistrict) {
+        $location = $this->projectLocationSnapshot($property);
+        if ($location === null) {
             return $this->sendError('Set the district on the parent Project 360 record before creating this Leave and Licence agreement.', [], 422);
         }
-        if (!empty($property->district) && !empty($data['property_district']) && $property->district !== $data['property_district']) {
-            return $this->sendError('The selected district does not match the parent Project 360 location. Update the Project 360 record first.', [], 422);
-        }
-        $villageName = $property->village ?: ($data['village_name'] ?? null);
-        $talukaName = $property->taluka ?: ($data['taluka_name'] ?? null);
 
         $id = (string) \Illuminate\Support\Str::uuid();
-        DB::transaction(function () use ($tenant, $data, $id, $propertyDistrict, $villageName, $talukaName): void {
+        DB::transaction(function () use ($tenant, $data, $id, $location): void {
             DB::table('public.leave_license_agreements')->insert([
                 'id' => $id,
                 'organization_id' => $tenant['organization_id'],
                 'property_id' => $data['property_id'],
-                'property_district' => $propertyDistrict,
-                'igr_portal_version' => $this->igrPortalVersion($propertyDistrict),
-                'village_name' => $villageName,
-                'taluka_name' => $talukaName,
+                'property_district' => $location['property_district'],
+                'igr_portal_version' => $location['igr_portal_version'],
+                'village_name' => $location['village_name'],
+                'taluka_name' => $location['taluka_name'],
                 'police_station_name' => $data['police_station_name'] ?? null,
                 'agreement_type' => $data['agreement_type'],
                 'status' => 'draft',
@@ -286,15 +294,6 @@ final class LeaveLicenseController extends BaseApiController
         $data = $request->validate([
             'status' => ['sometimes', Rule::in(['data_ready','draft_reviewed','awaiting_payment','payment_confirmed','awaiting_execution','executed','submitted','objection_correction','successfully_registered','closed','cancelled'])],
             'agreement_ref' => ['sometimes', 'nullable', 'string', 'max:120'],
-            'property_district' => ['sometimes', Rule::in([
-                'Ahilyanagar','Akola','Amravati','Beed','Bhandara','Buldhana','Chandrapur',
-                'Chhatrapati Sambhajinagar','Dharashiv','Dhule','Gadchiroli','Gondia','Hingoli',
-                'Jalgaon','Jalna','Kolhapur','Latur','Mumbai City','Mumbai Suburban','Nagpur',
-                'Nanded','Nandurbar','Nashik','Palghar','Parbhani','Pune','Raigad','Ratnagiri',
-                'Sangli','Satara','Sindhudurg','Solapur','Thane','Wardha','Washim','Yavatmal',
-            ])],
-            'village_name' => ['sometimes', 'nullable', 'string', 'max:160'],
-            'taluka_name' => ['sometimes', 'nullable', 'string', 'max:160'],
             'police_station_name' => ['sometimes', 'nullable', 'string', 'max:160'],
             'registration_receipt_number' => ['sometimes', 'nullable', 'string', 'max:120'],
             'registration_receipt_date' => ['sometimes', 'nullable', 'date'],
@@ -337,14 +336,34 @@ final class LeaveLicenseController extends BaseApiController
             'internal_notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
 
-        $current = DB::table('public.leave_license_agreements')
-            ->where('organization_id', $tenant['organization_id'])
-            ->where('id', $agreementId)
-            ->whereNull('deleted_at')
-            ->first(['status', 'government_registration_number']);
+        $current = DB::table('public.leave_license_agreements as a')
+            ->join('public.properties as p', function ($join) {
+                $join->on('p.id', '=', 'a.property_id')->on('p.organization_id', '=', 'a.organization_id');
+            })
+            ->leftJoin('public.projects as pr', function ($join) {
+                $join->on('pr.id', '=', 'p.project_id')->on('pr.organization_id', '=', 'p.organization_id');
+            })
+            ->where('a.organization_id', $tenant['organization_id'])
+            ->where('a.id', $agreementId)
+            ->whereNull('a.deleted_at')
+            ->where('p.is_deleted', false)
+            ->first([
+                'a.status', 'a.government_registration_number', 'a.stamp_duty_amount', 'a.registration_fee',
+                'a.execution_date', 'a.government_portal_submitted_at', 'a.government_registered_at',
+                'pr.district as project_district', 'pr.taluka as project_taluka', 'pr.village as project_village',
+            ]);
 
         if ($current === null) {
             return $this->sendError('Agreement not found.', [], 404);
+        }
+
+        $location = $this->projectLocationSnapshot((object) [
+            'district' => $current->project_district,
+            'taluka' => $current->project_taluka,
+            'village' => $current->project_village,
+        ]);
+        if ($location === null) {
+            return $this->sendError('Set the district on the parent Project 360 record before updating this Leave and Licence agreement.', [], 422);
         }
 
         if (isset($data['status']) && $data['status'] !== $current->status) {
@@ -365,18 +384,79 @@ final class LeaveLicenseController extends BaseApiController
             if (!in_array($data['status'], $transitions[$current->status] ?? [], true)) {
                 return $this->sendError('This status transition is not permitted.', [], 422);
             }
-            if ($data['status'] === 'successfully_registered'
-                && empty($data['government_registration_number'])
-                && empty($current->government_registration_number)) {
-                return $this->sendError('Enter the government registration number before marking this agreement successfully registered.', [], 422);
+            if ($data['status'] === 'payment_confirmed') {
+                $paidTotals = DB::table('public.leave_license_payments')
+                    ->where('organization_id', $tenant['organization_id'])
+                    ->where('agreement_id', $agreementId)
+                    ->where('payment_status', 'paid')
+                    ->selectRaw('payment_category, SUM(amount) AS paid_total')
+                    ->groupBy('payment_category')
+                    ->pluck('paid_total', 'payment_category');
+
+                $paymentError = $this->paymentCoverageError($current, $paidTotals->all());
+                if ($paymentError !== null) {
+                    return $this->sendError($paymentError, [], 422);
+                }
+            }
+            if ($data['status'] === 'executed'
+                && empty($data['execution_date'])
+                && empty($current->execution_date)) {
+                return $this->sendError('Enter the execution date before marking this agreement executed.', [], 422);
+            }
+            if ($data['status'] === 'submitted'
+                && empty($data['government_portal_submitted_at'])
+                && empty($current->government_portal_submitted_at)) {
+                return $this->sendError('Record the government portal submission date before marking this agreement submitted.', [], 422);
+            }
+            if ($data['status'] === 'successfully_registered') {
+                if (empty($data['government_registration_number']) && empty($current->government_registration_number)) {
+                    return $this->sendError('Enter the government registration number before marking this agreement successfully registered.', [], 422);
+                }
+                if (empty($data['government_registered_at']) && empty($current->government_registered_at)) {
+                    return $this->sendError('Record the government registration date before marking this agreement successfully registered.', [], 422);
+                }
             }
         }
 
-        DB::transaction(function () use ($tenant, $data, $agreementId, $current): void {
-            $changes = $data;
-            if (array_key_exists('property_district', $changes)) {
-                $changes['igr_portal_version'] = $this->igrPortalVersion($changes['property_district']);
+        DB::transaction(function () use ($tenant, $data, $agreementId, $current, $location): void {
+            $lockedAgreement = DB::table('public.leave_license_agreements')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('id', $agreementId)
+                ->whereNull('deleted_at')
+                ->lockForUpdate()
+                ->first(['status', 'stamp_duty_amount', 'registration_fee']);
+
+            if ($lockedAgreement === null) {
+                abort(404, 'Agreement not found.');
             }
+            if ($lockedAgreement->status !== $current->status) {
+                abort(409, 'The agreement changed while this update was being prepared. Reload it and retry.');
+            }
+
+            if (($data['status'] ?? null) === 'payment_confirmed') {
+                $paidTotals = DB::table('public.leave_license_payments')
+                    ->where('organization_id', $tenant['organization_id'])
+                    ->where('agreement_id', $agreementId)
+                    ->where('payment_status', 'paid')
+                    ->selectRaw('payment_category, SUM(amount) AS paid_total')
+                    ->groupBy('payment_category')
+                    ->pluck('paid_total', 'payment_category');
+
+                $paymentAgreement = (object) [
+                    'stamp_duty_amount' => $data['stamp_duty_amount'] ?? $lockedAgreement->stamp_duty_amount,
+                    'registration_fee' => $data['registration_fee'] ?? $lockedAgreement->registration_fee,
+                ];
+                $paymentError = $this->paymentCoverageError($paymentAgreement, $paidTotals->all());
+                if ($paymentError !== null) {
+                    abort(422, $paymentError);
+                }
+            }
+
+            $changes = $data;
+            $changes['property_district'] = $location['property_district'];
+            $changes['igr_portal_version'] = $location['igr_portal_version'];
+            $changes['village_name'] = $location['village_name'];
+            $changes['taluka_name'] = $location['taluka_name'];
             if (array_key_exists('charge_allocation', $changes)) {
                 $changes['charge_allocation'] = json_encode($changes['charge_allocation']);
             }
@@ -416,6 +496,205 @@ final class LeaveLicenseController extends BaseApiController
         return $this->sendResponse(['id' => $agreementId], 'Leave and Licence record updated.');
     }
 
+    private function moneyToCents(mixed $amount): int
+    {
+        $normalized = number_format((float) $amount, 2, '.', '');
+        [$whole, $fraction] = array_pad(explode('.', $normalized, 2), 2, '00');
+
+        return ((int) $whole * 100) + (int) str_pad(substr($fraction, 0, 2), 2, '0');
+    }
+
+    private function paymentRefundBlocked(string $agreementStatus): bool
+    {
+        return in_array($agreementStatus, [
+            'payment_confirmed',
+            'awaiting_execution',
+            'executed',
+            'submitted',
+            'objection_correction',
+            'successfully_registered',
+            'closed',
+        ], true);
+    }
+
+    private function paymentCoverageError(object $agreement, array $paidTotals): ?string
+    {
+        foreach ([
+            'stamp_duty' => $agreement->stamp_duty_amount ?? null,
+            'registration_fee' => $agreement->registration_fee ?? null,
+        ] as $category => $requiredAmount) {
+            if ($requiredAmount === null) {
+                return 'Record the assessed stamp duty and registration fee amounts before confirming payment.';
+            }
+            if ($this->moneyToCents($paidTotals[$category] ?? '0') < $this->moneyToCents($requiredAmount)) {
+                return 'Payment confirmation is blocked: paid ' . str_replace('_', ' ', $category) . ' milestones must cover the recorded agreement amount.';
+            }
+        }
+
+        return null;
+    }
+
+    private function privateDocumentStorageReady(): bool
+    {
+        $disk = config('filesystems.disks.leave_license_private', []);
+        $driver = $disk['driver'] ?? 'local';
+
+        if (app()->environment('production')) {
+            return $driver === 's3'
+                && !empty($disk['bucket'])
+                && !empty($disk['region']);
+        }
+
+        return in_array($driver, ['local', 's3'], true);
+    }
+
+    private function documentDisk(): string
+    {
+        return 'leave_license_private';
+    }
+
+    public function uploadDocument(Request $request, string $agreementId): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        if (!$this->privateDocumentStorageReady()) {
+            return $this->sendError('Private document storage is not configured for this runtime. Configure durable S3-compatible private storage before uploading.', [], 503);
+        }
+        $data = $request->validate([
+            'document_type' => ['required', Rule::in(['draft_agreement','executed_agreement','registration_receipt','index_ii','payment_receipt','police_intimation','other'])],
+            'file' => ['required', 'file', 'max:15360', 'mimes:pdf,jpg,jpeg,png'],
+        ]);
+
+        $agreementExists = DB::table('public.leave_license_agreements')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('id', $agreementId)
+            ->whereNull('deleted_at')
+            ->exists();
+        if (!$agreementExists) {
+            return $this->sendError('Agreement not found.', [], 404);
+        }
+
+        $file = $data['file'];
+        $mimeType = $file->getMimeType();
+        $extensions = [
+            'application/pdf' => 'pdf',
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+        ];
+        if (!isset($extensions[$mimeType])) {
+            return $this->sendError('Only genuine PDF, JPEG and PNG documents are accepted.', [], 422);
+        }
+
+        $documentId = (string) Str::uuid();
+        $directory = 'organizations/' . $tenant['organization_id'] . '/agreements/' . $agreementId;
+        $storageKey = $directory . '/' . $documentId . '.' . $extensions[$mimeType];
+        $disk = Storage::disk($this->documentDisk());
+        $stored = $disk->putFileAs($directory, $file, basename($storageKey), ['visibility' => 'private']);
+        if ($stored === false) {
+            return $this->sendError('The document could not be stored. Check private storage configuration.', [], 500);
+        }
+
+        try {
+            DB::transaction(function () use ($tenant, $agreementId, $data, $file, $mimeType, $documentId, $storageKey): void {
+                DB::table('public.leave_license_documents')->insert([
+                    'id' => $documentId,
+                    'organization_id' => $tenant['organization_id'],
+                    'agreement_id' => $agreementId,
+                    'document_type' => $data['document_type'],
+                    'storage_key' => $storageKey,
+                    'original_filename' => mb_substr(str_replace(["\r", "\n", "\0"], '', basename($file->getClientOriginalName())), 0, 255),
+                    'mime_type' => $mimeType,
+                    'byte_size' => $file->getSize(),
+                    'sha256_checksum' => hash_file('sha256', $file->getRealPath()),
+                    'uploaded_by_user_id' => $tenant['user_id'],
+                    'created_at' => now(),
+                ]);
+
+                DB::table('public.leave_license_events')->insert([
+                    'organization_id' => $tenant['organization_id'],
+                    'agreement_id' => $agreementId,
+                    'event_type' => 'document_uploaded',
+                    'description' => 'A Leave and Licence document was uploaded.',
+                    'metadata' => json_encode(['document_id' => $documentId, 'document_type' => $data['document_type']]),
+                    'actor_user_id' => $tenant['user_id'],
+                    'created_at' => now(),
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            $disk->delete($storageKey);
+            throw $exception;
+        }
+
+        return $this->sendResponse(['id' => $documentId, 'document_type' => $data['document_type']], 'Private agreement document uploaded.', 201);
+    }
+
+    public function downloadDocument(Request $request, string $agreementId, string $documentId)
+    {
+        $tenant = $this->tenant($request);
+        if (!$this->privateDocumentStorageReady()) {
+            return $this->sendError('Private document storage is not configured for this runtime.', [], 503);
+        }
+        $document = DB::table('public.leave_license_documents')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('agreement_id', $agreementId)
+            ->where('id', $documentId)
+            ->whereNull('deleted_at')
+            // Never expose identity-supporting files through the general CRM document permission.
+            ->where('document_type', '<>', 'identity_supporting')
+            ->first(['storage_key', 'original_filename', 'mime_type']);
+
+        if ($document === null) {
+            return $this->sendError('Agreement document not found.', [], 404);
+        }
+
+        $disk = Storage::disk($this->documentDisk());
+        if (!$disk->exists($document->storage_key)) {
+            return $this->sendError('The stored document is unavailable. Contact an administrator.', [], 404);
+        }
+
+        return $disk->download($document->storage_key, $document->original_filename, [
+            'Content-Type' => $document->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Pragma' => 'no-cache',
+        ]);
+    }
+
+    public function deleteDocument(Request $request, string $agreementId, string $documentId): JsonResponse
+    {
+        $tenant = $this->tenant($request);
+        $document = DB::table('public.leave_license_documents')
+            ->where('organization_id', $tenant['organization_id'])
+            ->where('agreement_id', $agreementId)
+            ->where('id', $documentId)
+            ->whereNull('deleted_at')
+            ->first(['id']);
+
+        if ($document === null) {
+            return $this->sendError('Agreement document not found.', [], 404);
+        }
+
+        DB::transaction(function () use ($tenant, $agreementId, $documentId): void {
+            DB::table('public.leave_license_documents')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('agreement_id', $agreementId)
+                ->where('id', $documentId)
+                ->whereNull('deleted_at')
+                ->update(['deleted_at' => now()]);
+
+            DB::table('public.leave_license_events')->insert([
+                'organization_id' => $tenant['organization_id'],
+                'agreement_id' => $agreementId,
+                'event_type' => 'document_archived',
+                'description' => 'A Leave and Licence document was archived.',
+                'metadata' => json_encode(['document_id' => $documentId]),
+                'actor_user_id' => $tenant['user_id'],
+                'created_at' => now(),
+            ]);
+        });
+
+        return $this->sendResponse(['id' => $documentId, 'archived' => true], 'Agreement document archived.');
+    }
+
     public function storePayment(Request $request, string $agreementId): JsonResponse
     {
         $tenant = $this->tenant($request);
@@ -438,6 +717,20 @@ final class LeaveLicenseController extends BaseApiController
 
         $paymentId = (string) Str::uuid();
         DB::transaction(function () use ($tenant, $agreementId, $data, $paymentId): void {
+            $agreement = DB::table('public.leave_license_agreements')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('id', $agreementId)
+                ->whereNull('deleted_at')
+                ->lockForUpdate()
+                ->first(['status']);
+
+            if ($agreement === null) {
+                abort(404, 'Agreement not found.');
+            }
+            if ($agreement->status !== 'awaiting_payment') {
+                abort(409, 'Payment milestones can only be recorded while the agreement is Awaiting Payment.');
+            }
+
             DB::table('public.leave_license_payments')->insert([
                 'id' => $paymentId,
                 'organization_id' => $tenant['organization_id'],
@@ -484,11 +777,20 @@ final class LeaveLicenseController extends BaseApiController
             'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ]);
 
-        $current = DB::table('public.leave_license_payments')
-            ->where('organization_id', $tenant['organization_id'])
-            ->where('agreement_id', $agreementId)
-            ->where('id', $paymentId)
-            ->first(['payment_status', 'paid_at']);
+        $current = DB::table('public.leave_license_payments as pay')
+            ->join('public.leave_license_agreements as agreement', function ($join) {
+                $join->on('agreement.organization_id', '=', 'pay.organization_id')
+                    ->on('agreement.id', '=', 'pay.agreement_id');
+            })
+            ->where('pay.organization_id', $tenant['organization_id'])
+            ->where('pay.agreement_id', $agreementId)
+            ->where('pay.id', $paymentId)
+            ->whereNull('agreement.deleted_at')
+            ->first([
+                'pay.payment_status',
+                'pay.paid_at',
+                'agreement.status as agreement_status',
+            ]);
         if ($current === null) {
             return $this->sendError('Payment milestone not found.', [], 404);
         }
@@ -503,11 +805,47 @@ final class LeaveLicenseController extends BaseApiController
         if (!in_array($nextStatus, $allowed[$current->payment_status] ?? [], true)) {
             return $this->sendError('This payment status transition is not permitted.', [], 422);
         }
-        if ($nextStatus === 'paid' && empty($data['paid_at']) && empty($current->paid_at)) {
+        if ($nextStatus === 'refunded' && $this->paymentRefundBlocked($current->agreement_status)) {
+            return $this->sendError('Return the agreement to Awaiting Payment before refunding a milestone; later execution and registration stages must not be silently invalidated.', [], 422);
+        }
+        $effectivePaidAt = array_key_exists('paid_at', $data) ? $data['paid_at'] : $current->paid_at;
+        if ($nextStatus === 'paid' && empty($effectivePaidAt)) {
             return $this->sendError('Enter the payment date before marking this milestone as paid.', [], 422);
         }
 
         DB::transaction(function () use ($tenant, $agreementId, $paymentId, $data, $current, $nextStatus): void {
+            $agreement = DB::table('public.leave_license_agreements')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('id', $agreementId)
+                ->whereNull('deleted_at')
+                ->lockForUpdate()
+                ->first(['status']);
+
+            if ($agreement === null) {
+                abort(404, 'Agreement not found.');
+            }
+
+            $lockedPayment = DB::table('public.leave_license_payments')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('agreement_id', $agreementId)
+                ->where('id', $paymentId)
+                ->lockForUpdate()
+                ->first(['payment_status', 'paid_at']);
+
+            if ($lockedPayment === null) {
+                abort(404, 'Payment milestone not found.');
+            }
+            if ($lockedPayment->payment_status !== $current->payment_status) {
+                abort(409, 'The payment milestone changed while this update was being prepared. Reload it and retry.');
+            }
+            if ($nextStatus === 'refunded' && $this->paymentRefundBlocked($agreement->status)) {
+                abort(422, 'Return the agreement to Awaiting Payment before refunding a milestone; later execution and registration stages must not be silently invalidated.');
+            }
+            $effectivePaidAt = array_key_exists('paid_at', $data) ? $data['paid_at'] : $lockedPayment->paid_at;
+            if ($nextStatus === 'paid' && empty($effectivePaidAt)) {
+                abort(422, 'Enter the payment date before marking this milestone as paid.');
+            }
+
             $changes = $data;
             $changes['updated_at'] = now();
             DB::table('public.leave_license_payments')

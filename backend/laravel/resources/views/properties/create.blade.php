@@ -37,6 +37,39 @@
                         <p class="mt-2 text-sm text-amber-700">Create the Project 360 record first. A Property must belong to a Project.</p>
                     @endif
                 </div>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                        <label for="building_id" class="pfre-form-label">Building / Wing</label>
+                        <select id="building_id" name="building_id" class="pfre-form-control">
+                            <option value="">Not specified</option>
+                            @foreach ($buildings as $building)
+                                <option value="{{ $building->id }}" data-project-id="{{ $building->project_id }}" @selected((string) old('building_id') === (string) $building->id)>{{ $building->building_name }}{{ $building->building_type === 'wing' ? ' (Wing)' : '' }}</option>
+                            @endforeach
+                        </select>
+                        @error('building_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label for="floor_id" class="pfre-form-label">Floor</label>
+                        <select id="floor_id" name="floor_id" class="pfre-form-control">
+                            <option value="">Not specified</option>
+                            @foreach ($floors as $floor)
+                                <option value="{{ $floor->id }}" data-building-id="{{ $floor->building_id }}" @selected((string) old('floor_id') === (string) $floor->id)>{{ $floor->floor_label }}</option>
+                            @endforeach
+                        </select>
+                        @error('floor_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="unit_configuration_id" class="pfre-form-label">Unit configuration / BHK series</label>
+                        <select id="unit_configuration_id" name="unit_configuration_id" class="pfre-form-control">
+                            <option value="">Not specified</option>
+                            @foreach ($configurations as $configuration)
+                                <option value="{{ $configuration->id }}" data-project-id="{{ $configuration->project_id }}" data-building-id="{{ $configuration->building_id ?? '' }}" data-floor-id="{{ $configuration->floor_id ?? '' }}" @selected((string) old('unit_configuration_id') === (string) $configuration->id)>{{ $configuration->configuration_name }}{{ $configuration->series_label ? ' · '.$configuration->series_label : '' }}{{ $configuration->bedroom_count !== null ? ' · '.$configuration->bedroom_count.' BHK' : '' }}</option>
+                            @endforeach
+                        </select>
+                        @error('unit_configuration_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                        <p class="mt-1 text-xs text-gray-500">These are optional links. The Project 360 structure remains the source of building, floor and configuration records.</p>
+                    </div>
+                </div>
                 <div id="project-location-preview" class="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200" aria-live="polite">
                     Select a project to display its shared location details here.
                 </div>
@@ -50,7 +83,31 @@
                 (() => {
                     const projects = @json($projects->keyBy('id'));
                     const picker = document.getElementById('project_id');
+                    const buildingPicker = document.getElementById('building_id');
+                    const floorPicker = document.getElementById('floor_id');
+                    const configurationPicker = document.getElementById('unit_configuration_id');
                     const preview = document.getElementById('project-location-preview');
+                    const filterOptions = (select, predicate) => {
+                        Array.from(select.options).forEach(option => {
+                            if (!option.value) return;
+                            const visible = predicate(option);
+                            option.hidden = !visible;
+                            option.disabled = !visible;
+                            if (!visible && option.selected) select.value = '';
+                        });
+                    };
+                    const filterStructure = () => {
+                        const projectId = picker.value;
+                        filterOptions(buildingPicker, option => option.dataset.projectId === projectId);
+                        const buildingId = buildingPicker.value;
+                        filterOptions(floorPicker, option => option.dataset.buildingId === buildingId && Boolean(buildingId));
+                        const floorId = floorPicker.value;
+                        filterOptions(configurationPicker, option =>
+                            option.dataset.projectId === projectId &&
+                            (!option.dataset.buildingId || option.dataset.buildingId === buildingId) &&
+                            (!option.dataset.floorId || option.dataset.floorId === floorId)
+                        );
+                    };
                     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]));
                     const render = () => {
                         const project = projects[picker.value];
@@ -64,7 +121,10 @@
                             fields.map(([label,value]) => '<div><dt class="text-xs opacity-70">'+esc(label)+'</dt><dd class="font-medium">'+(value ? esc(value) : 'Not recorded in Project 360')+'</dd></div>').join('') +
                             '</dl>';
                     };
-                    picker.addEventListener('change', render);
+                    picker.addEventListener('change', () => { buildingPicker.value = ''; floorPicker.value = ''; configurationPicker.value = ''; filterStructure(); render(); });
+                    buildingPicker.addEventListener('change', () => { floorPicker.value = ''; configurationPicker.value = ''; filterStructure(); });
+                    floorPicker.addEventListener('change', () => { configurationPicker.value = ''; filterStructure(); });
+                    filterStructure();
                     render();
                 })();
             </script>

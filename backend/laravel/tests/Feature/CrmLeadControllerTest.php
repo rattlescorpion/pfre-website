@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Controllers\Api\Website\CrmLeadController;
+use App\Http\Controllers\LeadController;
+use App\Services\Crm\CrmLeadWriteService;
 use App\Repositories\Neon\CrmLeadRepository;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Schema\Blueprint;
@@ -180,4 +182,39 @@ final class CrmLeadControllerTest extends TestCase
         $this->assertSame(404, $controller->destroy($deleteRequest, $leadId, $otherDeleteTenant)->getStatusCode());
         $this->assertNull(DB::table('pfre_crm_leads')->where('id', $leadId)->value('deleted_at'));
     }
+
+    public function test_web_lead_form_uses_the_shared_writer_and_records_activity(): void
+    {
+        $request = Request::create('/crm/leads', 'POST', [
+            'name' => 'Web Form Buyer',
+            'phone' => '+919876543210',
+            'intent' => 'buy',
+            'budget_min' => '5000000',
+            'budget_max' => '7500000',
+            'preferred_location' => 'Malad West',
+            'stage' => 'new',
+        ]);
+        $request->attributes->set('website_tenant', [
+            'organization_id' => self::ORG_A,
+            'user_id' => 'user-pfre-owner',
+            'email' => 'propertyfinderre@gmail.com',
+        ]);
+        $tenant = new TenantContext($request);
+
+        $response = app(LeadController::class)->store(
+            $request,
+            $tenant,
+            app(CrmLeadWriteService::class)
+        );
+
+        $this->assertSame(302, $response->getStatusCode());
+        $lead = DB::table('pfre_crm_leads')->where('organization_id', self::ORG_A)->first();
+        $this->assertNotNull($lead);
+        $this->assertSame('Web Form Buyer', $lead->name);
+        $this->assertSame('5000000 - 7500000', $lead->budget);
+        $this->assertSame('Malad West', $lead->locality);
+        $this->assertSame(1, DB::table('pfre_crm_lead_activity')->where('lead_id', $lead->id)->count());
+        $this->assertSame('created', DB::table('pfre_crm_lead_activity')->where('lead_id', $lead->id)->value('event_type'));
+    }
+
 }
