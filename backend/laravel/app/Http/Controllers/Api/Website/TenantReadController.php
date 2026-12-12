@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Website;
 
 use App\Http\Controllers\Api\BaseApiController;
+use App\Repositories\Neon\CompanyRepository;
 use App\Repositories\Neon\ContactRepository;
 use App\Repositories\Neon\CrmLeadRepository;
 use App\Repositories\Neon\ProjectBuildingRepository;
@@ -16,6 +17,40 @@ use Illuminate\Http\Request;
 
 final class TenantReadController extends BaseApiController
 {
+
+    public function companies(Request $request, CompanyRepository $companies): JsonResponse
+    {
+        $page = filter_var($request->query('page', '1'), FILTER_VALIDATE_INT);
+        $perPage = filter_var($request->query('per_page', '25'), FILTER_VALIDATE_INT);
+
+        if ($page === false || $page < 1 || $perPage === false || $perPage < 1 || $perPage > 100) {
+            return $this->sendError('Page must be positive and per_page must be between 1 and 100.', [], 400);
+        }
+
+        $search = $request->query('search');
+        $entityType = $request->query('entity_type');
+        $businessStatus = $request->query('business_status');
+        foreach ([$search, $entityType, $businessStatus] as $value) {
+            if ($value !== null && !is_string($value)) {
+                return $this->sendError('Company filters must be strings.', [], 400);
+            }
+        }
+
+        return $this->sendResponse(
+            $companies->paginateCompanies($page, $perPage, $search, $entityType, $businessStatus),
+            'Companies retrieved.'
+        );
+    }
+
+    public function company(string $companyId, CompanyRepository $companies): JsonResponse
+    {
+        $company = $companies->detail($companyId);
+
+        return $company === null
+            ? $this->sendError('Company not found.', [], 404)
+            : $this->sendResponse($company, 'Company retrieved.');
+    }
+
     public function projects(Request $request, ProjectRepository $projects): JsonResponse
     {
         $limit = $this->validatedLimit($request);
