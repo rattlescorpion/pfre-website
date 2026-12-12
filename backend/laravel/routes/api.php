@@ -89,16 +89,19 @@ Route::prefix('website/v1')
             Route::get('/crm/leave-and-license/pending-registration', [LeaveLicenseController::class, 'pendingRegistration'])->name('api.website.leave-license.pending-registration');
             Route::get('/crm/leave-and-license', [LeaveLicenseController::class, 'index'])->name('api.website.leave-license.index');
             Route::get('/crm/leave-and-license/{agreementId}', [LeaveLicenseController::class, 'show'])->whereUuid('agreementId')->name('api.website.leave-license.show');
+            Route::get('/crm/leave-and-license/{agreementId}/documents/{documentId}', [LeaveLicenseController::class, 'downloadDocument'])->whereUuid('agreementId')->whereUuid('documentId')->name('api.website.leave-license.documents.download');
 
             Route::middleware('website.permission:crm.create')->group(function () {
                 Route::post('/crm/leave-and-license', [LeaveLicenseController::class, 'store'])->name('api.website.leave-license.store');
                 Route::post('/crm/leave-and-license/{agreementId}/parties', [LeaveLicenseController::class, 'addParty'])->whereUuid('agreementId')->name('api.website.leave-license.parties.store');
                 Route::post('/crm/leave-and-license/{agreementId}/payments', [LeaveLicenseController::class, 'storePayment'])->whereUuid('agreementId')->name('api.website.leave-license.payments.store');
+                Route::post('/crm/leave-and-license/{agreementId}/documents', [LeaveLicenseController::class, 'uploadDocument'])->whereUuid('agreementId')->name('api.website.leave-license.documents.store');
             });
 
             Route::middleware('website.permission:crm.update')->group(function () {
                 Route::patch('/crm/leave-and-license/{agreementId}', [LeaveLicenseController::class, 'update'])->whereUuid('agreementId')->name('api.website.leave-license.update');
                 Route::patch('/crm/leave-and-license/{agreementId}/payments/{paymentId}', [LeaveLicenseController::class, 'updatePayment'])->whereUuid('agreementId')->whereUuid('paymentId')->name('api.website.leave-license.payments.update');
+                Route::delete('/crm/leave-and-license/{agreementId}/documents/{documentId}', [LeaveLicenseController::class, 'deleteDocument'])->whereUuid('agreementId')->whereUuid('documentId')->name('api.website.leave-license.documents.delete');
             });
             Route::get('/crm/notifications', [CrmNotificationController::class, 'index'])
                 ->name('api.website.crm.notifications.index');
