@@ -9,7 +9,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
-.admin-body { background:var(--bg); color:var(--text); }
+.admin-body { background:var(--bg); color:var(--text); font-family:Montserrat,Inter,system-ui,sans-serif; }
 .admin-body .sidebar { background:var(--sidebar); border-color:var(--border); }
 .admin-body .topbar { background:color-mix(in srgb,var(--card) 94%,transparent); backdrop-filter:blur(14px); }
 .admin-body .stat-card,.admin-body .chart-card,.admin-body .table-card {
@@ -19,7 +19,7 @@
 .admin-body .stat-card:hover,.admin-body .chart-card:hover,.admin-body .table-card:hover {
   transform:translateY(-2px); box-shadow:0 12px 30px rgba(15,23,42,.07); border-color:rgba(17,85,204,.22);
 }
-.admin-body .sc-val { font-family:Inter,system-ui,sans-serif; font-weight:800; letter-spacing:-1.2px; }
+.admin-body .sc-val { font-family:Montserrat,Inter,system-ui,sans-serif; font-weight:800; letter-spacing:-1.2px; }
 .admin-body .sc-icon { border-radius:11px; }
 .admin-body .sb-item { border-radius:0 10px 10px 0; margin-right:10px; }
 .admin-body .sb-item.active { background:rgba(17,85,204,.08); }
