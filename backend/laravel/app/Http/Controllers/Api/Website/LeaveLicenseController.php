@@ -417,6 +417,39 @@ final class LeaveLicenseController extends BaseApiController
         }
 
         DB::transaction(function () use ($tenant, $data, $agreementId, $current, $location): void {
+            $lockedAgreement = DB::table('public.leave_license_agreements')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('id', $agreementId)
+                ->whereNull('deleted_at')
+                ->lockForUpdate()
+                ->first(['status', 'stamp_duty_amount', 'registration_fee']);
+
+            if ($lockedAgreement === null) {
+                abort(404, 'Agreement not found.');
+            }
+            if ($lockedAgreement->status !== $current->status) {
+                abort(409, 'The agreement changed while this update was being prepared. Reload it and retry.');
+            }
+
+            if (($data['status'] ?? null) === 'payment_confirmed') {
+                $paidTotals = DB::table('public.leave_license_payments')
+                    ->where('organization_id', $tenant['organization_id'])
+                    ->where('agreement_id', $agreementId)
+                    ->where('payment_status', 'paid')
+                    ->selectRaw('payment_category, SUM(amount) AS paid_total')
+                    ->groupBy('payment_category')
+                    ->pluck('paid_total', 'payment_category');
+
+                $paymentAgreement = (object) [
+                    'stamp_duty_amount' => $data['stamp_duty_amount'] ?? $lockedAgreement->stamp_duty_amount,
+                    'registration_fee' => $data['registration_fee'] ?? $lockedAgreement->registration_fee,
+                ];
+                $paymentError = $this->paymentCoverageError($paymentAgreement, $paidTotals->all());
+                if ($paymentError !== null) {
+                    abort(422, $paymentError);
+                }
+            }
+
             $changes = $data;
             $changes['property_district'] = $location['property_district'];
             $changes['igr_portal_version'] = $location['igr_portal_version'];
@@ -680,6 +713,20 @@ final class LeaveLicenseController extends BaseApiController
 
         $paymentId = (string) Str::uuid();
         DB::transaction(function () use ($tenant, $agreementId, $data, $paymentId): void {
+            $agreement = DB::table('public.leave_license_agreements')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('id', $agreementId)
+                ->whereNull('deleted_at')
+                ->lockForUpdate()
+                ->first(['status']);
+
+            if ($agreement === null) {
+                abort(404, 'Agreement not found.');
+            }
+            if ($agreement->status !== 'awaiting_payment') {
+                abort(409, 'Payment milestones can only be recorded while the agreement is Awaiting Payment.');
+            }
+
             DB::table('public.leave_license_payments')->insert([
                 'id' => $paymentId,
                 'organization_id' => $tenant['organization_id'],
@@ -763,6 +810,38 @@ final class LeaveLicenseController extends BaseApiController
         }
 
         DB::transaction(function () use ($tenant, $agreementId, $paymentId, $data, $current, $nextStatus): void {
+            $agreement = DB::table('public.leave_license_agreements')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('id', $agreementId)
+                ->whereNull('deleted_at')
+                ->lockForUpdate()
+                ->first(['status']);
+
+            if ($agreement === null) {
+                abort(404, 'Agreement not found.');
+            }
+
+            $lockedPayment = DB::table('public.leave_license_payments')
+                ->where('organization_id', $tenant['organization_id'])
+                ->where('agreement_id', $agreementId)
+                ->where('id', $paymentId)
+                ->lockForUpdate()
+                ->first(['payment_status', 'paid_at']);
+
+            if ($lockedPayment === null) {
+                abort(404, 'Payment milestone not found.');
+            }
+            if ($lockedPayment->payment_status !== $current->payment_status) {
+                abort(409, 'The payment milestone changed while this update was being prepared. Reload it and retry.');
+            }
+            if ($nextStatus === 'refunded' && $this->paymentRefundBlocked($agreement->status)) {
+                abort(422, 'Return the agreement to Awaiting Payment before refunding a milestone; later execution and registration stages must not be silently invalidated.');
+            }
+            $effectivePaidAt = array_key_exists('paid_at', $data) ? $data['paid_at'] : $lockedPayment->paid_at;
+            if ($nextStatus === 'paid' && empty($effectivePaidAt)) {
+                abort(422, 'Enter the payment date before marking this milestone as paid.');
+            }
+
             $changes = $data;
             $changes['updated_at'] = now();
             DB::table('public.leave_license_payments')
