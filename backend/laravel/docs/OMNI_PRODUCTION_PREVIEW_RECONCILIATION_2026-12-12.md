@@ -109,3 +109,58 @@ The canonical schema was compared read-only against the Production rehearsal bas
 9. Only after a signed-off rehearsal should a separate Production release plan be considered. This document does not authorize Production DDL/DML.
 
 The legacy `create_projects_table` and `create_properties_table` migrations are not compatible with the canonical Preview schema and must not be used as a substitute for the canonical schema bootstrap. They should be reconciled with the authoritative schema contract before any attempt to execute them against Production.
+
+
+## Approved PFRE tenant-ownership rehearsal — Stage 1 completed
+
+The user explicitly approved creating a PFRE organization and assigning all four existing rental listings to it, with no Project relationship until verified. That approval was executed **only on the disposable rehearsal branch** `br-old-king-b5kfx1w6`.
+
+### Changes made on the disposable rehearsal branch
+
+- Created canonical-shape `public.organizations` table with UUID primary key, unique slug, status constraint, India/INR/Asia-Kolkata defaults and JSONB settings.
+- Created organization: `Property Finder Real Estate`, slug `property-finder-real-estate`, status `active`.
+- Added mandatory UUID `organization_id` to legacy `contacts` and `properties`, with restrictive foreign keys to `organizations` and supporting indexes.
+- Assigned all four existing property rows to the approved PFRE organization.
+- Added nullable `properties.project_id` as a forward-compatible relationship slot. All four values remain NULL; no Project records were invented.
+- No property IDs or original listing fields were changed. No contact rows existed to backfill.
+
+Organization UUID on this rehearsal branch: `57b18de1-255e-4334-a721-17fc4a33b448`. This is a rehearsal-generated identifier; do not assume it should be reused on another database without an explicit identity/restore plan.
+
+### Validation results
+
+| Check | Result |
+|---|---:|
+| Legacy property rows after rehearsal | 4 |
+| Distinct property IDs | 4 |
+| Rows assigned to PFRE | 4 |
+| Rows missing organization | 0 |
+| Rows with Project assignment | 0 |
+| Active rental rows | 4 |
+| Legacy contacts | 0 |
+| Contacts organization_id | NOT NULL |
+| Properties organization_id | NOT NULL |
+| Tenant foreign keys | Both present |
+| Original property-content hash vs Production parent | Exact match |
+
+The source-vs-rehearsal content hash was computed over the complete JSON representation of all four legacy property rows, excluding only the two newly added columns (`organization_id`, `project_id`). The hashes match exactly: `1b7289d203876a218654d55e8d564685`. This verifies that all original property IDs and source fields remain unchanged.
+
+### Reusable baseline artifact
+
+The idempotent, transactional rehearsal SQL is checked in at:
+
+`backend/laravel/database/baselines/production-legacy/001_pfre_organization_tenant_ownership.sql`
+
+It is a legacy baseline artifact, not a Laravel migration-ledger entry. It must only be run after verifying the target schema and only on a disposable rehearsal branch until the complete migration, restore plan, application compatibility, and release review are approved.
+
+### What remains deliberately incomplete
+
+- No Laravel `migrations` ledger was fabricated or inserted.
+- No canonical Projects, buildings, floors, or unit configurations were created.
+- No `project_id` values were assigned.
+- Legacy `properties` still has its original 39-column listing shape plus the new tenant/project columns; this is not yet the complete canonical Property 360 schema.
+- Legacy `contacts` still needs the staged Contact 360 compatibility expansion; its row count remains zero.
+- No Production branch schema or data was changed. The Production parent still has 0 contacts and 4 legacy properties.
+
+### Next engineering stage
+
+Prepare and rehearse the canonical compatibility expansion on a **new disposable child branch** (or resettable child branch) from the untouched Production parent. This must reconcile legacy Property and Contact columns/types with the canonical Omni schema, establish Project/building/floor/unit tables only after their ownership and source mappings are defined, and validate application repository compatibility. Do not use the old incompatible Laravel projects/properties create migrations and do not promote the rehearsal branch directly to Production.
