@@ -395,7 +395,10 @@ final class LeaveLicenseController extends BaseApiController
                     'stamp_duty' => $current->stamp_duty_amount,
                     'registration_fee' => $current->registration_fee,
                 ] as $category => $requiredAmount) {
-                    if ($requiredAmount !== null && $this->moneyToCents($paidTotals[$category] ?? '0') < $this->moneyToCents($requiredAmount)) {
+                    if ($requiredAmount === null) {
+                        return $this->sendError('Record the assessed stamp duty and registration fee amounts before confirming payment.', ['payment_category' => $category], 422);
+                    }
+                    if ($this->moneyToCents($paidTotals[$category] ?? '0') < $this->moneyToCents($requiredAmount)) {
                         return $this->sendError('Payment confirmation is blocked: paid ' . str_replace('_', ' ', $category) . ' milestones must cover the recorded agreement amount.', ['payment_category' => $category], 422);
                     }
                 }
