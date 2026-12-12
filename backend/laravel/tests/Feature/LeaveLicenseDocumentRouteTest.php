@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
+
+final class LeaveLicenseDocumentRouteTest extends TestCase
+{
+    public function test_private_document_routes_are_tenant_and_permission_scoped(): void
+    {
+        $routes = [
+            ['POST', 'api.website.leave-license.documents.store', ['website.permission:crm.view', 'website.permission:crm.create']],
+            ['GET', 'api.website.leave-license.documents.download', ['website.permission:crm.view']],
+            ['DELETE', 'api.website.leave-license.documents.delete', ['website.permission:crm.view', 'website.permission:crm.update']],
+        ];
+
+        foreach ($routes as [$method, $name, $permissions]) {
+            $route = Route::getRoutes()->getByName($name);
+            $this->assertNotNull($route, "Missing named route {$name}");
+            $this->assertContains($method, $route->methods());
+            $middleware = $route->gatherMiddleware();
+            $this->assertContains('website.tenant', $middleware);
+            foreach ($permissions as $permission) {
+                $this->assertContains($permission, $middleware);
+            }
+            $this->assertNotContains('auth:sanctum', $middleware);
+        }
+    }
+
+    public function test_leave_license_private_disk_is_not_publicly_linked(): void
+    {
+        $disk = config('filesystems.disks.leave_license_private');
+
+        $this->assertSame('private', $disk['visibility']);
+        $this->assertArrayNotHasKey('url', $disk);
+        $this->assertArrayNotHasKey(public_path('storage'), config('filesystems.links'));
+    }
+}
