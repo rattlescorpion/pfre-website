@@ -469,6 +469,19 @@ final class LeaveLicenseController extends BaseApiController
         return ((int) $whole * 100) + (int) str_pad(substr($fraction, 0, 2), 2, '0');
     }
 
+    private function paymentRefundBlocked(string $agreementStatus): bool
+    {
+        return in_array($agreementStatus, [
+            'payment_confirmed',
+            'awaiting_execution',
+            'executed',
+            'submitted',
+            'objection_correction',
+            'successfully_registered',
+            'closed',
+        ], true);
+    }
+
     private function paymentCoverageError(object $agreement, array $paidTotals): ?string
     {
         foreach ([
@@ -713,11 +726,20 @@ final class LeaveLicenseController extends BaseApiController
             'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ]);
 
-        $current = DB::table('public.leave_license_payments')
-            ->where('organization_id', $tenant['organization_id'])
-            ->where('agreement_id', $agreementId)
-            ->where('id', $paymentId)
-            ->first(['payment_status', 'paid_at']);
+        $current = DB::table('public.leave_license_payments as pay')
+            ->join('public.leave_license_agreements as agreement', function ($join) {
+                $join->on('agreement.organization_id', '=', 'pay.organization_id')
+                    ->on('agreement.id', '=', 'pay.agreement_id');
+            })
+            ->where('pay.organization_id', $tenant['organization_id'])
+            ->where('pay.agreement_id', $agreementId)
+            ->where('pay.id', $paymentId)
+            ->whereNull('agreement.deleted_at')
+            ->first([
+                'pay.payment_status',
+                'pay.paid_at',
+                'agreement.status as agreement_status',
+            ]);
         if ($current === null) {
             return $this->sendError('Payment milestone not found.', [], 404);
         }
@@ -731,6 +753,9 @@ final class LeaveLicenseController extends BaseApiController
         ];
         if (!in_array($nextStatus, $allowed[$current->payment_status] ?? [], true)) {
             return $this->sendError('This payment status transition is not permitted.', [], 422);
+        }
+        if ($nextStatus === 'refunded' && $this->paymentRefundBlocked($current->agreement_status)) {
+            return $this->sendError('Return the agreement to Awaiting Payment before refunding a milestone; later execution and registration stages must not be silently invalidated.', [], 422);
         }
         $effectivePaidAt = array_key_exists('paid_at', $data) ? $data['paid_at'] : $current->paid_at;
         if ($nextStatus === 'paid' && empty($effectivePaidAt)) {
