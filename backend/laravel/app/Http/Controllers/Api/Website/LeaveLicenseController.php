@@ -486,6 +486,20 @@ final class LeaveLicenseController extends BaseApiController
         return null;
     }
 
+    private function privateDocumentStorageReady(): bool
+    {
+        $disk = config('filesystems.disks.leave_license_private', []);
+        $driver = $disk['driver'] ?? 'local';
+
+        if (app()->environment('production')) {
+            return $driver === 's3'
+                && !empty($disk['bucket'])
+                && !empty($disk['region']);
+        }
+
+        return in_array($driver, ['local', 's3'], true);
+    }
+
     private function documentDisk(): string
     {
         return 'leave_license_private';
@@ -494,6 +508,9 @@ final class LeaveLicenseController extends BaseApiController
     public function uploadDocument(Request $request, string $agreementId): JsonResponse
     {
         $tenant = $this->tenant($request);
+        if (!$this->privateDocumentStorageReady()) {
+            return $this->sendError('Private document storage is not configured for this runtime. Configure durable S3-compatible private storage before uploading.', [], 503);
+        }
         $data = $request->validate([
             'document_type' => ['required', Rule::in(['draft_agreement','executed_agreement','registration_receipt','index_ii','payment_receipt','police_intimation','identity_supporting','other'])],
             'file' => ['required', 'file', 'max:15360', 'mimes:pdf,jpg,jpeg,png'],
@@ -565,6 +582,9 @@ final class LeaveLicenseController extends BaseApiController
     public function downloadDocument(Request $request, string $agreementId, string $documentId)
     {
         $tenant = $this->tenant($request);
+        if (!$this->privateDocumentStorageReady()) {
+            return $this->sendError('Private document storage is not configured for this runtime.', [], 503);
+        }
         $document = DB::table('public.leave_license_documents')
             ->where('organization_id', $tenant['organization_id'])
             ->where('agreement_id', $agreementId)
