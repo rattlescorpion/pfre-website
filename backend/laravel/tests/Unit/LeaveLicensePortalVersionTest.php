@@ -64,6 +64,36 @@ final class LeaveLicensePortalVersionTest extends TestCase
         self::assertSame(0, $method->invoke($controller, '0'));
     }
 
+    public function test_payment_confirmation_requires_assessed_charges_and_full_paid_coverage(): void
+    {
+        $controller = new LeaveLicenseController();
+        $method = new ReflectionMethod($controller, 'paymentCoverageError');
+        $method->setAccessible(true);
+        $agreement = (object) ['stamp_duty_amount' => '5250.00', 'registration_fee' => '1000.00'];
+
+        self::assertStringContainsString('cover the recorded agreement amount', $method->invoke($controller, $agreement, [
+            'stamp_duty' => '5249.99',
+            'registration_fee' => '1000.00',
+        ]));
+        self::assertNull($method->invoke($controller, $agreement, [
+            'stamp_duty' => '5250.00',
+            'registration_fee' => '1000.00',
+        ]));
+    }
+
+    public function test_payment_confirmation_requires_both_assessed_charge_amounts(): void
+    {
+        $controller = new LeaveLicenseController();
+        $method = new ReflectionMethod($controller, 'paymentCoverageError');
+        $method->setAccessible(true);
+
+        self::assertStringContainsString('Record the assessed stamp duty', $method->invoke(
+            $controller,
+            (object) ['stamp_duty_amount' => null, 'registration_fee' => '1000.00'],
+            ['registration_fee' => '1000.00']
+        ));
+    }
+
     public static function portalDistricts(): array
     {
         return [
