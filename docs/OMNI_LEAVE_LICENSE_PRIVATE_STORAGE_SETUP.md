@@ -8,7 +8,7 @@ The production controller fails closed with HTTP 503 unless the private disk dri
 
 ## Provision a durable private bucket
 
-Create a dedicated bucket in the storage provider's S3-compatible service. Prefer a region close to the application and data residency requirements (for an AWS Mumbai deployment, evaluate `ap-south-1`). Do not use a public website bucket.
+**Selected provider: Amazon S3, Mumbai (`ap-south-1`).** This is the recommended target for Omni 360° Leave & License documents because AWS lists Mumbai as an S3 Region and documents that objects remain in the selected Region unless explicitly transferred or replicated. Cloudflare R2 is not selected: its published jurisdiction restrictions currently list EU, US and FedRAMP, not India; its location hints are best-effort rather than a residency guarantee. See the AWS S3 Regions documentation and Cloudflare R2 data-location documentation. Do not use a public website bucket.
 
 Required controls:
 
@@ -24,6 +24,8 @@ Required controls:
 Use a dedicated bucket, not the general public website asset bucket. S3-compatible providers may require a custom endpoint and path-style addressing.
 
 ## Configure the Render Preview service
+
+Use the AWS S3 regional endpoint `https://s3.ap-south-1.amazonaws.com` (or the standard SDK region resolution for `ap-south-1`). Keep bucket and application in the Mumbai Region. Do not enable cross-region replication until a separately reviewed data-residency and disaster-recovery policy authorizes it.
 
 In the Render dashboard for the PFRE Laravel Preview service, add these environment variables using the provider's secret/environment-variable interface:
 
@@ -83,3 +85,11 @@ Store it only in the hosting provider's secret manager and a protected organisat
 - Actual provider credentials/bucket are not provisioned or verified.
 - Real S3-compatible upload/download/archive E2E tests remain blocked.
 - Identity key provisioning and end-to-end authorised reveal tests remain blocked.
+
+
+### Provider decision — 2026-12-12
+
+- Selected: Amazon S3, `ap-south-1` (Mumbai).
+- Not selected: Cloudflare R2. Its published jurisdiction guarantees currently cover EU, US and FedRAMP, while its location hints are best-effort and do not provide an India-specific residency guarantee.
+- Decision rationale: explicit AWS Region selection and simpler evidence for data-location controls outweigh R2's potential egress-cost advantage for these private tenancy/legal documents. Reassess total cost after expected storage, request and download volumes are measured.
+- This is an architecture decision only. No AWS account, bucket, IAM user/role, key, billing arrangement, or Render secret has been created or changed by this commit.
