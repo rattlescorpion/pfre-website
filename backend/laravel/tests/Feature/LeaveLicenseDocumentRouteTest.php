@@ -36,6 +36,6 @@ final class LeaveLicenseDocumentRouteTest extends TestCase
 
         $this->assertSame('private', $disk['visibility']);
         $this->assertNull($disk['url'] ?? null);
-        $this->assertArrayNotHasKey(public_path('storage'), config('filesystems.links'));
+        $this->assertFalse(str_starts_with($disk['root'], public_path()));
     }
 }
