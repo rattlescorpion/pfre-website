@@ -6,11 +6,11 @@ BEGIN;
 
 CREATE TABLE public.contact_phone_numbers (
  id bigserial PRIMARY KEY,
- contact_id varchar(255) NOT NULL,
+ contact_id varchar NOT NULL,
  country_calling_code_id bigint,
- phone_number varchar(64) NOT NULL,
- phone_e164 varchar(32),
- phone_type varchar(32) NOT NULL DEFAULT 'mobile',
+ phone_number varchar(32) NOT NULL,
+ phone_e164 varchar(20),
+ phone_type varchar(30) NOT NULL DEFAULT 'mobile',
  is_primary boolean NOT NULL DEFAULT false,
  is_whatsapp boolean NOT NULL DEFAULT false,
  verified_at timestamptz,
@@ -26,9 +26,9 @@ CREATE INDEX idx_contact_phone_numbers_lookup ON public.contact_phone_numbers (o
 
 CREATE TABLE public.contact_email_addresses (
  id bigserial PRIMARY KEY,
- contact_id varchar(255) NOT NULL,
+ contact_id varchar NOT NULL,
  email_address varchar(254) NOT NULL,
- email_type varchar(32) NOT NULL DEFAULT 'personal',
+ email_type varchar(30) NOT NULL DEFAULT 'personal',
  is_primary boolean NOT NULL DEFAULT false,
  verified_at timestamptz,
  created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -44,14 +44,14 @@ CREATE INDEX idx_contact_email_addresses_lookup ON public.contact_email_addresse
 CREATE TABLE public.contact_timeline_events (
  id bigserial PRIMARY KEY,
  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
- contact_id varchar(255) NOT NULL,
- event_type varchar(100) NOT NULL,
+ contact_id varchar(64) NOT NULL,
+ event_type varchar(60) NOT NULL,
  title varchar(255) NOT NULL,
  description text,
  occurred_at timestamptz NOT NULL DEFAULT now(),
- source_type varchar(100),
- source_id varchar(255),
- visibility varchar(32) NOT NULL DEFAULT 'internal',
+ source_type varchar(60),
+ source_id varchar(100),
+ visibility varchar(20) NOT NULL DEFAULT 'internal',
  created_by uuid,
  created_at timestamptz NOT NULL DEFAULT now(),
  CONSTRAINT contact_timeline_events_visibility_ck
