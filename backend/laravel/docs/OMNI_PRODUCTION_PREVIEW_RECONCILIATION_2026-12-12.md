@@ -164,3 +164,15 @@ It is a legacy baseline artifact, not a Laravel migration-ledger entry. It must 
 ### Next engineering stage
 
 Prepare and rehearse the canonical compatibility expansion on a **new disposable child branch** (or resettable child branch) from the untouched Production parent. This must reconcile legacy Property and Contact columns/types with the canonical Omni schema, establish Project/building/floor/unit tables only after their ownership and source mappings are defined, and validate application repository compatibility. Do not use the old incompatible Laravel projects/properties create migrations and do not promote the rehearsal branch directly to Production.
+
+
+## Stage 2 compatibility rehearsal branch
+
+A second, fresh disposable child branch has been created directly from the untouched Production parent:
+
+- `omni-prod-compatibility-rehearsal-2026-12-12` — `br-snowy-block-b5xyjpk0`
+- Parent: `br-rough-shape-b5wlkrbs`
+- Verified baseline: 0 contacts, 4 properties, no organizations table, and only the two legacy public tables.
+- No Stage 2 schema or row changes have been made on this branch.
+
+The Stage 1 tenant-ownership rehearsal remains separate on `br-old-king-b5kfx1w6`. A detailed Stage 2 field-delta and execution-gate plan is documented in `OMNI_PRODUCTION_LEGACY_COMPATIBILITY_PLAN_2026-12-12.md`. The plan explicitly blocks publication-state defaults that could hide existing listings, dummy Project/unit records, and the obsolete integer-ID Laravel Project migration.
