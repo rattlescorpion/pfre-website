@@ -86,3 +86,26 @@ The actual Production `public.properties` table already exists with a string pri
 ### Current result
 
 This was a read-only inspection. The rehearsal branch still has the original two tables, 0 contacts, 4 properties, and no migration ledger. No SQL DDL/DML, migration, Render deployment, or Production mutation was performed. The immediate next engineering task is to prepare a non-destructive legacy-to-Omni baseline/bridge migration and test it only on the disposable rehearsal branch.
+
+
+## Canonical Preview comparison and baseline strategy
+
+The canonical schema was compared read-only against the Production rehearsal baseline.
+
+- `contacts`: the 22-column Production table matches the first 22 legacy/base fields present in Preview, but Preview adds `assigned_team_member_id`, `life_status`, `death_date`, mandatory `organization_id`, `deleted_at`, and `deletion_reason`. Preview also has a tenant FK to `organizations` and an assignment FK to `pfre_team_members`. Production has no organization table, no team-member table, and no tenant FK.
+- `properties`: Production's 39-column listing table is a subset/older shape of Preview's expanded property listing table. Preview adds mandatory `organization_id`, nullable `project_id`, building/floor/unit-configuration references, flat number, publication lifecycle fields, district/taluka/village, and additional area/water metadata. Preview's canonical table has composite tenant-scoped foreign keys and checks. Several legacy scalar types differ (for example, Production area fields are integers while Preview uses numeric values).
+- `projects`: absent from Production. Preview's canonical project table uses a string ID and mandatory UUID `organization_id`, unlike the old Laravel `create_projects_table` migration, which creates an integer ID and a different project model.
+
+### Recommended implementation sequence (design only; not executed)
+
+1. Treat the Preview working branch as a schema reference only, not as a source of Production data or an executable baseline.
+2. Build an explicit versioned Production baseline manifest from the actual rehearsal branch's catalog: existing objects, exact definitions, ownership, dependencies, and checksums. The manifest must state which objects are legacy and which canonical objects are absent.
+3. Create a reviewed, additive compatibility layer on the disposable rehearsal branch. Preserve legacy table names/rows or create a complete immutable copy before any cutover. Do not silently repurpose legacy tables.
+4. Provision canonical tenancy prerequisites (organization, membership/team identity, and permissions) through a separately reviewed bootstrap process. The organization UUID must be explicitly approved; do not infer it from the database, website owner email, or listing locality.
+5. Add canonical columns and constraints in stages. Backfill tenant ownership only after the organization mapping is approved. Keep `project_id` nullable for standalone listings; do not manufacture Project records for legacy rental advertisements.
+6. Convert numeric legacy area values only with explicit unit semantics and validation. Preserve original raw/source values and the original listing ID for reconciliation.
+7. Introduce a migration ledger only after the baseline manifest and migration-to-object mapping are reviewed. Never mark an unexecuted migration as applied merely to bypass a collision.
+8. Rehearse the full ordered process on the disposable branch, with before/after row counts, stable ID checks, null/invalid ownership checks, FK/check validation, application read/write smoke tests, and a tested restore path.
+9. Only after a signed-off rehearsal should a separate Production release plan be considered. This document does not authorize Production DDL/DML.
+
+The legacy `create_projects_table` and `create_properties_table` migrations are not compatible with the canonical Preview schema and must not be used as a substitute for the canonical schema bootstrap. They should be reconciled with the authoritative schema contract before any attempt to execute them against Production.
