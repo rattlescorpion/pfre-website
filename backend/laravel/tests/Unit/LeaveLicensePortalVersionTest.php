@@ -52,6 +52,18 @@ final class LeaveLicensePortalVersionTest extends TestCase
         ]));
     }
 
+    public function test_payment_amounts_are_compared_in_minor_currency_units(): void
+    {
+        $controller = new LeaveLicenseController();
+        $method = new ReflectionMethod($controller, 'moneyToCents');
+        $method->setAccessible(true);
+
+        self::assertSame(525000, $method->invoke($controller, '5250.00'));
+        self::assertSame(525025, $method->invoke($controller, '5250.25'));
+        self::assertSame(1, $method->invoke($controller, '0.01'));
+        self::assertSame(0, $method->invoke($controller, '0'));
+    }
+
     public static function portalDistricts(): array
     {
         return [
