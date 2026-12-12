@@ -499,5 +499,5 @@ jobs:
           test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -At -c "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='properties' AND column_name IN ('organization_id','project_id','publication_status','building_id','floor_id','unit_configuration_id');")" = "6"
 
       - name: Run Laravel service and repository integration tests against replayed PostgreSQL schema
-        run: php artisan test --filter=LegacySchemaRuntimeIntegrationTest
+        run: php artisan test --filter=LegacySchemaRuntimeIntegrationTest --display-warnings
 
