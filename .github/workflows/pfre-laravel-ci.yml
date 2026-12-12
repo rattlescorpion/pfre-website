@@ -350,3 +350,154 @@ jobs:
         uses: actions/checkout@v4
       - name: Build Docker image (no push or deployment)
         run: docker build --pull --tag pfre-laravel-preview:ci --file backend/laravel/.docker/Dockerfile.render backend/laravel
+
+  legacy-schema-runtime:
+    name: Replay legacy baseline and run Laravel PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: pfre_legacy_runtime
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pfre_legacy_runtime"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend/laravel
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: pfre_legacy_runtime
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_SCHEMA: public
+      DB_SSLMODE: disable
+      CACHE_DRIVER: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+          extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, openssl, pcntl, pdo_pgsql, tokenizer, xml, zip
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Create sanitized legacy Production-shape fixtures
+        run: |
+          psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE public.contacts (
+            id varchar PRIMARY KEY,
+            prefix varchar,
+            first_name varchar NOT NULL,
+            last_name varchar,
+            display_name varchar NOT NULL,
+            nickname varchar,
+            company varchar,
+            primary_phone varchar NOT NULL DEFAULT '',
+            wa_phone varchar,
+            email varchar,
+            birthday date,
+            anniversary date,
+            contact_type varchar DEFAULT 'Buyer',
+            budget_range varchar,
+            pan_number varchar,
+            address text,
+            city varchar DEFAULT 'Mumbai',
+            notes text,
+            vip_starred boolean DEFAULT false,
+            raw_json jsonb DEFAULT '{}'::jsonb,
+            created_at timestamptz DEFAULT CURRENT_TIMESTAMP,
+            updated_at timestamptz DEFAULT CURRENT_TIMESTAMP
+          );
+          CREATE INDEX idx_contacts_primary_phone ON public.contacts (primary_phone);
+          CREATE INDEX idx_contacts_contact_type ON public.contacts (contact_type);
+
+          CREATE TABLE public.properties (
+            id varchar PRIMARY KEY,
+            title varchar NOT NULL,
+            intent varchar NOT NULL,
+            bhk integer DEFAULT 2,
+            locality varchar NOT NULL,
+            address text,
+            price_display varchar NOT NULL,
+            price_numeric bigint DEFAULT 0,
+            carpet_area integer DEFAULT 0,
+            bathrooms integer DEFAULT 2,
+            floor varchar,
+            rera_id varchar,
+            featured boolean DEFAULT false,
+            images jsonb DEFAULT '[]'::jsonb,
+            amenities jsonb DEFAULT '[]'::jsonb,
+            created_at timestamptz DEFAULT CURRENT_TIMESTAMP,
+            built_up_area integer DEFAULT 0,
+            area_type varchar DEFAULT 'carpet',
+            security_deposit_display varchar DEFAULT '',
+            brokerage_display varchar DEFAULT '',
+            lift varchar DEFAULT 'Not specified',
+            pets_allowed varchar DEFAULT 'Not specified',
+            tenant_preference varchar DEFAULT 'Not specified',
+            toilet_type varchar DEFAULT 'Not specified',
+            facing varchar DEFAULT 'Not specified',
+            parking_2w varchar DEFAULT 'Not specified',
+            parking_4w varchar DEFAULT 'Not specified',
+            parking_type varchar DEFAULT 'Not specified',
+            gated_community varchar DEFAULT 'Not specified',
+            food_preference varchar DEFAULT 'Not specified',
+            rental_policy text DEFAULT '',
+            is_deleted boolean NOT NULL DEFAULT false,
+            deleted_at timestamptz,
+            updated_at timestamptz,
+            property_type varchar NOT NULL DEFAULT '',
+            property_category varchar NOT NULL DEFAULT '',
+            authority_name varchar NOT NULL DEFAULT '',
+            authority_details text NOT NULL DEFAULT '',
+            furnishing varchar NOT NULL DEFAULT ''
+          );
+
+          INSERT INTO public.properties (id, title, intent, locality, price_display)
+          VALUES
+            ('legacy-ci-001', 'Synthetic legacy listing 1', 'rent', 'Malad West', '₹20,000'),
+            ('legacy-ci-002', 'Synthetic legacy listing 2', 'rent', 'Kandivali West', '₹25,000'),
+            ('legacy-ci-003', 'Synthetic legacy listing 3', 'rent', 'Goregaon West', '₹30,000'),
+            ('legacy-ci-004', 'Synthetic legacy listing 4', 'rent', 'Borivali West', '₹35,000');
+          SQL
+
+      - name: Replay committed legacy compatibility baselines in dependency order
+        working-directory: .
+        run: |
+          psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -v ON_ERROR_STOP=1 -f backend/laravel/database/baselines/production-legacy/001_pfre_organization_tenant_ownership.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -v ON_ERROR_STOP=1 -f backend/laravel/database/baselines/production-legacy/002_omni_contact_property_compatibility.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -v ON_ERROR_STOP=1 -f backend/laravel/database/baselines/production-legacy/003_omni_project_inventory_and_team_prerequisites.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -v ON_ERROR_STOP=1 -f backend/laravel/database/baselines/production-legacy/004_omni_contact_channels_and_timeline.sql
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -At -c "SELECT count(*) FROM public.properties WHERE organization_id IS NOT NULL AND publication_status='draft' AND project_id IS NULL;")" = "4"
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -At -c "SELECT count(*) FROM public.organizations WHERE slug='property-finder-real-estate';")" = "1"
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -At -c "SELECT count(*) FROM public.contacts;")" = "0"
+
+      - name: Verify actual database schema and search path before Laravel boot
+        run: |
+          psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "SELECT current_schema(), current_setting('search_path');"
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -At -c "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='contacts' AND column_name IN ('organization_id','assigned_team_member_id','life_status','deleted_at');")" = "4"
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_legacy_runtime user=postgres password=postgres" -At -c "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='properties' AND column_name IN ('organization_id','project_id','publication_status','building_id','floor_id','unit_configuration_id');")" = "6"
+
+      - name: Run Laravel service and repository integration tests against replayed PostgreSQL schema
+        run: php artisan test --filter=LegacySchemaRuntimeIntegrationTest
+
