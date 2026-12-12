@@ -43,8 +43,7 @@ final class LeaveLicenseDocumentRouteTest extends TestCase
     {
         $controller = file_get_contents(app_path('Http/Controllers/Api/Website/LeaveLicenseController.php'));
 
-        $this->assertStringContainsString("->where('document_type', '<>', 'identity_supporting')", $controller);
-        $this->assertStringContainsString("->where('document_type', '<>', 'identity_supporting')", $controller);
+        $this->assertSame(2, substr_count($controller, "->where('document_type', '<>', 'identity_supporting')"));
         $this->assertStringNotContainsString("'police_intimation','identity_supporting','other'", $controller);
     }
 }
