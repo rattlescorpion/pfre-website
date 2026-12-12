@@ -85,3 +85,37 @@ The repository's active public read path was traced after the rehearsal:
 This supports retaining the JSON catalogue as the public source during migration. Do not remove that fallback or switch catalogue source until all four IDs and their public details have been reconciled and a controlled publish path has been tested.
 
 The website write handlers currently validate `carpetArea` and `builtUpArea` as whole integers. The new database numeric types are a safe widening for existing integer values, but accepting fractional area values would require coordinated handler, validation, and UI changes. Keep area units explicit (the current UI labels these values as sq.ft.) and do not reinterpret legacy values as another area unit.
+
+
+## Exact committed baseline replay and cross-tenant negative tests
+
+A second disposable branch was created directly from the untouched Production parent:
+
+- `omni-prod-artifact-replay-2026-12-12`
+- Branch ID: `br-lingering-breeze-b5z58xtq`
+- Parent: `br-rough-shape-b5wlkrbs`
+
+The exact committed SQL files were then executed in order, with each file's statements parsed and run transactionally:
+
+1. `001_pfre_organization_tenant_ownership.sql`
+2. `002_omni_contact_property_compatibility.sql`
+3. `003_omni_project_inventory_and_team_prerequisites.sql`
+4. `004_omni_contact_channels_and_timeline.sql`
+
+All four scripts completed successfully on this fresh branch. This closes the earlier artifact-replay blocker for syntax and dependency ordering on the tested Production baseline.
+
+A second synthetic organization was then created temporarily. Five cross-tenant negative cases were attempted and correctly rejected by PostgreSQL foreign keys:
+
+- Property in tenant B referencing a Project owned by tenant A.
+- Contact in tenant B assigned to a Team Member owned by tenant A.
+- Phone number in tenant B attached to a Contact owned by tenant A.
+- Email address in tenant B attached to a Contact owned by tenant A.
+- Timeline event in tenant B attached to a Contact owned by tenant A.
+
+The post-test query returned zero rows for all five invalid inserts. All synthetic test records and the temporary second organization were deleted.
+
+Final artifact-replay branch counts: 1 PFRE organization; 4 original Properties; 0 Contacts; 0 Projects, Buildings, Floors, Unit Configurations, Team Members, phone numbers, email addresses, timeline events or publication events. All four original Property IDs matched the Production parent exactly, and field-by-field comparisons of every original field returned zero value differences.
+
+Production parent re-check remained unchanged: 0 Contacts, 4 Properties, no Organizations table. No Production DDL/DML occurred.
+
+This proves that the committed baseline scripts execute in order on a fresh clone and that the tested tenant foreign keys reject the listed cross-tenant references. It does not yet prove Laravel application integration, a complete public feed cutover, or Production release readiness.
