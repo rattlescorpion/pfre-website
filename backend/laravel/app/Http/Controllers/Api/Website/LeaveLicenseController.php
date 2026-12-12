@@ -391,16 +391,9 @@ final class LeaveLicenseController extends BaseApiController
                     ->groupBy('payment_category')
                     ->pluck('paid_total', 'payment_category');
 
-                foreach ([
-                    'stamp_duty' => $current->stamp_duty_amount,
-                    'registration_fee' => $current->registration_fee,
-                ] as $category => $requiredAmount) {
-                    if ($requiredAmount === null) {
-                        return $this->sendError('Record the assessed stamp duty and registration fee amounts before confirming payment.', ['payment_category' => $category], 422);
-                    }
-                    if ($this->moneyToCents($paidTotals[$category] ?? '0') < $this->moneyToCents($requiredAmount)) {
-                        return $this->sendError('Payment confirmation is blocked: paid ' . str_replace('_', ' ', $category) . ' milestones must cover the recorded agreement amount.', ['payment_category' => $category], 422);
-                    }
+                $paymentError = $this->paymentCoverageError($current, $paidTotals->all());
+                if ($paymentError !== null) {
+                    return $this->sendError($paymentError, [], 422);
                 }
             }
             if ($data['status'] === 'executed'
@@ -474,6 +467,23 @@ final class LeaveLicenseController extends BaseApiController
         [$whole, $fraction] = array_pad(explode('.', $normalized, 2), 2, '00');
 
         return ((int) $whole * 100) + (int) str_pad(substr($fraction, 0, 2), 2, '0');
+    }
+
+    private function paymentCoverageError(object $agreement, array $paidTotals): ?string
+    {
+        foreach ([
+            'stamp_duty' => $agreement->stamp_duty_amount ?? null,
+            'registration_fee' => $agreement->registration_fee ?? null,
+        ] as $category => $requiredAmount) {
+            if ($requiredAmount === null) {
+                return 'Record the assessed stamp duty and registration fee amounts before confirming payment.';
+            }
+            if ($this->moneyToCents($paidTotals[$category] ?? '0') < $this->moneyToCents($requiredAmount)) {
+                return 'Payment confirmation is blocked: paid ' . str_replace('_', ' ', $category) . ' milestones must cover the recorded agreement amount.';
+            }
+        }
+
+        return null;
     }
 
     private function documentDisk(): string
