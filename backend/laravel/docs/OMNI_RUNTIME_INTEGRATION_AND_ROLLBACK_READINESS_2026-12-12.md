@@ -74,7 +74,7 @@ Until every gate passes, keep PR #9 draft/open, keep the Production database unc
 
 ## Immediate next execution step
 
-Build a sanitized legacy PostgreSQL fixture and a dedicated CI job that replays the exact baseline scripts before running Laravel's selected integration tests. The current CI success is a source/unit/migration validation result, not proof that this runtime integration objective has been met.
+The sanitized legacy PostgreSQL fixture and dedicated CI runtime integration job are now implemented and passing. The next execution gate is provisioning durable private S3-compatible storage for Leave & License documents, then running upload/download/archive end-to-end tests. Do not configure production storage with local or ephemeral disk.
 
 ## Execution evidence — 2026-12-12
 
@@ -83,7 +83,7 @@ Build a sanitized legacy PostgreSQL fixture and a dedicated CI job that replays 
 - Added CI job: `Replay legacy baseline and run Laravel PostgreSQL integration tests`.
 - The job provisions a synthetic legacy Production-shape `contacts` and `properties` schema, seeds four synthetic property rows, and replays the exact committed scripts 001–004 with `ON_ERROR_STOP=1`.
 - Verified `current_schema() = public` and `search_path = "$user", public` before Laravel starts.
-- The first runtime execution completed with 4 passing tests and 2 PHPUnit warnings. The warnings were not application failures: Laravel's test bootstrap attempted to read a missing CI `.env` file. The workflow was amended to create an empty `.env` before the test command; the follow-up CI run is required to confirm the warning-free result.
+- The first runtime execution completed with 4 passing tests and 2 PHPUnit warnings because the CI test bootstrap attempted to read a missing `.env` file. The workflow now creates an empty `.env` before the test command. The subsequent full CI run #962 completed successfully with **6 tests passed, 24 assertions, and zero warnings**.
 - Runtime assertions covered Contact 360° creation and normalized channels, internal timeline filtering, duplicate detection, Project-to-Property location inheritance, cross-tenant team assignment rejection, and database rejection of cross-tenant Contact channel and Project/Property references.
 - The synthetic CI database was destroyed with its PostgreSQL service at job cleanup. No live Production rows were used.
 
@@ -108,7 +108,14 @@ Build a sanitized legacy PostgreSQL fixture and a dedicated CI job that replays 
 - [x] Laravel runtime integration executed against the replayed schema.
 - [x] Cross-tenant application and PostgreSQL constraints exercised.
 - [x] Clean branch recreation and exact row/schema comparison completed.
-- [ ] Confirm warning-free runtime test result after empty CI `.env` setup.
+- [x] Confirm warning-free runtime test result after empty CI `.env` setup: CI run #962 passed 6 tests / 24 assertions with zero warnings.
 - [ ] Full backup/PITR restore and measured recovery-time exercise.
-- [ ] Private Leave & License storage E2E and identity encryption-key provisioning.
+- [ ] Private Leave & License storage E2E and identity encryption-key provisioning. Blocked pending an approved durable private S3-compatible bucket, region, and securely provisioned credentials; do not substitute local/ephemeral storage.
 - [ ] Final Production release sequence and explicit release approval.
+
+
+### Full CI completion — 2026-12-12
+
+- Full GitHub Actions run #962 (`48988921426`) completed with all four jobs successful: Laravel source validation, PostgreSQL migration validation, legacy-schema PostgreSQL runtime integration, and Render preview Docker image build.
+- The Docker job built the preview image only. It did not push an image, create a Render deployment, or change any live service.
+- PR #9 remains draft/open and unmerged. No Production database migration, Render deployment, or Vercel Production deployment was performed.
