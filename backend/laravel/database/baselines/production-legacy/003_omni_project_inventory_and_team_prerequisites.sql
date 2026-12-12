@@ -79,10 +79,10 @@ CREATE TABLE public.project_buildings (
  CONSTRAINT project_buildings_org_project_fk FOREIGN KEY (organization_id,project_id) REFERENCES public.projects(organization_id,id) ON DELETE RESTRICT,
  CONSTRAINT project_buildings_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE,
  CONSTRAINT project_buildings_parent_same_project_fk FOREIGN KEY (organization_id,project_id,parent_building_id) REFERENCES public.project_buildings(organization_id,project_id,id) ON DELETE RESTRICT,
- CONSTRAINT project_buildings_project_id_building_name_key UNIQUE (project_id,building_name)
+ CONSTRAINT project_buildings_project_id_building_name_key UNIQUE (project_id,building_name),
+  CONSTRAINT project_buildings_org_id_key UNIQUE (organization_id,id),
+  CONSTRAINT project_buildings_org_project_id_key UNIQUE (organization_id,project_id,id)
 );
-CREATE UNIQUE INDEX ux_project_buildings_org_id ON public.project_buildings (organization_id,id);
-CREATE UNIQUE INDEX ux_project_buildings_org_project_id ON public.project_buildings (organization_id,project_id,id);
 CREATE INDEX idx_project_buildings_project ON public.project_buildings (project_id);
 CREATE INDEX idx_project_buildings_organization_id ON public.project_buildings (organization_id);
 CREATE INDEX idx_project_buildings_parent ON public.project_buildings (organization_id,project_id,parent_building_id) WHERE parent_building_id IS NOT NULL;
@@ -100,9 +100,9 @@ CREATE TABLE public.project_floors (
  CONSTRAINT project_floors_floor_type_check CHECK (floor_type IN ('basement','ground','podium','habitable','terrace','mechanical','amenity','other')),
  CONSTRAINT project_floors_org_building_fk FOREIGN KEY (organization_id,building_id) REFERENCES public.project_buildings(organization_id,id) ON DELETE RESTRICT,
  CONSTRAINT project_floors_building_id_fkey FOREIGN KEY (building_id) REFERENCES public.project_buildings(id) ON DELETE CASCADE,
- CONSTRAINT project_floors_building_id_floor_label_key UNIQUE (building_id,floor_label)
+ CONSTRAINT project_floors_building_id_floor_label_key UNIQUE (building_id,floor_label),
+  CONSTRAINT project_floors_org_building_id_key UNIQUE (organization_id,building_id,id)
 );
-CREATE UNIQUE INDEX ux_project_floors_org_building_id ON public.project_floors (organization_id,building_id,id);
 CREATE INDEX idx_project_floors_building ON public.project_floors (building_id);
 CREATE INDEX idx_project_floors_organization_id ON public.project_floors (organization_id);
 
@@ -143,9 +143,9 @@ CREATE TABLE public.project_unit_configurations (
  CONSTRAINT project_unit_configs_org_building_fk FOREIGN KEY (organization_id,project_id,building_id) REFERENCES public.project_buildings(organization_id,project_id,id) ON DELETE RESTRICT,
  CONSTRAINT project_unit_configurations_building_id_fkey FOREIGN KEY (building_id) REFERENCES public.project_buildings(id) ON DELETE CASCADE,
  CONSTRAINT project_unit_configs_org_floor_fk FOREIGN KEY (organization_id,building_id,floor_id) REFERENCES public.project_floors(organization_id,building_id,id) ON DELETE RESTRICT,
- CONSTRAINT project_unit_configurations_floor_id_fkey FOREIGN KEY (floor_id) REFERENCES public.project_floors(id) ON DELETE SET NULL
+ CONSTRAINT project_unit_configurations_floor_id_fkey FOREIGN KEY (floor_id) REFERENCES public.project_floors(id) ON DELETE SET NULL,
+  CONSTRAINT project_unit_configs_org_project_id_key UNIQUE (organization_id,project_id,id)
 );
-CREATE UNIQUE INDEX ux_project_unit_configs_org_project_id ON public.project_unit_configurations (organization_id,project_id,id);
 CREATE INDEX idx_project_configurations_project ON public.project_unit_configurations (project_id);
 CREATE INDEX idx_project_unit_configurations_organization_id ON public.project_unit_configurations (organization_id);
 CREATE INDEX idx_project_unit_configs_series ON public.project_unit_configurations (organization_id,project_id,configuration_name,series_label);
