@@ -788,6 +788,7 @@
                 </div>
                 <div class="d-flex gap-1">
                   <button type="button" class="btn btn-outline btn-sm py-1 px-2" data-contact-properties="${escapeHTML(item.id)}" title="View linked properties">properties</button>
+                  <button type="button" class="btn btn-outline btn-sm py-1 px-2" data-contact-timeline="${escapeHTML(item.id)}" title="View contact activity">activity</button>
                   <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-blue" data-edit-contact="${escapeHTML(item.id)}" title="Edit Record">&#9998;</button>
                   <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-contact="${escapeHTML(item.id)}" title="Delete Record">&times;</button>
                 </div>
@@ -796,8 +797,53 @@
         }).join('');
 
         grid.querySelectorAll('[data-contact-properties]').forEach(btn => btn.addEventListener('click', () => openContactProperties(btn.getAttribute('data-contact-properties'))));
+        grid.querySelectorAll('[data-contact-timeline]').forEach(btn => btn.addEventListener('click', () => openContactTimeline(btn.getAttribute('data-contact-timeline'))));
         grid.querySelectorAll('[data-edit-contact]').forEach(btn => btn.addEventListener('click', () => openEditModal(btn.getAttribute('data-edit-contact'))));
         grid.querySelectorAll('[data-delete-contact]').forEach(btn => btn.addEventListener('click', () => deleteContact(btn.getAttribute('data-delete-contact'))));
+      }
+
+      let contactTimelineDialog;
+      async function openContactTimeline(contactId) {
+        const contact = contacts.find(item => String(item.id) === String(contactId));
+        if (!contact) return;
+        if (!contactTimelineDialog) {
+          contactTimelineDialog = document.createElement('div');
+          contactTimelineDialog.id = 'contactTimelineDialog';
+          contactTimelineDialog.className = 'modal-backdrop';
+          contactTimelineDialog.innerHTML = `
+            <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="contactTimelineTitle">
+              <div class="d-flex justify-between items-center gap-2 mb-3">
+                <div><h2 id="contactTimelineTitle" class="text-lg fw-bold">Contact activity</h2><p id="contactTimelineSubtitle" class="text-xs text-muted"></p></div>
+                <button type="button" class="btn btn-outline btn-sm" data-close-timeline>close</button>
+              </div>
+              <div id="contactTimelineBody" aria-live="polite" class="text-sm">Loading activity…</div>
+            </section>`;
+          contactTimelineDialog.addEventListener('click', event => {
+            if (event.target === contactTimelineDialog || event.target.closest('[data-close-timeline]')) contactTimelineDialog.style.display = 'none';
+          });
+          document.body.appendChild(contactTimelineDialog);
+        }
+        const body = contactTimelineDialog.querySelector('#contactTimelineBody');
+        contactTimelineDialog.querySelector('#contactTimelineSubtitle').textContent = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
+        body.textContent = 'Loading internal activity…';
+        contactTimelineDialog.style.display = 'flex';
+        try {
+          const response = await fetch(API_URL + '/' + encodeURIComponent(contactId) + '/timeline?limit=100', {
+            credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' }
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true || !Array.isArray(result.data)) {
+            if (response.status === 401) throw new Error('Your session has expired. Please sign in again.');
+            if (response.status === 403) throw new Error('Your account does not have permission to view contact activity.');
+            throw new Error(result.message || 'Could not load contact activity.');
+          }
+          body.innerHTML = result.data.length ? '<ol class="d-flex flex-column gap-3">' + result.data.map(event => {
+            const date = event.occurred_at ? new Date(event.occurred_at).toLocaleString('en-IN') : 'Date not recorded';
+            return '<li class="p-3 rounded" style="border:1px solid var(--border);background:var(--bg-secondary)"><div class="d-flex justify-between gap-2"><strong>' + escapeHTML(event.title || event.event_type || 'Activity') + '</strong><span class="text-xxs text-muted">' + escapeHTML(date) + '</span></div>' + (event.description ? '<p class="text-xs text-muted mt-2 mb-0">' + escapeHTML(event.description) + '</p>' : '') + '<span class="text-xxs text-muted">' + escapeHTML(event.event_type || '') + '</span></li>';
+          }).join('') + '</ol>' : '<p class="text-muted">No internal activity has been recorded for this contact.</p>';
+        } catch (error) {
+          body.innerHTML = '<p role="alert" class="text-red">' + escapeHTML(error.message) + '</p>';
+        }
       }
 
       let contactPropertiesDialog;
