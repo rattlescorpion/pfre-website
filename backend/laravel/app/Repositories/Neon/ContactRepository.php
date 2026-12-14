@@ -19,40 +19,22 @@ final class ContactRepository extends TenantScopedReadRepository
      */
     protected function query(): Builder
     {
-        $query = parent::query()->select([
-            'id',
-            'prefix',
-            'first_name',
-            'last_name',
-            'display_name',
-            'nickname',
-            'company',
-            'primary_phone',
-            'wa_phone',
-            'email',
-            'birthday',
-            'anniversary',
-            'contact_type',
-            'budget_range',
-            'address',
-            'city',
-            'notes',
-            'vip_starred',
-            'life_status',
-            'death_date',
-            'created_at',
-            'updated_at',
-            'assigned_team_member_id',
-            'deleted_at',
-        ]);
+        $fields = [
+            'id', 'prefix', 'first_name', 'last_name', 'display_name', 'nickname',
+            'company', 'primary_phone', 'wa_phone', 'email', 'birthday',
+            'anniversary', 'contact_type', 'budget_range', 'address', 'city',
+            'notes', 'vip_starred', 'life_status', 'death_date', 'created_at',
+            'updated_at', 'assigned_team_member_id',
+        ];
 
-        // Older canonical/legacy fixtures do not expose deleted_at. Where the
-        // column exists, hide archived records while keeping deceased contacts visible.
+        $query = parent::query();
+        // Legacy schemas may not yet have soft-delete metadata. When present,
+        // exclude archived records but keep deceased contacts for legal history.
         if (Schema::hasColumn($this->table, 'deleted_at')) {
             $query->whereNull('deleted_at');
         }
 
-        return $query;
+        return $query->select($fields);
     }
 
     // Deceased contacts remain visible for legal/ownership history; life_status
