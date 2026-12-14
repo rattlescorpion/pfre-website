@@ -15,6 +15,9 @@ test('Contacts 360 uses tenant-scoped Laravel endpoints and the current flat con
   assert.match(html, /apiRequest\('DELETE', \{ reason:/);
   assert.doesNotMatch(html, /const API_URL = '\/api\/contacts'/);
   assert.match(html, /Alternate phone storage is not exposed by the current backend contract/);
+  assert.match(html, /\/timeline\?limit=100/);
+  assert.match(html, /data-contact-timeline=/);
+  assert.match(html, /function openContactTimeline\(contactId\)/);
 });
 
 test('Contacts 360 main inline application script parses', () => {
