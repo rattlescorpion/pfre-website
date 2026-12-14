@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\DB;
 final class ContactRepository extends TenantScopedReadRepository
 {
     protected string $table = 'contacts';
-    protected ?string $softDeleteColumn = 'deleted_at';
 
     /**
      * Expose operational contact fields only. PAN and raw_json are deliberately
@@ -19,7 +18,7 @@ final class ContactRepository extends TenantScopedReadRepository
      */
     protected function query(): Builder
     {
-        return parent::query()->select([
+        $query = parent::query()->select([
             'id',
             'prefix',
             'first_name',
@@ -45,6 +44,14 @@ final class ContactRepository extends TenantScopedReadRepository
             'assigned_team_member_id',
             'deleted_at',
         ]);
+
+        // Older canonical/legacy fixtures do not expose deleted_at. Where the
+        // column exists, hide archived records while keeping deceased contacts visible.
+        if (Schema::hasColumn($this->table, 'deleted_at')) {
+            $query->whereNull('deleted_at');
+        }
+
+        return $query;
     }
 
     // Deceased contacts remain visible for legal/ownership history; life_status
