@@ -36,3 +36,17 @@ test('all inline JavaScript in the admin page parses successfully', () => {
     assert.doesNotThrow(() => new vm.Script(source, { filename: 'admin-inline-' + index + '.js' }));
   });
 });
+
+test('Listings manager renders a responsive server-backed card grid with search and filters', () => {
+  assert.match(html, /id="managed-properties-body" class="omni-listings-grid"/);
+  assert.match(html, /id="managedPropertySearch"/);
+  assert.match(html, /id="managedPropertyIntent"/);
+  assert.match(html, /id="managedPropertyStatusFilter"/);
+  assert.match(html, /function filterManagedProperties\(\)/);
+  assert.match(html, /function renderManagedPropertyCards\(properties\)/);
+  assert.match(html, /action: 'list', includeDeleted: true/);
+  assert.match(html, /data-property-id=/);
+  assert.match(css, /\.omni-listings-grid \{ display:grid/);
+  assert.match(css, /@media\(max-width:620px\)/);
+  assert.doesNotMatch(html, /managed-properties-body[\s\S]{0,250}<table/);
+});
