@@ -76,3 +76,41 @@
 @media (prefers-reduced-motion:reduce) {
   .admin-body .stat-card,.admin-body .chart-card,.admin-body .table-card { transition:none; }
 }
+
+/* Responsive Listings 360° card grid */
+.omni-listings-shell { padding:clamp(15px,2.2vw,26px); }
+.omni-listings-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:12px; }
+.omni-listings-heading h2 { font-family:'Playfair Display',serif; font-size:24px; margin:0 0 5px; }
+.omni-listings-heading p { color:var(--text-2); font-size:13px; margin:0; }
+.omni-listing-filters { display:grid; grid-template-columns:minmax(220px,2fr) minmax(145px,1fr) minmax(145px,1fr); gap:12px; margin:18px 0 8px; }
+.omni-listing-filters label { display:grid; gap:6px; color:var(--text-2); font-size:11px; font-weight:700; }
+.omni-listing-filters .admin-input,.omni-listing-filters .admin-select { width:100%; min-width:0; }
+.omni-listing-count { color:var(--text-3); font-size:11px; text-align:right; min-height:14px; margin:0 0 10px; }
+.omni-listings-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.omni-listing-card { min-width:0; overflow:hidden; border:1px solid var(--border); border-radius:15px; background:var(--card); }
+.omni-listing-card.is-deleted { opacity:.78; }
+.omni-listing-media { height:155px; position:relative; display:grid; place-items:center; overflow:hidden; background:linear-gradient(135deg,var(--card2),var(--blue-glow)); }
+.omni-listing-media img { width:100%; height:100%; object-fit:cover; }
+.omni-listing-placeholder { color:var(--text-3); font-size:46px; }
+.omni-listing-status { position:absolute; top:10px; left:10px; border-radius:30px; padding:5px 9px; background:var(--card); font-size:10px; font-weight:700; }
+.omni-listing-status.is-active { color:var(--green); }
+.omni-listing-status.is-deleted { color:var(--text-2); }
+.omni-listing-content { padding:14px; }
+.omni-listing-meta { display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--text-3); font-size:10px; text-transform:uppercase; letter-spacing:.04em; }
+.omni-listing-meta code { max-width:52%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:none; }
+.omni-listing-content h3 { margin:10px 0 5px; font-size:15px; line-height:1.35; color:var(--text); }
+.omni-listing-location { color:var(--text-2); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.omni-listing-specs { display:flex; flex-wrap:wrap; gap:7px; margin:10px 0; }
+.omni-listing-specs span { border-radius:6px; padding:4px 7px; background:var(--card2); color:var(--text-2); font-size:10px; }
+.omni-listing-price { font-size:17px; font-weight:800; color:var(--blue); margin:12px 0; }
+.omni-listing-actions { display:flex; flex-wrap:wrap; gap:7px; padding-top:10px; border-top:1px solid var(--border); }
+.omni-listing-actions .danger { color:var(--red); }
+.omni-listings-empty { grid-column:1/-1; border:1px dashed var(--border); border-radius:12px; }
+@media(max-width:1100px) { .omni-listings-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:620px) {
+ .omni-listings-heading { align-items:flex-start; }
+ .omni-listing-filters { grid-template-columns:1fr 1fr; }
+ .omni-listing-filters .omni-filter-search { grid-column:1/-1; }
+ .omni-listings-grid { grid-template-columns:1fr; gap:12px; }
+ .omni-listing-media { height:185px; }
+}
