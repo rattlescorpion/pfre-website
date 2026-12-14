@@ -1173,20 +1173,23 @@
 
         <!-- Property management -->
         <section class="view-panel" id="view-manage-prop">
-          <div class="admin-form-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px">
+          <div class="admin-form-card omni-listings-shell">
+            <div class="omni-listings-heading">
               <div>
-                <h2 style="font-family:'Playfair Display',serif;font-size:24px;margin-bottom:4px">Manage Properties</h2>
-                <p style="color:var(--text-2);font-size:13px">Edit listing details, soft-delete a listing, or restore it. Changes are saved to the server.</p>
+                <h2>Manage Properties</h2>
+                <p>Browse your organization’s inventory. Edit, soft-delete or restore records saved on the server.</p>
               </div>
               <button type="button" class="topbar-btn" onclick="loadManagedProperties()">↻ Refresh</button>
             </div>
             <p id="managePropertyStatus" class="status-message" role="status" aria-live="polite">Load inventory to begin.</p>
-            <div style="overflow-x:auto">
-              <table class="admin-table" style="width:100%;min-width:760px">
-                <thead><tr><th>Property</th><th>Property ID</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody id="managed-properties-body"><tr><td colspan="5" style="padding:24px;text-align:center;color:var(--text-3)">Click Refresh to load properties.</td></tr></tbody>
-              </table>
+            <p id="managePropertyFilterCount" class="omni-listing-count" aria-live="polite"></p>
+            <div class="omni-listing-filters" aria-label="Filter properties">
+              <label class="omni-filter-search"><span>Search listings</span><input id="managedPropertySearch" type="search" class="admin-input" placeholder="Title, locality, address or ID" oninput="filterManagedProperties()"></label>
+              <label><span>Purpose</span><select id="managedPropertyIntent" class="admin-select" onchange="filterManagedProperties()"><option value="all">All purposes</option><option value="buy">For sale</option><option value="rent">For rent</option><option value="commercial">Commercial</option></select></label>
+              <label><span>Status</span><select id="managedPropertyStatusFilter" class="admin-select" onchange="filterManagedProperties()"><option value="all">All statuses</option><option value="active">Active</option><option value="deleted">Soft deleted</option></select></label>
+            </div>
+            <div id="managed-properties-body" class="omni-listings-grid" aria-live="polite">
+              <div class="omni-empty">Click Refresh to load properties.</div>
             </div>
           </div>
         </section>
@@ -1889,44 +1892,87 @@
       return result;
     }
 
+    let managedPropertiesCache = [];
+
+    function filterManagedProperties() {
+      const query = String($('managedPropertySearch')?.value || '').trim().toLowerCase();
+      const intent = $('managedPropertyIntent')?.value || 'all';
+      const status = $('managedPropertyStatusFilter')?.value || 'all';
+      const filtered = managedPropertiesCache.filter(property => {
+        const deleted = property.isDeleted === true;
+        const matchesStatus = status === 'all' || (status === 'deleted' ? deleted : !deleted);
+        const matchesIntent = intent === 'all' || String(property.intent || '').toLowerCase() === intent;
+        const haystack = [property.title, property.locality, property.address, property.id, property.priceDisplay]
+          .filter(Boolean).join(' ').toLowerCase();
+        return matchesStatus && matchesIntent && (!query || haystack.includes(query));
+      });
+      renderManagedPropertyCards(filtered);
+      setText('managePropertyFilterCount', filtered.length + ' of ' + managedPropertiesCache.length + ' listings');
+    }
+
+    function renderManagedPropertyCards(properties) {
+      const body = $('managed-properties-body');
+      if (!body) return;
+      if (!properties.length) {
+        body.innerHTML = '<div class="omni-empty omni-listings-empty">No listings match these filters.</div>';
+        return;
+      }
+      body.innerHTML = properties.map(p => {
+        const deleted = p.isDeleted === true;
+        const title = escapeHTML(p.title || 'Untitled property');
+        const locality = escapeHTML(p.locality || p.address || 'Location not specified');
+        const purpose = ({buy:'For sale',rent:'For rent',commercial:'Commercial'})[String(p.intent || '').toLowerCase()] || 'Property';
+        const config = p.bhk ? escapeHTML(String(p.bhk) + ' BHK') : '';
+        const area = Number(p.carpetArea || p.builtUpArea || 0);
+        const areaText = area > 0 ? escapeHTML(area.toLocaleString('en-IN') + ' sq.ft') : '';
+        const image = Array.isArray(p.images) ? p.images.find(src => typeof src === 'string' && /^(https:\/\/|\/)/.test(src)) : '';
+        const media = image
+          ? '<img src="' + escapeHTML(image) + '" alt="" loading="lazy" onerror="this.parentElement.classList.add(\'is-image-missing\');this.remove()">'
+          : '<span class="omni-listing-placeholder" aria-hidden="true">⌂</span>';
+        const id = escapeHTML(p.id);
+        return '<article class="omni-listing-card' + (deleted ? ' is-deleted' : '') + '" data-property-id="' + id + '">' +
+          '<div class="omni-listing-media">' + media +
+          '<span class="omni-listing-status ' + (deleted ? 'is-deleted' : 'is-active') + '">' + (deleted ? 'Soft deleted' : 'Active') + '</span>' +
+          '</div><div class="omni-listing-content">' +
+          '<div class="omni-listing-meta"><span>' + escapeHTML(purpose) + '</span><code>' + id + '</code></div>' +
+          '<h3>' + title + '</h3><p class="omni-listing-location">⌖ ' + locality + '</p>' +
+          '<div class="omni-listing-specs">' + (config ? '<span>' + config + '</span>' : '') + (areaText ? '<span>' + areaText + '</span>' : '') + '</div>' +
+          '<div class="omni-listing-price">' + escapeHTML(p.priceDisplay || 'Price not specified') + '</div>' +
+          '<div class="omni-listing-actions">' +
+          (deleted
+            ? '<button type="button" class="topbar-btn" onclick="restoreManagedProperty(\'' + id + '\')">Restore</button>'
+            : '<button type="button" class="topbar-btn" onclick="editManagedProperty(\'' + id + '\')">Edit</button><button type="button" class="topbar-btn danger" onclick="softDeleteManagedProperty(\'' + id + '\')">Soft delete</button>') +
+          '</div></div></article>';
+      }).join('');
+    }
+
     async function loadManagedProperties() {
       if (!sessionVerified) return;
       const body = $('managed-properties-body');
       const status = $('managePropertyStatus');
       if (!body || !status) return;
       status.textContent = 'Loading properties from PostgreSQL…';
-      body.innerHTML = '<tr><td colspan="5" style="padding:24px;text-align:center">Loading…</td></tr>';
+      body.innerHTML = '<div class="omni-empty">Loading inventory…</div>';
       try {
         const result = await managePropertyRequest({ action: 'list', includeDeleted: true });
-        const properties = Array.isArray(result.properties) ? result.properties : [];
-        if (!properties.length) {
-          body.innerHTML = '<tr><td colspan="5" style="padding:24px;text-align:center">No properties were returned from PostgreSQL.</td></tr>';
+        managedPropertiesCache = Array.isArray(result.properties) ? result.properties : [];
+        if (!managedPropertiesCache.length) {
+          body.innerHTML = '<div class="omni-empty omni-listings-empty">No properties were returned from PostgreSQL.</div>';
           status.textContent = 'No database records found. GitHub-only records are not yet manageable from this screen.';
+          setText('managePropertyFilterCount', '0 listings');
           return;
         }
-        body.innerHTML = properties.map(p => {
-          const deleted = p.isDeleted === true;
-          return '<tr>' +
-            '<td><strong>' + escapeHTML(p.title || 'Untitled') + '</strong><br><small>' + escapeHTML(p.locality || '') + '</small></td>' +
-            '<td><code>' + escapeHTML(p.id) + '</code></td>' +
-            '<td>' + escapeHTML(p.priceDisplay || '—') + '</td>' +
-            '<td>' + (deleted ? '<span class="badge badge-gray">Soft deleted</span>' : '<span class="badge badge-green">Active</span>') + '</td>' +
-            '<td style="white-space:nowrap">' +
-            (deleted ? '<button type="button" class="topbar-btn" onclick="restoreManagedProperty(\'' + escapeHTML(p.id) + '\')">Restore</button>' :
-            '<button type="button" class="topbar-btn" onclick="editManagedProperty(\'' + escapeHTML(p.id) + '\')">Edit</button> ' +
-            '<button type="button" class="topbar-btn" onclick="softDeleteManagedProperty(\'' + escapeHTML(p.id) + '\')">Soft delete</button>') +
-            '</td></tr>';
-        }).join('');
-        status.textContent = properties.length + ' database record(s) loaded. Changes are also synchronized to GitHub when the record exists there.';
+        filterManagedProperties();
+        status.textContent = managedPropertiesCache.length + ' organization-scoped database record(s) loaded. Changes are saved to PostgreSQL.';
       } catch (error) {
-        body.innerHTML = '<tr><td colspan="5" style="padding:24px;text-align:center">Unable to load property inventory.</td></tr>';
+        body.innerHTML = '<div class="omni-empty omni-listings-empty">Unable to load property inventory.</div>';
         status.textContent = error.message || 'Property inventory request failed.';
       }
     }
 
     async function editManagedProperty(id) {
       const body = $('managed-properties-body');
-      const row = Array.from(body.querySelectorAll('tr')).find(tr => tr.textContent.includes(id));
+      const row = body?.querySelector('[data-property-id="' + CSS.escape(id) + '"]');
       if (!row) return;
       const title = prompt('Listing title (leave blank to keep unchanged):');
       if (title === null) return;
