@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 final class ContactRepository extends TenantScopedReadRepository
 {
     protected string $table = 'contacts';
+    protected ?string $softDeleteColumn = 'deleted_at';
 
     /**
      * Expose operational contact fields only. PAN and raw_json are deliberately
