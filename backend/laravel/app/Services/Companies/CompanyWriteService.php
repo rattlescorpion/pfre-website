@@ -166,7 +166,7 @@ final class CompanyWriteService
             ->where('organization_id', $organizationId)
             ->where('id', $companyId)
             ->whereNull('deleted_at')
-            ->first(self::FIELDS + ['id', 'created_at', 'updated_at']);
+            ->first(array_merge(self::FIELDS, ['id', 'created_at', 'updated_at']));
 
         return $row === null ? null : (array) $row;
     }
