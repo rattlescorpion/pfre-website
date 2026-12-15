@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\Crm\ERegistrationApiController;
 use App\Http\Controllers\Api\Website\PropertyOwnershipController;
 use App\Http\Controllers\Api\Website\PropertyStructureController;
+use App\Http\Controllers\Api\Website\Property360Controller;
 use App\Http\Controllers\Api\Website\ProjectStructureController;
 use App\Http\Controllers\Api\Website\ProjectPhaseController;
 use App\Http\Controllers\Api\Website\TenantReadController;
@@ -71,10 +72,14 @@ Route::prefix('website/v1')
         });
 
         Route::middleware('website.permission:sales.manage')->group(function () {
+            Route::post('/properties/{propertyId}/measurements', [Property360Controller::class, 'storeMeasurement'])->name('api.website.properties.measurements.store');
+            Route::post('/properties/{propertyId}/timeline', [Property360Controller::class, 'storeTimelineEvent'])->name('api.website.properties.timeline.store');
             Route::patch('/properties/{propertyId}/structure', [PropertyStructureController::class, 'update'])->name('api.website.properties.structure.update');
         });
 
         Route::middleware('website.permission:sales.view')->group(function () {
+            Route::get('/properties/360', [Property360Controller::class, 'index'])->name('api.website.properties.360.index');
+            Route::get('/properties/{propertyId}/360', [Property360Controller::class, 'show'])->name('api.website.properties.360.show');
             Route::get('/properties', [TenantReadController::class, 'properties']);
             Route::get('/properties/{propertyId}', [TenantReadController::class, 'property']);
         });
