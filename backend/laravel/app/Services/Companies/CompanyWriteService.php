@@ -32,26 +32,27 @@ final class CompanyWriteService
     {
         $organizationId = $tenant->organizationId();
         $data = $this->normalize($data, true);
-        $duplicates = $this->duplicates($organizationId, $data['legal_name']);
-
-        if ($duplicates !== [] && !$confirmDuplicate) {
-            return ['company' => null, 'duplicates' => $duplicates, 'created' => false];
-        }
-
         $id = (string) Str::uuid();
-        DB::transaction(function () use ($organizationId, $data, $id): void {
+
+        return DB::transaction(function () use ($organizationId, $data, $id, $confirmDuplicate): array {
+            $this->lockLegalName($organizationId, $data['legal_name']);
+            $duplicates = $this->duplicates($organizationId, $data['legal_name']);
+            if ($duplicates !== [] && !$confirmDuplicate) {
+                return ['company' => null, 'duplicates' => $duplicates, 'created' => false];
+            }
+
             DB::table('companies')->insert($this->databaseValues($data) + [
                 'id' => $id,
                 'organization_id' => $organizationId,
                 'business_status' => $data['business_status'] ?? 'active',
-                'registered_address' => $data['registered_address'] ?? json_encode(new \stdClass(), JSON_THROW_ON_ERROR),
+                'registered_address' => $data['registered_address'] ?? json_encode(new \\stdClass(), JSON_THROW_ON_ERROR),
                 'former_names' => json_encode([], JSON_THROW_ON_ERROR),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-        });
 
-        return ['company' => $this->find($organizationId, $id), 'duplicates' => [], 'created' => true];
+            return ['company' => $this->find($organizationId, $id), 'duplicates' => [], 'created' => true];
+        });
     }
 
     /** @return array{company:?array,duplicates:array,updated:bool}|null */
@@ -77,6 +78,7 @@ final class CompanyWriteService
             }
 
             if (isset($data['legal_name'])) {
+                $this->lockLegalName($organizationId, $data['legal_name']);
                 $duplicates = $this->duplicates($organizationId, $data['legal_name'], $companyId);
                 if ($duplicates !== []) {
                     return ['company' => null, 'duplicates' => $duplicates, 'updated' => false];
@@ -133,6 +135,15 @@ final class CompanyWriteService
         }
 
         return $data;
+    }
+
+    private function lockLegalName(string $organizationId, string $legalName): void
+    {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', [
+                'omni-company:' . $organizationId . ':' . mb_strtolower(trim($legalName)),
+            ]);
+        }
     }
 
     private function duplicates(string $organizationId, string $legalName, ?string $excludeId = null): array
