@@ -63,4 +63,4 @@ jobs:
         with:
           node-version: "20"
       - name: Validate Omni 360° navigation and import parsers
-        run: node --test tests/omni-navigation.test.js tests/omni-import-parsers.test.js tests/omni-import-matching.test.js tests/omni-import-encryption.test.js tests/omni-import-commit.test.js tests/omni-import-ui.test.js tests/contacts-api-integration.test.js tests/project-360-api-integration.test.js tests/property-360-api-integration.test.js
+        run: node --test tests/omni-navigation.test.js tests/omni-import-parsers.test.js tests/omni-import-matching.test.js tests/omni-import-encryption.test.js tests/omni-import-commit.test.js tests/omni-import-ui.test.js tests/contacts-api-integration.test.js tests/project-360-api-integration.test.js tests/property-360-api-integration.test.js tests/company-360-api-integration.test.js
