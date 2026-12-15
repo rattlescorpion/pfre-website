@@ -84,6 +84,14 @@ Route::prefix('website/v1')
             Route::get('/properties/{propertyId}', [TenantReadController::class, 'property']);
         });
 
+        Route::middleware('website.permission:companies.create')->group(function () {
+            Route::post('/companies', [CompanyController::class, 'store'])->name('api.website.companies.store');
+        });
+
+        Route::middleware('website.permission:companies.update')->group(function () {
+            Route::patch('/companies/{companyId}', [CompanyController::class, 'update'])->whereUuid('companyId')->name('api.website.companies.update');
+        });
+
         Route::middleware('website.permission:companies.view')->group(function () {
             Route::get('/companies', [TenantReadController::class, 'companies'])->name('api.website.companies.index');
             Route::get('/companies/{companyId}', [TenantReadController::class, 'company'])->whereUuid('companyId')->name('api.website.companies.show');
