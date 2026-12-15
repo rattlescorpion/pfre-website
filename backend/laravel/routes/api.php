@@ -55,7 +55,7 @@ Route::prefix('website/v1')
 
         Route::middleware('website.permission:real_estate_projects.manage')->group(function () {
             Route::post('/projects/{projectId}/phases', [ProjectPhaseController::class, 'store'])->name('api.website.projects.phases.store');
-            Route::post('/project-phases/{phaseId}/approvals', [\\App\\Http\\Controllers\\Api\\Website\\ProjectPhaseController::class, 'storeApproval'])->name('api.website.project-phases.approvals.store');
+            Route::post('/project-phases/{phaseId}/approvals', [ProjectPhaseController::class, 'storeApproval'])->name('api.website.project-phases.approvals.store');
             Route::post('/project-phases/{phaseId}/professionals', [\\App\\Http\\Controllers\\Api\\Website\\ProjectPhaseController::class, 'storeProfessional'])->name('api.website.project-phases.professionals.store');
         });
 
