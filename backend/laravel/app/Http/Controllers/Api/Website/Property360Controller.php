@@ -85,16 +85,12 @@ final class Property360Controller extends BaseApiController
             'title' => ['required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'occurred_at' => ['sometimes', 'nullable', 'date'],
-            'visibility' => ['sometimes', 'in:internal,customer_visible'],
+            'visibility' => ['sometimes', 'in:internal'],
             'source_type' => ['sometimes', 'nullable', 'string', 'max:100'],
             'source_id' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
         $organizationId = $tenant->organizationId();
         if (!$this->activePropertyExists($organizationId, $propertyId)) return $this->sendError('Active property not found.', [], 404);
-        $visibility = $data['visibility'] ?? 'internal';
-        if ($visibility === 'customer_visible' && !$this->canPublishTimeline($request)) {
-            return $this->sendError('Customer-visible timeline publishing permission is required.', [], 403);
-        }
         $id = DB::table('property_timeline_events')->insertGetId($data + [
             'organization_id' => $organizationId, 'property_id' => $propertyId,
             'occurred_at' => now(), 'visibility' => 'internal',
@@ -133,9 +129,5 @@ final class Property360Controller extends BaseApiController
         return is_string($id) && Str::isUuid($id) ? $id : null;
     }
 
-    private function canPublishTimeline(Request $request): bool
-    {
-        $permissions = $request->attributes->get('website_permissions', []);
-        return is_array($permissions) && in_array('properties.timeline.publish', $permissions, true);
-    }
+
 }
