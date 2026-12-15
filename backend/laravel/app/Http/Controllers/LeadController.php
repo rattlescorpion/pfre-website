@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\Crm\CrmLeadWriteService;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 final class LeadController extends Controller
@@ -18,8 +17,11 @@ final class LeadController extends Controller
         return view('leads.create');
     }
 
-    public function store(Request $request, TenantContext $tenant): RedirectResponse
-    {
+    public function store(
+        Request $request,
+        TenantContext $tenant,
+        CrmLeadWriteService $leads
+    ): RedirectResponse {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:180'],
             'phone' => ['required', 'string', 'max:40'],
@@ -35,19 +37,24 @@ final class LeadController extends Controller
 
         $budget = null;
         if (($data['budget_min'] ?? null) !== null || ($data['budget_max'] ?? null) !== null) {
-            $minimum = ($data['budget_min'] ?? null) !== null ? number_format((float) $data['budget_min'], 0, '.', '') : '0';
-            $maximum = ($data['budget_max'] ?? null) !== null ? number_format((float) $data['budget_max'], 0, '.', '') : 'Open';
-            $budget = $minimum . ' - ' . $maximum;
+            $minimum = ($data['budget_min'] ?? null) !== null
+                ? number_format((float) $data['budget_min'], 0, '.', '')
+                : '0';
+            $maximum = ($data['budget_max'] ?? null) !== null
+                ? number_format((float) $data['budget_max'], 0, '.', '')
+                : 'Open';
+            $budget = $minimum.' - '.$maximum;
         }
 
-        $actorId = (string) auth()->id();
-        $now = now();
+        $context = $request->attributes->get('website_tenant', []);
+        $actorId = auth()->id() !== null ? (string) auth()->id() : null;
+        $actorEmail = is_array($context) && !empty($context['email'])
+            ? (string) $context['email']
+            : null;
 
-        DB::table('pfre_crm_leads')->insert([
-            'id' => (string) Str::uuid(),
-            'organization_id' => $tenant->organizationId(),
-            'name' => trim($data['name']),
-            'phone' => trim($data['phone']),
+        $leads->create($tenant, [
+            'name' => $data['name'],
+            'phone' => $data['phone'],
             'email' => $data['email'] ?? null,
             'intent' => $data['intent'],
             'locality' => $data['preferred_location'] ?? null,
@@ -55,11 +62,7 @@ final class LeadController extends Controller
             'stage' => $data['stage'],
             'source' => ($data['source'] ?? null) ?: 'manual',
             'notes' => $data['notes'] ?? null,
-            'created_by' => $actorId,
-            'updated_by' => $actorId,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
+        ], $actorId, $actorEmail);
 
         return redirect()->route('dashboard')->with('success', 'Lead added successfully.');
     }

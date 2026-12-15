@@ -5,9 +5,12 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\Crm\ERegistrationApiController;
 use App\Http\Controllers\Api\Website\PropertyOwnershipController;
 use App\Http\Controllers\Api\Website\PropertyStructureController;
+use App\Http\Controllers\Api\Website\Property360Controller;
 use App\Http\Controllers\Api\Website\ProjectStructureController;
+use App\Http\Controllers\Api\Website\ProjectPhaseController;
 use App\Http\Controllers\Api\Website\TenantReadController;
 use App\Http\Controllers\Api\Website\CrmLeadController;
+use App\Http\Controllers\Api\Website\ContactController;
 use App\Http\Controllers\Api\Website\CrmNotificationController;
 use App\Http\Controllers\Api\Website\LeaveLicenseController;
 use Illuminate\Http\Request;
@@ -52,7 +55,14 @@ Route::prefix('website/v1')
             Route::patch('/unit-configurations/{configurationId}', [ProjectStructureController::class, 'updateUnitConfiguration'])->whereNumber('configurationId')->name('api.website.unit-configurations.update');
         });
 
+        Route::middleware('website.permission:real_estate_projects.manage')->group(function () {
+            Route::post('/projects/{projectId}/phases', [ProjectPhaseController::class, 'store'])->name('api.website.projects.phases.store');
+            Route::post('/project-phases/{phaseId}/approvals', [ProjectPhaseController::class, 'storeApproval'])->name('api.website.project-phases.approvals.store');
+            Route::post('/project-phases/{phaseId}/professionals', [ProjectPhaseController::class, 'storeProfessional'])->name('api.website.project-phases.professionals.store');
+        });
+
         Route::middleware('website.permission:real_estate_projects.view')->group(function () {
+            Route::get('/projects/{projectId}/phases', [ProjectPhaseController::class, 'index'])->name('api.website.projects.phases.index');
             Route::get('/projects', [TenantReadController::class, 'projects']);
             Route::get('/projects/{projectId}', [TenantReadController::class, 'project']);
             Route::get('/projects/{projectId}/inventory-summary', [ProjectStructureController::class, 'inventorySummary'])->name('api.website.projects.inventory-summary');
@@ -62,17 +72,33 @@ Route::prefix('website/v1')
         });
 
         Route::middleware('website.permission:sales.manage')->group(function () {
+            Route::post('/properties/{propertyId}/measurements', [Property360Controller::class, 'storeMeasurement'])->name('api.website.properties.measurements.store');
+            Route::post('/properties/{propertyId}/timeline', [Property360Controller::class, 'storeTimelineEvent'])->name('api.website.properties.timeline.store');
             Route::patch('/properties/{propertyId}/structure', [PropertyStructureController::class, 'update'])->name('api.website.properties.structure.update');
         });
 
         Route::middleware('website.permission:sales.view')->group(function () {
+            Route::get('/properties/360', [Property360Controller::class, 'index'])->name('api.website.properties.360.index');
+            Route::get('/properties/{propertyId}/360', [Property360Controller::class, 'show'])->name('api.website.properties.360.show');
             Route::get('/properties', [TenantReadController::class, 'properties']);
             Route::get('/properties/{propertyId}', [TenantReadController::class, 'property']);
+        });
+
+        Route::middleware('website.permission:companies.view')->group(function () {
+            Route::get('/companies', [TenantReadController::class, 'companies'])->name('api.website.companies.index');
+            Route::get('/companies/{companyId}', [TenantReadController::class, 'company'])->whereUuid('companyId')->name('api.website.companies.show');
         });
 
         Route::middleware('website.permission:contacts.view')->group(function () {
             Route::get('/contacts', [TenantReadController::class, 'contacts']);
             Route::get('/contacts/{contactId}', [TenantReadController::class, 'contact']);
+            Route::get('/contacts/{contactId}/timeline', [TenantReadController::class, 'contactTimeline']);
+        });
+
+        Route::middleware('website.permission:contacts.manage')->group(function () {
+            Route::post('/contacts', [ContactController::class, 'store'])->name('api.website.contacts.store');
+            Route::patch('/contacts/{contactId}', [ContactController::class, 'update'])->name('api.website.contacts.update');
+            Route::delete('/contacts/{contactId}', [ContactController::class, 'destroy'])->name('api.website.contacts.archive');
         });
 
         Route::middleware('website.permission:crm.view')->group(function () {
@@ -81,16 +107,19 @@ Route::prefix('website/v1')
             Route::get('/crm/leave-and-license/pending-registration', [LeaveLicenseController::class, 'pendingRegistration'])->name('api.website.leave-license.pending-registration');
             Route::get('/crm/leave-and-license', [LeaveLicenseController::class, 'index'])->name('api.website.leave-license.index');
             Route::get('/crm/leave-and-license/{agreementId}', [LeaveLicenseController::class, 'show'])->whereUuid('agreementId')->name('api.website.leave-license.show');
+            Route::get('/crm/leave-and-license/{agreementId}/documents/{documentId}', [LeaveLicenseController::class, 'downloadDocument'])->whereUuid('agreementId')->whereUuid('documentId')->name('api.website.leave-license.documents.download');
 
             Route::middleware('website.permission:crm.create')->group(function () {
                 Route::post('/crm/leave-and-license', [LeaveLicenseController::class, 'store'])->name('api.website.leave-license.store');
                 Route::post('/crm/leave-and-license/{agreementId}/parties', [LeaveLicenseController::class, 'addParty'])->whereUuid('agreementId')->name('api.website.leave-license.parties.store');
                 Route::post('/crm/leave-and-license/{agreementId}/payments', [LeaveLicenseController::class, 'storePayment'])->whereUuid('agreementId')->name('api.website.leave-license.payments.store');
+                Route::post('/crm/leave-and-license/{agreementId}/documents', [LeaveLicenseController::class, 'uploadDocument'])->whereUuid('agreementId')->name('api.website.leave-license.documents.store');
             });
 
             Route::middleware('website.permission:crm.update')->group(function () {
                 Route::patch('/crm/leave-and-license/{agreementId}', [LeaveLicenseController::class, 'update'])->whereUuid('agreementId')->name('api.website.leave-license.update');
                 Route::patch('/crm/leave-and-license/{agreementId}/payments/{paymentId}', [LeaveLicenseController::class, 'updatePayment'])->whereUuid('agreementId')->whereUuid('paymentId')->name('api.website.leave-license.payments.update');
+                Route::delete('/crm/leave-and-license/{agreementId}/documents/{documentId}', [LeaveLicenseController::class, 'deleteDocument'])->whereUuid('agreementId')->whereUuid('documentId')->name('api.website.leave-license.documents.delete');
             });
             Route::get('/crm/notifications', [CrmNotificationController::class, 'index'])
                 ->name('api.website.crm.notifications.index');

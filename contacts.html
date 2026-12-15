@@ -448,7 +448,8 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="cPhoneAlt">alternate phone</label>
-            <input type="tel" id="cPhoneAlt" class="form-control" placeholder="Secondary number or landline">
+            <input type="tel" id="cPhoneAlt" class="form-control" placeholder="Not yet supported by the current Contacts API" disabled>
+            <small class="text-muted">Alternate phone storage is not exposed by the current backend contract. This field is temporarily disabled to prevent unsaved data.</small>
           </div>
         </div>
 
@@ -562,7 +563,7 @@
     (function () {
       'use strict';
 
-      const API_URL = '/api/contacts';
+      const API_URL = '/api/website/v1/contacts';
       const VALID_CATEGORIES = new Set(['user', 'lead', 'owner', 'buyer', 'tenant', 'broker', 'real_estate_agent', 'doctor', 'lawyer', 'advocate', 'society', 'vendor', 'other']);
       let contacts = [];
       let currentTag = 'all';
@@ -597,6 +598,30 @@
       }
 
       function fromApi(contact) {
+        const flat = contact && (contact.first_name !== undefined || contact.display_name !== undefined);
+        if (flat) {
+          const display = String(contact.display_name || [contact.first_name, contact.last_name].filter(Boolean).join(' '));
+          return {
+            id: String(contact.id || ''),
+            firstName: String(contact.first_name || display.split(/\s+/)[0] || ''),
+            lastName: String(contact.last_name || display.split(/\s+/).slice(1).join(' ') || ''),
+            phonePrimary: String(contact.primary_phone || ''),
+            phoneAlt: '',
+            email: String(contact.email || ''),
+            category: normalizeCategory({rems:{contactType:contact.contact_type}}),
+            locality: String(contact.city || 'Other Area'),
+            building: String(contact.address || ''),
+            unitDetails: '',
+            notes: String(contact.notes || ''),
+            assignedTeamMemberId: String(contact.assigned_team_member_id || ''),
+            assignedName: '',
+            assignedEmail: '',
+            assignedPhone: '',
+            updatedAt: contact.updated_at || '',
+            lifeStatus: String(contact.life_status || 'unknown'),
+            apiRecord: contact
+          };
+        }
         const name = contact?.name || {};
         const phones = Array.isArray(contact?.phones) ? contact.phones : [];
         const emails = Array.isArray(contact?.emails) ? contact.emails : [];
@@ -624,70 +649,40 @@
           apiRecord: contact
         };
       }
-
-      function toApi(item, existing) {
-        const base = existing && existing.apiRecord ? existing.apiRecord : {};
-        const previous = base.rems || {};
-        const firstName = item.firstName.trim();
-        const lastName = item.lastName.trim();
-        const displayName = [firstName, lastName].filter(Boolean).join(' ');
-        const phones = [];
-        if (item.phonePrimary.trim()) phones.push({ type: 'Mobile', number: item.phonePrimary.trim(), isPrimary: true });
-        if (item.phoneAlt.trim()) phones.push({ type: 'Alternate', number: item.phoneAlt.trim(), isPrimary: false });
-        const emails = item.email.trim() ? [{ type: 'Primary', address: item.email.trim(), isPrimary: true }] : [];
-        const addresses = [{
-          ...(base.addresses && base.addresses[0] ? base.addresses[0] : {}),
-          type: 'Residence',
-          street: [item.building.trim(), item.unitDetails.trim()].filter(Boolean).join(', '),
-          city: item.locality.trim() || 'Mumbai'
-        }];
+      function toApi(item) {
         return {
-          ...base,
-          ...(existing && existing.id ? { id: existing.id } : {}),
-          name: {
-            ...(base.name || {}),
-            firstName,
-            lastName,
-            displayName
-          },
-          phones,
-          emails,
-          addresses,
-          rems: {
-            ...previous,
-            contactType: item.category,
-            pfreCategory: item.category,
-            pfreLocality: item.locality.trim(),
-            pfreBuilding: item.building.trim(),
-            pfreUnitDetails: item.unitDetails.trim(),
-            pfreAssignedTeamMemberId: item.assignedTeamMemberId,
-            pfreAssignedName: item.assignedName.trim(),
-            pfreAssignedEmail: item.assignedEmail.trim(),
-            pfreAssignedPhone: item.assignedPhone.trim()
-          },
-          notes: item.notes.trim()
+          first_name: item.firstName.trim(),
+          last_name: item.lastName.trim() || null,
+          display_name: [item.firstName.trim(), item.lastName.trim()].filter(Boolean).join(' '),
+          primary_phone: item.phonePrimary.trim(),
+          email: item.email.trim() || null,
+          contact_type: item.category,
+          city: item.locality.trim() || 'Mumbai',
+          address: [item.building.trim(), item.unitDetails.trim()].filter(Boolean).join(', ') || null,
+          notes: item.notes.trim() || null,
+          assigned_team_member_id: item.assignedTeamMemberId ? Number(item.assignedTeamMemberId) : null
         };
       }
-
-      async function apiRequest(method, body) {
-        const response = await fetch(API_URL, {
+      async function apiRequest(method, body, contactId) {
+        const url = contactId ? API_URL + '/' + encodeURIComponent(contactId) : API_URL;
+        const response = await fetch(url + (method === 'GET' ? '?limit=200' : ''), {
           method,
           credentials: 'same-origin',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           ...(body === undefined ? {} : { body: JSON.stringify(body) })
         });
-        let data = {};
-        try { data = await response.json(); } catch (_) {}
-        if (!response.ok || data.success === false) {
-          if (response.status === 401) {
-            throw new Error('Your session has expired. Please sign in again.');
-          }
-          throw new Error(data.error || 'The server could not complete this contact operation.');
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || payload.success !== true) {
+          if (response.status === 401) throw new Error('Your session has expired. Please sign in again.');
+          if (response.status === 403) throw new Error('Your account does not have permission to manage contacts.');
+          const error = new Error(payload.message || payload.error || 'The server could not complete this contact operation.');
+          error.status = response.status;
+          error.payload = payload;
+          throw error;
         }
-        return data;
+        return payload;
       }
-
       function showMessage(message, type) {
         if (typeof window.showToast === 'function') {
           window.showToast(message, type || 'info');
@@ -793,6 +788,7 @@
                 </div>
                 <div class="d-flex gap-1">
                   <button type="button" class="btn btn-outline btn-sm py-1 px-2" data-contact-properties="${escapeHTML(item.id)}" title="View linked properties">properties</button>
+                  <button type="button" class="btn btn-outline btn-sm py-1 px-2" data-contact-timeline="${escapeHTML(item.id)}" title="View contact activity">activity</button>
                   <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-blue" data-edit-contact="${escapeHTML(item.id)}" title="Edit Record">&#9998;</button>
                   <button type="button" class="btn btn-outline btn-sm py-1 px-2 text-red" data-delete-contact="${escapeHTML(item.id)}" title="Delete Record">&times;</button>
                 </div>
@@ -801,8 +797,53 @@
         }).join('');
 
         grid.querySelectorAll('[data-contact-properties]').forEach(btn => btn.addEventListener('click', () => openContactProperties(btn.getAttribute('data-contact-properties'))));
+        grid.querySelectorAll('[data-contact-timeline]').forEach(btn => btn.addEventListener('click', () => openContactTimeline(btn.getAttribute('data-contact-timeline'))));
         grid.querySelectorAll('[data-edit-contact]').forEach(btn => btn.addEventListener('click', () => openEditModal(btn.getAttribute('data-edit-contact'))));
         grid.querySelectorAll('[data-delete-contact]').forEach(btn => btn.addEventListener('click', () => deleteContact(btn.getAttribute('data-delete-contact'))));
+      }
+
+      let contactTimelineDialog;
+      async function openContactTimeline(contactId) {
+        const contact = contacts.find(item => String(item.id) === String(contactId));
+        if (!contact) return;
+        if (!contactTimelineDialog) {
+          contactTimelineDialog = document.createElement('div');
+          contactTimelineDialog.id = 'contactTimelineDialog';
+          contactTimelineDialog.className = 'modal-backdrop';
+          contactTimelineDialog.innerHTML = `
+            <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="contactTimelineTitle">
+              <div class="d-flex justify-between items-center gap-2 mb-3">
+                <div><h2 id="contactTimelineTitle" class="text-lg fw-bold">Contact activity</h2><p id="contactTimelineSubtitle" class="text-xs text-muted"></p></div>
+                <button type="button" class="btn btn-outline btn-sm" data-close-timeline>close</button>
+              </div>
+              <div id="contactTimelineBody" aria-live="polite" class="text-sm">Loading activity…</div>
+            </section>`;
+          contactTimelineDialog.addEventListener('click', event => {
+            if (event.target === contactTimelineDialog || event.target.closest('[data-close-timeline]')) contactTimelineDialog.style.display = 'none';
+          });
+          document.body.appendChild(contactTimelineDialog);
+        }
+        const body = contactTimelineDialog.querySelector('#contactTimelineBody');
+        contactTimelineDialog.querySelector('#contactTimelineSubtitle').textContent = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
+        body.textContent = 'Loading internal activity…';
+        contactTimelineDialog.style.display = 'flex';
+        try {
+          const response = await fetch(API_URL + '/' + encodeURIComponent(contactId) + '/timeline?limit=100', {
+            credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' }
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true || !Array.isArray(result.data)) {
+            if (response.status === 401) throw new Error('Your session has expired. Please sign in again.');
+            if (response.status === 403) throw new Error('Your account does not have permission to view contact activity.');
+            throw new Error(result.message || 'Could not load contact activity.');
+          }
+          body.innerHTML = result.data.length ? '<ol class="d-flex flex-column gap-3">' + result.data.map(event => {
+            const date = event.occurred_at ? new Date(event.occurred_at).toLocaleString('en-IN') : 'Date not recorded';
+            return '<li class="p-3 rounded" style="border:1px solid var(--border);background:var(--bg-secondary)"><div class="d-flex justify-between gap-2"><strong>' + escapeHTML(event.title || event.event_type || 'Activity') + '</strong><span class="text-xxs text-muted">' + escapeHTML(date) + '</span></div>' + (event.description ? '<p class="text-xs text-muted mt-2 mb-0">' + escapeHTML(event.description) + '</p>' : '') + '<span class="text-xxs text-muted">' + escapeHTML(event.event_type || '') + '</span></li>';
+          }).join('') + '</ol>' : '<p class="text-muted">No internal activity has been recorded for this contact.</p>';
+        } catch (error) {
+          body.innerHTML = '<p role="alert" class="text-red">' + escapeHTML(error.message) + '</p>';
+        }
       }
 
       let contactPropertiesDialog;
@@ -884,9 +925,9 @@
         isLoading = true;
         renderContacts();
         try {
-          const data = await apiRequest('GET');
-          if (!Array.isArray(data.contacts)) throw new Error('The server returned an invalid contacts response.');
-          contacts = data.contacts.map(fromApi).filter(item => item.id && (item.firstName || item.lastName));
+          const response = await apiRequest('GET');
+          if (!Array.isArray(response.data)) throw new Error('The server returned an invalid contacts response.');
+          contacts = response.data.map(fromApi).filter(item => item.id && (item.firstName || item.lastName));
           renderContacts();
         } catch (error) {
           contacts = [];
@@ -928,12 +969,12 @@
 
       async function deleteContact(id) {
         const contact = contacts.find(item => item.id === id);
-        if (!contact || !confirm('Delete the contact "' + [contact.firstName, contact.lastName].filter(Boolean).join(' ') + '" from server storage? This cannot be undone.')) return;
+        if (!contact || !confirm('Archive the contact "' + [contact.firstName, contact.lastName].filter(Boolean).join(' ') + '"? It will be soft-deleted and retained for audit/history.')) return;
         try {
-          const result = await apiRequest('DELETE', { id });
+          const result = await apiRequest('DELETE', { reason: 'Archived from Contacts 360°.' }, id);
           contacts = contacts.filter(item => item.id !== id);
           renderContacts();
-          showMessage(result.message || 'Contact deleted successfully.', 'success');
+          showMessage(result.message || 'Contact archived successfully.', 'success');
         } catch (error) {
           showMessage(error.message, 'error');
         }
@@ -1058,9 +1099,9 @@
           }
           setBusy(true);
           try {
-            const contact = toApi(item, existing);
-            const result = await apiRequest(editId ? 'PUT' : 'POST', { contact });
-            const saved = fromApi(result.contact || contact);
+            const contact = toApi(item);
+            const result = await apiRequest(editId ? 'PATCH' : 'POST', contact, editId || null);
+            const saved = fromApi(result.data);
             if (editId) contacts = contacts.map(entry => entry.id === editId ? saved : entry);
             else contacts.unshift(saved);
             renderContacts();
@@ -1092,7 +1133,8 @@
               }
             }
           } catch (error) {
-            showMessage(error.message + ' The page has not reported this change as saved.', 'error');
+            const duplicateNote = error.status === 409 ? ' Possible duplicate contacts were detected; no new record was created. Review the existing contact before trying again.' : '';
+            showMessage(error.message + duplicateNote + ' The page has not reported this change as saved.', 'error');
           } finally {
             setBusy(false);
           }

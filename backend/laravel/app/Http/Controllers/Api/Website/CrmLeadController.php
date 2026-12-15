@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Website;
 
 use App\Http\Controllers\Api\BaseApiController;
+use App\Services\Crm\CrmLeadWriteService;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 final class CrmLeadController extends BaseApiController
 {
+    public function __construct(private CrmLeadWriteService $leads)
+    {
+    }
+
     public function store(Request $request, TenantContext $tenant): JsonResponse
     {
         $data = $request->validate([
@@ -30,40 +32,8 @@ final class CrmLeadController extends BaseApiController
             'notes' => ['sometimes', 'nullable', 'string', 'max:10000'],
         ]);
 
-        $context = $request->attributes->get('website_tenant', []);
-        $actorId = is_array($context) && !empty($context['user_id']) ? (string) $context['user_id'] : null;
-        $actorEmail = is_array($context) && !empty($context['email']) ? (string) $context['email'] : null;
-        $id = (string) Str::uuid();
-        $now = now();
-
-        $lead = DB::transaction(function () use ($data, $tenant, $actorId, $actorEmail, $id, $now) {
-            DB::table('pfre_crm_leads')->insert([
-                'id' => $id,
-                'organization_id' => $tenant->organizationId(),
-                'name' => trim($data['name']),
-                'phone' => trim($data['phone']),
-                'email' => $data['email'] ?? null,
-                'intent' => $data['intent'] ?? 'buy',
-                'locality' => $data['locality'] ?? null,
-                'budget' => $data['budget'] ?? null,
-                'stage' => $data['stage'] ?? 'new',
-                'source' => $data['source'] ?? 'manual',
-                'follow_up_at' => isset($data['follow_up_at_time']) && $data['follow_up_at_time'] !== null
-                    ? Carbon::parse($data['follow_up_at_time'])->timezone('Asia/Kolkata')->toDateString()
-                    : ($data['follow_up_at'] ?? null),
-                'follow_up_at_time' => isset($data['follow_up_at_time']) && $data['follow_up_at_time'] !== null
-                    ? Carbon::parse($data['follow_up_at_time'])->utc()
-                    : null,
-                'notes' => $data['notes'] ?? null,
-                'created_by' => $actorId,
-                'updated_by' => $actorId,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-
-            $this->recordActivity($tenant->organizationId(), $id, 'created', 'Lead created', $actorEmail);
-            return $this->activeLead($tenant->organizationId(), $id);
-        });
+        [$actorId, $actorEmail] = $this->actor($request);
+        $lead = $this->leads->create($tenant, $data, $actorId, $actorEmail);
 
         return $this->sendResponse($lead, 'Lead created.', 201);
     }
@@ -88,44 +58,8 @@ final class CrmLeadController extends BaseApiController
             return $this->sendError('At least one editable field must be supplied.', [], 422);
         }
 
-        $context = $request->attributes->get('website_tenant', []);
-        $actorId = is_array($context) && !empty($context['user_id']) ? (string) $context['user_id'] : null;
-        $actorEmail = is_array($context) && !empty($context['email']) ? (string) $context['email'] : null;
-        $organizationId = $tenant->organizationId();
-
-        $lead = DB::transaction(function () use ($data, $leadId, $actorId, $actorEmail, $organizationId) {
-            $query = DB::table('pfre_crm_leads')
-                ->where('organization_id', $organizationId)
-                ->where('id', $leadId)
-                ->whereNull('deleted_at');
-            $current = $query->first();
-
-            if ($current === null) {
-                return null;
-            }
-
-            $changes = $data;
-            if (isset($changes['name'])) $changes['name'] = trim($changes['name']);
-            if (isset($changes['phone'])) $changes['phone'] = trim($changes['phone']);
-            if (array_key_exists('follow_up_at_time', $data)) {
-                $changes['follow_up_at'] = $data['follow_up_at_time'] !== null
-                    ? Carbon::parse($data['follow_up_at_time'])->timezone('Asia/Kolkata')->toDateString()
-                    : null;
-                $changes['follow_up_at_time'] = $data['follow_up_at_time'] !== null
-                    ? Carbon::parse($data['follow_up_at_time'])->utc()
-                    : null;
-            }
-            $changes['updated_by'] = $actorId;
-            $changes['updated_at'] = now();
-            $query->update($changes);
-
-            $description = isset($data['stage']) && $data['stage'] !== $current->stage
-                ? 'Lead stage changed from '.$current->stage.' to '.$data['stage']
-                : 'Lead details updated';
-            $this->recordActivity($organizationId, $leadId, 'updated', $description, $actorEmail);
-
-            return $this->activeLead($organizationId, $leadId);
-        });
+        [$actorId, $actorEmail] = $this->actor($request);
+        $lead = $this->leads->update($tenant, $leadId, $data, $actorId, $actorEmail);
 
         return $lead === null
             ? $this->sendError('Lead not found.', [], 404)
@@ -134,62 +68,22 @@ final class CrmLeadController extends BaseApiController
 
     public function destroy(Request $request, string $leadId, TenantContext $tenant): JsonResponse
     {
-        $context = $request->attributes->get('website_tenant', []);
-        $actorId = is_array($context) && !empty($context['user_id']) ? (string) $context['user_id'] : null;
-        $actorEmail = is_array($context) && !empty($context['email']) ? (string) $context['email'] : null;
-        $organizationId = $tenant->organizationId();
-
-        $deleted = DB::transaction(function () use ($leadId, $actorId, $actorEmail, $organizationId) {
-            $query = DB::table('pfre_crm_leads')
-                ->where('organization_id', $organizationId)
-                ->where('id', $leadId)
-                ->whereNull('deleted_at');
-
-            if (!$query->exists()) return false;
-
-            $now = now();
-            $query->update([
-                'deleted_at' => $now,
-                'updated_at' => $now,
-                'updated_by' => $actorId,
-            ]);
-            $this->recordActivity($organizationId, $leadId, 'deleted', 'Lead archived', $actorEmail);
-            return true;
-        });
+        [$actorId, $actorEmail] = $this->actor($request);
+        $deleted = $this->leads->archive($tenant, $leadId, $actorId, $actorEmail);
 
         return $deleted
             ? $this->sendResponse(['id' => $leadId, 'deleted' => true], 'Lead archived.')
             : $this->sendError('Lead not found.', [], 404);
     }
 
-    private function activeLead(string $organizationId, string $leadId): ?object
+    /** @return array{0: ?string, 1: ?string} */
+    private function actor(Request $request): array
     {
-        return DB::table('pfre_crm_leads')
-            ->select([
-                'id', 'name', 'phone', 'email', 'intent', 'locality', 'budget',
-                'stage', 'source', 'follow_up_at', 'follow_up_at_time', 'notes', 'assigned_team_member_id',
-                'created_by', 'updated_by', 'created_at', 'updated_at',
-                DB::raw("legacy_payload->'shareable_listing'->>'text' AS shareable_listing_text"),
-            ])
-            ->where('organization_id', $organizationId)
-            ->where('id', $leadId)
-            ->whereNull('deleted_at')
-            ->first();
-    }
+        $context = $request->attributes->get('website_tenant', []);
 
-    private function recordActivity(
-        string $organizationId,
-        string $leadId,
-        string $eventType,
-        string $description,
-        ?string $actorEmail
-    ): void {
-        DB::table('pfre_crm_lead_activity')->insert([
-            'organization_id' => $organizationId,
-            'lead_id' => $leadId,
-            'event_type' => $eventType,
-            'description' => $description,
-            'actor_email' => $actorEmail,
-        ]);
+        return [
+            is_array($context) && !empty($context['user_id']) ? (string) $context['user_id'] : null,
+            is_array($context) && !empty($context['email']) ? (string) $context['email'] : null,
+        ];
     }
 }

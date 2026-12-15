@@ -44,6 +44,16 @@ class TenantScopedNeonRepositoryTest extends TestCase
             $table->string('id')->primary();
             $table->uuid('organization_id');
             $table->string('name');
+            $table->string('district')->nullable();
+            $table->string('taluka')->nullable();
+            $table->string('village')->nullable();
+            $table->string('locality')->nullable();
+            $table->string('area_name')->nullable();
+            $table->string('city')->nullable();
+            $table->string('state')->nullable();
+            $table->string('country')->nullable();
+            $table->string('postal_code')->nullable();
+            $table->string('full_address')->nullable();
             $table->timestamp('created_at')->nullable();
         });
         Schema::create('project_buildings', function (Blueprint $table) {
@@ -73,6 +83,11 @@ class TenantScopedNeonRepositoryTest extends TestCase
             $table->string('id')->primary();
             $table->uuid('organization_id');
             $table->string('title');
+            $table->string('project_id')->nullable();
+            $table->string('district')->nullable();
+            $table->string('taluka')->nullable();
+            $table->string('village')->nullable();
+            $table->string('locality')->nullable();
             $table->boolean('is_deleted')->default(false);
             $table->timestamp('created_at')->nullable();
         });
