@@ -45,7 +45,7 @@ final class CompanyWriteService
                 'id' => $id,
                 'organization_id' => $organizationId,
                 'business_status' => $data['business_status'] ?? 'active',
-                'registered_address' => $data['registered_address'] ?? json_encode(new \\stdClass(), JSON_THROW_ON_ERROR),
+                'registered_address' => $data['registered_address'] ?? json_encode(new \stdClass(), JSON_THROW_ON_ERROR),
                 'former_names' => json_encode([], JSON_THROW_ON_ERROR),
                 'created_at' => now(),
                 'updated_at' => now(),
