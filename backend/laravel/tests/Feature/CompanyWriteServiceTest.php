@@ -104,6 +104,14 @@ final class CompanyWriteServiceTest extends TestCase
         $this->assertSame('Aster', $updated['company']['trade_name']);
         $sameName = $this->service()->update($this->tenant(self::ORG_A), $id, ['legal_name' => 'ASTER TRADING']);
         $this->assertTrue($sameName['updated']);
+
+        $other = $this->service()->create($this->tenant(self::ORG_A), [
+            'legal_name' => 'Blue Services',
+            'entity_type' => 'llp',
+        ]);
+        $conflict = $this->service()->update($this->tenant(self::ORG_A), $other['company']['id'], ['legal_name' => 'ASTER TRADING']);
+        $this->assertFalse($conflict['updated']);
+        $this->assertSame('Blue Services', DB::table('companies')->where('id', $other['company']['id'])->value('legal_name'));
     }
 
     public function test_archived_companies_are_not_duplicate_candidates_or_updatable(): void
