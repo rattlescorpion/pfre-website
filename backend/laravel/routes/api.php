@@ -53,7 +53,14 @@ Route::prefix('website/v1')
             Route::patch('/unit-configurations/{configurationId}', [ProjectStructureController::class, 'updateUnitConfiguration'])->whereNumber('configurationId')->name('api.website.unit-configurations.update');
         });
 
+        Route::middleware('website.permission:real_estate_projects.manage')->group(function () {
+            Route::post('/projects/{projectId}/phases', [\\App\\Http\\Controllers\\Api\\Website\\ProjectPhaseController::class, 'store'])->name('api.website.projects.phases.store');
+            Route::post('/project-phases/{phaseId}/approvals', [\\App\\Http\\Controllers\\Api\\Website\\ProjectPhaseController::class, 'storeApproval'])->name('api.website.project-phases.approvals.store');
+            Route::post('/project-phases/{phaseId}/professionals', [\\App\\Http\\Controllers\\Api\\Website\\ProjectPhaseController::class, 'storeProfessional'])->name('api.website.project-phases.professionals.store');
+        });
+
         Route::middleware('website.permission:real_estate_projects.view')->group(function () {
+            Route::get('/projects/{projectId}/phases', [\\App\\Http\\Controllers\\Api\\Website\\ProjectPhaseController::class, 'index'])->name('api.website.projects.phases.index');
             Route::get('/projects', [TenantReadController::class, 'projects']);
             Route::get('/projects/{projectId}', [TenantReadController::class, 'project']);
             Route::get('/projects/{projectId}/inventory-summary', [ProjectStructureController::class, 'inventorySummary'])->name('api.website.projects.inventory-summary');
