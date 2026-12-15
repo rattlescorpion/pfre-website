@@ -71,12 +71,12 @@ final class ProjectPhaseControllerTest extends TestCase
 
         $approvalRequest=Request::create('/','POST',['approval_type'=>'Commencement Certificate','issuing_authority'=>'Municipal Authority']);
         $approvalRequest->attributes->set('website_tenant',['organization_id'=>self::ORG_A]);
-        $approval=$controller->storeApproval($approvalRequest,$phaseId,$tenant,app(ProjectPhaseRepository::class));
+        $approval=$controller->storeApproval($approvalRequest,$phaseId,$tenant,new ProjectPhaseRepository($tenant));
         $this->assertSame(201,$approval->getStatusCode());
 
         $professionalRequest=Request::create('/','POST',['contact_id'=>'contact-b','professional_role'=>'Architect']);
         $professionalRequest->attributes->set('website_tenant',['organization_id'=>self::ORG_A]);
-        $professional=$controller->storeProfessional($professionalRequest,$phaseId,$tenant,app(ProjectPhaseRepository::class));
+        $professional=$controller->storeProfessional($professionalRequest,$phaseId,$tenant,new ProjectPhaseRepository($tenant));
         $this->assertSame(422,$professional->getStatusCode());
         $this->assertSame(0,DB::table('project_phase_professional_links')->count());
 
