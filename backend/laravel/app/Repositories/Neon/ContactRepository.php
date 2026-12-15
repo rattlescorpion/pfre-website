@@ -34,6 +34,10 @@ final class ContactRepository extends TenantScopedReadRepository
             $query->whereNull('deleted_at');
         }
 
+        if (Schema::hasColumn($this->table, 'deleted_at')) {
+            $fields[] = 'deleted_at';
+        }
+
         return $query->select($fields);
     }
 
