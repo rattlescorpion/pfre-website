@@ -46,6 +46,7 @@ class AuditService
             is_string($routeName) && str_contains($routeName, 'floors') => 'project_floor',
             is_string($routeName) && str_contains($routeName, 'buildings') => 'project_building',
             is_string($routeName) && (str_contains($routeName, 'ownership') || str_contains($routeName, 'property-contact')) => 'property_contact_link',
+            is_string($routeName) && str_contains($routeName, 'companies.') => 'company',
             default => 'http_request',
         };
 
@@ -61,7 +62,7 @@ class AuditService
         }
 
         if ($entityId === null) {
-            foreach (['configurationId', 'floorId', 'buildingId', 'linkId', 'propertyId', 'contactId', 'projectId'] as $key) {
+            foreach (['configurationId', 'floorId', 'buildingId', 'linkId', 'companyId', 'propertyId', 'contactId', 'projectId'] as $key) {
                 if (isset($routeParameters[$key]) && is_scalar($routeParameters[$key])) {
                     $entityId = (string) $routeParameters[$key];
                     break;

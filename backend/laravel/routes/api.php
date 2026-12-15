@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Website\ProjectPhaseController;
 use App\Http\Controllers\Api\Website\TenantReadController;
 use App\Http\Controllers\Api\Website\CrmLeadController;
 use App\Http\Controllers\Api\Website\ContactController;
+use App\Http\Controllers\Api\Website\CompanyController;
 use App\Http\Controllers\Api\Website\CrmNotificationController;
 use App\Http\Controllers\Api\Website\LeaveLicenseController;
 use Illuminate\Http\Request;
@@ -82,6 +83,14 @@ Route::prefix('website/v1')
             Route::get('/properties/{propertyId}/360', [Property360Controller::class, 'show'])->name('api.website.properties.360.show');
             Route::get('/properties', [TenantReadController::class, 'properties']);
             Route::get('/properties/{propertyId}', [TenantReadController::class, 'property']);
+        });
+
+        Route::middleware('website.permission:companies.create')->group(function () {
+            Route::post('/companies', [CompanyController::class, 'store'])->name('api.website.companies.store');
+        });
+
+        Route::middleware('website.permission:companies.update')->group(function () {
+            Route::patch('/companies/{companyId}', [CompanyController::class, 'update'])->whereUuid('companyId')->name('api.website.companies.update');
         });
 
         Route::middleware('website.permission:companies.view')->group(function () {
