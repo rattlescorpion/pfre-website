@@ -29,7 +29,7 @@ final class Property360ControllerTest extends TestCase
         DB::table('properties')->insert([
             ['id'=>'property-a','organization_id'=>self::ORG_A,'title'=>'A Property','intent'=>'sale','project_id'=>'project-a','is_deleted'=>false],
             ['id'=>'property-b','organization_id'=>self::ORG_B,'title'=>'B Property','intent'=>'sale','is_deleted'=>false],
-            ['id'=>'property-deleted','organization_id'=>self::ORG_A,'title'=>'Archived','intent'=>'sale','is_deleted'=>true],
+            ['id'=>'property-deleted','organization_id'=>self::ORG_A,'title'=>'Archived','intent'=>'sale','project_id'=>null,'is_deleted'=>true],
         ]);
     }
 
