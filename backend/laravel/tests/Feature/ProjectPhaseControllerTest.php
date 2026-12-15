@@ -64,7 +64,7 @@ final class ProjectPhaseControllerTest extends TestCase
         $controller=app(ProjectPhaseController::class); $tenant=$this->tenant(self::ORG_A);
         $request=Request::create('/','POST',['phase_name'=>'Tower A','phase_status'=>'registered','rera_registration_number'=>'P51900000000']);
         $request->attributes->set('website_tenant',['organization_id'=>self::ORG_A]);
-        $created=$controller->store($request,'project-a',$tenant,app(ProjectPhaseRepository::class));
+        $created=$controller->store($request,'project-a',$tenant,new ProjectPhaseRepository($tenant));
         $this->assertSame(201,$created->getStatusCode());
         $phaseId=$created->getData(true)['data']['id'];
         $this->assertSame('project-a',$created->getData(true)['data']['project_id']);
@@ -81,7 +81,7 @@ final class ProjectPhaseControllerTest extends TestCase
         $this->assertSame(0,DB::table('project_phase_professional_links')->count());
 
         $listRequest=Request::create('/?limit=100'); $listRequest->attributes->set('website_tenant',['organization_id'=>self::ORG_B]);
-        $list=app(ProjectPhaseController::class)->index($listRequest,'project-a',$this->tenant(self::ORG_B),app(ProjectPhaseRepository::class));
+        $list=app(ProjectPhaseController::class)->index($listRequest,'project-a',$this->tenant(self::ORG_B),new ProjectPhaseRepository($this->tenant(self::ORG_B)));
         $this->assertSame(404,$list->getStatusCode());
     }
 }
