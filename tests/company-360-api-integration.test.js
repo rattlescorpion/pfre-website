@@ -33,3 +33,9 @@ test('Company 360 renders validation and permission errors without claiming succ
   assert.ok(html.includes('error.status=response.status'));
   assert.ok(html.includes('Confirm Company 360 view permission and that the Preview API is deployed.'));
 });
+
+test('Company 360 only renders external company websites with HTTP or HTTPS protocols', () => {
+  assert.ok(html.includes("function safeWebsite(value)"));
+  assert.ok(html.includes("['http:','https:'].includes(url.protocol)"));
+  assert.ok(html.includes('rel="noopener noreferrer"'));
+});
