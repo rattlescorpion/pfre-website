@@ -24,6 +24,7 @@ on:
       - "tests/contacts-api-integration.test.js"
       - "tests/project-360-api-integration.test.js"
       - "tests/property-360-api-integration.test.js"
+      - "tests/company-360-api-integration.test.js"
       - "tests/omni-import-*.test.js"
       - ".github/workflows/omni-ui-validation.yml"
   push:
