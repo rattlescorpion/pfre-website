@@ -1,0 +1,250 @@
+name: PFRE Laravel CI
+
+on:
+  pull_request:
+    paths:
+      - "backend/laravel/**"
+      - "render.yaml"
+      - "database/neon/preview-only/**"
+      - "lib/**"
+      - "api/**"
+      - "tests/**"
+      - "db/migrations/drafts/**"
+      - "vercel.json"
+      - ".github/workflows/pfre-laravel-ci.yml"
+  push:
+    branches:
+      - main
+      - consolidate-pfre-omni
+    paths:
+      - "backend/laravel/**"
+      - "render.yaml"
+      - "database/neon/preview-only/**"
+      - "lib/**"
+      - "api/**"
+      - "tests/**"
+      - "db/migrations/drafts/**"
+      - "vercel.json"
+      - ".github/workflows/pfre-laravel-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pfre-laravel-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Laravel source
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/laravel
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ":memory:"
+      CACHE_DRIVER: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+          extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, openssl, pcntl, pdo_mysql, pdo_pgsql, pdo_sqlite, tokenizer, xml, zip
+
+      - name: Validate Composer manifests
+        run: composer validate --no-check-publish
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Check PHP syntax
+        run: |
+          find app bootstrap config database routes tests -type f -name '*.php' -print0 \
+            | xargs -0 -r -n1 php -l
+
+      - name: Run Laravel tests
+        run: php artisan test
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: backend/laravel/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend assets
+        run: npm run build
+
+      - name: Test identity security modules and validation
+        run: node --test ../../tests/identity-encryption.test.js ../../tests/identity-input-guard.test.js ../../tests/contact-identity-documents-handler.test.js ../../tests/identity-reveal-rate-limit.test.js ../../tests/public-property-catalogue.test.js
+
+
+  postgres-migrations:
+    name: Validate Laravel PostgreSQL migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: pfre_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pfre_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend/laravel
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: pfre_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_SCHEMA: pfre_omni
+      DB_SSLMODE: disable
+      CACHE_DRIVER: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+          extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, openssl, pcntl, pdo_pgsql, tokenizer, xml, zip
+
+      - name: Validate Composer manifests
+        run: composer validate --no-check-publish
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Create isolated application schema
+        run: psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "CREATE SCHEMA pfre_omni;"
+
+      - name: Run all Laravel migrations on PostgreSQL
+        run: php artisan migrate --force
+
+      - name: Validate exact unit configuration SQL migration twice
+        run: |
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "CREATE TABLE public.project_configurations (id BIGSERIAL PRIMARY KEY, project_id TEXT NOT NULL);"
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261119_extend_project_unit_configurations.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f ../../migrations/20261119_extend_project_unit_configurations.sql
+
+      - name: Validate Preview-only ownership SQL against isolated canonical-schema fixtures
+        working-directory: .
+        run: |
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE public.organizations (id uuid PRIMARY KEY);
+          CREATE TABLE public.app_users (id uuid PRIMARY KEY);
+          CREATE TABLE public.organization_memberships (
+            id uuid PRIMARY KEY,
+            organization_id uuid NOT NULL REFERENCES public.organizations(id),
+            user_id uuid NOT NULL REFERENCES public.app_users(id),
+            UNIQUE (organization_id, id)
+          );
+          INSERT INTO public.organizations (id)
+            VALUES ('00000000-0000-4000-8000-000000000001');
+          INSERT INTO public.app_users (id)
+            VALUES ('00000000-0000-4000-8000-000000000002');
+          INSERT INTO public.organization_memberships (id, organization_id, user_id)
+            VALUES ('00000000-0000-4000-8000-000000000003',
+                    '00000000-0000-4000-8000-000000000001',
+                    '00000000-0000-4000-8000-000000000002');
+          CREATE TABLE public.projects (
+            id varchar PRIMARY KEY,
+            organization_id uuid NOT NULL
+          );
+          CREATE TABLE public.project_buildings (
+            id bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+            organization_id uuid NOT NULL,
+            project_id varchar NOT NULL
+          );
+          CREATE TABLE public.project_floors (
+            id bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+            organization_id uuid NOT NULL,
+            building_id bigint NOT NULL
+          );
+          CREATE TABLE public.project_unit_configurations (
+            id bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+            organization_id uuid NOT NULL,
+            project_id varchar NOT NULL,
+            building_id bigint,
+            floor_id bigint
+          );
+          CREATE TABLE public.properties (
+            id varchar PRIMARY KEY,
+            organization_id uuid NOT NULL
+          );
+          CREATE TABLE public.contacts (
+            id varchar PRIMARY KEY,
+            organization_id uuid NOT NULL
+          );
+          INSERT INTO public.projects (id, organization_id)
+            VALUES ('ci-project', '00000000-0000-4000-8000-000000000001');
+          INSERT INTO public.project_buildings (organization_id, project_id)
+            VALUES ('00000000-0000-4000-8000-000000000001', 'ci-project');
+          INSERT INTO public.project_floors (organization_id, building_id)
+            VALUES ('00000000-0000-4000-8000-000000000001', 1);
+          INSERT INTO public.project_unit_configurations
+            (organization_id, project_id, building_id, floor_id)
+            VALUES ('00000000-0000-4000-8000-000000000001', 'ci-project', 1, 1);
+          INSERT INTO public.properties (id, organization_id)
+            VALUES ('ci-property', '00000000-0000-4000-8000-000000000001');
+          INSERT INTO public.contacts (id, organization_id)
+            VALUES ('ci-contact', '00000000-0000-4000-8000-000000000001');
+          SQL
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f database/neon/preview-only/001_project_property_ownership.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f database/neon/preview-only/001_project_property_ownership.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f database/neon/preview-only/002_website_audit_events.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -f database/neon/preview-only/002_website_audit_events.sql
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.website_audit_events (organization_id, user_id, membership_id, action_key, entity_type, http_method, request_path, status_code) VALUES ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', 'post:ci.test', 'test', 'POST', '/api/website/v1/test', 201);"
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM public.website_audit_events WHERE action_key = 'post:ci.test';")" = "1"
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.property_contact_links (organization_id, property_id, contact_id, relationship_type, ownership_percentage) VALUES ('00000000-0000-4000-8000-000000000001', 'ci-property', 'ci-contact', 'owner', 50.0000);"
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM public.property_contact_links WHERE deleted_at IS NULL;")" = "1"
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.contacts (id, organization_id) VALUES ('other-org-contact', '00000000-0000-4000-8000-000000000002');"
+          if psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.property_contact_links (organization_id, property_id, contact_id, relationship_type) VALUES ('00000000-0000-4000-8000-000000000001', 'ci-property', 'other-org-contact', 'owner');" >/dev/null 2>&1; then echo "Cross-tenant ownership link unexpectedly succeeded"; exit 1; else echo "Cross-tenant ownership link correctly rejected"; fi
+          if psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "INSERT INTO public.property_contact_links (organization_id, property_id, contact_id, relationship_type, ownership_percentage) VALUES ('00000000-0000-4000-8000-000000000001', 'ci-property', 'ci-contact', 'owner', 150.0000);" >/dev/null 2>&1; then echo "Invalid ownership percentage unexpectedly succeeded"; exit 1; else echo "Invalid ownership percentage correctly rejected"; fi
+          psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -v ON_ERROR_STOP=1 -c "UPDATE public.property_contact_links SET deleted_at = CURRENT_TIMESTAMP WHERE property_id = 'ci-property';"
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM public.property_contact_links;")" = "1"
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM public.property_contact_links WHERE deleted_at IS NULL;")" = "0"
+
+      - name: Verify registered Laravel routes
+        run: php artisan route:list --except-vendor
+
+  render-container:
+    name: Build Render preview container
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build Docker image (no push or deployment)
+        run: docker build --pull --tag pfre-laravel-preview:ci --file backend/laravel/.docker/Dockerfile.render backend/laravel

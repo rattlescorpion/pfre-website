@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories\Neon;
+
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+final class ProjectBuildingRepository extends TenantScopedReadRepository
+{
+    protected string $table = 'project_buildings';
+
+    /** @return Collection<int, object> */
+    public function floors(int $buildingId, int $limit = 100): Collection
+    {
+        $building = $this->find($buildingId);
+        if ($building === null) {
+            return collect();
+        }
+
+        $this->assertLimit($limit);
+
+        return DB::table('project_floors')
+            ->where('organization_id', $this->tenant->organizationId())
+            ->where('building_id', $buildingId)
+            ->orderBy('floor_number')
+            ->limit($limit)
+            ->get();
+    }
+}
