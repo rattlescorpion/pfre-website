@@ -234,8 +234,8 @@ export default async function handler(req, res) {
 
   try {
     const context = await getTenantContext(req);
-    const requiredPermission = req.method === 'GET' ? 'projects.view'
-      : req.method === 'POST' ? 'projects.create' : 'projects.update';
+    const requiredPermission = req.method === 'GET' ? 'real_estate_projects.view'
+      : req.method === 'POST' ? 'real_estate_projects.create' : 'real_estate_projects.update';
     requirePermission(context, requiredPermission);
 
     if (req.method === 'GET') {
