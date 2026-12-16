@@ -283,7 +283,7 @@ export default async function handler(req, res) {
 
       const result = await pool.query(
         `INSERT INTO projects (id, organization_id, ${columns.join(', ')})
-         VALUES (${values.length + 1}, ${values.length + 2}, ${placeholders.join(', ')})
+         VALUES ($${values.length + 1}, $${values.length + 2}, ${placeholders.join(', ')})
          RETURNING *`,
         [...values, id, context.organizationId]
       );
@@ -322,7 +322,7 @@ export default async function handler(req, res) {
     const result = await pool.query(
       `UPDATE projects
        SET ${assignments.join(', ')}, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ${values.length} AND organization_id = ${values.length + 1}
+       WHERE id = $${values.length} AND organization_id = $${values.length + 1}
        RETURNING *`,
       [...values, context.organizationId]
     );
