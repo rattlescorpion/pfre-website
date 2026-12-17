@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
 
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -52,4 +53,18 @@ test('Property 360 permission migration grants the new permissions to owner role
   ]) assert.ok(migration.includes(permission));
   assert.ok(migration.includes("WHERE r.role_key = 'owner'"));
   assert.ok(migration.includes('ON CONFLICT (role_id, permission_id) DO NOTHING'));
+});
+
+test('admin property workflow exposes explicit draft, publish and unpublish controls', async () => {
+  const html = await read('admin.html');
+  assert.ok(html.includes('Save Draft'));
+  assert.ok(html.includes('async function publishManagedProperty'));
+  assert.ok(html.includes('async function unpublishManagedProperty'));
+  assert.ok(html.includes("action: 'publish'"));
+  assert.ok(html.includes("action: 'unpublish'"));
+  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+  for (const [, attributes, code] of scripts) {
+    if (/\\bsrc\\s*=/i.test(attributes) || /application\\/ld\\+json/i.test(attributes)) continue;
+    new vm.Script(code, { filename: 'admin.html inline script' });
+  }
 });
