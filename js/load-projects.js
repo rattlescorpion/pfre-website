@@ -11,6 +11,7 @@
   let activeCategory = 'all';
   let activeSearchTerm = '';
   let activeLocality = 'all';
+  let activeDeveloper = 'all';
 
   function getCategoryBadge(category) {
     const map = {
@@ -118,16 +119,21 @@
 
     if (activeLocality !== 'all') {
       const term = activeLocality.toLowerCase();
-      filtered = filtered.filter(p => p.location.toLowerCase().includes(term));
+      filtered = filtered.filter(p => String(p.location || p.locality || '').toLowerCase().includes(term));
+    }
+
+    if (activeDeveloper !== 'all') {
+      const developer = activeDeveloper.toLowerCase();
+      filtered = filtered.filter(p => String(p.developer || '').toLowerCase().includes(developer));
     }
 
     if (activeSearchTerm.trim() !== '') {
       const q = activeSearchTerm.toLowerCase().trim();
       filtered = filtered.filter(p => {
         return (
-          p.title.toLowerCase().includes(q) ||
-          p.developer.toLowerCase().includes(q) ||
-          p.location.toLowerCase().includes(q) ||
+          String(p.title || p.name || '').toLowerCase().includes(q) ||
+          String(p.developer || '').toLowerCase().includes(q) ||
+          String(p.location || p.locality || '').toLowerCase().includes(q) ||
           (p.config && p.config.toLowerCase().includes(q))
         );
       });
@@ -139,27 +145,42 @@
   function resetFilters() {
     activeCategory = 'all';
     activeLocality = 'all';
+    activeDeveloper = 'all';
     activeSearchTerm = '';
 
     const searchInput = document.getElementById('projectSearchInput');
     if (searchInput) searchInput.value = '';
 
-    const localitySelect = document.getElementById('projectLocalitySelect');
-    if (localitySelect) localitySelect.value = 'all';
+    const developerSelect = document.getElementById('developerFilterSelect');
+    if (developerSelect) {
+      developerSelect.addEventListener('change', function (e) {
+        activeDeveloper = e.target.value || 'all';
+        applyFilters();
+      });
+    }
 
-    document.querySelectorAll('.tab-pill[data-project-category]').forEach(btn => {
-      btn.classList.toggle('active', btn.getAttribute('data-project-category') === 'all');
+    const resetButton = document.getElementById('resetProjectFilters');
+    if (resetButton) resetButton.addEventListener('click', resetFilters);
+
+    const localitySelect = document.getElementById('projectLocalitySelect') || document.getElementById('localityFilterSelect');
+    if (localitySelect) localitySelect.value = 'all';
+    const developerSelect = document.getElementById('developerFilterSelect');
+    if (developerSelect) developerSelect.value = 'all';
+
+    document.querySelectorAll('.tab-pill[data-project-category], .status-pill[data-status]').forEach(btn => {
+      const category = btn.getAttribute('data-project-category') || btn.getAttribute('data-status');
+      btn.classList.toggle('active', category === 'all');
     });
 
     applyFilters();
   }
 
   function bindEvents() {
-    document.querySelectorAll('.tab-pill[data-project-category]').forEach(btn => {
+    document.querySelectorAll('.tab-pill[data-project-category], .status-pill[data-status]').forEach(btn => {
       btn.addEventListener('click', function () {
-        document.querySelectorAll('.tab-pill[data-project-category]').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pill[data-project-category], .status-pill[data-status]').forEach(b => b.classList.remove('active'));
         this.classList.add('active');
-        activeCategory = this.getAttribute('data-project-category');
+        activeCategory = this.getAttribute('data-project-category') || this.getAttribute('data-status') || 'all';
         applyFilters();
       });
     });
@@ -176,7 +197,7 @@
       });
     }
 
-    const localitySelect = document.getElementById('projectLocalitySelect');
+    const localitySelect = document.getElementById('projectLocalitySelect') || document.getElementById('localityFilterSelect');
     if (localitySelect) {
       localitySelect.addEventListener('change', function (e) {
         activeLocality = e.target.value;
@@ -203,9 +224,9 @@
       const catParam = urlParams.get('category');
       if (catParam) {
         activeCategory = catParam;
-        const matchingBtn = document.querySelector(`.tab-pill[data-project-category="${catParam}"]`);
+        const matchingBtn = document.querySelector(`.tab-pill[data-project-category="${catParam}"], .status-pill[data-status="${catParam}"]`);
         if (matchingBtn) {
-          document.querySelectorAll('.tab-pill[data-project-category]').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-pill[data-project-category], .status-pill[data-status]').forEach(b => b.classList.remove('active'));
           matchingBtn.classList.add('active');
         }
       }
