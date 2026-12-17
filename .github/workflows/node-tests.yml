@@ -29,3 +29,6 @@ jobs:
           node --check api/post-project.js
           node --check js/api.js
           node --check js/config.js
+          node --check api/add-property.js
+          node --check api/manage-property.js
+          node --check api/properties.js
