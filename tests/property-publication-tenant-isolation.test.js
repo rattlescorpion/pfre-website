@@ -62,9 +62,8 @@ test('admin property workflow exposes explicit draft, publish and unpublish cont
   assert.ok(html.includes('async function unpublishManagedProperty'));
   assert.ok(html.includes("action: 'publish'"));
   assert.ok(html.includes("action: 'unpublish'"));
-  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
-  for (const [, attributes, code] of scripts) {
-    if (/\\bsrc\\s*=/i.test(attributes) || /application\\/ld\\+json/i.test(attributes)) continue;
+  const scripts = html.split('<script>').slice(1).map(part => part.split('</script>')[0]);
+  for (const code of scripts) {
     new vm.Script(code, { filename: 'admin.html inline script' });
   }
 });
