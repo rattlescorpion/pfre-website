@@ -25,7 +25,7 @@ jobs:
           node --check api/project-configurations.js
           node --check api/project-land-references.js
           node --check api/project-nearby-places.js
-          node --check api/project-publications.js
+          node --check lib/project-publications.js
           node --check api/post-project.js
           node --check js/api.js
           node --check js/config.js
