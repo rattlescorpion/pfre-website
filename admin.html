@@ -2454,7 +2454,7 @@
           const message =
             typeof result.error === 'string' ? result.error :
             typeof result.message === 'string' ? result.message :
-            'The server did not confirm publication.';
+            'The server did not confirm the draft save.';
 
           throw new Error(message);
         }
@@ -2479,7 +2479,7 @@
         );
       } finally {
         button.disabled = false;
-        button.textContent = '🚀 Commit & Publish Listing';
+        button.textContent = '💾 Save Draft';
       }
     }
 
