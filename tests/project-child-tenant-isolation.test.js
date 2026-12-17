@@ -60,5 +60,8 @@ test('project child schema migration is additive and tenant constrained', async 
     'RAISE EXCEPTION',
     'ON DELETE RESTRICT'
   ]) assert.ok(migration.includes(fragment), `Missing migration safeguard: ${fragment}`);
-  assert.ok(!/\\bDROP\\s+(TABLE|COLUMN)\\b|\\bDELETE\\s+FROM\\b/i.test(migration));
+  const upperMigration = migration.toUpperCase();
+  assert.ok(!upperMigration.includes('DROP TABLE'));
+  assert.ok(!upperMigration.includes('DROP COLUMN'));
+  assert.ok(!upperMigration.includes('DELETE FROM'));
 });
