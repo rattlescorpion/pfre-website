@@ -51,6 +51,7 @@ test('project child schema migration is additive and tenant constrained', async 
   const migration = await read('database/migrations/2026-12-17-project-child-api-tenant-alignment.sql');
   for (const fragment of [
     'ADD COLUMN IF NOT EXISTS property_type',
+    'project_unit_configurations_legacy_areas_nonnegative_ck',
     'CREATE TABLE IF NOT EXISTS public.project_land_references',
     'CREATE TABLE IF NOT EXISTS public.project_nearby_places',
     'FOREIGN KEY (organization_id, project_id)',
