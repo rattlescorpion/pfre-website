@@ -146,3 +146,19 @@ test('public project detail renders the publication DTO fields safely', () => {
   assert.ok(projectDetailHtml.includes('activeProject.description'));
   assert.ok(projectDetailHtml.includes('escapeHTML(amenity)'));
 });
+
+
+test('tenant publication queue is authenticated, permission-gated, and organization-scoped', () => {
+  const tenantGet = publicationApi.slice(
+    publicationApi.indexOf("req.method === 'GET' && req.query?.scope === 'tenant'"),
+    publicationApi.indexOf("  if (req.method === 'GET') {")
+  );
+  assert.ok(tenantGet.length > 0, 'tenant queue route must run before the public feed route');
+  assert.match(tenantGet, /getTenantContext\(req\)/);
+  assert.match(tenantGet, /real_estate_projects\.view/);
+  assert.match(tenantGet, /publication\.organization_id = \$1/);
+  assert.match(tenantGet, /project\.organization_id = publication\.organization_id/);
+  assert.match(tenantGet, /project\.name AS project_name/);
+  assert.match(tenantGet, /publications: result\.rows/);
+  assert.match(adminHtml, /project-publications\?scope=tenant/);
+});
