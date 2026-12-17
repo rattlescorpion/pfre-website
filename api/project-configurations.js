@@ -205,11 +205,17 @@ export default async function handler(req, res) {
 
     const configId = typeof req.query?.id === 'string' ? req.query.id : '';
     if (!RECORD_ID_PATTERN.test(configId)) {
+      await client.query('ROLLBACK');
+      transactionOpen = false;
       return respond(res, 400, { success: false, message: 'A valid configuration ID is required in the URL.' });
     }
     const config = validateConfiguration(body.configuration, true);
     const columns = Object.keys(config);
-    if (!columns.length) return respond(res, 400, { success: false, message: 'Provide at least one configuration field to update.' });
+    if (!columns.length) {
+      await client.query('ROLLBACK');
+      transactionOpen = false;
+      return respond(res, 400, { success: false, message: 'Provide at least one configuration field to update.' });
+    }
     const values = Object.values(config);
     const assignments = columns.map((column, i) => `${column} = $${i + 1}`);
     values.push(configId, projectId, context.organizationId);
