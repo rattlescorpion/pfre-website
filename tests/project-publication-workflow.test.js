@@ -13,6 +13,7 @@ const adminHtml = readFileSync(new URL('../admin.html', import.meta.url), 'utf8'
 const projectDetailHtml = readFileSync(new URL('../project-detail.html', import.meta.url), 'utf8');
 const homepageHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const homepageLoader = readFileSync(new URL('../js/load-home-projects.js', import.meta.url), 'utf8');
+const projectCatalogLoader = readFileSync(new URL('../js/load-projects.js', import.meta.url), 'utf8');
 
 test('public project catalogue exposes only explicitly published public_data', () => {
   assert.match(publicationApi, /WHERE publication_status = 'published'/);
@@ -117,4 +118,31 @@ test('public project pages use the published feed and static fallback only throu
   assert.match(homepageHtml, /id="home-featured-projects"/);
   assert.match(homepageHtml, /\/js\/load-home-projects\.js/);
   assert.match(homepageLoader, /window\.pfreApi\.getProjects\(\)/);
+});
+
+
+test('project catalogue loader parses and binds each filter control once', () => {
+  assert.doesNotThrow(() => new vm.Script(projectCatalogLoader));
+  const resetFiltersSource = projectCatalogLoader.slice(
+    projectCatalogLoader.indexOf('function resetFilters()'),
+    projectCatalogLoader.indexOf('function bindEvents()')
+  );
+  assert.doesNotMatch(resetFiltersSource, /addEventListener/);
+  const bindEventsSource = projectCatalogLoader.slice(
+    projectCatalogLoader.indexOf('function bindEvents()'),
+    projectCatalogLoader.indexOf('async function init()')
+  );
+  assert.match(bindEventsSource, /developerFilterSelect/);
+  assert.match(bindEventsSource, /resetProjectFilters/);
+});
+
+test('public project detail renders the publication DTO fields safely', () => {
+  const scriptStart = projectDetailHtml.lastIndexOf('<script>') + '<script>'.length;
+  const scriptEnd = projectDetailHtml.lastIndexOf('</script>');
+  assert.ok(scriptStart >= '<script>'.length && scriptEnd > scriptStart);
+  assert.doesNotThrow(() => new vm.Script(projectDetailHtml.slice(scriptStart, scriptEnd)));
+  assert.ok(projectDetailHtml.includes('activeProject.images?.[0]'));
+  assert.ok(projectDetailHtml.includes('activeProject.priceRange'));
+  assert.ok(projectDetailHtml.includes('activeProject.description'));
+  assert.ok(projectDetailHtml.includes('escapeHTML(amenity)'));
 });

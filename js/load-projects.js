@@ -23,58 +23,78 @@
     return `<span class="badge ${match.class}">${match.label}</span>`;
   }
 
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+  }
+
   function createProjectCardHtml(project) {
-    const primaryImg = (project.images && project.images[0]) || '/images/og-banner.jpg';
-    const detailUrl = `project-detail.html?slug=${encodeURIComponent(project.slug || project.id)}`;
-    const phone = window.PFRE_CONFIG ? window.PFRE_CONFIG.BRAND.phone : '+919326990050';
-    const whatsappText = encodeURIComponent(`Hello, I am interested in ${project.title} by ${project.developer} at ${project.location}. Please share floor plans and brochure.`);
+    const rawImage = (project.images && project.images[0]) || '/images/og-banner.jpg';
+    const primaryImg = typeof rawImage === 'string' &&
+      (rawImage.startsWith('/images/') || rawImage.startsWith('/uploads/') || /^https:\/\//i.test(rawImage))
+      ? escapeHTML(rawImage) : '/images/og-banner.jpg';
+    const detailUrl = `project-detail.html?slug=${encodeURIComponent(String(project.slug || project.id || ''))}`;
+    const phone = String(window.PFRE_CONFIG?.BRAND?.phone || '+919619230958').replace(/[^\d+]/g, '');
+    const phoneDigits = phone.replace(/\D/g, '');
+    const title = escapeHTML(project.title || project.name || 'Project');
+    const developer = escapeHTML(project.developer || 'Developer details on request');
+    const location = escapeHTML(project.location || project.locality || 'Mumbai');
+    const rera = escapeHTML(project.reraId || 'MahaRERA details on request');
+    const type = escapeHTML(project.type || 'Residential');
+    const description = escapeHTML(project.description || 'Modern architecture with thoughtfully planned configurations and amenities.');
+    const config = escapeHTML(project.config || 'Contact for configuration');
+    const carpetArea = escapeHTML(project.carpetArea || 'Contact for Area');
+    const priceRange = escapeHTML(project.priceRange || 'Price on Request');
+    const possession = escapeHTML(project.possession || project.status || 'Contact for details');
+    const category = escapeHTML(project.category || 'project');
+    const whatsappText = encodeURIComponent(`Hello, I am interested in ${project.title || project.name || 'this project'} by ${project.developer || 'the developer'} at ${project.location || project.locality || 'Mumbai'}. Please share floor plans and brochure.`);
 
     return `
-      <article class="project-card-lg" data-category="${project.category}" data-id="${project.id}">
+      <article class="project-card-lg" data-category="${category}" data-id="${escapeHTML(project.id || '')}">
         <div class="project-img-lg">
-          <img src="${primaryImg}" alt="${project.title}" loading="lazy" onerror="this.src='/images/og-banner.jpg'">
+          <img src="${primaryImg}" alt="${title}" loading="lazy" onerror="this.src='/images/og-banner.jpg'">
           <div class="prop-badge-stack">
             ${getCategoryBadge(project.category)}
-            <span class="badge badge-gray">${project.type || 'Residential'}</span>
+            <span class="badge badge-gray">${type}</span>
           </div>
         </div>
 
         <div class="project-content-lg">
           <div class="project-meta-top">
-            <span class="developer-tag">&#127970; ${project.developer}</span>
-            <span class="rera-tag">&#128220; ${project.reraId || 'MahaRERA Registered'}</span>
+            <span class="developer-tag">&#127970; ${developer}</span>
+            <span class="rera-tag">&#128220; ${rera}</span>
           </div>
 
           <h3 class="project-title-lg">
-            <a href="${detailUrl}">${project.title}</a>
+            <a href="${detailUrl}">${title}</a>
           </h3>
 
-          <p class="project-location-lg">&#128205; ${project.location}</p>
-
-          <p class="project-desc-line">${project.description || 'Modern architecture with thoughtfully planned configurations and world-class podium amenities.'}</p>
+          <p class="project-location-lg">&#128205; ${location}</p>
+          <p class="project-desc-line">${description}</p>
 
           <div class="project-details-grid">
             <div class="p-detail-item">
               <label>Configuration</label>
-              <strong>${project.config || '2, 3 BHK'}</strong>
+              <strong>${config}</strong>
             </div>
             <div class="p-detail-item">
               <label>Carpet Area</label>
-              <strong>${project.carpetArea || 'Contact for Area'}</strong>
+              <strong>${carpetArea}</strong>
             </div>
             <div class="p-detail-item">
               <label>Price Range</label>
-              <strong class="text-blue">${project.priceRange || 'Price on Request'}</strong>
+              <strong class="text-blue">${priceRange}</strong>
             </div>
             <div class="p-detail-item">
               <label>Possession</label>
-              <strong>${project.possession || 'Ready OC'}</strong>
+              <strong>${possession}</strong>
             </div>
           </div>
 
           <div class="project-card-actions">
             <a href="${detailUrl}" class="btn btn-outline btn-sm">View Floor Plans</a>
-            <a href="https://wa.me/${phone.replace('+', '')}?text=${whatsappText}" target="_blank" rel="noopener" class="btn btn-green-inline btn-sm">&#128172; WhatsApp Brochure</a>
+            <a href="https://wa.me/${phoneDigits}?text=${whatsappText}" target="_blank" rel="noopener" class="btn btn-green-inline btn-sm">&#128172; WhatsApp Brochure</a>
             <a href="tel:${phone}" class="btn btn-primary btn-sm">&#128222; Enquire</a>
           </div>
         </div>
@@ -151,19 +171,9 @@
     const searchInput = document.getElementById('projectSearchInput');
     if (searchInput) searchInput.value = '';
 
-    const developerSelect = document.getElementById('developerFilterSelect');
-    if (developerSelect) {
-      developerSelect.addEventListener('change', function (e) {
-        activeDeveloper = e.target.value || 'all';
-        applyFilters();
-      });
-    }
-
-    const resetButton = document.getElementById('resetProjectFilters');
-    if (resetButton) resetButton.addEventListener('click', resetFilters);
-
     const localitySelect = document.getElementById('projectLocalitySelect') || document.getElementById('localityFilterSelect');
     if (localitySelect) localitySelect.value = 'all';
+
     const developerSelect = document.getElementById('developerFilterSelect');
     if (developerSelect) developerSelect.value = 'all';
 
@@ -196,6 +206,17 @@
         }, 250);
       });
     }
+
+    const developerSelect = document.getElementById('developerFilterSelect');
+    if (developerSelect) {
+      developerSelect.addEventListener('change', function (event) {
+        activeDeveloper = event.target.value || 'all';
+        applyFilters();
+      });
+    }
+
+    const resetButton = document.getElementById('resetProjectFilters');
+    if (resetButton) resetButton.addEventListener('click', resetFilters);
 
     const localitySelect = document.getElementById('projectLocalitySelect') || document.getElementById('localityFilterSelect');
     if (localitySelect) {

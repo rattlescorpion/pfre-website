@@ -318,8 +318,8 @@
           <a id="tourWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="justify-content:center;background:#25D366;color:white;border-color:#25D366;">
             💬 WhatsApp Brochure &amp; Floor Plans
           </a>
-          <a href="tel:+919326990050" class="btn btn-outline btn-sm" style="justify-content:center;">
-            📞 Call Desk (+919326990050)
+          <a href="tel:+919619230958" class="btn btn-outline btn-sm" style="justify-content:center;">
+            📞 Call Desk (+919619230958)
           </a>
         </div>
       </div>
@@ -341,6 +341,12 @@
 
   <!-- Project Hydration Script -->
   <script>
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
     let activeProject = null;
 
     async function loadProjectDetails() {
@@ -357,24 +363,29 @@
         if (!activeProject) return;
 
         const title = activeProject.title || activeProject.name || 'Featured Project';
-        const image = activeProject.coverImage || activeProject.image || '/images/og-banner.jpg';
+        const imageCandidate = activeProject.images?.[0] || activeProject.coverImage || activeProject.image;
+        const image = typeof imageCandidate === 'string' &&
+          (imageCandidate.startsWith('/images/') || imageCandidate.startsWith('/uploads/') || /^https:\/\//i.test(imageCandidate))
+          ? imageCandidate : '/images/og-banner.jpg';
         const developer = activeProject.developer || 'Reputed Developer';
-        const locality = activeProject.locality || 'Mumbai';
-        const address = activeProject.address || `${locality}, Mumbai`;
-        const rera = activeProject.reraId || activeProject.reraNumber || 'Verified';
-        const summary = activeProject.summary || activeProject.overview || 'Exclusive development in Mumbai.';
+        const locality = activeProject.location || activeProject.locality || 'Mumbai';
+        const address = activeProject.address || locality;
+        const rera = activeProject.reraId || activeProject.reraNumber || 'Not provided';
+        const summary = activeProject.description || activeProject.summary || activeProject.overview || 'Project details will be shared by our team.';
+        const config = activeProject.config || activeProject.specs?.configuration ||
+          (Array.isArray(activeProject.configurations) ? activeProject.configurations.join(', ') : 'Contact for configuration');
+        const carpet = activeProject.carpetArea || activeProject.specs?.carpetArea || activeProject.carpetAreaRange || 'On Request';
+        const possession = activeProject.possession || activeProject.specs?.possession || activeProject.possessionDate || 'Contact for details';
+        const highlight = activeProject.specs?.specialMetric || activeProject.totalTowers || 'Contact for details';
+        const price = activeProject.priceRange || activeProject.priceDisplay || 'Price on Request';
+        const status = activeProject.statusLabel || activeProject.status ||
+          ({ launch: 'New Launch', uc: 'Under Construction', ready: 'Ready Possession' }[activeProject.category] || 'Verified');
 
-        const config = activeProject.specs?.configuration || (Array.isArray(activeProject.configurations) ? activeProject.configurations.join(', ') : '2, 3 BHK');
-        const carpet = activeProject.specs?.carpetArea || activeProject.carpetAreaRange || 'On Request';
-        const possession = activeProject.specs?.possession || activeProject.possessionDate || 'Under Construction';
-        const highlight = activeProject.specs?.specialMetric || activeProject.totalTowers || 'Prime Gated Community';
-
-        // Update Metadata & Title
         document.title = `${title} | Property Finder Real Estate`;
         document.getElementById('breadcrumbCurrent').textContent = title;
         document.getElementById('projTitle').textContent = title;
         document.getElementById('projMetaStrip').textContent = `🏢 Developed by ${developer} · 📍 ${address}`;
-        document.getElementById('projPriceDisplay').textContent = activeProject.priceDisplay || 'Price on Request';
+        document.getElementById('projPriceDisplay').textContent = price;
         document.getElementById('projOverview').textContent = summary;
         document.getElementById('reraNumberDisplay').textContent = rera;
 
@@ -383,29 +394,26 @@
         document.getElementById('metricPossession').textContent = possession;
         document.getElementById('metricSpecial').textContent = highlight;
 
-        // Render Image
         document.getElementById('projectHeroMedia').innerHTML = `
-          <img src="${image}" alt="${title}" onerror="this.onerror=null;this.src='/images/og-banner.jpg';">
+          <img src="${escapeHTML(image)}" alt="${escapeHTML(title)}" onerror="this.onerror=null;this.src='/images/og-banner.jpg';">
         `;
 
-        // Render Badges
-        const isReady = (activeProject.statusLabel || activeProject.status || '').toLowerCase().includes('ready');
+        const isReady = status.toLowerCase().includes('ready');
         document.getElementById('projectBadgesRow').innerHTML = `
-          <span class="badge ${isReady ? 'badge-green' : 'badge-blue'}">${activeProject.statusLabel || activeProject.status || 'Verified'}</span>
-          <span class="badge badge-gray">${locality}</span>
+          <span class="badge ${isReady ? 'badge-green' : 'badge-blue'}">${escapeHTML(status)}</span>
+          <span class="badge badge-gray">${escapeHTML(locality)}</span>
         `;
 
-        // Render Amenities
         const amenities = Array.isArray(activeProject.amenities) ? activeProject.amenities : [];
         if (amenities.length > 0) {
-          document.getElementById('projAmenitiesCloud').innerHTML = amenities.map(a => `
-            <div class="amenity-chip"><span style="color:var(--blue);font-weight:700;">✓</span> ${a}</div>
+          document.getElementById('projAmenitiesCloud').innerHTML = amenities.map(amenity => `
+            <div class="amenity-chip"><span style="color:var(--blue);font-weight:700;">✓</span> ${escapeHTML(amenity)}</div>
           `).join('');
         }
 
         // WhatsApp Link Synchronization
         const waMsg = encodeURIComponent(activeProject.brochureMessage || `Hello PFRE, I would like more information and a brochure for ${title}`);
-        document.getElementById('tourWaBtn').href = `https://wa.me/919326990050?text=${waMsg}`;
+        document.getElementById('tourWaBtn').href = `https://wa.me/919619230958?text=${waMsg}`;
 
       } catch (err) {
         console.error(err);
