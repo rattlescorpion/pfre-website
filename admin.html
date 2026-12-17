@@ -902,6 +902,10 @@
            onclick="switchView('manage-prop');return false;">
           <span class="sb-icon">🏘️</span><span>Manage Properties</span>
         </a>
+        <a href="#" class="sb-item" id="nav-projects-360"
+           onclick="switchView('projects-360');return false;">
+          <span class="sb-icon">🏗️</span><span>Projects 360°</span>
+        </a>
         <a href="#" class="sb-item" id="nav-dropdown-master"
            onclick="switchView('dropdown-master');return false;">
           <span class="sb-icon">🧩</span><span>Dropdown Master</span>
@@ -1169,6 +1173,87 @@
               <table class="admin-table" style="width:100%;min-width:760px">
                 <thead><tr><th>Property</th><th>Property ID</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody id="managed-properties-body"><tr><td colspan="5" style="padding:24px;text-align:center;color:var(--text-3)">Click Refresh to load properties.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Projects 360° master records and public publication workflow -->
+        <section class="view-panel" id="view-projects-360">
+          <div class="admin-form-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px">
+              <div>
+                <h2 style="font-family:'Montserrat',serif;font-size:24px;margin-bottom:4px">Projects 360°</h2>
+                <p style="color:var(--text-2);font-size:13px">Create tenant-owned project master records, then prepare public details for review. Master notes and internal data are never sent to the public catalogue.</p>
+              </div>
+              <button type="button" class="topbar-btn" onclick="loadProjects360()">↻ Refresh</button>
+            </div>
+            <p id="project360Message" class="status-message" role="status" aria-live="polite">Open this section to load tenant-owned projects.</p>
+
+            <h3 style="font-size:17px;margin:18px 0 12px">Create Project 360° Master</h3>
+            <form id="project360MasterForm">
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="project360Name">Project name *</label><input id="project360Name" class="admin-input" maxlength="255" required placeholder="e.g. ORCA HEIGHTS"></div>
+                <div class="admin-group"><label for="project360Developer">Developer / Builder</label><input id="project360Developer" class="admin-input" maxlength="255" placeholder="Developer name"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="project360Type">Project type *</label><select id="project360Type" class="admin-select" required><option value="residential">Residential</option><option value="commercial">Commercial</option><option value="mixed">Mixed</option></select></div>
+                <div class="admin-group"><label for="project360Status">Project status</label><select id="project360Status" class="admin-select"><option value="unknown">Unknown / Not set</option><option value="planned">Planned</option><option value="under_construction">Under Construction</option><option value="ready_to_move">Ready to Move</option><option value="completed">Completed</option></select></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="project360PropertyTypes">Property types (comma separated)</label><input id="project360PropertyTypes" class="admin-input" maxlength="500" placeholder="Flat, Apartment, Shop"></div>
+                <div class="admin-group"><label for="project360Locality">Locality</label><input id="project360Locality" class="admin-input" maxlength="128" placeholder="Malad West"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="project360District">District</label><input id="project360District" class="admin-input" maxlength="128" value="Mumbai Suburban"></div>
+                <div class="admin-group"><label for="project360City">City</label><input id="project360City" class="admin-input" maxlength="128" value="Mumbai" required></div>
+              </div>
+              <div class="admin-group"><label for="project360Description">Internal project description</label><textarea id="project360Description" class="admin-input" maxlength="10000" rows="3" placeholder="Internal master description"></textarea></div>
+              <button type="submit" class="topbar-btn">＋ Create Project Master</button>
+            </form>
+
+            <div style="border-top:1px solid var(--border);margin:26px 0"></div>
+            <h3 style="font-size:17px;margin:0 0 8px">Public Project Listing</h3>
+            <p style="color:var(--text-2);font-size:12px;margin-bottom:14px">Choose an existing Project 360° master record. Saving creates or updates a draft only. An authorized owner must publish it.</p>
+            <form id="project360PublicationForm">
+              <input type="hidden" id="project360PublicationId">
+              <div class="admin-group"><label for="project360MasterSelect">Project master record *</label><select id="project360MasterSelect" class="admin-select" required><option value="">Load projects first</option></select></div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="project360PublicTitle">Public title *</label><input id="project360PublicTitle" class="admin-input" maxlength="255" required></div>
+                <div class="admin-group"><label for="project360PublicDeveloper">Developer *</label><input id="project360PublicDeveloper" class="admin-input" maxlength="255" required></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="project360PublicLocation">Public location *</label><input id="project360PublicLocation" class="admin-input" maxlength="255" required placeholder="Locality, City"></div>
+                <div class="admin-group"><label for="project360PublicCategory">Category / Type</label><select id="project360PublicCategory" class="admin-select"><option value="launch">New Launch</option><option value="uc">Under Construction</option><option value="ready">Ready Possession</option></select></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="project360PublicType">Property segment</label><select id="project360PublicType" class="admin-select"><option value="Residential">Residential</option><option value="Commercial">Commercial</option><option value="Mixed">Mixed</option></select></div>
+                <div class="admin-group"><label for="project360PublicConfig">Configuration</label><input id="project360PublicConfig" class="admin-input" maxlength="128" placeholder="1, 2, 3 BHK"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="project360PublicPrice">Price range</label><input id="project360PublicPrice" class="admin-input" maxlength="128" placeholder="Price on Request"></div>
+                <div class="admin-group"><label for="project360PublicArea">Carpet area</label><input id="project360PublicArea" class="admin-input" maxlength="128" placeholder="e.g. 350–850 sq.ft"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="admin-group"><label for="project360PublicRera">MahaRERA project ID</label><input id="project360PublicRera" class="admin-input" maxlength="100"></div>
+                <div class="admin-group"><label for="project360PublicPossession">Possession</label><input id="project360PublicPossession" class="admin-input" maxlength="100"></div>
+              </div>
+              <div class="admin-group"><label for="project360PublicDescription">Public description</label><textarea id="project360PublicDescription" class="admin-input" maxlength="20000" rows="4"></textarea></div>
+              <div class="admin-group"><label for="project360PublicImages">Image paths / HTTPS URLs (comma separated)</label><textarea id="project360PublicImages" class="admin-input" rows="2" placeholder="/images/projects/project-front.webp"></textarea></div>
+              <div class="admin-group"><label for="project360PublicAmenities">Amenities (comma separated)</label><textarea id="project360PublicAmenities" class="admin-input" rows="2" placeholder="Clubhouse, Gymnasium, Parking"></textarea></div>
+              <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input type="checkbox" id="project360PublicFeatured"> Featured project</label>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button type="submit" class="topbar-btn" id="project360SavePublication">Save Publication Draft</button>
+                <button type="button" class="topbar-btn" onclick="resetProjectPublicationForm()">Clear Form</button>
+              </div>
+            </form>
+
+            <div style="border-top:1px solid var(--border);margin:26px 0"></div>
+            <h3 style="font-size:17px;margin:0 0 12px">Publication Queue</h3>
+            <div style="overflow-x:auto">
+              <table class="admin-table" style="width:100%;min-width:760px">
+                <thead><tr><th>Project</th><th>Public slug</th><th>Status</th><th>Updated</th><th>Actions</th></tr></thead>
+                <tbody id="project360PublicationsBody"><tr><td colspan="5" style="padding:20px;text-align:center;color:var(--text-3)">Open Projects 360° to load the publication queue.</td></tr></tbody>
               </table>
             </div>
           </div>
@@ -1843,20 +1928,24 @@
       const isAdd = viewName === 'add-prop';
       const isManage = viewName === 'manage-prop';
       const isDropdownMaster = viewName === 'dropdown-master';
+      const isProjects360 = viewName === 'projects-360';
 
       $('view-dashboard').classList.toggle('active', viewName === 'dashboard');
       $('view-add-prop').classList.toggle('active', isAdd);
       $('view-manage-prop').classList.toggle('active', isManage);
       $('view-dropdown-master').classList.toggle('active', isDropdownMaster);
+      $('view-projects-360').classList.toggle('active', isProjects360);
       $('nav-dashboard').classList.toggle('active', viewName === 'dashboard');
       $('nav-add-prop').classList.toggle('active', isAdd);
       $('nav-manage-prop').classList.toggle('active', isManage);
       $('nav-dropdown-master').classList.toggle('active', isDropdownMaster);
+      $('nav-projects-360').classList.toggle('active', isProjects360);
 
-      setText('page-title', isAdd ? '➕ Post Property' : isManage ? '🏘️ Manage Properties' : isDropdownMaster ? '🧩 Dropdown Master' : '📊 Dashboard');
+      setText('page-title', isAdd ? '➕ Post Property' : isManage ? '🏘️ Manage Properties' : isDropdownMaster ? '🧩 Dropdown Master' : isProjects360 ? '🏗️ Projects 360°' : '📊 Dashboard');
       if (isManage) loadManagedProperties();
       if (isDropdownMaster) loadDropdownOptions();
       if (isAdd) loadPropertyFormDropdowns();
+      if (isProjects360) loadProjects360();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -2592,6 +2681,239 @@
       updateClock();
       loadStats();
     }
-  </script>
+  
+    let project360MasterRecords = [];
+    let project360PublicationRecords = [];
+
+    async function project360Request(url, method = 'GET', payload) {
+      const response = await fetch(url, {
+        method,
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: {
+          'Accept': 'application/json',
+          ...(payload ? { 'Content-Type': 'application/json' } : {})
+        },
+        ...(payload ? { body: JSON.stringify(payload) } : {})
+      });
+      const result = await readJSONResponse(response);
+      if (!response.ok || result.success !== true) {
+        throw new Error(result.message || 'Projects 360° request failed.');
+      }
+      return result;
+    }
+
+    function project360Text(id) {
+      return $(id)?.value?.trim() || '';
+    }
+
+    function splitProject360List(value) {
+      return String(value || '').split(',').map(item => item.trim()).filter(Boolean);
+    }
+
+    function resetProjectPublicationForm() {
+      $('project360PublicationForm').reset();
+      $('project360PublicationId').value = '';
+      $('project360SavePublication').textContent = 'Save Publication Draft';
+    }
+
+    async function loadProjects360() {
+      if (!sessionVerified) return;
+      const status = $('project360Message');
+      const body = $('project360PublicationsBody');
+      if (!status || !body) return;
+      status.textContent = 'Loading tenant-owned project masters and publication records…';
+      try {
+        const [masters, publications] = await Promise.all([
+          project360Request('/api/projects'),
+          project360Request('/api/project-publications?scope=tenant')
+        ]);
+        project360MasterRecords = Array.isArray(masters.projects) ? masters.projects : [];
+        project360PublicationRecords = Array.isArray(publications.publications) ? publications.publications : [];
+
+        const select = $('project360MasterSelect');
+        const previous = select.value;
+        select.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = project360MasterRecords.length ? 'Select a Project 360° master' : 'Create a project master first';
+        select.appendChild(placeholder);
+        project360MasterRecords.forEach(project => {
+          const option = document.createElement('option');
+          option.value = project.id;
+          option.textContent = project.name + (project.locality ? ' — ' + project.locality : '');
+          select.appendChild(option);
+        });
+        if (project360MasterRecords.some(project => project.id === previous)) select.value = previous;
+
+        renderProject360Publications();
+        status.textContent = 'Loaded ' + project360MasterRecords.length + ' tenant-owned project master(s) and ' + project360PublicationRecords.length + ' publication record(s).';
+      } catch (error) {
+        status.textContent = error.message || 'Could not load Projects 360° data.';
+        body.replaceChildren();
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 5;
+        cell.textContent = 'Project data could not be loaded. Confirm your active organization and project permissions.';
+        row.appendChild(cell);
+        body.appendChild(row);
+      }
+    }
+
+    function renderProject360Publications() {
+      const body = $('project360PublicationsBody');
+      if (!body) return;
+      body.replaceChildren();
+      if (!project360PublicationRecords.length) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 5;
+        cell.textContent = 'No publication drafts exist for this organization yet.';
+        row.appendChild(cell);
+        body.appendChild(row);
+        return;
+      }
+
+      project360PublicationRecords.forEach(publication => {
+        const row = document.createElement('tr');
+        const data = publication.public_data || {};
+        [publication.project_name || publication.project_id, publication.public_slug, publication.publication_status,
+          publication.updated_at ? new Date(publication.updated_at).toLocaleString('en-IN') : '—'].forEach(value => {
+          const cell = document.createElement('td');
+          cell.textContent = String(value ?? '—');
+          row.appendChild(cell);
+        });
+        const actions = document.createElement('td');
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'topbar-btn';
+        edit.textContent = 'Edit';
+        edit.disabled = publication.publication_status === 'published';
+        edit.addEventListener('click', () => editProject360Publication(publication));
+        actions.appendChild(edit);
+
+        const addAction = (label, action) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'topbar-btn';
+          button.style.marginLeft = '6px';
+          button.textContent = label;
+          button.addEventListener('click', () => changeProject360Publication(publication.id, action));
+          actions.appendChild(button);
+        };
+        if (['draft', 'unpublished'].includes(publication.publication_status)) addAction('Submit', 'submit');
+        if (['draft', 'pending_review', 'unpublished'].includes(publication.publication_status)) addAction('Publish', 'publish');
+        if (['published', 'pending_review'].includes(publication.publication_status)) addAction('Unpublish', 'unpublish');
+        row.appendChild(actions);
+        body.appendChild(row);
+      });
+    }
+
+    function editProject360Publication(publication) {
+      const data = publication.public_data || {};
+      $('project360PublicationId').value = publication.id;
+      $('project360MasterSelect').value = publication.project_id;
+      $('project360PublicTitle').value = data.title || '';
+      $('project360PublicDeveloper').value = data.developer || '';
+      $('project360PublicLocation').value = data.location || '';
+      $('project360PublicCategory').value = data.category || 'launch';
+      $('project360PublicType').value = data.type || 'Residential';
+      $('project360PublicConfig').value = data.config || '';
+      $('project360PublicPrice').value = data.priceRange || '';
+      $('project360PublicArea').value = data.carpetArea || '';
+      $('project360PublicRera').value = data.reraId || '';
+      $('project360PublicPossession').value = data.possession || '';
+      $('project360PublicDescription').value = data.description || '';
+      $('project360PublicImages').value = Array.isArray(data.images) ? data.images.join(', ') : '';
+      $('project360PublicAmenities').value = Array.isArray(data.amenities) ? data.amenities.join(', ') : '';
+      $('project360PublicFeatured').checked = data.featured === true;
+      $('project360SavePublication').textContent = 'Update Publication Draft';
+      $('project360Message').textContent = 'Editing public details for ' + (publication.project_name || publication.project_id) + '. Published records must be unpublished before editing.';
+      $('project360PublicTitle').focus();
+    }
+
+    async function changeProject360Publication(id, action) {
+      if (['publish', 'unpublish'].includes(action) && !window.confirm('Confirm ' + action + ' this project listing?')) return;
+      const status = $('project360Message');
+      status.textContent = 'Saving publication state…';
+      try {
+        await project360Request('/api/project-publications?id=' + encodeURIComponent(id), 'PATCH', { action });
+        status.textContent = 'Publication ' + action + ' action completed.';
+        await loadProjects360();
+      } catch (error) {
+        status.textContent = error.message || 'Publication state could not be changed.';
+      }
+    }
+
+    $('project360MasterForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!sessionVerified) return;
+      const status = $('project360Message');
+      status.textContent = 'Creating Project 360° master record…';
+      const project = {
+        name: project360Text('project360Name'),
+        developerName: project360Text('project360Developer'),
+        projectType: $('project360Type').value,
+        projectStatus: $('project360Status').value,
+        propertyTypes: splitProject360List(project360Text('project360PropertyTypes')),
+        locality: project360Text('project360Locality'),
+        district: project360Text('project360District'),
+        city: project360Text('project360City') || 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        description: project360Text('project360Description'),
+        societyFormed: false
+      };
+      try {
+        const result = await project360Request('/api/projects', 'POST', { project });
+        $('project360MasterForm').reset();
+        await loadProjects360();
+        $('project360MasterSelect').value = result.project.id;
+        status.textContent = 'Project master created. It is private until a separate publication is approved and published.';
+      } catch (error) {
+        status.textContent = error.message || 'Project master could not be created.';
+      }
+    });
+
+    $('project360PublicationForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!sessionVerified) return;
+      const projectId = $('project360MasterSelect').value;
+      if (!projectId) {
+        $('project360Message').textContent = 'Select an existing Project 360° master record first.';
+        return;
+      }
+      const publicData = {
+        title: project360Text('project360PublicTitle'),
+        developer: project360Text('project360PublicDeveloper'),
+        location: project360Text('project360PublicLocation'),
+        category: $('project360PublicCategory').value,
+        type: $('project360PublicType').value,
+        config: project360Text('project360PublicConfig'),
+        priceRange: project360Text('project360PublicPrice'),
+        carpetArea: project360Text('project360PublicArea'),
+        reraId: project360Text('project360PublicRera'),
+        possession: project360Text('project360PublicPossession'),
+        description: project360Text('project360PublicDescription'),
+        images: splitProject360List(project360Text('project360PublicImages')),
+        amenities: splitProject360List(project360Text('project360PublicAmenities')),
+        featured: $('project360PublicFeatured').checked
+      };
+      const publicationId = $('project360PublicationId').value;
+      $('project360Message').textContent = publicationId ? 'Updating publication draft…' : 'Creating publication draft…';
+      try {
+        if (publicationId) {
+          await project360Request('/api/project-publications?id=' + encodeURIComponent(publicationId), 'PATCH', { action: 'update', publicData });
+        } else {
+          await project360Request('/api/project-publications', 'POST', { projectId, publicData });
+        }
+        resetProjectPublicationForm();
+        $('project360Message').textContent = 'Draft saved. It is not public until an authorized owner publishes it.';
+        await loadProjects360();
+      } catch (error) {
+        $('project360Message').textContent = error.message || 'Publication draft could not be saved.';
+      }
+    });
+</script>
 </body>
 </html>
