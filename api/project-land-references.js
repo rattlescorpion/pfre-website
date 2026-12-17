@@ -1,23 +1,8 @@
+import { getPool } from '../lib/db/pool.js';
+import { getTenantContext } from '../lib/auth/tenant-context.js';
+import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
 
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { Pool } from 'pg';
-
-const COOKIE_NAME = '__Host-pfre_session';
-const ALLOWED_ROLES = new Set(['owner', 'admin', 'super_admin']);
-
-let pool;
-
-if (process.env.POSTGRES_URL || process.env.DATABASE_URL) {
-  pool = new Pool({
-    connectionString: process.env.POSTGRES_URL || process.env.DATABASE_URL,
-    ssl: process.env.PGSSLMODE === 'disable'
-      ? false
-      : { rejectUnauthorized: true },
-    max: 3,
-    idleTimeoutMillis: 10000,
-    connectionTimeoutMillis: 5000
-  });
-}
+const pool = getPool();
 
 function respond(res, status, data) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
@@ -25,353 +10,192 @@ function respond(res, status, data) {
   return res.status(status).json(data);
 }
 
-function getCookie(req, name) {
-  for (const part of String(req.headers.cookie || '').split(';')) {
-    const i = part.indexOf('=');
-    if (i < 1) continue;
-
-    if (part.slice(0, i).trim() === name) {
-      return part.slice(i + 1).trim();
-    }
-  }
-
-  return '';
-}
-
-function verifySession(req) {
-  const secret = process.env.SESSION_SECRET;
-  const token = getCookie(req, COOKIE_NAME);
-
-  if (!secret || secret.length < 32 || !token || token.length > 4096) {
-    return false;
-  }
-
-  const separator = token.lastIndexOf('.');
-  if (separator < 1 || separator === token.length - 1) return false;
-
-  const payloadPart = token.slice(0, separator);
-  const supplied = Buffer.from(token.slice(separator + 1));
-  const expected = Buffer.from(
-    createHmac('sha256', secret)
-      .update(payloadPart)
-      .digest('base64url')
-  );
-
-  if (
-    supplied.length !== expected.length ||
-    !timingSafeEqual(supplied, expected)
-  ) {
-    return false;
-  }
-
-  try {
-    const payload = JSON.parse(
-      Buffer.from(payloadPart, 'base64url').toString('utf8')
-    );
-
-    return Boolean(
-      payload &&
-      typeof payload.email === 'string' &&
-      ALLOWED_ROLES.has(payload.role) &&
-      Number.isInteger(payload.exp) &&
-      payload.exp > Math.floor(Date.now() / 1000)
-    );
-  } catch {
-    return false;
-  }
-}
-
-function sameOrigin(req) {
-  const origin = req.headers.origin;
-  if (!origin) return false;
-
-  try {
-    const parsed = new URL(origin);
-    const host = String(
-      req.headers['x-forwarded-host'] || req.headers.host || ''
-    ).split(',')[0].trim().toLowerCase();
-
-    return parsed.protocol === 'https:' &&
-      Boolean(host) &&
-      parsed.host.toLowerCase() === host;
-  } catch {
-    return false;
-  }
-}
-
-function getProjectId(req) {
-  const id = typeof req.query?.projectId === 'string'
-    ? req.query.projectId
-    : '';
-
+function projectIdFromRequest(req) {
+  const id = typeof req.query?.projectId === 'string' ? req.query.projectId : '';
   return /^prj-[A-Za-z0-9-]{10,80}$/.test(id) ? id : '';
 }
 
-function getRecordId(req) {
-  const id = typeof req.query?.id === 'string'
-    ? req.query.id
-    : '';
-
+function recordIdFromRequest(req) {
+  const id = typeof req.query?.id === 'string' ? req.query.id : '';
   return /^[1-9][0-9]{0,18}$/.test(id) ? id : '';
 }
 
 function textValue(value, field, max, required = false) {
   if (value === undefined && !required) return undefined;
-
-  if (typeof value !== 'string') {
-    throw new Error(`${field} must be text.`);
-  }
-
+  if (typeof value !== 'string') throw new Error(`${field} must be text.`);
   const cleaned = value.trim();
-
-  if (required && !cleaned) {
-    throw new Error(`${field} is required.`);
-  }
-
-  if (cleaned.length > max) {
-    throw new Error(`${field} is too long.`);
-  }
-
+  if (required && !cleaned) throw new Error(`${field} is required.`);
+  if (cleaned.length > max) throw new Error(`${field} is too long.`);
   return cleaned || (required ? '' : null);
 }
+
+const ALLOWED_TYPES = new Set([
+  'survey_number', 'hissa_number', 'cts_number', 'plot_number',
+  'gat_number', 'city_survey_number', 'other'
+]);
 
 function validateReference(input, partial = false) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('A land-reference object is required.');
   }
-
   const result = {};
-
   if (!partial || 'referenceType' in input) {
-    result.reference_type = textValue(
-      input.referenceType,
-      'referenceType',
-      50,
-      true
-    );
+    result.referenceType = textValue(input.referenceType, 'referenceType', 50, true);
+    if (!ALLOWED_TYPES.has(result.referenceType)) throw new Error('Reference type is invalid.');
   }
-
   if (!partial || 'referenceNumber' in input) {
-    result.reference_number = textValue(
-      input.referenceNumber,
-      'referenceNumber',
-      150,
-      true
-    );
+    result.referenceNumber = textValue(input.referenceNumber, 'referenceNumber', 150, true);
   }
-
   if (!partial || 'notes' in input) {
-    result.notes = textValue(
-      input.notes === undefined && !partial ? '' : input.notes,
-      'notes',
-      2000
-    );
+    result.notes = textValue(input.notes === undefined && !partial ? '' : input.notes, 'notes', 2000);
   }
-
-  const allowedTypes = new Set([
-    'survey_number',
-    'hissa_number',
-    'cts_number',
-    'plot_number',
-    'gat_number',
-    'city_survey_number',
-    'other'
-  ]);
-
-  if (
-    result.reference_type !== undefined &&
-    result.reference_type !== null &&
-    !allowedTypes.has(result.reference_type)
-  ) {
-    throw new Error(
-      'Reference type must be survey_number, hissa_number, cts_number, plot_number, gat_number, city_survey_number, or other.'
-    );
-  }
-
   return result;
 }
 
+function referenceFromRow(row) {
+  if (row.survey_gat_group_number) {
+    const raw = row.survey_gat_group_number;
+    return { referenceType: row.hissa_subdivision_number ? 'gat_number' : 'survey_number', referenceNumber: raw };
+  }
+  if (row.hissa_subdivision_number) return { referenceType: 'hissa_number', referenceNumber: row.hissa_subdivision_number };
+  if (row.cts_city_survey_number) return { referenceType: 'cts_number', referenceNumber: row.cts_city_survey_number };
+  if (row.plot_number) return { referenceType: 'plot_number', referenceNumber: row.plot_number };
+  const other = String(row.revenue_record_reference || '').match(/^other:(.*)$/s);
+  if (other) return { referenceType: 'other', referenceNumber: other[1] };
+  return { referenceType: null, referenceNumber: null };
+}
+
 function toShape(row) {
+  const reference = referenceFromRow(row);
   return {
     id: String(row.id),
     projectId: row.project_id,
-    referenceType: row.reference_type,
-    referenceNumber: row.reference_number,
+    referenceType: reference.referenceType,
+    referenceNumber: reference.referenceNumber,
     notes: row.notes,
     createdAt: row.created_at
   };
 }
 
-export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store, max-age=0');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
+function parseBody(req) {
+  let body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); }
+    catch { throw new Error('Request body must be valid JSON.'); }
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Request body must be a JSON object.');
+  return body;
+}
 
+function isValidationError(error) {
+  return error instanceof Error && /required|must be|invalid|too long|provide at least/i.test(error.message);
+}
+
+function referenceColumns(referenceType, referenceNumber) {
+  const fields = {
+    survey_gat_group_number: null,
+    hissa_subdivision_number: null,
+    cts_city_survey_number: null,
+    plot_number: null,
+    revenue_record_reference: null
+  };
+  if (referenceType === 'survey_number' || referenceType === 'gat_number') fields.survey_gat_group_number = referenceNumber;
+  else if (referenceType === 'hissa_number') fields.hissa_subdivision_number = referenceNumber;
+  else if (referenceType === 'cts_number' || referenceType === 'city_survey_number') fields.cts_city_survey_number = referenceNumber;
+  else if (referenceType === 'plot_number') fields.plot_number = referenceNumber;
+  else if (referenceType === 'other') fields.revenue_record_reference = `other:${referenceNumber}`;
+  return fields;
+}
+
+export default async function handler(req, res) {
   if (!['GET', 'POST', 'PATCH'].includes(req.method)) {
     res.setHeader('Allow', 'GET, POST, PATCH');
-    return respond(res, 405, {
-      success: false,
-      message: 'Method not allowed.'
-    });
+    return respond(res, 405, { success: false, message: 'Method not allowed.' });
   }
-
-  if (!verifySession(req)) {
-    return respond(res, 401, {
-      success: false,
-      message: 'Sign in with an authorised PFRE account.'
-    });
-  }
-
-  if (req.method !== 'GET' && !sameOrigin(req)) {
-    return respond(res, 403, {
-      success: false,
-      message: 'Cross-origin requests are not allowed.'
-    });
-  }
-
-  if (!pool) {
-    return respond(res, 503, {
-      success: false,
-      message: 'PostgreSQL is not configured.'
-    });
-  }
-
-  const projectId = getProjectId(req);
-
-  if (!projectId) {
-    return respond(res, 400, {
-      success: false,
-      message: 'A valid projectId query parameter is required.'
-    });
-  }
+  if (!pool) return respond(res, 503, { success: false, message: 'PostgreSQL is not configured.' });
 
   try {
+    const context = await getTenantContext(req);
+    const permission = req.method === 'GET' ? 'real_estate_projects.view'
+      : req.method === 'POST' ? 'real_estate_projects.create' : 'real_estate_projects.update';
+    requirePermission(context, permission);
+
+    const projectId = projectIdFromRequest(req);
+    if (!projectId) return respond(res, 400, { success: false, message: 'A valid projectId query parameter is required.' });
+    const parent = await pool.query(
+      'SELECT id FROM projects WHERE id = $1 AND organization_id = $2 LIMIT 1',
+      [projectId, context.organizationId]
+    );
+    if (!parent.rowCount) return respond(res, 404, { success: false, message: 'Project not found.' });
+
     if (req.method === 'GET') {
       const result = await pool.query(
-        `SELECT *
-         FROM project_land_references
-         WHERE project_id = $1
-         ORDER BY reference_type ASC, reference_number ASC
-         LIMIT 500`,
-        [projectId]
+        `SELECT * FROM project_land_parcels
+         WHERE project_id = $1 AND organization_id = $2
+         ORDER BY id ASC LIMIT 500`,
+        [projectId, context.organizationId]
       );
-
-      return respond(res, 200, {
-        success: true,
-        count: result.rows.length,
-        landReferences: result.rows.map(toShape)
-      });
+      return respond(res, 200, { success: true, count: result.rows.length, landReferences: result.rows.map(toShape) });
     }
 
-    let body = req.body;
-
-    if (typeof body === 'string') {
-      try {
-        body = JSON.parse(body);
-      } catch {
-        return respond(res, 400, {
-          success: false,
-          message: 'Request body must be valid JSON.'
-        });
-      }
-    }
-
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      return respond(res, 400, {
-        success: false,
-        message: 'Request body must be a JSON object.'
-      });
-    }
-
+    const body = parseBody(req);
     if (req.method === 'POST') {
       const reference = validateReference(body.reference, false);
-      const columns = Object.keys(reference);
-      const values = Object.values(reference);
-      const placeholders = values.map((_, i) => `$${i + 1}`);
-
+      const columns = referenceColumns(reference.referenceType, reference.referenceNumber);
       const result = await pool.query(
-        `INSERT INTO project_land_references
-          (project_id, ${columns.join(', ')})
-         VALUES
-          ($${values.length + 1}, ${placeholders.join(', ')})
-         RETURNING *`,
-        [...values, projectId]
+        `INSERT INTO project_land_parcels
+          (organization_id, project_id, survey_gat_group_number, hissa_subdivision_number,
+           cts_city_survey_number, plot_number, revenue_record_reference, notes)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+        [context.organizationId, projectId, columns.survey_gat_group_number,
+          columns.hissa_subdivision_number, columns.cts_city_survey_number,
+          columns.plot_number, columns.revenue_record_reference, reference.notes ?? null]
       );
-
-      return respond(res, 201, {
-        success: true,
-        message: 'Land reference added.',
-        landReference: toShape(result.rows[0])
-      });
+      return respond(res, 201, { success: true, message: 'Land reference added.', landReference: toShape(result.rows[0]) });
     }
 
-    const recordId = getRecordId(req);
+    const recordId = recordIdFromRequest(req);
+    if (!recordId) return respond(res, 400, { success: false, message: 'A valid numeric land-reference ID is required in the URL.' });
+    const patch = validateReference(body.reference, true);
+    if (!Object.keys(patch).length) return respond(res, 400, { success: false, message: 'Provide at least one field to update.' });
 
-    if (!recordId) {
-      return respond(res, 400, {
-        success: false,
-        message: 'A valid land-reference ID is required in the URL.'
-      });
-    }
-
-    const reference = validateReference(body.reference, true);
-    const columns = Object.keys(reference);
-
-    if (!columns.length) {
-      return respond(res, 400, {
-        success: false,
-        message: 'Provide at least one field to update.'
-      });
-    }
-
-    const values = Object.values(reference);
-    const assignments = columns.map(
-      (column, i) => `${column} = $${i + 1}`
+    const existing = await pool.query(
+      `SELECT * FROM project_land_parcels
+       WHERE id = $1 AND project_id = $2 AND organization_id = $3 LIMIT 1`,
+      [recordId, projectId, context.organizationId]
     );
+    if (!existing.rowCount) return respond(res, 404, { success: false, message: 'Land reference not found under this project.' });
 
-    values.push(recordId, projectId);
+    const current = referenceFromRow(existing.rows[0]);
+    const nextType = patch.referenceType ?? current.referenceType;
+    const nextNumber = patch.referenceNumber ?? current.referenceNumber;
+    const columns = (patch.referenceType !== undefined || patch.referenceNumber !== undefined)
+      ? referenceColumns(nextType, nextNumber)
+      : null;
+    const notes = patch.notes !== undefined ? patch.notes : existing.rows[0].notes;
 
-    const result = await pool.query(
-      `UPDATE project_land_references
-       SET ${assignments.join(', ')}
-       WHERE id = $${values.length - 1}
-         AND project_id = $${values.length}
-       RETURNING *`,
-      values
-    );
-
-    if (!result.rowCount) {
-      return respond(res, 404, {
-        success: false,
-        message: 'Land reference not found under this project.'
-      });
-    }
-
-    return respond(res, 200, {
-      success: true,
-      message: 'Land reference updated.',
-      landReference: toShape(result.rows[0])
-    });
+    const result = columns
+      ? await pool.query(
+          `UPDATE project_land_parcels SET survey_gat_group_number = $1,
+           hissa_subdivision_number = $2, cts_city_survey_number = $3, plot_number = $4,
+           revenue_record_reference = $5, notes = $6
+           WHERE id = $7 AND project_id = $8 AND organization_id = $9 RETURNING *`,
+          [columns.survey_gat_group_number, columns.hissa_subdivision_number,
+            columns.cts_city_survey_number, columns.plot_number,
+            columns.revenue_record_reference, notes, recordId, projectId, context.organizationId]
+        )
+      : await pool.query(
+          `UPDATE project_land_parcels SET notes = $1
+           WHERE id = $2 AND project_id = $3 AND organization_id = $4 RETURNING *`,
+          [notes, recordId, projectId, context.organizationId]
+        );
+    return respond(res, 200, { success: true, message: 'Land reference updated.', landReference: toShape(result.rows[0]) });
   } catch (error) {
-    if (
-      error instanceof Error &&
-      /required|must be|invalid|too long|provide at least/i.test(
-        error.message
-      )
-    ) {
-      return respond(res, 400, {
-        success: false,
-        message: error.message
-      });
+    if (isValidationError(error)) return respond(res, 400, { success: false, message: error.message });
+    if (['AUTHENTICATION_REQUIRED','PERMISSION_DENIED','ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED','ORGANIZATION_SELECTION_REQUIRED','DATABASE_NOT_CONFIGURED','SESSION_CONFIGURATION_ERROR'].includes(error?.message)) {
+      return permissionErrorResponse(res, error);
     }
-
-    console.error(
-      'Project land-reference API error:',
-      error?.message || 'Unknown error'
-    );
-
-    return respond(res, 500, {
-      success: false,
-      message: 'Land-reference operation failed. Check server logs.'
-    });
+    console.error('Project land-reference API error:', error?.message || 'Unknown error');
+    return respond(res, 500, { success: false, message: 'Land-reference operation failed. Check server logs.' });
   }
 }
