@@ -60,6 +60,34 @@ CREATE TABLE IF NOT EXISTS public.project_land_references (
     ON DELETE RESTRICT
 );
 
+-- Upgrade any legacy versions of these two tables in place. Backfill
+-- organization ownership only from the authoritative parent project.
+ALTER TABLE public.project_land_references
+  ADD COLUMN IF NOT EXISTS organization_id UUID;
+UPDATE public.project_land_references lr
+SET organization_id = p.organization_id
+FROM public.projects p
+WHERE p.id = lr.project_id AND lr.organization_id IS NULL;
+DO $
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.project_land_references WHERE organization_id IS NULL) THEN
+    RAISE EXCEPTION 'Cannot infer organization for one or more project_land_references rows; resolve them before applying this migration.';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'project_land_references_org_project_fk'
+      AND conrelid = 'public.project_land_references'::regclass
+  ) THEN
+    ALTER TABLE public.project_land_references
+      ADD CONSTRAINT project_land_references_org_project_fk
+      FOREIGN KEY (organization_id, project_id)
+      REFERENCES public.projects (organization_id, id)
+      ON DELETE RESTRICT;
+  END IF;
+END $;
+ALTER TABLE public.project_land_references
+  ALTER COLUMN organization_id SET NOT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_project_land_references_org_project
   ON public.project_land_references (organization_id, project_id);
 
@@ -81,6 +109,33 @@ CREATE TABLE IF NOT EXISTS public.project_nearby_places (
     REFERENCES public.projects (organization_id, id)
     ON DELETE RESTRICT
 );
+
+-- Upgrade a legacy nearby-place table without dropping its rows.
+ALTER TABLE public.project_nearby_places
+  ADD COLUMN IF NOT EXISTS organization_id UUID;
+UPDATE public.project_nearby_places np
+SET organization_id = p.organization_id
+FROM public.projects p
+WHERE p.id = np.project_id AND np.organization_id IS NULL;
+DO $
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.project_nearby_places WHERE organization_id IS NULL) THEN
+    RAISE EXCEPTION 'Cannot infer organization for one or more project_nearby_places rows; resolve them before applying this migration.';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'project_nearby_places_org_project_fk'
+      AND conrelid = 'public.project_nearby_places'::regclass
+  ) THEN
+    ALTER TABLE public.project_nearby_places
+      ADD CONSTRAINT project_nearby_places_org_project_fk
+      FOREIGN KEY (organization_id, project_id)
+      REFERENCES public.projects (organization_id, id)
+      ON DELETE RESTRICT;
+  END IF;
+END $;
+ALTER TABLE public.project_nearby_places
+  ALTER COLUMN organization_id SET NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_project_nearby_places_org_project
   ON public.project_nearby_places (organization_id, project_id);
