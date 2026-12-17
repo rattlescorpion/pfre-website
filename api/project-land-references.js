@@ -53,6 +53,10 @@ function validateReference(input, partial = false) {
 }
 
 function referenceFromRow(row) {
+  // New records retain the original survey-vs-Gat distinction. The combined
+  // legacy column remains a read fallback for rows created before this migration.
+  if (row.survey_number) return { referenceType: 'survey_number', referenceNumber: row.survey_number };
+  if (row.gat_number) return { referenceType: 'gat_number', referenceNumber: row.gat_number };
   if (row.survey_gat_group_number) {
     const raw = row.survey_gat_group_number;
     return { referenceType: row.hissa_subdivision_number ? 'gat_number' : 'survey_number', referenceNumber: raw };
@@ -93,13 +97,21 @@ function isValidationError(error) {
 
 function referenceColumns(referenceType, referenceNumber) {
   const fields = {
+    survey_number: null,
+    gat_number: null,
     survey_gat_group_number: null,
     hissa_subdivision_number: null,
     cts_city_survey_number: null,
     plot_number: null,
     revenue_record_reference: null
   };
-  if (referenceType === 'survey_number' || referenceType === 'gat_number') fields.survey_gat_group_number = referenceNumber;
+  if (referenceType === 'survey_number') {
+    fields.survey_number = referenceNumber;
+    fields.survey_gat_group_number = referenceNumber;
+  } else if (referenceType === 'gat_number') {
+    fields.gat_number = referenceNumber;
+    fields.survey_gat_group_number = referenceNumber;
+  }
   else if (referenceType === 'hissa_number') fields.hissa_subdivision_number = referenceNumber;
   else if (referenceType === 'cts_number' || referenceType === 'city_survey_number') fields.cts_city_survey_number = referenceNumber;
   else if (referenceType === 'plot_number') fields.plot_number = referenceNumber;
@@ -144,12 +156,13 @@ export default async function handler(req, res) {
       const columns = referenceColumns(reference.referenceType, reference.referenceNumber);
       const result = await pool.query(
         `INSERT INTO project_land_parcels
-          (organization_id, project_id, survey_gat_group_number, hissa_subdivision_number,
-           cts_city_survey_number, plot_number, revenue_record_reference, notes)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-        [context.organizationId, projectId, columns.survey_gat_group_number,
-          columns.hissa_subdivision_number, columns.cts_city_survey_number,
-          columns.plot_number, columns.revenue_record_reference, reference.notes ?? null]
+          (organization_id, project_id, survey_number, gat_number, survey_gat_group_number,
+           hissa_subdivision_number, cts_city_survey_number, plot_number, revenue_record_reference, notes)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+        [context.organizationId, projectId, columns.survey_number, columns.gat_number,
+          columns.survey_gat_group_number, columns.hissa_subdivision_number,
+          columns.cts_city_survey_number, columns.plot_number,
+          columns.revenue_record_reference, reference.notes ?? null]
       );
       return respond(res, 201, { success: true, message: 'Land reference added.', landReference: toShape(result.rows[0]) });
     }
@@ -176,13 +189,14 @@ export default async function handler(req, res) {
 
     const result = columns
       ? await pool.query(
-          `UPDATE project_land_parcels SET survey_gat_group_number = $1,
-           hissa_subdivision_number = $2, cts_city_survey_number = $3, plot_number = $4,
-           revenue_record_reference = $5, notes = $6
-           WHERE id = $7 AND project_id = $8 AND organization_id = $9 RETURNING *`,
-          [columns.survey_gat_group_number, columns.hissa_subdivision_number,
-            columns.cts_city_survey_number, columns.plot_number,
-            columns.revenue_record_reference, notes, recordId, projectId, context.organizationId]
+          `UPDATE project_land_parcels SET survey_number = $1, gat_number = $2,
+           survey_gat_group_number = $3, hissa_subdivision_number = $4,
+           cts_city_survey_number = $5, plot_number = $6, revenue_record_reference = $7,
+           notes = $8 WHERE id = $9 AND project_id = $10 AND organization_id = $11 RETURNING *`,
+          [columns.survey_number, columns.gat_number, columns.survey_gat_group_number,
+            columns.hissa_subdivision_number, columns.cts_city_survey_number,
+            columns.plot_number, columns.revenue_record_reference, notes,
+            recordId, projectId, context.organizationId]
         )
       : await pool.query(
           `UPDATE project_land_parcels SET notes = $1

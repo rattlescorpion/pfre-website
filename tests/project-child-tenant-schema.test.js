@@ -51,3 +51,16 @@ test('nearby-place API follows project-site address links and organization scope
   assert.match(source, /np\.organization_id = \$2/);
   assert.doesNotMatch(source, /project_nearby_places/);
 });
+
+
+test('land-reference API preserves survey and Gat identifiers as distinct fields', () => {
+  const source = handlers.landReferences;
+  const migration = readFileSync(new URL('../migrations/20261217_preserve_survey_and_gat_numbers.sql', import.meta.url), 'utf8');
+  assert.match(source, /row\.survey_number/);
+  assert.match(source, /row\.gat_number/);
+  assert.match(source, /fields\.survey_number = referenceNumber/);
+  assert.match(source, /fields\.gat_number = referenceNumber/);
+  assert.match(source, /survey_number, gat_number, survey_gat_group_number/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS survey_number/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS gat_number/);
+});
