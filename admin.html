@@ -1160,13 +1160,13 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px">
               <div>
                 <h2 style="font-family:'Montserrat',serif;font-size:24px;margin-bottom:4px">Manage Properties</h2>
-                <p style="color:var(--text-2);font-size:13px">Edit listing details, soft-delete a listing, or restore it. Changes are saved to the server.</p>
+                <p style="color:var(--text-2);font-size:13px">Edit listings, publish or unpublish them, soft-delete records, or restore deleted records. Public visibility is controlled separately from saving.</p>
               </div>
               <button type="button" class="topbar-btn" onclick="loadManagedProperties()">↻ Refresh</button>
             </div>
             <p id="managePropertyStatus" class="status-message" role="status" aria-live="polite">Load inventory to begin.</p>
             <div style="overflow-x:auto">
-              <table class="admin-table" style="width:100%;min-width:760px">
+              <table class="admin-table" style="width:100%;min-width:860px">
                 <thead><tr><th>Property</th><th>Property ID</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody id="managed-properties-body"><tr><td colspan="5" style="padding:24px;text-align:center;color:var(--text-3)">Click Refresh to load properties.</td></tr></tbody>
               </table>
@@ -1230,7 +1230,7 @@
                   Post a New Listing
                 </h2>
                 <p style="color:var(--text-2);font-size:13px">
-                  Publishes through the secure server endpoint.
+                  Saves a private draft through the secure server endpoint. Publish it separately from Manage Properties when it is ready.
                 </p>
               </div>
               <button type="button" class="topbar-btn"
@@ -1441,7 +1441,7 @@
 
               <button type="submit" id="submitBtn" class="topbar-btn primary"
                       style="width:100%;padding:14px;font-size:14px">
-                🚀 Commit &amp; Publish Listing
+                💾 Save Draft
               </button>
               <p id="publishStatus" class="status-message" role="status" aria-live="polite"></p>
             </form>
@@ -1889,18 +1889,25 @@
         }
         body.innerHTML = properties.map(p => {
           const deleted = p.isDeleted === true;
+          const publication = String(p.publicationStatus || 'draft').toLowerCase();
+          const statusBadge = deleted ? '<span class="badge badge-gray">Soft deleted</span>' :
+            publication === 'published' ? '<span class="badge badge-green">Published</span>' :
+            publication === 'unpublished' ? '<span class="badge badge-gray">Unpublished</span>' :
+            '<span class="badge badge-blue">Draft</span>';
           return '<tr>' +
             '<td><strong>' + escapeHTML(p.title || 'Untitled') + '</strong><br><small>' + escapeHTML(p.locality || '') + '</small></td>' +
             '<td><code>' + escapeHTML(p.id) + '</code></td>' +
             '<td>' + escapeHTML(p.priceDisplay || '—') + '</td>' +
-            '<td>' + (deleted ? '<span class="badge badge-gray">Soft deleted</span>' : '<span class="badge badge-green">Active</span>') + '</td>' +
+            '<td>' + statusBadge + '</td>' +
             '<td style="white-space:nowrap">' +
             (deleted ? '<button type="button" class="topbar-btn" onclick="restoreManagedProperty(\'' + escapeHTML(p.id) + '\')">Restore</button>' :
             '<button type="button" class="topbar-btn" onclick="editManagedProperty(\'' + escapeHTML(p.id) + '\')">Edit</button> ' +
+            (publication === 'published' ? '<button type="button" class="topbar-btn" onclick="unpublishManagedProperty(\'' + escapeHTML(p.id) + '\')">Unpublish</button> ' :
+            '<button type="button" class="topbar-btn" onclick="publishManagedProperty(\'' + escapeHTML(p.id) + '\')">Publish</button> ') +
             '<button type="button" class="topbar-btn" onclick="softDeleteManagedProperty(\'' + escapeHTML(p.id) + '\')">Soft delete</button>') +
             '</td></tr>';
         }).join('');
-        status.textContent = properties.length + ' database record(s) loaded. Changes are also synchronized to GitHub when the record exists there.';
+        status.textContent = properties.length + ' database record(s) loaded. Listings remain private drafts until explicitly published.';
       } catch (error) {
         body.innerHTML = '<tr><td colspan="5" style="padding:24px;text-align:center">Unable to load property inventory.</td></tr>';
         status.textContent = error.message || 'Property inventory request failed.';
@@ -1950,7 +1957,7 @@
     }
 
     async function restoreManagedProperty(id) {
-      if (!confirm('Restore property ' + id + ' and make it active again?')) return;
+      if (!confirm('Restore property ' + id + ' as unpublished? You can publish it again when ready.')) return;
       try {
         const result = await managePropertyRequest({ action: 'restore', id });
         $('managePropertyStatus').textContent = result.message || 'Property restored.';
@@ -2324,6 +2331,28 @@
       }));
     }
 
+    async function publishManagedProperty(id) {
+      if (!confirm('Publish property ' + id + ' on the public website?')) return;
+      try {
+        const result = await managePropertyRequest({ action: 'publish', id });
+        $('managePropertyStatus').textContent = result.message || 'Property published.';
+        await loadManagedProperties();
+      } catch (error) {
+        $('managePropertyStatus').textContent = error.message || 'Could not publish property.';
+      }
+    }
+
+    async function unpublishManagedProperty(id) {
+      if (!confirm('Unpublish property ' + id + ' from the public website?')) return;
+      try {
+        const result = await managePropertyRequest({ action: 'unpublish', id });
+        $('managePropertyStatus').textContent = result.message || 'Property unpublished.';
+        await loadManagedProperties();
+      } catch (error) {
+        $('managePropertyStatus').textContent = error.message || 'Could not unpublish property.';
+      }
+    }
+
     async function submitNewProperty() {
       if (!sessionVerified) {
         window.location.replace('/login.html?redirect=admin.html');
@@ -2338,7 +2367,7 @@
       const status = $('publishStatus');
 
       button.disabled = true;
-      button.textContent = '⏳ Publishing…';
+      button.textContent = '⏳ Saving draft…';
       status.textContent = '';
 
       const selectedAmenities = Array.from(
@@ -2363,7 +2392,7 @@
         status.style.color = 'var(--red)';
         status.textContent = 'Enter a valid positive price and at least one valid area value.';
         button.disabled = false;
-        button.textContent = '🚀 Commit & Publish Listing';
+        button.textContent = '💾 Save Draft';
         return;
       }
 
@@ -2431,24 +2460,22 @@
         }
 
         status.style.color = 'var(--green)';
-        status.textContent =
-          'Listing submission was accepted by the server. Refreshing inventory…';
+        status.textContent = result.message || 'Draft saved. Publish it from Manage Properties when ready.';
 
-        alert('Listing submitted successfully. The dashboard will now refresh.');
+        alert('Property saved as a private draft. You can publish it from Manage Properties when it is ready.');
 
         form.reset();
-        switchView('dashboard');
-
-        await loadPropertyInventory();
+        switchView('manage-prop');
+        await loadManagedProperties();
       } catch (error) {
-        console.error('PFRE property publishing failed:', error);
+        console.error('PFRE property draft save failed:', error);
 
         status.style.color = 'var(--red)';
         status.textContent =
-          'Publication could not be confirmed. Check your session and server endpoint before trying again.';
+          'Draft save could not be confirmed. Check your session and server endpoint before trying again.';
 
         alert(
-          'The server did not confirm publication. Please check the server response before submitting the listing again.'
+          'The server did not confirm the draft save. Please check the server response before submitting again.'
         );
       } finally {
         button.disabled = false;
