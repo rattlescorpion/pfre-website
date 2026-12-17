@@ -109,9 +109,9 @@ function normalizeProperty(input) {
   if (!['buy', 'rent', 'commercial'].includes(intent)) throw new Error('Intent must be buy, rent, or commercial.');
 
   const projectId = textField(input.projectId, 'Project ID', 64);
-  const buildingId = integerField(input.buildingId, 'Building ID', 1, 2147483647);
-  const floorId = integerField(input.floorId, 'Floor ID', 1, 2147483647);
-  const unitConfigurationId = integerField(input.unitConfigurationId, 'Unit configuration ID', 1, 2147483647);
+  const buildingId = integerField(input.buildingId, 'Building ID', 1, 9007199254740991);
+  const floorId = integerField(input.floorId, 'Floor ID', 1, 9007199254740991);
+  const unitConfigurationId = integerField(input.unitConfigurationId, 'Unit configuration ID', 1, 9007199254740991);
   if ((buildingId !== null || floorId !== null || unitConfigurationId !== null) && !projectId) {
     throw new Error('A project must be selected when a building, floor, or unit configuration is selected.');
   }
