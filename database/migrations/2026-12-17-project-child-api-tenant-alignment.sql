@@ -40,7 +40,7 @@ BEGIN
   END IF;
 END $$;
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -58,7 +58,7 @@ BEGIN
         AND (carpet_area_min IS NULL OR carpet_area_max IS NULL OR carpet_area_min <= carpet_area_max)
       );
   END IF;
-END $;
+END $;$
 
 -- Legal land-reference register: distinct from the parcel's combined
 -- survey/CTS/plot metadata and organization-scoped by composite FK.
