@@ -1441,7 +1441,7 @@
 
               <button type="submit" id="submitBtn" class="topbar-btn primary"
                       style="width:100%;padding:14px;font-size:14px">
-                🚀 Commit &amp; Publish Listing
+                💾 Save Listing Draft
               </button>
               <p id="publishStatus" class="status-message" role="status" aria-live="polite"></p>
             </form>
@@ -1464,7 +1464,6 @@
 
     const AUTH_SESSION_ENDPOINT = '/api/auth/session';
     const AUTH_LOGOUT_ENDPOINT = '/api/auth/logout';
-    const PROPERTIES_ENDPOINT = '/api/properties';
     const ADD_PROPERTY_ENDPOINT = '/api/add-property';
     const MANAGE_PROPERTY_ENDPOINT = '/api/manage-property';
 
@@ -1893,14 +1892,15 @@
             '<td><strong>' + escapeHTML(p.title || 'Untitled') + '</strong><br><small>' + escapeHTML(p.locality || '') + '</small></td>' +
             '<td><code>' + escapeHTML(p.id) + '</code></td>' +
             '<td>' + escapeHTML(p.priceDisplay || '—') + '</td>' +
-            '<td>' + (deleted ? '<span class="badge badge-gray">Soft deleted</span>' : '<span class="badge badge-green">Active</span>') + '</td>' +
+            '<td>' + (deleted ? '<span class="badge badge-gray">Soft deleted</span>' : '<span class="badge badge-blue">' + escapeHTML(p.publicationStatus || 'draft') + '</span>') + '</td>' +
             '<td style="white-space:nowrap">' +
             (deleted ? '<button type="button" class="topbar-btn" onclick="restoreManagedProperty(\'' + escapeHTML(p.id) + '\')">Restore</button>' :
+            (p.publicationStatus === 'published' ? '<button type="button" class="topbar-btn" onclick="unpublishManagedProperty(\'' + escapeHTML(p.id) + '\')">Unpublish</button> ' : '<button type="button" class="topbar-btn" onclick="publishManagedProperty(\'' + escapeHTML(p.id) + '\')">Publish</button> ') +
             '<button type="button" class="topbar-btn" onclick="editManagedProperty(\'' + escapeHTML(p.id) + '\')">Edit</button> ' +
             '<button type="button" class="topbar-btn" onclick="softDeleteManagedProperty(\'' + escapeHTML(p.id) + '\')">Soft delete</button>') +
             '</td></tr>';
         }).join('');
-        status.textContent = properties.length + ' database record(s) loaded. Changes are also synchronized to GitHub when the record exists there.';
+        status.textContent = properties.length + ' tenant-owned database record(s) loaded. Changes are stored in PostgreSQL.';
       } catch (error) {
         body.innerHTML = '<tr><td colspan="5" style="padding:24px;text-align:center">Unable to load property inventory.</td></tr>';
         status.textContent = error.message || 'Property inventory request failed.';
@@ -1949,8 +1949,32 @@
       }
     }
 
+    async function publishManagedProperty(id) {
+      if (!confirm('Publish property ' + id + ' to the public catalogue?')) return;
+      try {
+        const result = await managePropertyRequest({ action: 'publish', id });
+        $('managePropertyStatus').textContent = result.message || 'Property published.';
+        await loadManagedProperties();
+        await loadPropertyInventory();
+      } catch (error) {
+        $('managePropertyStatus').textContent = error.message || 'Could not publish property.';
+      }
+    }
+
+    async function unpublishManagedProperty(id) {
+      if (!confirm('Unpublish property ' + id + '? It will be removed from the public catalogue.')) return;
+      try {
+        const result = await managePropertyRequest({ action: 'unpublish', id });
+        $('managePropertyStatus').textContent = result.message || 'Property unpublished.';
+        await loadManagedProperties();
+        await loadPropertyInventory();
+      } catch (error) {
+        $('managePropertyStatus').textContent = error.message || 'Could not unpublish property.';
+      }
+    }
+
     async function restoreManagedProperty(id) {
-      if (!confirm('Restore property ' + id + ' and make it active again?')) return;
+      if (!confirm('Restore property ' + id + ' as a draft or unpublished record? It will not be republished automatically.')) return;
       try {
         const result = await managePropertyRequest({ action: 'restore', id });
         $('managePropertyStatus').textContent = result.message || 'Property restored.';
@@ -1974,11 +1998,12 @@
       setText('sc-props-trend', 'Checking server inventory…');
 
       try {
-        const response = await fetch(PROPERTIES_ENDPOINT, {
-          method: 'GET',
+        const response = await fetch(MANAGE_PROPERTY_ENDPOINT, {
+          method: 'POST',
           credentials: 'same-origin',
           cache: 'no-store',
-          headers: { 'Accept': 'application/json' }
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ action: 'list' })
         });
 
         const result = await readJSONResponse(response);
@@ -2012,8 +2037,8 @@
 
         if (properties) {
           activeCount = properties.filter(property => {
-            const status = String(property?.status || 'active').toLowerCase();
-            return status === 'active' || status === 'published';
+            const status = String(property?.publicationStatus || '').toLowerCase();
+            return status === 'published';
           }).length;
         }
 
@@ -2338,7 +2363,7 @@
       const status = $('publishStatus');
 
       button.disabled = true;
-      button.textContent = '⏳ Publishing…';
+      button.textContent = '⏳ Saving draft…';
       status.textContent = '';
 
       const selectedAmenities = Array.from(
@@ -2363,7 +2388,7 @@
         status.style.color = 'var(--red)';
         status.textContent = 'Enter a valid positive price and at least one valid area value.';
         button.disabled = false;
-        button.textContent = '🚀 Commit & Publish Listing';
+        button.textContent = '💾 Save Listing Draft';
         return;
       }
 
@@ -2432,9 +2457,9 @@
 
         status.style.color = 'var(--green)';
         status.textContent =
-          'Listing submission was accepted by the server. Refreshing inventory…';
+          'Listing saved as a draft. It is not public until an authorized user publishes it.';
 
-        alert('Listing submitted successfully. The dashboard will now refresh.');
+        alert('Listing saved as a draft. An authorized owner must publish it after review.');
 
         form.reset();
         switchView('dashboard');
@@ -2452,7 +2477,7 @@
         );
       } finally {
         button.disabled = false;
-        button.textContent = '🚀 Commit & Publish Listing';
+        button.textContent = '💾 Save Listing Draft';
       }
     }
 
