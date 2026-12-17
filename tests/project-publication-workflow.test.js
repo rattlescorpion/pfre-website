@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const publicationApi = readFileSync(new URL('../api/project-publications.js', import.meta.url), 'utf8');
+const legacyApi = readFileSync(new URL('../api/post-project.js', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../migrations/20261217_add_project_publication_workflow.sql', import.meta.url), 'utf8');
+const clientApi = readFileSync(new URL('../js/api.js', import.meta.url), 'utf8');
+
+test('public project catalogue exposes only explicitly published public_data', () => {
+  assert.match(publicationApi, /WHERE publication_status = 'published'/);
+  assert.match(publicationApi, /SELECT public_data/);
+  assert.match(publicationApi, /row\.public_data/);
+  assert.doesNotMatch(publicationApi, /SELECT \* FROM project_publications/);
+});
+
+test('publication writes require shared tenant context and explicit permissions', () => {
+  assert.match(publicationApi, /getTenantContext\(req\)/);
+  assert.match(publicationApi, /real_estate_projects\.create/);
+  assert.match(publicationApi, /real_estate_projects\.update/);
+  assert.match(publicationApi, /real_estate_projects\.manage/);
+  assert.match(publicationApi, /organization_id = \$2/);
+  assert.match(publicationApi, /context\.organizationId/);
+  assert.match(publicationApi, /context\.userId/);
+});
+
+test('publication records can only attach to a project owned by the active tenant', () => {
+  assert.match(publicationApi, /SELECT id FROM projects WHERE id = \$1 AND organization_id = \$2/);
+  assert.match(publicationApi, /INSERT INTO project_publications/);
+  assert.match(publicationApi, /\(id, organization_id, project_id, public_slug/);
+  assert.match(publicationApi, /WHERE id = \$2 AND organization_id = \$3/);
+});
+
+test('publishing and unpublishing are explicit owner-managed state transitions', () => {
+  assert.match(publicationApi, /action === 'publish'/);
+  assert.match(publicationApi, /action === 'unpublish'/);
+  assert.match(publicationApi, /requirePermission\(context, 'real_estate_projects\.manage'\)/);
+  assert.match(publicationApi, /publication_status IN \('draft', 'pending_review', 'unpublished'\)/);
+  assert.match(publicationApi, /publication_status = 'unpublished'/);
+});
+
+test('public DTO uses a strict allowlist and validates URLs and markup', () => {
+  assert.match(publicationApi, /const PUBLIC_FIELDS = new Set/);
+  assert.match(publicationApi, /Unsupported public project field/);
+  assert.match(publicationApi, /must not contain markup/);
+  assert.match(publicationApi, /https:/);
+  assert.match(publicationApi, /projectId/);
+});
+
+test('legacy endpoint is retired and cannot write shared GitHub or database stores', () => {
+  assert.match(legacyApi, /status\(410\)/);
+  assert.match(legacyApi, /LEGACY_PROJECT_API_RETIRED/);
+  assert.doesNotMatch(legacyApi, /createHmac|GITHUB_TOKEN|projects\.json|INSERT INTO|UPDATE projects|DELETE FROM/);
+});
+
+test('publication migration enforces tenant-consistent project FK and explicit states', () => {
+  assert.match(migration, /UNIQUE \(id, organization_id\)/);
+  assert.match(migration, /FOREIGN KEY \(project_id, organization_id\)/);
+  assert.match(migration, /REFERENCES public\.projects\(id, organization_id\)/);
+  assert.match(migration, /'draft', 'pending_review', 'published', 'unpublished'/);
+  assert.match(migration, /UNIQUE \(public_slug\)/);
+  assert.match(migration, /WHERE publication_status = 'published'/);
+});
+
+test('client does not report local-cache-only project creation as a successful save', () => {
+  const methodStart = clientApi.indexOf('async addProject(projectData)');
+  const methodEnd = clientApi.indexOf('Contacts Directory', methodStart);
+  const method = clientApi.slice(methodStart, methodEnd);
+  assert.match(method, /api\/project-publications/);
+  assert.match(method, /success: false/);
+  assert.doesNotMatch(method, /localStorage\.setItem/);
+  assert.doesNotMatch(method, /offline: true/);
+});
