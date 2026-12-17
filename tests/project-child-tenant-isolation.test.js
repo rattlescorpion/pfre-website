@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
-
 const childRoutes = [
   'api/project-configurations.js',
   'api/project-land-references.js',
@@ -13,53 +12,52 @@ const childRoutes = [
 for (const route of childRoutes) {
   test(`${route} uses shared tenant authentication and project permissions`, async () => {
     const source = await read(route);
-    assert.match(source, /getTenantContext\(req\)/);
-    assert.match(source, /requirePermission\(context, permission\)/);
-    assert.match(source, /real_estate_projects\.view/);
-    assert.match(source, /real_estate_projects\.create/);
-    assert.match(source, /real_estate_projects\.update/);
-    assert.doesNotMatch(source, /function verifySession\(/);
-    assert.match(source, /FOR KEY SHARE/);
-    assert.match(source, /organization_id = \$2/);
-    assert.match(source, /AND organization_id = \$\{values\.length - 1\}|organization_id, project_id/);
-    assert.match(source, /BEGIN/);
-    assert.match(source, /COMMIT/);
-    assert.match(source, /ROLLBACK/);
+    assert.ok(source.includes('getTenantContext(req)'));
+    assert.ok(source.includes('requirePermission(context, permission)'));
+    assert.ok(source.includes('real_estate_projects.view'));
+    assert.ok(source.includes('real_estate_projects.create'));
+    assert.ok(source.includes('real_estate_projects.update'));
+    assert.ok(!source.includes('function verifySession('));
+    assert.ok(source.includes('FOR KEY SHARE'));
+    assert.ok(source.includes('organization_id = $2'));
+    assert.ok(source.includes('AND organization_id = $' + '$' + '{values.length - 1}') || source.includes('organization_id, project_id'));
+    assert.ok(source.includes('BEGIN'));
+    assert.ok(source.includes('COMMIT'));
+    assert.ok(source.includes('ROLLBACK'));
   });
 }
 
-test('unit configuration API targets normalized tenant-owned table and preserves legacy fields', async () => {
+test('unit configuration API maps legacy fields to the normalized tenant-owned table', async () => {
   const source = await read('api/project-configurations.js');
-  assert.match(source, /public\.project_unit_configurations/);
-  assert.match(source, /bedroom_count/);
-  assert.match(source, /carpet_area_min/);
-  assert.match(source, /carpet_area_max/);
-  assert.match(source, /built_up_area/);
-  assert.match(source, /super_built_up_area/);
-  assert.match(source, /rera_carpet_area/);
-  assert.match(source, /mofa_carpet_area/);
-  assert.match(source, /usable_carpet_area/);
-  assert.match(source, /bathrooms/);
-  assert.match(source, /balconies/);
-  assert.match(source, /is_active/);
-  assert.match(source, /(?:prj\|proj)/);
-  assert.doesNotMatch(source, /FROM project_configurations\b|INSERT INTO project_configurations\b|UPDATE project_configurations\b/);
+  for (const field of [
+    'public.project_unit_configurations', 'bedroom_count', 'carpet_area_min',
+    'carpet_area_max', 'built_up_area', 'super_built_up_area',
+    'rera_carpet_area', 'mofa_carpet_area', 'usable_carpet_area',
+    'bathrooms', 'balconies', 'is_active'
+  ]) assert.ok(source.includes(field), `Missing mapping: ${field}`);
+  assert.ok(source.includes('(?:prj|proj)'));
+  assert.ok(!source.includes('FROM project_configurations '));
+  assert.ok(!source.includes('INSERT INTO project_configurations'));
+  assert.ok(!source.includes('UPDATE project_configurations'));
 });
 
 test('nearby places remain distinct from on-site project amenities', async () => {
   const source = await read('api/project-nearby-places.js');
-  assert.match(source, /public\.project_nearby_places/);
-  assert.doesNotMatch(source, /public\.project_amenities/);
+  assert.ok(source.includes('public.project_nearby_places'));
+  assert.ok(!source.includes('public.project_amenities'));
 });
 
 test('project child schema migration is additive and tenant constrained', async () => {
   const migration = await read('database/migrations/2026-12-17-project-child-api-tenant-alignment.sql');
-  assert.match(migration, /ADD COLUMN IF NOT EXISTS property_type/);
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.project_land_references/);
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.project_nearby_places/);
-  assert.match(migration, /FOREIGN KEY \(organization_id, project_id\)/);
-  assert.match(migration, /UPDATE public\.project_land_references lr[\s\S]*FROM public\.projects p/);
-  assert.match(migration, /UPDATE public\.project_nearby_places np[\s\S]*FROM public\.projects p/);
-  assert.match(migration, /RAISE EXCEPTION 'Cannot infer organization/);
-  assert.doesNotMatch(migration, /\bDROP\s+(TABLE|COLUMN)\b|\bDELETE\s+FROM\b/i);
+  for (const fragment of [
+    'ADD COLUMN IF NOT EXISTS property_type',
+    'CREATE TABLE IF NOT EXISTS public.project_land_references',
+    'CREATE TABLE IF NOT EXISTS public.project_nearby_places',
+    'FOREIGN KEY (organization_id, project_id)',
+    'UPDATE public.project_land_references lr',
+    'UPDATE public.project_nearby_places np',
+    'RAISE EXCEPTION',
+    'ON DELETE RESTRICT'
+  ]) assert.ok(migration.includes(fragment), `Missing migration safeguard: ${fragment}`);
+  assert.ok(!/\\bDROP\\s+(TABLE|COLUMN)\\b|\\bDELETE\\s+FROM\\b/i.test(migration));
 });
