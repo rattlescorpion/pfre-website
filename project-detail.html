@@ -345,15 +345,15 @@
 
     async function loadProjectDetails() {
       const params = new URLSearchParams(window.location.search);
-      const projectId = (params.get('id') || '').trim();
+      const projectId = (params.get('id') || params.get('slug') || '').trim();
 
       try {
-        const res = await fetch('/data/projects.json');
-        if (!res.ok) throw new Error('Failed to load /data/projects.json');
-        const list = await res.json();
+        const list = window.pfreApi && typeof window.pfreApi.getProjects === 'function'
+          ? await window.pfreApi.getProjects()
+          : await (async () => { const res = await fetch('/data/projects.json', { cache: 'no-store' }); if (!res.ok) throw new Error('Project catalogue unavailable.'); return res.json(); })();
 
         // Match by id or slug
-        activeProject = list.find(p => p.id === projectId || p.slug === projectId) || list[0];
+        activeProject = list.find(p => p.id === projectId || p.slug === projectId) || null;
         if (!activeProject) return;
 
         const title = activeProject.title || activeProject.name || 'Featured Project';
