@@ -185,7 +185,7 @@ export default async function handler(req, res) {
     if (action === 'update') {
       requirePermission(context, 'real_estate_projects.update');
       const existing = await pool.query(
-        `SELECT publication_status FROM project_publications
+        `SELECT publication_status, project_id FROM project_publications
          WHERE id = $1 AND organization_id = $2 LIMIT 1`,
         [publicationId, context.organizationId]
       );
@@ -193,7 +193,7 @@ export default async function handler(req, res) {
       if (existing.rows[0].publication_status === 'published') {
         return respond(res, 409, { success: false, message: 'Unpublish this project before editing its public details.' });
       }
-      const publicData = validatePublicData(body.publicData, body.publicData?.id);
+      const publicData = validatePublicData(body.publicData, existing.rows[0].project_id);
       const result = await pool.query(
         `UPDATE project_publications
          SET public_slug = $1, public_data = $2::jsonb, updated_by_user_id = $3, updated_at = CURRENT_TIMESTAMP
