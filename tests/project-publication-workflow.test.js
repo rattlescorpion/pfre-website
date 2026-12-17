@@ -104,7 +104,7 @@ test('Projects 360° admin panel uses tenant-owned master and publication APIs',
 });
 
 test('all inline Admin Portal scripts parse as JavaScript', () => {
-  const scripts = [...adminHtml.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+  const scripts = [...adminHtml.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]).filter(source => source.trim());
   assert.ok(scripts.length > 0);
   for (const source of scripts) new vm.Script(source);
 });
