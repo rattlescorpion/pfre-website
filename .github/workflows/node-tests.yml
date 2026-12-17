@@ -18,6 +18,10 @@ jobs:
         with:
           node-version: 20
       - name: Run Node tests
-        run: npm test
-      - name: Check tenant-scoped project API syntax
-        run: node --check api/projects.js
+        run: node --test tests/*.test.js
+      - name: Check tenant-scoped API syntax
+        run: |
+          node --check api/projects.js
+          node --check api/project-configurations.js
+          node --check api/project-land-references.js
+          node --check api/project-nearby-places.js
