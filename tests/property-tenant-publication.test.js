@@ -6,6 +6,7 @@ const addApi = readFileSync(new URL('../api/add-property.js', import.meta.url), 
 const manageApi = readFileSync(new URL('../api/manage-property.js', import.meta.url), 'utf8');
 const publicApi = readFileSync(new URL('../api/properties.js', import.meta.url), 'utf8');
 const permissionMigration = readFileSync(new URL('../migrations/20261217_add_real_estate_property_permissions.sql', import.meta.url), 'utf8');
+const adminPage = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 
 test('property creation uses shared tenant authentication and create permission', () => {
   assert.match(addApi, /getTenantContext\(req\)/);
@@ -60,4 +61,13 @@ test('property permission migration grants property permissions only to owner ro
   assert.match(permissionMigration, /real_estate_properties\.publish/);
   assert.match(permissionMigration, /WHERE r\.role_key = 'owner'/);
   assert.match(permissionMigration, /ON CONFLICT \(role_id, permission_id\) DO NOTHING/);
+});
+
+test('admin property inventory uses tenant management API and labels new records as drafts', () => {
+  assert.match(adminPage, /body: JSON\.stringify\(\{ action: 'list' \}\)/);
+  assert.match(adminPage, /Save Listing Draft/);
+  assert.match(adminPage, /Listing saved as a draft/);
+  assert.match(adminPage, /action: 'publish'/);
+  assert.match(adminPage, /action: 'unpublish'/);
+  assert.doesNotMatch(adminPage, /PROPERTIES_ENDPOINT/);
 });
