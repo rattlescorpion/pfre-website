@@ -58,7 +58,7 @@
         PROJECTS: '/data/projects.json',
         CONTACTS: '/api/contacts',
         ADD_PROPERTY: '/api/add-property',
-        POST_PROJECT: '/api/post-project',
+        POST_PROJECT: '/api/project-publications',
         LEADS: '/api/leads'
       }
     },
