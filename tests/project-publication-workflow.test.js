@@ -67,7 +67,8 @@ test('client does not report local-cache-only project creation as a successful s
   const methodStart = clientApi.indexOf('async addProject(projectData)');
   const methodEnd = clientApi.indexOf('Contacts Directory', methodStart);
   const method = clientApi.slice(methodStart, methodEnd);
-  assert.match(method, /api\/project-publications/);
+  assert.match(method, /API_CONFIG\\.endpoints\\.postProject/);
+  assert.match(clientConfig, /POST_PROJECT: '\/api\/project-publications'/);
   assert.match(method, /success: false/);
   assert.doesNotMatch(method, /localStorage\.setItem/);
   assert.doesNotMatch(method, /offline: true/);
