@@ -102,5 +102,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/project-publications",
+      "destination": "/api/projects?action=publications"
+    }
   ]
 }

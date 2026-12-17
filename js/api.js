@@ -13,7 +13,7 @@
       projects: '/data/projects.json',
       contacts: '/api/contacts',
       addProperty: '/api/add-property',
-      postProject: '/api/post-project',
+      postProject: '/api/project-publications',
       leads: '/api/leads'
     },
     storageKeys: {
@@ -129,33 +129,42 @@
       return list.find(item => item.slug === slug || item.id === slug) || null;
     },
 
-    async addProject(projectData, adminPassword = '') {
-      const payload = {
-        adminPassword: adminPassword || sessionStorage.getItem(API_CONFIG.storageKeys.authToken) || 'pfre2026',
-        project: projectData
-      };
+    async addProject(projectData) {
+      const projectId = projectData && projectData.projectId;
+      const publicData = projectData && projectData.publicData;
+      if (typeof projectId !== 'string' || !/^prj-[A-Za-z0-9-]{10,80}$/.test(projectId) ||
+          !publicData || typeof publicData !== 'object' || Array.isArray(publicData)) {
+        return {
+          success: false,
+          error: 'Create the Project 360° master record first, then submit its projectId and publicData for publication.'
+        };
+      }
 
       try {
         const response = await fetch(API_CONFIG.endpoints.postProject, {
           method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
           headers: {
             'Content-Type': 'application/json',
+            'Accept': 'application/json',
             ...getAuthHeader()
           },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ projectId, publicData })
         });
-
         const result = await response.json().catch(() => ({}));
-        if (response.ok && result.success) {
-          return { success: true, data: result.project };
+        if (!response.ok || result.success !== true) {
+          throw new Error(result.message || result.error || 'Server rejected project publication.');
         }
-        throw new Error(result.error || 'Server rejected project creation');
+        return { success: true, data: result.publication };
       } catch (err) {
-        console.warn('API addProject offline, storing in browser cache:', err.message);
-        const cached = JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.projects) || '[]');
-        cached.unshift(projectData);
-        localStorage.setItem(API_CONFIG.storageKeys.projects, JSON.stringify(cached));
-        return { success: true, data: projectData, offline: true, error: err.message };
+        console.error('Project publication was not confirmed by the server:', err.message);
+        return {
+          success: false,
+          offline: false,
+          data: null,
+          error: 'Project publication was not saved. Reconnect and retry after checking the server response.'
+        };
       }
     },
 
