@@ -1188,7 +1188,7 @@
               </div>
               <button type="button" class="topbar-btn" onclick="loadProjects360()">↻ Refresh</button>
             </div>
-            <p id="project360Status" class="status-message" role="status" aria-live="polite">Open this section to load tenant-owned projects.</p>
+            <p id="project360Message" class="status-message" role="status" aria-live="polite">Open this section to load tenant-owned projects.</p>
 
             <h3 style="font-size:17px;margin:18px 0 12px">Create Project 360° Master</h3>
             <form id="project360MasterForm">
@@ -1224,7 +1224,7 @@
               </div>
               <div class="form-grid-2">
                 <div class="admin-group"><label for="project360PublicLocation">Public location *</label><input id="project360PublicLocation" class="admin-input" maxlength="255" required placeholder="Locality, City"></div>
-                <div class="admin-group"><label for="project360PublicType">Category / Type</label><select id="project360PublicCategory" class="admin-select"><option value="launch">New Launch</option><option value="uc">Under Construction</option><option value="ready">Ready Possession</option></select></div>
+                <div class="admin-group"><label for="project360PublicCategory">Category / Type</label><select id="project360PublicCategory" class="admin-select"><option value="launch">New Launch</option><option value="uc">Under Construction</option><option value="ready">Ready Possession</option></select></div>
               </div>
               <div class="form-grid-2">
                 <div class="admin-group"><label for="project360PublicType">Property segment</label><select id="project360PublicType" class="admin-select"><option value="Residential">Residential</option><option value="Commercial">Commercial</option><option value="Mixed">Mixed</option></select></div>
@@ -2719,7 +2719,7 @@
 
     async function loadProjects360() {
       if (!sessionVerified) return;
-      const status = $('project360Status');
+      const status = $('project360Message');
       const body = $('project360PublicationsBody');
       if (!status || !body) return;
       status.textContent = 'Loading tenant-owned project masters and publication records…';
@@ -2828,13 +2828,13 @@
       $('project360PublicAmenities').value = Array.isArray(data.amenities) ? data.amenities.join(', ') : '';
       $('project360PublicFeatured').checked = data.featured === true;
       $('project360SavePublication').textContent = 'Update Publication Draft';
-      $('project360Status').textContent = 'Editing public details for ' + (publication.project_name || publication.project_id) + '. Published records must be unpublished before editing.';
+      $('project360Message').textContent = 'Editing public details for ' + (publication.project_name || publication.project_id) + '. Published records must be unpublished before editing.';
       $('project360PublicTitle').focus();
     }
 
     async function changeProject360Publication(id, action) {
       if (['publish', 'unpublish'].includes(action) && !window.confirm('Confirm ' + action + ' this project listing?')) return;
-      const status = $('project360Status');
+      const status = $('project360Message');
       status.textContent = 'Saving publication state…';
       try {
         await project360Request('/api/project-publications?id=' + encodeURIComponent(id), 'PATCH', { action });
@@ -2848,7 +2848,7 @@
     $('project360MasterForm').addEventListener('submit', async event => {
       event.preventDefault();
       if (!sessionVerified) return;
-      const status = $('project360Status');
+      const status = $('project360Message');
       status.textContent = 'Creating Project 360° master record…';
       const project = {
         name: project360Text('project360Name'),
@@ -2880,7 +2880,7 @@
       if (!sessionVerified) return;
       const projectId = $('project360MasterSelect').value;
       if (!projectId) {
-        $('project360Status').textContent = 'Select an existing Project 360° master record first.';
+        $('project360Message').textContent = 'Select an existing Project 360° master record first.';
         return;
       }
       const publicData = {
@@ -2900,7 +2900,7 @@
         featured: $('project360PublicFeatured').checked
       };
       const publicationId = $('project360PublicationId').value;
-      $('project360Status').textContent = publicationId ? 'Updating publication draft…' : 'Creating publication draft…';
+      $('project360Message').textContent = publicationId ? 'Updating publication draft…' : 'Creating publication draft…';
       try {
         if (publicationId) {
           await project360Request('/api/project-publications?id=' + encodeURIComponent(publicationId), 'PATCH', { action: 'update', publicData });
@@ -2908,10 +2908,10 @@
           await project360Request('/api/project-publications', 'POST', { projectId, publicData });
         }
         resetProjectPublicationForm();
-        $('project360Status').textContent = 'Draft saved. It is not public until an authorized owner publishes it.';
+        $('project360Message').textContent = 'Draft saved. It is not public until an authorized owner publishes it.';
         await loadProjects360();
       } catch (error) {
-        $('project360Status').textContent = error.message || 'Publication draft could not be saved.';
+        $('project360Message').textContent = error.message || 'Publication draft could not be saved.';
       }
     });
 </script>
