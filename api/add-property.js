@@ -1,133 +1,16 @@
-import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
-import { Pool } from 'pg';
+import { randomUUID } from 'node:crypto';
+import { getPool } from '../lib/db/pool.js';
+import { getTenantContext } from '../lib/auth/tenant-context.js';
+import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
 
-const COOKIE_NAME = '__Host-pfre_session';
 const MAX_BODY_BYTES = 100_000;
-const ALLOWED_ROLES = new Set(['super_admin', 'admin', 'owner']);
-
-let pool;
-
-if (process.env.POSTGRES_URL || process.env.DATABASE_URL) {
-  pool = new Pool({
-    connectionString:
-      process.env.POSTGRES_URL || process.env.DATABASE_URL,
-    ssl:
-      process.env.PGSSLMODE === 'disable'
-        ? false
-        : { rejectUnauthorized: true },
-    max: 3,
-    idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 5_000
-  });
-}
+const pool = getPool();
 
 function respond(res, status, data) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   return res.status(status).json(data);
-}
-
-function getCookie(req, name) {
-  const header = req.headers.cookie || '';
-
-  for (const part of header.split(';')) {
-    const index = part.indexOf('=');
-    if (index < 1) continue;
-
-    if (part.slice(0, index).trim() === name) {
-      return part.slice(index + 1).trim();
-    }
-  }
-
-  return '';
-}
-
-function verifySession(req) {
-  const secret = process.env.SESSION_SECRET;
-
-  if (!secret || secret.length < 32) {
-    return {
-      ok: false,
-      status: 503,
-      message: 'Server authentication is not configured.'
-    };
-  }
-
-  const token = getCookie(req, COOKIE_NAME);
-
-  if (!token || token.length > 4096) {
-    return {
-      ok: false,
-      status: 401,
-      message: 'Please sign in before publishing a property.'
-    };
-  }
-
-  const separator = token.lastIndexOf('.');
-
-  if (separator < 1 || separator === token.length - 1) {
-    return {
-      ok: false,
-      status: 401,
-      message: 'Invalid session. Please sign in again.'
-    };
-  }
-
-  const encodedPayload = token.slice(0, separator);
-  const suppliedSignature = Buffer.from(token.slice(separator + 1));
-  const expectedSignature = Buffer.from(
-    createHmac('sha256', secret)
-      .update(encodedPayload)
-      .digest('base64url')
-  );
-
-  if (
-    suppliedSignature.length !== expectedSignature.length ||
-    !timingSafeEqual(suppliedSignature, expectedSignature)
-  ) {
-    return {
-      ok: false,
-      status: 401,
-      message: 'Invalid session. Please sign in again.'
-    };
-  }
-
-  let payload;
-
-  try {
-    payload = JSON.parse(
-      Buffer.from(encodedPayload, 'base64url').toString('utf8')
-    );
-  } catch {
-    return {
-      ok: false,
-      status: 401,
-      message: 'Invalid session. Please sign in again.'
-    };
-  }
-
-  if (
-    !payload ||
-    typeof payload.email !== 'string' ||
-    !ALLOWED_ROLES.has(payload.role) ||
-    !Number.isInteger(payload.exp) ||
-    payload.exp <= Math.floor(Date.now() / 1000)
-  ) {
-    return {
-      ok: false,
-      status: 401,
-      message: 'Session expired. Please sign in again.'
-    };
-  }
-
-  return {
-    ok: true,
-    user: {
-      email: payload.email,
-      role: payload.role
-    }
-  };
 }
 
 function checkSameOrigin(req) {
@@ -339,196 +222,61 @@ function normalizeProperty(input) {
   };
 }
 
-async function saveToDatabase(property) {
-  if (!pool) {
-    throw new Error('PostgreSQL is not configured.');
-  }
-
-  const client = await pool.connect();
-
-  try {
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS properties (
-        id VARCHAR(64) PRIMARY KEY,
-        title VARCHAR(255) NOT NULL,
-        intent VARCHAR(32) NOT NULL,
-        bhk INTEGER DEFAULT 2,
-        locality VARCHAR(128) NOT NULL,
-        property_type VARCHAR(150) NOT NULL DEFAULT '',
-        property_category VARCHAR(150) NOT NULL DEFAULT '',
-        authority_name VARCHAR(150) NOT NULL DEFAULT '',
-        authority_details TEXT NOT NULL DEFAULT '',
-        furnishing VARCHAR(150) NOT NULL DEFAULT '',
-        address TEXT,
-        price_display VARCHAR(64) NOT NULL,
-        price_numeric BIGINT DEFAULT 0,
-        carpet_area INTEGER DEFAULT 0,
-        built_up_area INTEGER DEFAULT 0,
-        area_type VARCHAR(16) DEFAULT 'carpet',
-        security_deposit_display VARCHAR(100) DEFAULT '',
-        brokerage_display VARCHAR(100) DEFAULT '',
-        bathrooms INTEGER DEFAULT 2,
-        floor VARCHAR(64),
-        rera_id VARCHAR(64),
-        featured BOOLEAN DEFAULT FALSE,
-        images JSONB DEFAULT '[]'::jsonb,
-        amenities JSONB DEFAULT '[]'::jsonb,
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    await client.query(`
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_type VARCHAR(150) NOT NULL DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_category VARCHAR(150) NOT NULL DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS built_up_area INTEGER DEFAULT 0;
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS area_type VARCHAR(16) DEFAULT 'carpet';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit_display VARCHAR(100) DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS brokerage_display VARCHAR(100) DEFAULT '';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS lift VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS pets_allowed VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS tenant_preference VARCHAR(64) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS toilet_type VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS facing VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_2w VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_4w VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS parking_type VARCHAR(32) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS gated_community VARCHAR(24) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS food_preference VARCHAR(40) DEFAULT 'Not specified';
-      ALTER TABLE properties ADD COLUMN IF NOT EXISTS rental_policy TEXT DEFAULT '';
-    `);
-
-    await client.query(`
-      INSERT INTO properties (
-        id, title, intent, bhk, locality, property_type, property_category,
-        authority_name, authority_details, furnishing, address, price_display, price_numeric,
-        carpet_area, built_up_area, area_type, security_deposit_display,
-        brokerage_display, bathrooms, floor, lift, pets_allowed, tenant_preference,
-        toilet_type, facing, parking_2w, parking_4w, parking_type, gated_community,
-        food_preference, rental_policy, rera_id, featured, images, amenities, created_at
-      )
-      VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-        $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
-        $21, $22, $23, $24, $25, $26, $27, $28, $29, $30,
-        $31, $32, $33, $34, $35, $36
-      )
-      ON CONFLICT (id) DO UPDATE SET
-        title = EXCLUDED.title, intent = EXCLUDED.intent, bhk = EXCLUDED.bhk,
-        locality = EXCLUDED.locality, property_type = EXCLUDED.property_type,
-        property_category = EXCLUDED.property_category, authority_name = EXCLUDED.authority_name,
-        authority_details = EXCLUDED.authority_details, furnishing = EXCLUDED.furnishing,
-        address = EXCLUDED.address,
-        price_display = EXCLUDED.price_display, price_numeric = EXCLUDED.price_numeric,
-        carpet_area = EXCLUDED.carpet_area, built_up_area = EXCLUDED.built_up_area,
-        area_type = EXCLUDED.area_type, security_deposit_display = EXCLUDED.security_deposit_display,
-        brokerage_display = EXCLUDED.brokerage_display, bathrooms = EXCLUDED.bathrooms,
-        floor = EXCLUDED.floor, lift = EXCLUDED.lift, pets_allowed = EXCLUDED.pets_allowed,
-        tenant_preference = EXCLUDED.tenant_preference, toilet_type = EXCLUDED.toilet_type,
-        facing = EXCLUDED.facing, parking_2w = EXCLUDED.parking_2w,
-        parking_4w = EXCLUDED.parking_4w, parking_type = EXCLUDED.parking_type,
-        gated_community = EXCLUDED.gated_community, food_preference = EXCLUDED.food_preference,
-        rental_policy = EXCLUDED.rental_policy,
-        rera_id = EXCLUDED.rera_id, featured = EXCLUDED.featured,
-        images = EXCLUDED.images, amenities = EXCLUDED.amenities
-    `, [
-      property.id, property.title, property.intent, property.bhk, property.locality,
-      property.propertyType, property.propertyCategory, property.authorityName,
-      property.authorityDetails, property.furnishing, property.address,
-      property.priceDisplay, property.priceNumeric, property.carpetArea,
-      property.builtUpArea, property.areaType, property.securityDepositDisplay,
-      property.brokerageDisplay, property.bathrooms, property.floor, property.lift,
-      property.petsAllowed, property.tenantPreference, property.toiletType, property.facing,
-      property.parking2W, property.parking4W, property.parkingType, property.gatedCommunity,
-      property.foodPreference, property.rentalPolicy, property.reraId, property.featured,
-      JSON.stringify(property.images), JSON.stringify(property.amenities), property.createdAt
-    ]);
-
-    return true;
-  } finally {
-    client.release();
+async function saveToDatabase(property, organizationId) {
+  if (!pool) throw new Error('PostgreSQL is not configured.');
+  const result = await pool.query(`
+    INSERT INTO properties (
+      id, title, intent, bhk, locality, property_type, property_category,
+      authority_name, authority_details, furnishing, address, price_display, price_numeric,
+      carpet_area, built_up_area, area_type, security_deposit_display,
+      brokerage_display, bathrooms, floor, lift, pets_allowed, tenant_preference,
+      toilet_type, facing, parking_2w, parking_4w, parking_type, gated_community,
+      food_preference, rental_policy, rera_id, featured, images, amenities, created_at,
+      organization_id
+    )
+    VALUES (
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
+      $19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37
+    )
+    ON CONFLICT (id) DO UPDATE SET
+      title = EXCLUDED.title, intent = EXCLUDED.intent, bhk = EXCLUDED.bhk,
+      locality = EXCLUDED.locality, property_type = EXCLUDED.property_type,
+      property_category = EXCLUDED.property_category, authority_name = EXCLUDED.authority_name,
+      authority_details = EXCLUDED.authority_details, furnishing = EXCLUDED.furnishing,
+      address = EXCLUDED.address, price_display = EXCLUDED.price_display,
+      price_numeric = EXCLUDED.price_numeric, carpet_area = EXCLUDED.carpet_area,
+      built_up_area = EXCLUDED.built_up_area, area_type = EXCLUDED.area_type,
+      security_deposit_display = EXCLUDED.security_deposit_display,
+      brokerage_display = EXCLUDED.brokerage_display, bathrooms = EXCLUDED.bathrooms,
+      floor = EXCLUDED.floor, lift = EXCLUDED.lift, pets_allowed = EXCLUDED.pets_allowed,
+      tenant_preference = EXCLUDED.tenant_preference, toilet_type = EXCLUDED.toilet_type,
+      facing = EXCLUDED.facing, parking_2w = EXCLUDED.parking_2w,
+      parking_4w = EXCLUDED.parking_4w, parking_type = EXCLUDED.parking_type,
+      gated_community = EXCLUDED.gated_community, food_preference = EXCLUDED.food_preference,
+      rental_policy = EXCLUDED.rental_policy, rera_id = EXCLUDED.rera_id,
+      featured = EXCLUDED.featured, images = EXCLUDED.images, amenities = EXCLUDED.amenities,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE properties.organization_id = EXCLUDED.organization_id
+    RETURNING id
+  `, [
+    property.id, property.title, property.intent, property.bhk, property.locality,
+    property.propertyType, property.propertyCategory, property.authorityName,
+    property.authorityDetails, property.furnishing, property.address,
+    property.priceDisplay, property.priceNumeric, property.carpetArea,
+    property.builtUpArea, property.areaType, property.securityDepositDisplay,
+    property.brokerageDisplay, property.bathrooms, property.floor, property.lift,
+    property.petsAllowed, property.tenantPreference, property.toiletType, property.facing,
+    property.parking2W, property.parking4W, property.parkingType, property.gatedCommunity,
+    property.foodPreference, property.rentalPolicy, property.reraId, property.featured,
+    JSON.stringify(property.images), JSON.stringify(property.amenities), property.createdAt,
+    organizationId
+  ]);
+  if (!result.rowCount) {
+    const error = new Error('PROPERTY_ID_OWNED_BY_ANOTHER_ORGANIZATION');
+    error.statusCode = 409;
+    throw error;
   }
 }
-
-async function saveToGitHub(property) {
-  const token = process.env.GITHUB_TOKEN;
-  const owner = process.env.REPO_OWNER;
-  const repo = process.env.REPO_NAME;
-
-  if (!token || !owner || !repo) {
-    throw new Error('GitHub backup is not configured.');
-  }
-
-  const fileUrl =
-    `https://api.github.com/repos/${encodeURIComponent(owner)}/` +
-    `${encodeURIComponent(repo)}/contents/data/properties.json`;
-
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    Accept: 'application/vnd.github+json',
-    'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'PFRE-Admin-Portal'
-  };
-
-  const response = await fetch(fileUrl, { headers });
-
-  let properties = [];
-  let sha;
-
-  if (response.ok) {
-    const data = await response.json();
-    sha = data.sha;
-
-    if (typeof data.content !== 'string') {
-      throw new Error('Property catalog could not be read.');
-    }
-
-    try {
-      properties = JSON.parse(
-        Buffer.from(data.content, 'base64').toString('utf8')
-      );
-    } catch {
-      throw new Error('Property catalog contains invalid JSON.');
-    }
-
-    if (!Array.isArray(properties)) {
-      throw new Error('Property catalog has an invalid format.');
-    }
-  } else if (response.status !== 404) {
-    throw new Error(`GitHub read failed with HTTP ${response.status}.`);
-  }
-
-  properties = properties.filter(
-    (item) => item && item.id !== property.id
-  );
-  properties.unshift(property);
-
-  const update = await fetch(fileUrl, {
-    method: 'PUT',
-    headers: {
-      ...headers,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      message: `Back up property ${property.id}`,
-      content: Buffer.from(
-        JSON.stringify(properties, null, 2),
-        'utf8'
-      ).toString('base64'),
-      ...(sha ? { sha } : {})
-    })
-  });
-
-  if (!update.ok) {
-    console.error('GitHub property backup failed with HTTP', update.status);
-    throw new Error('GitHub could not back up the property.');
-  }
-
-  return true;
-}
-
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -548,13 +296,15 @@ export default async function handler(req, res) {
     });
   }
 
-  const auth = verifySession(req);
-
-  if (!auth.ok) {
-    return respond(res, auth.status, {
-      success: false,
-      message: auth.message
-    });
+  let context;
+  try {
+    context = await getTenantContext(req);
+    requirePermission(context, 'real_estate_properties.create');
+  } catch (error) {
+    if (['AUTHENTICATION_REQUIRED', 'PERMISSION_DENIED', 'ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED', 'ORGANIZATION_SELECTION_REQUIRED', 'DATABASE_NOT_CONFIGURED', 'SESSION_CONFIGURATION_ERROR'].includes(error?.message)) {
+      return permissionErrorResponse(res, error);
+    }
+    throw error;
   }
 
   const contentLengthHeader = req.headers['content-length'];
@@ -626,7 +376,7 @@ export default async function handler(req, res) {
 
     // PostgreSQL is authoritative: do not attempt GitHub if this save fails.
     try {
-      await saveToDatabase(property);
+      await saveToDatabase(property, context.organizationId);
     } catch (error) {
       console.error(
         'PostgreSQL property save failed:',
@@ -639,20 +389,13 @@ export default async function handler(req, res) {
       });
     }
 
-    // GitHub is attempted only after PostgreSQL confirms the save.
-    try {
-      await saveToGitHub(property);
-
-      return respond(res, 200, {
-        success: true,
-        message: 'Property saved to PostgreSQL and backed up to GitHub.',
-        property,
-        storage: {
-          database: true,
-          github: true
-        }
-      });
-    } catch (error) {
+    return respond(res, 201, {
+      success: true,
+      message: 'Property saved as a private draft. Publish it when it is ready for public listing.',
+      property: { ...property, publicationStatus: 'draft' },
+      storage: { database: true, github: false }
+    });
+  } catch (error) {
       console.error(
         'GitHub property backup failed:',
         error?.message || 'Unknown error'
@@ -669,6 +412,9 @@ export default async function handler(req, res) {
       });
     }
   } catch (error) {
+    if (error?.message === 'PROPERTY_ID_OWNED_BY_ANOTHER_ORGANIZATION') {
+      return respond(res, 409, { success: false, message: 'This property ID is already assigned to another organization.' });
+    }
     if (
       error instanceof Error &&
       /required|must be|invalid|exceeds|contains|images|image|title|locality|price|address|BHK|area|floor|RERA|amenities/i.test(
