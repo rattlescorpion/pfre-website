@@ -61,7 +61,7 @@ function integerField(value, name, min, max, fallback = null) {
   return number;
 }
 
-function numericField(value, name, min = 0, max = 1000000000000) {
+function numericField(value, name, min = 0, max = 9999999999.99) {
   if (value === undefined || value === null || value === '') return null;
   const number = Number(value);
   if (!Number.isFinite(number) || number < min || number > max) {
