@@ -128,6 +128,32 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     if (!pool) return respond(res, 503, { success: false, message: 'Project catalogue is unavailable.' }, true);
+    if (req.query?.scope === 'tenant') {
+      try {
+        const context = await getTenantContext(req);
+        requirePermission(context, 'real_estate_projects.view');
+        const result = await pool.query(
+          `SELECT pp.id, pp.project_id, p.name AS project_name, pp.public_slug,
+                  pp.publication_status, pp.public_data, pp.submitted_at,
+                  pp.published_at, pp.created_at, pp.updated_at
+           FROM project_publications pp
+           JOIN projects p
+             ON p.id = pp.project_id
+            AND p.organization_id = pp.organization_id
+           WHERE pp.organization_id = $1
+           ORDER BY pp.updated_at DESC
+           LIMIT 200`,
+          [context.organizationId]
+        );
+        return respond(res, 200, { success: true, count: result.rows.length, publications: result.rows });
+      } catch (error) {
+        if (['AUTHENTICATION_REQUIRED','PERMISSION_DENIED','ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED','ORGANIZATION_SELECTION_REQUIRED','DATABASE_NOT_CONFIGURED','SESSION_CONFIGURATION_ERROR'].includes(error?.message)) {
+          return permissionErrorResponse(res, error);
+        }
+        console.error('Tenant project publication list error:', error?.message || 'Unknown error');
+        return respond(res, 500, { success: false, message: 'Project publication list failed.' });
+      }
+    }
     try {
       const result = await pool.query(
         `SELECT public_data
