@@ -10,7 +10,7 @@
   const API_CONFIG = {
     endpoints: {
       properties: '/api/properties',
-      projects: '/data/projects.json',
+      projects: '/api/project-publications',
       contacts: '/api/contacts',
       addProperty: '/api/add-property',
       postProject: '/api/project-publications',
@@ -110,18 +110,40 @@
      * Projects
      */
     async getProjects() {
+      let useStaticFallback = false;
       try {
-        const response = await fetch(API_CONFIG.endpoints.projects, { cache: 'no-cache' });
-        if (!response.ok) throw new Error(`HTTP error ${response.status}`);
-        const data = await response.json();
-        if (Array.isArray(data) && data.length > 0) {
-          localStorage.setItem(API_CONFIG.storageKeys.projects, JSON.stringify(data));
-          return data;
+        const response = await fetch(API_CONFIG.endpoints.projects, {
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (response.status === 503) {
+          useStaticFallback = true; // Publication migration is not enabled yet.
+        } else if (!response.ok) {
+          throw new Error(`Project catalogue request failed with HTTP ${response.status}`);
+        } else {
+          const result = await response.json();
+          if (!result || result.success !== true || !Array.isArray(result.projects)) {
+            throw new Error('Project catalogue returned an invalid response.');
+          }
+          // An empty published feed is authoritative; never re-show stale drafts.
+          return result.projects;
         }
-      } catch (err) {
-        console.warn('Network fetch failed for projects, loading local cache:', err.message);
+      } catch (error) {
+        if (!useStaticFallback && error instanceof TypeError) {
+          useStaticFallback = true; // Network unavailable; static curated catalogue remains safe.
+        } else if (!useStaticFallback) {
+          throw error;
+        }
       }
-      return JSON.parse(localStorage.getItem(API_CONFIG.storageKeys.projects) || '[]');
+
+      if (useStaticFallback) {
+        const fallback = await fetch('/data/projects.json', { cache: 'no-store' });
+        if (!fallback.ok) throw new Error('The static project catalogue is unavailable.');
+        const list = await fallback.json();
+        if (!Array.isArray(list)) throw new Error('The static project catalogue has an invalid format.');
+        return list;
+      }
+      return [];
     },
 
     async getProjectBySlug(slug) {
