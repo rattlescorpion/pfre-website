@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { getPool } from '../lib/db/pool.js';
 import { getTenantContext } from '../lib/auth/tenant-context.js';
 import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
+import projectPublicationsHandler from '../lib/project-publications.js';
 
 const pool = getPool();
 
@@ -207,6 +208,10 @@ function toPublicShape(row) {
 }
 
 export default async function handler(req, res) {
+  if (req.query?.action === 'publications') {
+    return projectPublicationsHandler(req, res);
+  }
+
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
