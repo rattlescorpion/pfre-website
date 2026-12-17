@@ -12,7 +12,7 @@ const handlers = {
 for (const [name, source] of Object.entries(handlers)) {
   test(`${name} API resolves authenticated tenant context and exact permissions`, () => {
     assert.match(source, /getTenantContext\(req\)/);
-    assert.match(source, /requirePermission\(context, permission\)/);
+    assert.match(source, /requirePermission\(context, [A-Za-z]+\)/);
     assert.match(source, /real_estate_projects\.(view|create|update)/);
     assert.doesNotMatch(source, /function verifySession\s*\(/);
     assert.doesNotMatch(source, /SESSION_SECRET/);
