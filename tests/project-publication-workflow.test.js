@@ -6,6 +6,7 @@ const publicationApi = readFileSync(new URL('../api/project-publications.js', im
 const legacyApi = readFileSync(new URL('../api/post-project.js', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../migrations/20261217_add_project_publication_workflow.sql', import.meta.url), 'utf8');
 const clientApi = readFileSync(new URL('../js/api.js', import.meta.url), 'utf8');
+const clientConfig = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
 
 test('public project catalogue exposes only explicitly published public_data', () => {
   assert.match(publicationApi, /WHERE publication_status = 'published'/);
