@@ -238,25 +238,7 @@ async function saveToDatabase(property, organizationId) {
       $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
       $19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37
     )
-    ON CONFLICT (id) DO UPDATE SET
-      title = EXCLUDED.title, intent = EXCLUDED.intent, bhk = EXCLUDED.bhk,
-      locality = EXCLUDED.locality, property_type = EXCLUDED.property_type,
-      property_category = EXCLUDED.property_category, authority_name = EXCLUDED.authority_name,
-      authority_details = EXCLUDED.authority_details, furnishing = EXCLUDED.furnishing,
-      address = EXCLUDED.address, price_display = EXCLUDED.price_display,
-      price_numeric = EXCLUDED.price_numeric, carpet_area = EXCLUDED.carpet_area,
-      built_up_area = EXCLUDED.built_up_area, area_type = EXCLUDED.area_type,
-      security_deposit_display = EXCLUDED.security_deposit_display,
-      brokerage_display = EXCLUDED.brokerage_display, bathrooms = EXCLUDED.bathrooms,
-      floor = EXCLUDED.floor, lift = EXCLUDED.lift, pets_allowed = EXCLUDED.pets_allowed,
-      tenant_preference = EXCLUDED.tenant_preference, toilet_type = EXCLUDED.toilet_type,
-      facing = EXCLUDED.facing, parking_2w = EXCLUDED.parking_2w,
-      parking_4w = EXCLUDED.parking_4w, parking_type = EXCLUDED.parking_type,
-      gated_community = EXCLUDED.gated_community, food_preference = EXCLUDED.food_preference,
-      rental_policy = EXCLUDED.rental_policy, rera_id = EXCLUDED.rera_id,
-      featured = EXCLUDED.featured, images = EXCLUDED.images, amenities = EXCLUDED.amenities,
-      updated_at = CURRENT_TIMESTAMP
-    WHERE properties.organization_id = EXCLUDED.organization_id
+    ON CONFLICT (id) DO NOTHING
     RETURNING id
   `, [
     property.id, property.title, property.intent, property.bhk, property.locality,
@@ -272,7 +254,7 @@ async function saveToDatabase(property, organizationId) {
     organizationId
   ]);
   if (!result.rowCount) {
-    const error = new Error('PROPERTY_ID_OWNED_BY_ANOTHER_ORGANIZATION');
+    const error = new Error('PROPERTY_ID_ALREADY_EXISTS');
     error.statusCode = 409;
     throw error;
   }
@@ -301,10 +283,7 @@ export default async function handler(req, res) {
     context = await getTenantContext(req);
     requirePermission(context, 'real_estate_properties.create');
   } catch (error) {
-    if (['AUTHENTICATION_REQUIRED', 'PERMISSION_DENIED', 'ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED', 'ORGANIZATION_SELECTION_REQUIRED', 'DATABASE_NOT_CONFIGURED', 'SESSION_CONFIGURATION_ERROR'].includes(error?.message)) {
-      return permissionErrorResponse(res, error);
-    }
-    throw error;
+    return permissionErrorResponse(res, error);
   }
 
   const contentLengthHeader = req.headers['content-length'];
@@ -413,7 +392,7 @@ export default async function handler(req, res) {
     }
   } catch (error) {
     if (error?.message === 'PROPERTY_ID_OWNED_BY_ANOTHER_ORGANIZATION') {
-      return respond(res, 409, { success: false, message: 'This property ID is already assigned to another organization.' });
+      return respond(res, 409, { success: false, message: 'This property ID already exists. Reload the form and try again.' });
     }
     if (
       error instanceof Error &&
