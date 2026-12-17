@@ -139,7 +139,7 @@ function normalizeProperty(input) {
     mofaArea: numericField(input.mofaArea, 'MOFA area'),
     builderArea: numericField(input.builderArea, 'Builder area'),
     superBuiltUpArea: numericField(input.superBuiltUpArea, 'Super built-up area'),
-    areaType: enumField(input.areaType, 'Area type', ['carpet', 'built-up']),
+    areaType: enumField(input.areaType, 'Area type', ['carpet', 'built-up'], 'carpet'),
     securityDepositDisplay: textField(input.securityDepositDisplay, 'Security deposit', 100),
     brokerageDisplay: textField(input.brokerageDisplay, 'Brokerage', 100),
     bathrooms: integerField(input.bathrooms, 'Bathrooms', 0, 30, 2),
