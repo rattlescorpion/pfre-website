@@ -14,7 +14,6 @@ export default function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Deprecation', 'true');
-  res.setHeader('Sunset', 'Thu, 31 Dec 2026 23:59:59 GMT');
   res.setHeader('Link', '</api/project-publications>; rel="successor-version"');
   res.setHeader('Allow', 'GET, POST, PUT, DELETE, OPTIONS');
 
