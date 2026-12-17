@@ -1,164 +1,368 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { Pool } from 'pg';
+import { getPool } from '../lib/db/pool.js';
+import { getTenantContext } from '../lib/auth/tenant-context.js';
+import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
 
-const COOKIE = '__Host-pfre_session';
-const ROLES = new Set(['owner', 'admin', 'super_admin']);
-const pool = process.env.POSTGRES_URL || process.env.DATABASE_URL
-  ? new Pool({ connectionString: process.env.POSTGRES_URL || process.env.DATABASE_URL, ssl: process.env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: true }, max: 3 })
-  : null;
+const pool = getPool();
 
 function send(res, status, data) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   return res.status(status).json(data);
 }
-function getCookie(req) {
-  for (const part of String(req.headers.cookie || '').split(';')) {
-    const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i).trim() === COOKIE) return part.slice(i + 1).trim();
-  }
-  return '';
-}
-function auth(req) {
-  const secret = process.env.SESSION_SECRET, token = getCookie(req);
-  if (!secret || secret.length < 32) return { status: 503, message: 'Server authentication is not configured.' };
-  if (!token || token.length > 4096) return { status: 401, message: 'Please sign in first.' };
-  const i = token.lastIndexOf('.');
-  if (i < 1 || i === token.length - 1) return { status: 401, message: 'Invalid session.' };
-  const part = token.slice(0, i);
-  const expected = Buffer.from(createHmac('sha256', secret).update(part).digest('base64url'));
-  const supplied = Buffer.from(token.slice(i + 1));
-  if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return { status: 401, message: 'Invalid session.' };
-  try {
-    const p = JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
-    if (typeof p.email !== 'string' || !ROLES.has(p.role) || !Number.isInteger(p.exp) || p.exp <= Date.now() / 1000) return { status: 401, message: 'Session expired.' };
-  } catch { return { status: 401, message: 'Invalid session.' }; }
-  return null;
-}
+
 function sameOrigin(req) {
-  if (!req.headers.origin) return true;
+  const origin = req.headers?.origin;
+  if (!origin) return false;
   try {
-    const origin = new URL(req.headers.origin);
-    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
-    return origin.protocol === 'https:' && origin.host.toLowerCase() === host.toLowerCase();
-  } catch { return false; }
-}
-async function schema(client) {
-  await client.query(`CREATE TABLE IF NOT EXISTS properties (
-    id VARCHAR(64) PRIMARY KEY, title VARCHAR(255) NOT NULL, intent VARCHAR(32) NOT NULL,
-    bhk INTEGER DEFAULT 2, locality VARCHAR(128) NOT NULL, address TEXT,
-    price_display VARCHAR(64) NOT NULL, price_numeric BIGINT DEFAULT 0,
-    carpet_area INTEGER DEFAULT 0, built_up_area INTEGER DEFAULT 0, area_type VARCHAR(16) DEFAULT 'carpet',
-    security_deposit_display VARCHAR(100) DEFAULT '', brokerage_display VARCHAR(100) DEFAULT '',
-    bathrooms INTEGER DEFAULT 2, floor VARCHAR(64), rera_id VARCHAR(64), featured BOOLEAN DEFAULT FALSE,
-    images JSONB DEFAULT '[]'::jsonb, amenities JSONB DEFAULT '[]'::jsonb, created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-  )`);
-  await client.query(`ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_type VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS property_category VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_name VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS authority_details TEXT NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS furnishing VARCHAR(150) NOT NULL DEFAULT '';
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
-    ALTER TABLE properties ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;`);
-}
-const fields = {
-  title:['title','text',255], intent:['intent','enum',['buy','rent','commercial']], bhk:['bhk','int',0,1000],
-  locality:['locality','text',128], propertyType:['property_type','text',150],
-  propertyCategory:['property_category','text',150], authorityName:['authority_name','text',150],
-  authorityDetails:['authority_details','text',2000], furnishing:['furnishing','text',150],
-  address:['address','text',500], priceDisplay:['price_display','text',64],
-  priceNumeric:['price_numeric','int',0,9000000000000], carpetArea:['carpet_area','int',0,1000000],
-  builtUpArea:['built_up_area','int',0,1000000], areaType:['area_type','enum',['carpet','built-up']],
-  securityDepositDisplay:['security_deposit_display','text',100], brokerageDisplay:['brokerage_display','text',100],
-  bathrooms:['bathrooms','int',0,30], floor:['floor','text',64], reraId:['rera_id','text',64],
-  featured:['featured','bool'], images:['images','json'], amenities:['amenities','json']
-};
-function validate(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Provide property fields to update.');
-  const sets=[], values=[];
-  for (const [key,value] of Object.entries(input)) {
-    const spec=fields[key]; if (!spec) throw new Error('Unsupported property field: '+key);
-    let v=value;
-    if (spec[1]==='text') { if(typeof v!=='string'||v.trim().length>spec[2]) throw new Error(key+' is invalid.'); v=v.trim(); if(['title','locality','priceDisplay'].includes(key)&&!v) throw new Error(key+' is required.'); }
-    if (spec[1]==='int') { v=Number(v); if(!Number.isSafeInteger(v)||v<spec[2]||v>spec[3]) throw new Error(key+' is outside the allowed range.'); }
-    if (spec[1]==='enum'&&!spec[2].includes(v)) throw new Error(key+' has an invalid value.');
-    if (spec[1]==='bool'&&typeof v!=='boolean') throw new Error(key+' must be true or false.');
-    if (spec[1]==='json') { const max=key==='images'?10:30; if(!Array.isArray(v)||v.length>max||v.some(x=>typeof x!=='string'||x.length>(key==='images'?2048:100))) throw new Error(key+' must be a valid array.'); v=JSON.stringify(v); }
-    sets.push(spec[0]+' = $'+(values.length+1)+(spec[1]==='json'?'::jsonb':'')); values.push(v);
+    const parsed = new URL(origin);
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+      .split(',')[0].trim().toLowerCase();
+    return parsed.protocol === 'https:' && Boolean(host) && parsed.host.toLowerCase() === host;
+  } catch {
+    return false;
   }
-  if(!sets.length) throw new Error('No fields provided.');
-  sets.push('updated_at = CURRENT_TIMESTAMP');
-  return {sets,values};
 }
-function mapRow(r) {
-  return { id:r.id,title:r.title,intent:r.intent,bhk:Number(r.bhk??2),locality:r.locality,
-    propertyType:r.property_type??'',propertyCategory:r.property_category??'',authorityName:r.authority_name??'',
-    authorityDetails:r.authority_details??'',furnishing:r.furnishing??'',address:r.address??'',
-    priceDisplay:r.price_display,priceNumeric:Number(r.price_numeric??0),carpetArea:Number(r.carpet_area??0),
-    builtUpArea:Number(r.built_up_area??0),areaType:r.area_type??'carpet',securityDepositDisplay:r.security_deposit_display??'',
-    brokerageDisplay:r.brokerage_display??'',bathrooms:Number(r.bathrooms??2),floor:r.floor??'Not specified',
-    reraId:r.rera_id??'',featured:r.featured===true,images:Array.isArray(r.images)?r.images:[],
-    amenities:Array.isArray(r.amenities)?r.amenities:[],createdAt:r.created_at??null,isDeleted:r.is_deleted===true,
-    deletedAt:r.deleted_at??null,updatedAt:r.updated_at??null };
+
+function parseBody(req) {
+  let body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); }
+    catch { throw new Error('Request body must be valid JSON.'); }
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Request body must be a JSON object.');
+  return body;
 }
-async function syncGithubBackup(property) {
-  const token=process.env.GITHUB_TOKEN, owner=process.env.REPO_OWNER, repo=process.env.REPO_NAME;
-  if(!token||!owner||!repo) throw new Error('GitHub backup is not configured.');
-  const url='https://api.github.com/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo)+'/contents/data/properties.json';
-  const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'PFRE-Property-Management'};
-  const response=await fetch(url,{headers,cache:'no-store'});
-  if(!response.ok) throw new Error('GitHub read failed with HTTP '+response.status+'.');
-  const file=await response.json();
-  if(file.encoding!=='base64'||typeof file.content!=='string') throw new Error('GitHub property catalog format is invalid.');
-  let list;
-  try { list=JSON.parse(Buffer.from(file.content,'base64').toString('utf8')); } catch { throw new Error('GitHub property catalog contains invalid JSON.'); }
-  if(!Array.isArray(list)) throw new Error('GitHub property catalog must be an array.');
-  const index=list.findIndex(item=>item&&item.id===property.id);
-  if(index<0) throw new Error('This property exists in PostgreSQL but not in the GitHub catalogue; backup was not allowed to create or duplicate a listing.');
-  list[index]={...list[index],...property};
-  const saved=await fetch(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:'Sync property '+property.id+' via PFRE management',content:Buffer.from(JSON.stringify(list,null,2),'utf8').toString('base64'),sha:file.sha})});
-  if(!saved.ok) throw new Error('GitHub backup update failed with HTTP '+saved.status+'.');
+
+const FIELD_SPECS = {
+  title: ['title', 'text', 255, true],
+  intent: ['intent', 'enum', ['buy', 'rent', 'commercial']],
+  bhk: ['bhk', 'int', 0, 20],
+  locality: ['locality', 'text', 128, true],
+  propertyType: ['property_type', 'text', 150],
+  propertyCategory: ['property_category', 'text', 150],
+  authorityName: ['authority_name', 'text', 150],
+  authorityDetails: ['authority_details', 'text', 2000],
+  furnishing: ['furnishing', 'text', 150],
+  address: ['address', 'text', 500],
+  priceDisplay: ['price_display', 'text', 64, true],
+  priceNumeric: ['price_numeric', 'int', 0, 9000000000000],
+  carpetArea: ['carpet_area', 'number', 0, 1000000000000],
+  builtUpArea: ['built_up_area', 'number', 0, 1000000000000],
+  plotArea: ['plot_area', 'number', 0, 1000000000000],
+  usableArea: ['usable_area', 'number', 0, 1000000000000],
+  mofaArea: ['mofa_area', 'number', 0, 1000000000000],
+  builderArea: ['builder_area', 'number', 0, 1000000000000],
+  superBuiltUpArea: ['super_built_up_area', 'number', 0, 1000000000000],
+  areaType: ['area_type', 'enum', ['carpet', 'built-up']],
+  securityDepositDisplay: ['security_deposit_display', 'text', 100],
+  brokerageDisplay: ['brokerage_display', 'text', 100],
+  bathrooms: ['bathrooms', 'int', 0, 30],
+  floor: ['floor', 'text', 64],
+  lift: ['lift', 'enum', ['Yes', 'No', 'Not specified']],
+  petsAllowed: ['pets_allowed', 'enum', ['Yes', 'No', 'Not specified']],
+  tenantPreference: ['tenant_preference', 'enum', ['Not specified', 'Any', 'Family', 'Bachelors', 'Bachelorettes', 'Working professionals']],
+  toiletType: ['toilet_type', 'enum', ['Not specified', 'Western', 'Indian', 'Both']],
+  facing: ['facing', 'enum', ['Not specified', 'North', 'South', 'East', 'West', 'North-East', 'North-West', 'South-East', 'South-West']],
+  parking2W: ['parking_2w', 'enum', ['Yes', 'No', 'Not specified']],
+  parking4W: ['parking_4w', 'enum', ['Yes', 'No', 'Not specified']],
+  parkingType: ['parking_type', 'enum', ['Not specified', 'Open', 'Covered', 'Stack', 'Stilt', 'Podium', 'Basement', 'Mechanical']],
+  gatedCommunity: ['gated_community', 'enum', ['Yes', 'No', 'Not specified']],
+  foodPreference: ['food_preference', 'enum', ['Not specified', 'Vegetarian', 'Non-vegetarian allowed', 'Both']],
+  rentalArrangement: ['rental_arrangement', 'text', 50],
+  rentalPolicy: ['rental_policy', 'text', 1000],
+  waterAvailability: ['water_availability', 'text', 50],
+  waterFrequency: ['water_frequency', 'text', 100],
+  waterTiming: ['water_timing', 'text', 100],
+  reraId: ['rera_id', 'text', 64],
+  featured: ['featured', 'bool'],
+  projectId: ['project_id', 'text', 64],
+  buildingId: ['building_id', 'int', 1, 9007199254740991],
+  floorId: ['floor_id', 'int', 1, 9007199254740991],
+  unitConfigurationId: ['unit_configuration_id', 'int', 1, 9007199254740991],
+  flatNumber: ['flat_number', 'text', 64],
+  district: ['district', 'text', 128],
+  taluka: ['taluka', 'text', 128],
+  village: ['village', 'text', 128]
+};
+
+function validateFields(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Provide property fields to update.');
+  const assignments = [];
+  const values = [];
+  const normalized = {};
+  for (const [key, value] of Object.entries(input)) {
+    const spec = FIELD_SPECS[key];
+    if (!spec) throw new Error(`Unsupported property field: ${key}.`);
+    const [column, type, a, b] = spec;
+    let next = value;
+    if (type === 'text') {
+      if (next === null && !b) next = null;
+      else {
+        if (typeof next !== 'string') throw new Error(`${key} must be text.`);
+        next = next.trim();
+        if (next.length > a || (b && !next)) throw new Error(`${key} is invalid or too long.`);
+        if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(next)) throw new Error(`${key} contains invalid characters.`);
+      }
+    } else if (type === 'int') {
+      if (next === null || next === '') next = null;
+      else {
+        next = Number(next);
+        if (!Number.isSafeInteger(next) || next < a || next > b) throw new Error(`${key} must be a valid whole number.`);
+      }
+    } else if (type === 'number') {
+      if (next === null || next === '') next = null;
+      else {
+        next = Number(next);
+        if (!Number.isFinite(next) || next < a || next > b) throw new Error(`${key} must be a valid number.`);
+      }
+    } else if (type === 'enum') {
+      if (!a.includes(next)) throw new Error(`${key} has an invalid value.`);
+    } else if (type === 'bool') {
+      if (typeof next !== 'boolean') throw new Error(`${key} must be true or false.`);
+    }
+    normalized[column] = next;
+    values.push(next);
+    assignments.push(`${column} = $${values.length}`);
+  }
+  if (!assignments.length) throw new Error('No fields provided.');
+  return { assignments, values, normalized };
 }
-export default async function handler(req,res) {
-  if(req.method!=='POST'){res.setHeader('Allow','POST');return send(res,405,{success:false,message:'Method not allowed.'});}
-  if(!sameOrigin(req)) return send(res,403,{success:false,message:'Cross-origin requests are not allowed.'});
-  const denied=auth(req); if(denied) return send(res,denied.status,{success:false,message:denied.message});
-  let body=req.body;
-  if(typeof body==='string'){if(Buffer.byteLength(body)>100000)return send(res,413,{success:false,message:'Request too large.'});try{body=JSON.parse(body)}catch{return send(res,400,{success:false,message:'Invalid JSON.'})}}
-  if(!body||typeof body!=='object'||Array.isArray(body)||Buffer.byteLength(JSON.stringify(body))>100000)return send(res,400,{success:false,message:'Invalid request body.'});
-  if(!pool)return send(res,503,{success:false,message:'PostgreSQL is not configured; no changes were made.'});
-  if(!['list','update','soft_delete','restore'].includes(body.action))return send(res,400,{success:false,message:'Action must be list, update, soft_delete, or restore.'});
-  const client=await pool.connect();
+
+function validateReferences(projectId, buildingId, floorId, unitConfigurationId) {
+  if ((buildingId !== null && buildingId !== undefined) ||
+      (floorId !== null && floorId !== undefined) ||
+      (unitConfigurationId !== null && unitConfigurationId !== undefined)) {
+    if (!projectId) throw new Error('A project is required when a building, floor, or configuration is selected.');
+  }
+  if (floorId !== null && floorId !== undefined && (buildingId === null || buildingId === undefined)) {
+    throw new Error('A building is required when a floor is selected.');
+  }
+}
+
+async function assertReferences(client, organizationId, projectId, buildingId, floorId, unitConfigurationId) {
+  validateReferences(projectId, buildingId, floorId, unitConfigurationId);
+  if (!projectId) return;
+  const project = await client.query(
+    'SELECT id FROM projects WHERE id = $1 AND organization_id = $2 LIMIT 1',
+    [projectId, organizationId]
+  );
+  if (!project.rowCount) throw new Error('Selected project does not belong to this organization.');
+  if (buildingId !== null && buildingId !== undefined) {
+    const building = await client.query(
+      'SELECT id FROM project_buildings WHERE id = $1 AND project_id = $2 AND organization_id = $3 LIMIT 1',
+      [buildingId, projectId, organizationId]
+    );
+    if (!building.rowCount) throw new Error('Selected building does not belong to this project and organization.');
+  }
+  if (floorId !== null && floorId !== undefined) {
+    const floor = await client.query(
+      'SELECT id FROM project_floors WHERE id = $1 AND building_id = $2 AND organization_id = $3 LIMIT 1',
+      [floorId, buildingId, organizationId]
+    );
+    if (!floor.rowCount) throw new Error('Selected floor does not belong to this building and organization.');
+  }
+  if (unitConfigurationId !== null && unitConfigurationId !== undefined) {
+    const config = await client.query(
+      'SELECT id FROM project_unit_configurations WHERE id = $1 AND project_id = $2 AND organization_id = $3 LIMIT 1',
+      [unitConfigurationId, projectId, organizationId]
+    );
+    if (!config.rowCount) throw new Error('Selected unit configuration does not belong to this project and organization.');
+  }
+}
+
+function mapRow(row) {
+  return {
+    id: row.id, title: row.title, intent: row.intent, bhk: Number(row.bhk ?? 2),
+    locality: row.locality, propertyType: row.property_type, propertyCategory: row.property_category,
+    authorityName: row.authority_name, authorityDetails: row.authority_details, furnishing: row.furnishing,
+    address: row.address, priceDisplay: row.price_display, priceNumeric: Number(row.price_numeric ?? 0),
+    carpetArea: Number(row.carpet_area ?? 0), builtUpArea: Number(row.built_up_area ?? 0),
+    areaType: row.area_type, securityDepositDisplay: row.security_deposit_display,
+    brokerageDisplay: row.brokerage_display, bathrooms: Number(row.bathrooms ?? 2), floor: row.floor,
+    lift: row.lift, petsAllowed: row.pets_allowed, tenantPreference: row.tenant_preference,
+    toiletType: row.toilet_type, facing: row.facing, parking2W: row.parking_2w,
+    parking4W: row.parking_4w, parkingType: row.parking_type, gatedCommunity: row.gated_community,
+    foodPreference: row.food_preference, rentalArrangement: row.rental_arrangement,
+    rentalPolicy: row.rental_policy, waterAvailability: row.water_availability,
+    waterFrequency: row.water_frequency, waterTiming: row.water_timing, reraId: row.rera_id,
+    featured: row.featured === true, images: Array.isArray(row.images) ? row.images : [],
+    amenities: Array.isArray(row.amenities) ? row.amenities : [], projectId: row.project_id,
+    buildingId: row.building_id, floorId: row.floor_id, unitConfigurationId: row.unit_configuration_id,
+    flatNumber: row.flat_number, district: row.district, taluka: row.taluka, village: row.village,
+    publicationStatus: row.publication_status, isDeleted: row.is_deleted === true,
+    deletedAt: row.deleted_at, createdAt: row.created_at, updatedAt: row.updated_at
+  };
+}
+
+async function recordPublicationEvent(client, context, propertyId, previousStatus, newStatus, eventType) {
+  await client.query(
+    `INSERT INTO property_publication_events
+      (organization_id, property_id, actor_user_id, previous_status, new_status, event_type)
+     VALUES ($1,$2,$3,$4,$5,$6)`,
+    [context.organizationId, propertyId, context.userId, previousStatus, newStatus, eventType]
+  );
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return send(res, 405, { success: false, message: 'Method not allowed.' });
+  }
+  if (!sameOrigin(req)) return send(res, 403, { success: false, message: 'Cross-origin requests are not allowed.' });
+  if (!pool) return send(res, 503, { success: false, message: 'PostgreSQL is not configured.' });
+
+  let context;
   try {
-    await schema(client);
-    if(body.action==='list'){
-      const include=body.includeDeleted===true;
-      const q=await client.query('SELECT * FROM properties '+(include?'':'WHERE is_deleted=FALSE ')+'ORDER BY created_at DESC NULLS LAST LIMIT 100');
-      return send(res,200,{success:true,count:q.rows.length,properties:q.rows.map(mapRow)});
-    }
-    const id=typeof body.id==='string'?body.id.trim():'';
-    if(!/^[A-Za-z0-9_-]{1,64}$/.test(id))return send(res,400,{success:false,message:'A valid existing property ID is required.'});
-    let q;
-    if(body.action==='update'){
-      let v;try{v=validate(body.fields)}catch(e){return send(res,400,{success:false,message:e.message})}
-      const vals=[...v.values,id];
-      q=await client.query('UPDATE properties SET '+v.sets.join(', ')+' WHERE id=$'+vals.length+' AND is_deleted=FALSE RETURNING *',vals);
-    } else if(body.action==='soft_delete') {
-      q=await client.query('UPDATE properties SET is_deleted=TRUE,deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND is_deleted=FALSE RETURNING *',[id]);
+    context = await getTenantContext(req);
+    const body = parseBody(req);
+    const action = body.action;
+    const permission = action === 'list' ? 'real_estate_properties.view'
+      : action === 'update' ? 'real_estate_properties.update'
+      : action === 'soft_delete' ? 'real_estate_properties.delete'
+      : action === 'restore' ? 'real_estate_properties.restore'
+      : (action === 'publish' || action === 'unpublish') ? 'real_estate_properties.publish'
+      : null;
+    if (!permission) return send(res, 400, { success: false, message: 'Action must be list, update, soft_delete, restore, publish, or unpublish.' });
+    if (action === 'list' && body.includeDeleted === true) {
+      requirePermission(context, 'real_estate_properties.manage');
     } else {
-      q=await client.query('UPDATE properties SET is_deleted=FALSE,deleted_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND is_deleted=TRUE RETURNING *',[id]);
+      requirePermission(context, permission);
     }
-    if(!q.rows.length)return send(res,404,{success:false,message:'Property not found in PostgreSQL or its current status does not allow this action.'});
-    const mapped=mapRow(q.rows[0]);
-    let github=true;
-    try { await syncGithubBackup(mapped); } catch(e) {
-      github=false;
-      console.error('PFRE GitHub backup sync failed:',e?.message||'unknown');
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      if (action === 'list') {
+        const includeDeleted = body.includeDeleted === true;
+        const result = await client.query(
+          `SELECT * FROM properties
+           WHERE organization_id = $1 ${includeDeleted ? '' : 'AND is_deleted = FALSE'}
+           ORDER BY created_at DESC NULLS LAST LIMIT 200`,
+          [context.organizationId]
+        );
+        await client.query('COMMIT');
+        return send(res, 200, { success: true, count: result.rows.length, properties: result.rows.map(mapRow) });
+      }
+
+      const id = typeof body.id === 'string' ? body.id.trim() : '';
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+        await client.query('ROLLBACK');
+        return send(res, 400, { success: false, message: 'A valid existing property ID is required.' });
+      }
+
+      if (action === 'update') {
+        const existing = await client.query(
+          'SELECT * FROM properties WHERE id = $1 AND organization_id = $2 AND is_deleted = FALSE LIMIT 1',
+          [id, context.organizationId]
+        );
+        if (!existing.rowCount) {
+          await client.query('ROLLBACK');
+          return send(res, 404, { success: false, message: 'Property not found.' });
+        }
+        if (existing.rows[0].publication_status === 'published') {
+          await client.query('ROLLBACK');
+          return send(res, 409, { success: false, message: 'Unpublish the property before editing public listing details.' });
+        }
+        const patch = validateFields(body.fields);
+        const merged = { ...existing.rows[0], ...patch.normalized };
+        await assertReferences(client, context.organizationId, merged.project_id, merged.building_id, merged.floor_id, merged.unit_configuration_id);
+        const values = [...patch.values, id, context.organizationId];
+        const result = await client.query(
+          `UPDATE properties SET ${patch.assignments.join(', ')}, updated_at = CURRENT_TIMESTAMP
+           WHERE id = $${values.length - 1} AND organization_id = $${values.length}
+             AND is_deleted = FALSE RETURNING *`,
+          values
+        );
+        await client.query('COMMIT');
+        return send(res, 200, { success: true, message: 'Property updated.', property: mapRow(result.rows[0]), storage: { database: true } });
+      }
+
+      if (action === 'soft_delete') {
+        const existing = await client.query(
+          'SELECT publication_status FROM properties WHERE id = $1 AND organization_id = $2 AND is_deleted = FALSE LIMIT 1',
+          [id, context.organizationId]
+        );
+        if (!existing.rowCount) {
+          await client.query('ROLLBACK');
+          return send(res, 404, { success: false, message: 'Property not found.' });
+        }
+        const previousStatus = existing.rows[0].publication_status;
+        const result = await client.query(
+          `UPDATE properties SET is_deleted = TRUE, deleted_at = CURRENT_TIMESTAMP,
+             publication_status = CASE WHEN publication_status = 'published' THEN 'unpublished' ELSE publication_status END,
+             unpublished_at = CASE WHEN publication_status = 'published' THEN CURRENT_TIMESTAMP ELSE unpublished_at END,
+             updated_at = CURRENT_TIMESTAMP
+           WHERE id = $1 AND organization_id = $2 AND is_deleted = FALSE RETURNING *`,
+          [id, context.organizationId]
+        );
+        if (previousStatus === 'published') {
+          await recordPublicationEvent(client, context, id, previousStatus, 'unpublished', 'unpublished');
+        }
+        await client.query('COMMIT');
+        return send(res, 200, { success: true, message: 'Property moved to deleted records. It was not permanently deleted.', property: mapRow(result.rows[0]) });
+      }
+
+      if (action === 'restore') {
+        const result = await client.query(
+          `UPDATE properties SET is_deleted = FALSE, deleted_at = NULL, updated_at = CURRENT_TIMESTAMP
+           WHERE id = $1 AND organization_id = $2 AND is_deleted = TRUE RETURNING *`,
+          [id, context.organizationId]
+        );
+        if (!result.rowCount) {
+          await client.query('ROLLBACK');
+          return send(res, 404, { success: false, message: 'Deleted property not found.' });
+        }
+        await client.query('COMMIT');
+        return send(res, 200, { success: true, message: 'Property restored as unpublished or draft; it was not automatically republished.', property: mapRow(result.rows[0]) });
+      }
+
+      if (action === 'publish' || action === 'unpublish') {
+        const existing = await client.query(
+          'SELECT publication_status FROM properties WHERE id = $1 AND organization_id = $2 AND is_deleted = FALSE LIMIT 1',
+          [id, context.organizationId]
+        );
+        if (!existing.rowCount) {
+          await client.query('ROLLBACK');
+          return send(res, 404, { success: false, message: 'Property not found.' });
+        }
+        const previousStatus = existing.rows[0].publication_status;
+        const nextStatus = action === 'publish' ? 'published' : 'unpublished';
+        const allowed = action === 'publish'
+          ? ['draft', 'unpublished'].includes(previousStatus)
+          : previousStatus === 'published';
+        if (!allowed) {
+          await client.query('ROLLBACK');
+          return send(res, 409, { success: false, message: 'Property publication state does not allow this action.' });
+        }
+        const result = await client.query(
+          `UPDATE properties SET publication_status = $1,
+             published_at = CASE WHEN $1 = 'published' THEN CURRENT_TIMESTAMP ELSE published_at END,
+             published_by_user_id = CASE WHEN $1 = 'published' THEN $2 ELSE published_by_user_id END,
+             unpublished_at = CASE WHEN $1 = 'unpublished' THEN CURRENT_TIMESTAMP ELSE NULL END,
+             publication_updated_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+           WHERE id = $3 AND organization_id = $4 AND is_deleted = FALSE RETURNING *`,
+          [nextStatus, context.userId, id, context.organizationId]
+        );
+        await recordPublicationEvent(client, context, id, previousStatus, nextStatus, action === 'publish' ? 'published' : 'unpublished');
+        await client.query('COMMIT');
+        return send(res, 200, { success: true, message: action === 'publish' ? 'Property published.' : 'Property unpublished.', property: mapRow(result.rows[0]) });
+      }
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
     }
-    return send(res,200,{success:true,message:github?'Property change saved to PostgreSQL and synchronized to GitHub.':'Property change saved to PostgreSQL, but GitHub backup synchronization failed; reconcile the backup before making further changes.',property:mapped,storage:{database:true,github}});
-  } catch(e) {
-    console.error('PFRE property management API error:',e?.message||'unknown');
-    return send(res,500,{success:false,message:'Property management request failed; no permanent deletion was performed.'});
-  } finally { client.release(); }
+  } catch (error) {
+    if (error instanceof Error && /required|must be|invalid|too long|unsupported|contains|selected|project is required|building is required|whole number|number\./i.test(error.message)) {
+      return send(res, 400, { success: false, message: error.message });
+    }
+    if (['AUTHENTICATION_REQUIRED','PERMISSION_DENIED','ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED','ORGANIZATION_SELECTION_REQUIRED','DATABASE_NOT_CONFIGURED','SESSION_CONFIGURATION_ERROR'].includes(error?.message)) {
+      return permissionErrorResponse(res, error);
+    }
+    if (error?.code === '23503') return send(res, 400, { success: false, message: 'A selected project, building, floor, or configuration is invalid for this organization.' });
+    console.error('Property management API error:', error?.message || 'Unknown error');
+    return send(res, 500, { success: false, message: 'Property management request failed. Check server logs.' });
+  }
 }
