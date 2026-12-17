@@ -7,8 +7,8 @@
  *
  * Public catalogue reads are available from /api/project-publications and only
  * return records explicitly approved and published in project_publications.
- * The existing static /data/projects.json remains unchanged until the new
- * publication workflow and front-end integration are deployed.
+ * Existing static project pages remain unchanged until the new publication
+ * workflow and front-end integration are deployed.
  */
 export default function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
