@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const publicationApi = readFileSync(new URL('../lib/project-publications.js', import.meta.url), 'utf8');
 const legacyApi = readFileSync(new URL('../api/post-project.js', import.meta.url), 'utf8');
@@ -76,7 +76,7 @@ test('client does not report local-cache-only project creation as a successful s
 
 
 test('publication endpoint is routed through the existing projects function to stay within Hobby limits', () => {
-  const apiFiles = readFileSync(new URL('../api', import.meta.url), { withFileTypes: true });
+  const apiFiles = readdirSync(new URL('../api', import.meta.url), { withFileTypes: true });
   assert.ok(!apiFiles.some(entry => entry.isFile() && entry.name === 'project-publications.js'));
   const routing = readFileSync(new URL('../vercel.json', import.meta.url), 'utf8');
   assert.match(routing, /\/api\/project-publications/);
