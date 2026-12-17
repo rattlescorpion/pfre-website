@@ -123,7 +123,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       const result = await pool.query(
-        `SELECT np.id, pal.project_id, npt.category, np.place_name,
+        `SELECT np.id, pal.project_id, npt.code AS category, np.place_name,
                 np.distance_value, np.distance_unit, np.notes, np.created_at
          FROM address_nearby_places np
          JOIN nearby_place_types npt ON npt.id = np.place_type_id
@@ -160,7 +160,7 @@ export default async function handler(req, res) {
       );
       if (!result.rowCount) return respond(res, 409, { success: false, message: 'Link a project-site address to this project before adding nearby places.' });
       const shaped = await pool.query(
-        `SELECT np.id, $1::text AS project_id, npt.category, np.place_name,
+        `SELECT np.id, $1::text AS project_id, npt.code AS category, np.place_name,
                 np.distance_value, np.distance_unit, np.notes, np.created_at
          FROM address_nearby_places np JOIN nearby_place_types npt ON npt.id = np.place_type_id
          WHERE np.id = $2 AND np.organization_id = $3`,
@@ -201,7 +201,7 @@ export default async function handler(req, res) {
     );
     if (!result.rowCount) return respond(res, 404, { success: false, message: 'Nearby place not found under this project.' });
     const shaped = await pool.query(
-      `SELECT np.id, $1::text AS project_id, npt.category, np.place_name,
+      `SELECT np.id, $1::text AS project_id, npt.code AS category, np.place_name,
               np.distance_value, np.distance_unit, np.notes, np.created_at
        FROM address_nearby_places np JOIN nearby_place_types npt ON npt.id = np.place_type_id
        WHERE np.id = $2 AND np.organization_id = $3`,
