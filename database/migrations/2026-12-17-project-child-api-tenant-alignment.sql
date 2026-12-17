@@ -40,6 +40,26 @@ BEGIN
   END IF;
 END $$;
 
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'project_unit_configurations_legacy_areas_nonnegative_ck'
+      AND conrelid = 'public.project_unit_configurations'::regclass
+  ) THEN
+    ALTER TABLE public.project_unit_configurations
+      ADD CONSTRAINT project_unit_configurations_legacy_areas_nonnegative_ck
+      CHECK (
+        (built_up_area IS NULL OR built_up_area >= 0)
+        AND (super_built_up_area IS NULL OR super_built_up_area >= 0)
+        AND (rera_carpet_area IS NULL OR rera_carpet_area >= 0)
+        AND (mofa_carpet_area IS NULL OR mofa_carpet_area >= 0)
+        AND (usable_carpet_area IS NULL OR usable_carpet_area >= 0)
+        AND (carpet_area_min IS NULL OR carpet_area_max IS NULL OR carpet_area_min <= carpet_area_max)
+      );
+  END IF;
+END $;
+
 -- Legal land-reference register: distinct from the parcel's combined
 -- survey/CTS/plot metadata and organization-scoped by composite FK.
 CREATE TABLE IF NOT EXISTS public.project_land_references (
