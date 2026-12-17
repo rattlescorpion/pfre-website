@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
 
 const publicationApi = readFileSync(new URL('../lib/project-publications.js', import.meta.url), 'utf8');
 const legacyApi = readFileSync(new URL('../api/post-project.js', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../migrations/20261217_add_project_publication_workflow.sql', import.meta.url), 'utf8');
 const clientApi = readFileSync(new URL('../js/api.js', import.meta.url), 'utf8');
 const clientConfig = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
+
+const adminHtml = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+const projectDetailHtml = readFileSync(new URL('../project-detail.html', import.meta.url), 'utf8');
+const homepageHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const homepageLoader = readFileSync(new URL('../js/load-home-projects.js', import.meta.url), 'utf8');
 
 test('public project catalogue exposes only explicitly published public_data', () => {
   assert.match(publicationApi, /WHERE publication_status = 'published'/);
@@ -83,4 +89,32 @@ test('publication endpoint is routed through the existing projects function to s
   assert.match(routing, /\/api\/projects\?action=publications/);
   const projectsHandler = readFileSync(new URL('../api/projects.js', import.meta.url), 'utf8');
   assert.match(projectsHandler, /req\.query\?\.action === 'publications'/);
+});
+
+
+test('Projects 360° admin panel uses tenant-owned master and publication APIs', () => {
+  assert.match(adminHtml, /id="nav-projects-360"/);
+  assert.match(adminHtml, /id="view-projects-360"/);
+  assert.match(adminHtml, /\/api\/projects/);
+  assert.match(adminHtml, /\/api\/project-publications\?scope=tenant/);
+  assert.match(adminHtml, /action: 'publish'/);
+  assert.match(adminHtml, /action: 'unpublish'/);
+  const ids = [...adminHtml.matchAll(/id="(project360[^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'Projects 360° controls must have unique IDs');
+});
+
+test('all inline Admin Portal scripts parse as JavaScript', () => {
+  const scripts = [...adminHtml.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+  assert.ok(scripts.length > 0);
+  for (const source of scripts) new vm.Script(source);
+});
+
+test('public project pages use the published feed and static fallback only through the client service', () => {
+  assert.match(clientApi, /projects: '\/api\/project-publications'/);
+  assert.match(clientApi, /response\.status === 503/);
+  assert.match(clientApi, /\/data\/projects\.json/);
+  assert.match(projectDetailHtml, /window\.pfreApi[\s\S]*?getProjects\(\)/);
+  assert.match(homepageHtml, /id="home-featured-projects"/);
+  assert.match(homepageHtml, /\/js\/load-home-projects\.js/);
+  assert.match(homepageLoader, /window\.pfreApi\.getProjects\(\)/);
 });
