@@ -71,3 +71,17 @@ test('admin property inventory uses tenant management API and labels new records
   assert.match(adminPage, /action: 'unpublish'/);
   assert.doesNotMatch(adminPage, /PROPERTIES_ENDPOINT/);
 });
+
+test('public property feed can read the public GitHub repository without a token', () => {
+  assert.match(publicApi, /process\.env\.REPO_OWNER \|\| 'rattlescorpion'/);
+  assert.match(publicApi, /process\.env\.REPO_NAME \|\| 'pfre-website'/);
+  assert.match(publicApi, /if \(token\) headers\.Authorization/);
+  assert.match(publicApi, /VERCEL_GIT_COMMIT_REF/);
+});
+
+test('public property feed tolerates one unavailable source and serves the other', () => {
+  assert.match(publicApi, /Promise\.allSettled/);
+  assert.match(publicApi, /githubResult\.status === 'fulfilled'/);
+  assert.match(publicApi, /databaseResult\.status === 'fulfilled'/);
+  assert.match(publicApi, /Both public property sources are unavailable/);
+});
