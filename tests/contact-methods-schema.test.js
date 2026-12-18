@@ -69,12 +69,14 @@ test('legacy contact columns reflect explicitly primary methods rather than arra
   assert.match(api, /find\(email => email\?\.isPrimary\)/);
 });
 
-test('SIM subscriber and actual endpoint user are modelled independently', async () => {
+test('SIM subscriber and actual phone user are modelled independently', async () => {
   const migration = await readFile(new URL('../migrations/20261218_contact_sim_and_bank_identity.sql', import.meta.url), 'utf8');
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.sim_subscriptions/);
   assert.match(migration, /subscriber_contact_id VARCHAR\(64\)/);
-  assert.match(migration, /subscriber_company_id UUID/);\n  assert.match(migration, /contact_phone_number_id BIGINT NOT NULL/);\n  assert.match(migration, /FOREIGN KEY \\(organization_id, contact_phone_number_id\\)/);
-  assert.match(migration, /contact_endpoint_assignments[\s\S]*?ADD COLUMN IF NOT EXISTS company_id UUID/);
+  assert.match(migration, /subscriber_company_id UUID/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.phone_number_assignments/);
+  assert.match(migration, /contact_phone_number_id BIGINT NOT NULL/);
+  assert.match(migration, /FOREIGN KEY \(organization_id, contact_phone_number_id\)/);
   assert.match(migration, /sim_subscriptions_phone_fk/);
   assert.match(migration, /sim_subscriptions_subscriber_one_ck/);
 });
