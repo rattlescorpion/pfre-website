@@ -796,9 +796,8 @@
                   <div>${getCategoryBadge(item.category)}</div>
                 </div>
                 <div class="p-2 bg-secondary rounded mb-3 text-xs">
-                  <div class="d-flex justify-between py-1"><span class="text-muted">mobile phone</span>${item.phonePrimary ? '<a href="tel:' + escapeHTML(item.phonePrimary) + '" class="fw-bold text-blue">' + escapeHTML(item.phonePrimary) + '</a>' : '<span>—</span>'}</div>
-                  ${item.phoneAlt ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">alternate</span><a href="tel:' + escapeHTML(item.phoneAlt) + '" class="text-text">' + escapeHTML(item.phoneAlt) + '</a></div>' : ''}
-                  ${item.email ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">email</span><a href="mailto:' + escapeHTML(item.email) + '" class="text-text text-truncate" style="max-width:160px;">' + escapeHTML(item.email) + '</a></div>' : ''}
+                  ${(item.phones || []).map(phone => '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">' + escapeHTML(phone.type || 'Phone') + '</span><a href="tel:' + escapeHTML(phone.number) + '" class="text-text">' + escapeHTML(phone.number) + (phone.extension ? ' ext. ' + escapeHTML(phone.extension) : '') + '</a></div>').join('') || '<div class="py-1 text-muted">No phone numbers</div>'}
+                  ${(item.emails || []).map(email => '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">' + escapeHTML(email.type || 'Email') + '</span><a href="mailto:' + escapeHTML(email.address) + '" class="text-text text-truncate" style="max-width:160px;">' + escapeHTML(email.address) + '</a></div>').join('')}
                   ${item.unitDetails ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">unit / flat</span><span class="fw-bold text-text">' + escapeHTML(item.unitDetails) + '</span></div>' : ''}
                 </div>
                 ${item.notes ? '<p class="text-xxs text-muted mb-3" style="font-style:italic;">&#8220;' + escapeHTML(item.notes) + '&#8221;</p>' : ''}
