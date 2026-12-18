@@ -113,3 +113,46 @@ test('SIM and assignment date validation rejects impossible calendar dates befor
     else process.env.PFRE_CONTACT_IDENTITY_ENABLED=previous;
   }
 });
+
+test('SIM edits can switch the registered subscriber from a company to a person without retaining both', async () => {
+  const previous=process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+  process.env.PFRE_CONTACT_IDENTITY_ENABLED='true';
+  let params;
+  const db={query:async(sql,values)=>{params=values;return {rows:[{id:'55'}],rowCount:1};}};
+  const res=response();
+  try {
+    await handleContactIdentity({
+      method:'PUT',query:{kind:'sim'},
+      body:{id:'55',subscriberContactId:'person-2',subscriberCompanyId:null,serviceProvider:'Jio'}
+    },res,db,{organizationId:'org'});
+    assert.equal(res.statusCode,200);
+    assert.equal(params[3],'person-2');
+    assert.equal(params[4],null);
+    assert.equal(params[18],true);
+  } finally {
+    if(previous===undefined) delete process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+    else process.env.PFRE_CONTACT_IDENTITY_ENABLED=previous;
+  }
+});
+
+test('bank account metadata can be edited without exposing or rewriting the encrypted account number', async () => {
+  const previous=process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+  process.env.PFRE_CONTACT_IDENTITY_ENABLED='true';
+  let params;
+  const db={query:async(sql,values)=>{params=values;return {rows:[{id:'account-1'}],rowCount:1};}};
+  const res=response();
+  try {
+    await handleContactIdentity({
+      method:'PUT',query:{kind:'bank-account'},
+      body:{id:'account-1',bankInstitutionName:'Updated Bank',branchName:'Malad'}
+    },res,db,{organizationId:'org'});
+    assert.equal(res.statusCode,200);
+    assert.equal(params[2],'Updated Bank');
+    assert.equal(params[8],false);
+    assert.equal(params[9],null);
+    assert.equal(params[10],null);
+  } finally {
+    if(previous===undefined) delete process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+    else process.env.PFRE_CONTACT_IDENTITY_ENABLED=previous;
+  }
+});
