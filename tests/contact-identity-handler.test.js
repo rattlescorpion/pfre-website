@@ -156,3 +156,57 @@ test('bank account metadata can be edited without exposing or rewriting the encr
     else process.env.PFRE_CONTACT_IDENTITY_ENABLED=previous;
   }
 });
+
+test('Companies 360 master records are available independently of the SIM and bank feature flag', async () => {
+  const previous=process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+  delete process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+  const res=response();
+  const db={query:async(sql)=>({rows:[{id:'company-1',legal_name:'Example Private Limited'}],rowCount:1})};
+  try {
+    await handleContactIdentity({method:'GET',query:{kind:'companies'}},res,db,{organizationId:'org'});
+    assert.equal(res.statusCode,200);
+    assert.equal(res.payload.companies[0].legal_name,'Example Private Limited');
+  } finally {
+    if(previous===undefined) delete process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+    else process.env.PFRE_CONTACT_IDENTITY_ENABLED=previous;
+  }
+});
+
+test('Companies 360 creation validates and persists the legal entity identity', async () => {
+  const previous=process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+  delete process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+  let params;
+  const db={query:async(sql,values)=>{params=values;return {rows:[{id:'company-1',legal_name:'PFRE Services LLP'}],rowCount:1};}};
+  const res=response();
+  try {
+    await handleContactIdentity({method:'POST',query:{kind:'companies'},body:{
+      legalName:'PFRE Services LLP',tradeName:'PFRE',entityType:'llp',businessStatus:'active',
+      registeredAddress:{city:'Mumbai',state:'Maharashtra',country:'India'},formerNames:['Old PFRE']
+    }},res,db,{organizationId:'org'});
+    assert.equal(res.statusCode,201);
+    assert.equal(params[1],'PFRE Services LLP');
+    assert.equal(params[2],'PFRE');
+    assert.match(params[11],/Mumbai/);
+    assert.match(params[12],/Old PFRE/);
+  } finally {
+    if(previous===undefined) delete process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+    else process.env.PFRE_CONTACT_IDENTITY_ENABLED=previous;
+  }
+});
+
+test('Companies 360 archives records using soft-delete rather than physical deletion', async () => {
+  const previous=process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+  delete process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+  let sql='';
+  const db={query:async(statement)=>{sql=statement;return {rows:[{id:'company-1'}],rowCount:1};}};
+  const res=response();
+  try {
+    await handleContactIdentity({method:'DELETE',query:{kind:'companies'},body:{id:'company-1'}},res,db,{organizationId:'org'});
+    assert.equal(res.statusCode,200);
+    assert.match(sql,/UPDATE companies SET deleted_at=now\(\)/);
+    assert.doesNotMatch(sql,/DELETE FROM/);
+  } finally {
+    if(previous===undefined) delete process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+    else process.env.PFRE_CONTACT_IDENTITY_ENABLED=previous;
+  }
+});
