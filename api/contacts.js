@@ -118,7 +118,7 @@ async function replaceContactMethods(client, organizationId, contactId, contact)
     for (const phone of phones) {
       await client.query(
         `INSERT INTO contact_phone_numbers
-          (organization_id, contact_id, phone_type, country_code, phone_number, extension, label, is_primary, whatsapp_enabled)
+          (organization_id, contact_id, phone_type, country_code, phone_number, extension, label, is_primary, is_whatsapp)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
         [organizationId, contactId, phone.type, phone.countryCode, phone.number, phone.extension, phone.label, phone.isPrimary, phone.whatsappEnabled]
       );
@@ -150,7 +150,7 @@ async function attachContactMethods(client, organizationId, contacts) {
   const ids = contacts.map(contact => contact.id);
   const [phoneResult, emailResult] = await Promise.all([
     client.query(
-      `SELECT contact_id, phone_type, country_code, phone_number, extension, label, is_primary, whatsapp_enabled
+      `SELECT contact_id, phone_type, country_code, phone_number, extension, label, is_primary, is_whatsapp
          FROM contact_phone_numbers
         WHERE organization_id=$1 AND contact_id = ANY($2::varchar[])
         ORDER BY is_primary DESC, id ASC`,
@@ -175,7 +175,7 @@ async function attachContactMethods(client, organizationId, contacts) {
       extension: row.extension || '',
       label: row.label || '',
       isPrimary: row.is_primary,
-      whatsappEnabled: row.whatsapp_enabled
+      whatsappEnabled: row.is_whatsapp
     });
   }
   for (const row of emailResult.rows) {
