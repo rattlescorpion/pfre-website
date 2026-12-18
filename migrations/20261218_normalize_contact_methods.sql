@@ -8,9 +8,6 @@ CREATE TABLE IF NOT EXISTS public.contact_phone_numbers (
   organization_id UUID NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
   phone_type VARCHAR(40) NOT NULL DEFAULT 'mobile',
   country_code VARCHAR(8),
-  extension VARCHAR(20),
-  label VARCHAR(100),
-  country_code VARCHAR(8),
   phone_number VARCHAR(40) NOT NULL,
   extension VARCHAR(20),
   label VARCHAR(100),
@@ -19,8 +16,8 @@ CREATE TABLE IF NOT EXISTS public.contact_phone_numbers (
   verified_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT contact_phone_contact_org_fk FOREIGN KEY (contact_id, organization_id)
-    REFERENCES public.contacts(id, organization_id) ON DELETE CASCADE,
+  CONSTRAINT contact_phone_contact_org_fk FOREIGN KEY (organization_id, contact_id)
+    REFERENCES public.contacts(organization_id, id) ON DELETE CASCADE,
   CONSTRAINT contact_phone_type_nonempty CHECK (BTRIM(phone_type) <> ''),
   CONSTRAINT contact_phone_number_nonempty CHECK (BTRIM(phone_number) <> '')
 );
@@ -60,8 +57,8 @@ BEGIN
   ) THEN
     ALTER TABLE public.contact_email_addresses
       ADD CONSTRAINT contact_email_contact_org_fk
-      FOREIGN KEY (contact_id, organization_id)
-      REFERENCES public.contacts(id, organization_id) ON DELETE CASCADE;
+      FOREIGN KEY (organization_id, contact_id)
+      REFERENCES public.contacts(organization_id, id) ON DELETE CASCADE;
   END IF;
 END $block$;
 
@@ -75,7 +72,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS contact_email_addresses_one_primary_idx
 
 -- Backfill legacy primary and WhatsApp numbers without deleting or overwriting source fields.
 INSERT INTO public.contact_phone_numbers
-  (contact_id, organization_id, phone_type, phone_number, is_primary, whatsapp_enabled)
+  (contact_id, organization_id, phone_type, phone_number, is_primary, is_whatsapp)
 SELECT c.id, c.organization_id, 'mobile', BTRIM(c.primary_phone),
        NOT EXISTS (SELECT 1 FROM public.contact_phone_numbers p0 WHERE p0.organization_id=c.organization_id AND p0.contact_id=c.id AND p0.is_primary=TRUE), FALSE
   FROM public.contacts c
