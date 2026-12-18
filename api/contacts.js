@@ -273,12 +273,24 @@ export default async function handler(req, res) {
   try {
     const context = await getTenantContext(req);
     const isIdentityRequest = String(req.query?.resource || '') === 'identity';
-    const requiredPermission = isIdentityRequest
-      ? (req.method === 'GET' ? 'contacts.view' : 'contacts.update')
-      : req.method === 'GET' ? 'contacts.view'
-      : req.method === 'POST' ? 'contacts.create'
-      : req.method === 'PUT' ? 'contacts.update' : 'contacts.delete';
-    requirePermission(context, requiredPermission);
+    if (isIdentityRequest) {
+      const identityKind = String(req.query?.kind || req.body?.kind || 'overview');
+      if (req.method === 'GET') {
+        requirePermission(context, 'contacts.view');
+        if (['overview','bank','bank-accounts'].includes(identityKind)) requirePermission(context, 'finance.view');
+      } else if (identityKind === 'bank-account' && req.method === 'POST') {
+        requirePermission(context, 'finance.create');
+      } else if (identityKind.startsWith('bank-')) {
+        requirePermission(context, 'finance.manage');
+      } else {
+        requirePermission(context, 'contacts.update');
+      }
+    } else {
+      const requiredPermission = req.method === 'GET' ? 'contacts.view'
+        : req.method === 'POST' ? 'contacts.create'
+        : req.method === 'PUT' ? 'contacts.update' : 'contacts.delete';
+      requirePermission(context, requiredPermission);
+    }
 
     client = await pool.connect();
     if (isIdentityRequest) {
