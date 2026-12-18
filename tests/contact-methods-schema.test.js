@@ -61,3 +61,10 @@ test('Contacts 360 inline JavaScript parses after the dynamic method editor chan
   assert.ok(scripts.length > 0);
   for (const script of scripts) new Script(script);
 });
+
+test('legacy contact columns reflect explicitly primary methods rather than array position', async () => {
+  const api = await readFile(new URL('../api/contacts.js', import.meta.url), 'utf8');
+  assert.match(api, /find\(phone => phone\?\.isPrimary\)/);
+  assert.match(api, /find\(phone => phone\?\.whatsappEnabled/);
+  assert.match(api, /find\(email => email\?\.isPrimary\)/);
+});
