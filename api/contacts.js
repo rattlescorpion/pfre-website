@@ -104,36 +104,45 @@ function normalizeEmail(email) {
   };
 }
 async function replaceContactMethods(client, organizationId, contactId, contact) {
-  const phones = (contact.phones || []).map(normalizePhone);
-  const emails = (contact.emails || []).map(normalizeEmail);
-  if (phones.some(value => !value) || emails.some(value => !value)) {
-    const error = new Error('CONTACT_METHOD_INVALID');
-    error.statusCode = 400;
-    throw error;
-  }
-  await client.query(
-    'DELETE FROM contact_phone_numbers WHERE organization_id=$1 AND contact_id=$2',
-    [organizationId, contactId]
-  );
-  await client.query(
-    'DELETE FROM contact_email_addresses WHERE organization_id=$1 AND contact_id=$2',
-    [organizationId, contactId]
-  );
-  for (const phone of phones) {
+  if (Array.isArray(contact.phones)) {
+    const phones = contact.phones.map(normalizePhone);
+    if (phones.some(value => !value)) {
+      const error = new Error('CONTACT_METHOD_INVALID');
+      error.statusCode = 400;
+      throw error;
+    }
     await client.query(
-      `INSERT INTO contact_phone_numbers
-        (organization_id, contact_id, phone_type, country_code, phone_number, extension, label, is_primary, whatsapp_enabled)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-      [organizationId, contactId, phone.type, phone.countryCode, phone.number, phone.extension, phone.label, phone.isPrimary, phone.whatsappEnabled]
+      'DELETE FROM contact_phone_numbers WHERE organization_id=$1 AND contact_id=$2',
+      [organizationId, contactId]
     );
+    for (const phone of phones) {
+      await client.query(
+        `INSERT INTO contact_phone_numbers
+          (organization_id, contact_id, phone_type, country_code, phone_number, extension, label, is_primary, whatsapp_enabled)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        [organizationId, contactId, phone.type, phone.countryCode, phone.number, phone.extension, phone.label, phone.isPrimary, phone.whatsappEnabled]
+      );
+    }
   }
-  for (const email of emails) {
+  if (Array.isArray(contact.emails)) {
+    const emails = contact.emails.map(normalizeEmail);
+    if (emails.some(value => !value)) {
+      const error = new Error('CONTACT_METHOD_INVALID');
+      error.statusCode = 400;
+      throw error;
+    }
     await client.query(
-      `INSERT INTO contact_email_addresses
-        (organization_id, contact_id, email_address, email_type, label, is_primary, is_active)
-       VALUES ($1,$2,$3,$4,$5,$6,TRUE)`,
-      [organizationId, contactId, email.address, email.type, email.label, email.isPrimary]
+      'DELETE FROM contact_email_addresses WHERE organization_id=$1 AND contact_id=$2',
+      [organizationId, contactId]
     );
+    for (const email of emails) {
+      await client.query(
+        `INSERT INTO contact_email_addresses
+          (organization_id, contact_id, email_address, email_type, label, is_primary, is_active)
+         VALUES ($1,$2,$3,$4,$5,$6,TRUE)`,
+        [organizationId, contactId, email.address, email.type, email.label, email.isPrimary]
+      );
+    }
   }
 }
 async function attachContactMethods(client, organizationId, contacts) {
