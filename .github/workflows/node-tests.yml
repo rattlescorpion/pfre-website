@@ -21,6 +21,10 @@ jobs:
         run: npm test
       - name: Check tenant-scoped API syntax
         run: |
+          node --check api/auth/[action].js
+          node --check lib/auth-login.js
+          node --check lib/auth/password-flow.js
+          node --check api/contacts.js
           node --check api/projects.js
           node --check api/project-configurations.js
           node --check api/project-land-references.js
