@@ -6,6 +6,7 @@ import legacyContactsHandler from '../lib/legacy-contacts-handler.js';
 import { getPool } from '../lib/db/pool.js';
 import { getTenantContext } from '../lib/auth/tenant-context.js';
 import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
+import { handleContactIdentity } from '../lib/contact-identity-handler.js';
 
 const pool = getPool();
 const defaultOrigins = [
@@ -261,12 +262,18 @@ export default async function handler(req, res) {
   let client;
   try {
     const context = await getTenantContext(req);
-    const requiredPermission = req.method === 'GET' ? 'contacts.view'
+    const isIdentityRequest = String(req.query?.resource || '') === 'identity';
+    const requiredPermission = isIdentityRequest
+      ? (req.method === 'GET' ? 'contacts.view' : 'contacts.update')
+      : req.method === 'GET' ? 'contacts.view'
       : req.method === 'POST' ? 'contacts.create'
       : req.method === 'PUT' ? 'contacts.update' : 'contacts.delete';
     requirePermission(context, requiredPermission);
 
     client = await pool.connect();
+    if (isIdentityRequest) {
+      return await handleContactIdentity(req, res, client, context);
+    }
     if (req.method === 'GET') {
       const result = await client.query(
         'SELECT * FROM contacts WHERE organization_id=$1 ORDER BY display_name ASC',
