@@ -25,7 +25,7 @@
   function createProjectCardHtml(project) {
     const primaryImg = (project.images && project.images[0]) || '/images/og-banner.jpg';
     const detailUrl = `project-detail.html?slug=${encodeURIComponent(project.slug || project.id)}`;
-    const phone = window.PFRE_CONFIG ? window.PFRE_CONFIG.BRAND.phone : '+919326990050';
+    const phone = window.PFRE_CONFIG ? window.PFRE_CONFIG.BRAND.phone : '+919619230958';
     const whatsappText = encodeURIComponent(`Hello, I am interested in ${project.title} by ${project.developer} at ${project.location}. Please share floor plans and brochure.`);
 
     return `
