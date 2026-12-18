@@ -243,7 +243,7 @@
       await api(recordId?'PUT':'POST',kind,{...body,...(recordId?{id:recordId}:{})});
       form.reset();
       form.querySelector('[name="id"]').value='';
-      if(kind==='bank-account') form.querySelector('[name="accountNumber"]').required=true;
+      if(kind==='bank-account') { form.querySelector('[name="accountNumber"]').required=true;form.querySelector('[name="holderType"]').disabled=false;form.querySelector('[name="holderId"]').disabled=false; }
       await load();
       message(recordId?'Record updated successfully.':'Record saved successfully.','ok');
     } catch(error) { message(error.message,'error'); }
@@ -332,6 +332,8 @@
       set('verificationStatus',record.verification_status);
       set('notes',record.notes);
       form.querySelector('[name="accountNumber"]').required=false;
+      form.querySelector('[name="holderType"]').disabled=true;
+      form.querySelector('[name="holderId"]').disabled=true;
       toggleEntity(form,'holderType','holderId');
     }
     const bank=kind==='bank-account';
