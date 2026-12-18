@@ -13,15 +13,15 @@
 <div class="shell">
 <header class="top"><div class="brand">OMNI 360°<small>PROPERTY FINDER REAL ESTATE · CONTROLLED IMPORTS</small></div><nav class="nav"><a href="/contacts.html">Contacts 360°</a><a href="/crm.html">Workspace</a><button class="btn" type="button" onclick="window.pfreLogout?.()">Sign out</button></nav></header>
 <main>
-<h1>Import review</h1><p class="muted">Stage a selected Android Contacts VCF or personal WhatsApp TXT export. Nothing is written to Contacts 360° until you take an explicit review action.</p>
+<h1>Import review</h1><p class="muted">Stage a Google Contacts CSV, Android Contacts VCF or personal WhatsApp TXT export. Nothing is written to Contacts 360° until you take an explicit review action.</p>
 <section class="panel">
 <h2>Stage an export</h2>
 <div class="grid">
-<div class="field"><label for="sourceType">Source</label><select id="sourceType"><option value="android_contacts_vcf">Android Contacts (VCF)</option><option value="personal_whatsapp_export">Personal WhatsApp chat (TXT)</option></select></div>
-<div class="field"><label for="sourceFile">Choose export file</label><input id="sourceFile" type="file" accept=".vcf,.vcard,.txt,text/vcard,text/plain"></div>
+<div class="field"><label for="sourceType">Source</label><select id="sourceType"><option value="google_contacts_csv">Google Contacts (CSV)</option><option value="android_contacts_vcf">Android Contacts (VCF)</option><option value="personal_whatsapp_export">Personal WhatsApp chat (TXT)</option></select></div>
+<div class="field"><label for="sourceFile">Choose export file</label><input id="sourceFile" type="file" accept=".csv,.vcf,.vcard,.txt,text/csv,text/vcard,text/plain"></div>
 </div>
 <div class="actions"><button id="stageButton" class="btn primary" type="button">Stage encrypted for review</button></div>
-<div class="muted">Maximum file size: 4 MB. Raw file content is encrypted before storage. The dedicated Preview encryption key must be configured.</div>
+<div class="muted">Maximum file size: 20 MB. CSV files are split into smaller encrypted batches. Raw file content is encrypted before storage. The dedicated Preview encryption key must be configured.</div>
 </section>
 <section class="panel">
 <div class="item-head"><div><h2>Import batches</h2><p class="muted">Select a batch to inspect its review items.</p></div><button id="refreshBatches" class="btn" type="button">Refresh</button></div>
@@ -63,12 +63,13 @@ function renderItems(){
  if(!batchItems.length){$('items').innerHTML='<div class="empty">This batch has no review items.</div>';return;}
  $('items').innerHTML=batchItems.map(item=>{
   const preview=item.safe_preview||{},name=preview.displayName||preview.senderLabel||'Imported item';
+  const duplicateInImport=Boolean(item.match_signals?.duplicateInImport);
   const candidates=Array.isArray(item.candidate_contacts)?item.candidate_contacts:[];
   let controls='';
-  if(['staged','needs_review'].includes(item.review_status))controls+='<button class="btn primary" data-action="approve" data-item="'+escapeHtml(item.id)+'">Approve</button><button class="btn danger" data-action="reject" data-item="'+escapeHtml(item.id)+'">Reject</button>';
+  if(['staged','needs_review'].includes(item.review_status))controls+=(duplicateInImport?'':'<button class="btn primary" data-action="approve" data-item="'+escapeHtml(item.id)+'">Approve</button>')+'<button class="btn danger" data-action="reject" data-item="'+escapeHtml(item.id)+'">Reject</button>';
   if(item.source_item_type==='contact'&&item.review_status==='approved'&&!candidates.length)controls+='<button class="btn primary" data-action="commit" data-item="'+escapeHtml(item.id)+'">Create new Contact 360°</button>';
   const candidateHtml=candidates.length?'<div class="candidates"><strong>Possible existing contacts — link only, no merge:</strong>'+candidates.map(contact=>'<button class="btn" data-action="link_existing" data-item="'+escapeHtml(item.id)+'" data-contact="'+escapeHtml(contact.id)+'">Link to '+escapeHtml(contact.displayName||contact.id)+'</button>').join('')+'</div>':'';
-  const matchNote=candidates.length?'<div class="status warning">Possible duplicate. Select the correct existing record to link this import item. This does not overwrite or merge contact fields.</div>':'';
+  const matchNote=(duplicateInImport?'<div class="status warning">Repeated phone number or email inside this uploaded file. Review against the earlier row and reject this duplicate if appropriate.</div>':'')+(candidates.length?'<div class="status warning">Possible duplicate. Select the correct existing record to link this import item. This does not overwrite or merge contact fields.</div>':'');
   return '<article class="item"><div class="item-head"><div><h3>'+escapeHtml(name)+'</h3><div class="muted">'+escapeHtml(item.source_item_type)+' · '+escapeHtml(preview.organization||preview.kind||'')+'</div></div><span class="pill">'+escapeHtml(item.review_status)+'</span></div>'+matchNote+candidateHtml+'<div class="actions">'+controls+'</div></article>';
  }).join('');
  $('items').querySelectorAll('[data-action]').forEach(button=>button.addEventListener('click',()=>review(button)));
@@ -87,15 +88,41 @@ async function review(button){
  try{const result=await request(endpoint,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});status(result.message||'Review action saved.');await loadBatch(selectedBatch);await loadBatches();}
  catch(error){status(error.message);button.disabled=false;}
 }
+function splitCsvRecords(text){
+ const rows=[];let start=0,quoted=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(ch==='"'){if(quoted&&text[i+1]==='"'){i++;continue;}quoted=!quoted;}
+  else if(!quoted&&(ch==='\n'||ch==='\r')){rows.push(text.slice(start,i));if(ch==='\r'&&text[i+1]==='\n')i++;start=i+1;}
+ }
+ if(start<text.length)rows.push(text.slice(start));
+ return rows.filter((row,index)=>index===0||row.trim()!=='');
+}
 $('stageButton').addEventListener('click',async()=>{
- const file=$('sourceFile').files[0];if(!file){status('Choose a VCF or TXT export first.');return;}
- if(file.size>4*1024*1024){status('The selected file exceeds the 4 MB limit.');return;}
+ const file=$('sourceFile').files[0];if(!file){status('Choose an export file first.');return;}
+ if(file.size>20*1024*1024){status('The selected file exceeds the 20 MB limit.');return;}
  const sourceType=$('sourceType').value;
- const valid=sourceType==='android_contacts_vcf'?/\.(vcf|vcard)$/i.test(file.name):/\.txt$/i.test(file.name);
- if(!valid){status(sourceType==='android_contacts_vcf'?'Select a .vcf or .vcard file.':'Select a .txt WhatsApp export.');return;}
+ const valid=sourceType==='google_contacts_csv'?/\.csv$/i.test(file.name):sourceType==='android_contacts_vcf'?/\.(vcf|vcard)$/i.test(file.name):/\.txt$/i.test(file.name);
+ if(!valid){status(sourceType==='google_contacts_csv'?'Select a .csv Google Contacts export.':sourceType==='android_contacts_vcf'?'Select a .vcf or .vcard file.':'Select a .txt WhatsApp export.');return;}
  const button=$('stageButton');button.disabled=true;
- try{const rawText=await file.text();const result=await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceType,fileName:file.name,rawText})});status(result.message||'Export staged.');if(result.batch?.id)await loadBatch(result.batch.id);await loadBatches();}
- catch(error){status(error.message);}
+ try{
+  const rawText=await file.text();
+  if(sourceType==='google_contacts_csv'){
+   const records=splitCsvRecords(rawText);if(records.length<2)throw new Error('The CSV has no contact rows.');
+   const header=records[0],dataRows=records.slice(1),chunkSize=1200;let lastBatch='';
+   for(let offset=0;offset<dataRows.length;offset+=chunkSize){
+    const chunkText=header+'\r\n'+dataRows.slice(offset,offset+chunkSize).join('\r\n');
+    const result=await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceType,fileName:file.name,rawText:chunkText})});
+    if(result.batch?.id)lastBatch=result.batch.id;
+    status('Staged CSV batch '+(Math.floor(offset/chunkSize)+1)+' of '+Math.ceil(dataRows.length/chunkSize)+' · '+Math.min(offset+chunkSize,dataRows.length)+' of '+dataRows.length+' rows.');
+   }
+   if(lastBatch)await loadBatch(lastBatch);
+   await loadBatches();status('CSV staging finished. Review every batch before creating contacts.');
+  }else{
+   const result=await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceType,fileName:file.name,rawText})});
+   status(result.message||'Export staged.');if(result.batch?.id)await loadBatch(result.batch.id);await loadBatches();
+  }
+ }catch(error){status(error.message);}
  finally{button.disabled=false;}
 });
 $('refreshBatches').addEventListener('click',loadBatches);
