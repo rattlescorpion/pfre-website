@@ -106,7 +106,7 @@ function normalizeEmail(email) {
 async function replaceContactMethods(client, organizationId, contactId, contact) {
   if (Array.isArray(contact.phones)) {
     const phones = contact.phones.map(normalizePhone);
-    if (phones.some(value => !value)) {
+    if (phones.some(value => !value) || phones.filter(value => value?.isPrimary).length > 1) {
       const error = new Error('CONTACT_METHOD_INVALID');
       error.statusCode = 400;
       throw error;
@@ -126,7 +126,7 @@ async function replaceContactMethods(client, organizationId, contactId, contact)
   }
   if (Array.isArray(contact.emails)) {
     const emails = contact.emails.map(normalizeEmail);
-    if (emails.some(value => !value)) {
+    if (emails.some(value => !value) || emails.filter(value => value?.isPrimary).length > 1) {
       const error = new Error('CONTACT_METHOD_INVALID');
       error.statusCode = 400;
       throw error;
