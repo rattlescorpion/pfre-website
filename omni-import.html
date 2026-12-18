@@ -109,10 +109,13 @@ $('stageButton').addEventListener('click',async()=>{
   const rawText=await file.text();
   if(sourceType==='google_contacts_csv'){
    const records=splitCsvRecords(rawText);if(records.length<2)throw new Error('The CSV has no contact rows.');
+   if(!globalThis.crypto?.subtle)throw new Error('Secure browser hashing is unavailable. Open this page over HTTPS and try again.');
+   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(rawText));
+   const sourceGroupHash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
    const header=records[0],dataRows=records.slice(1),chunkSize=1200;let lastBatch='';
    for(let offset=0;offset<dataRows.length;offset+=chunkSize){
     const chunkText=header+'\r\n'+dataRows.slice(offset,offset+chunkSize).join('\r\n');
-    const result=await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceType,fileName:file.name,rawText:chunkText,rowOffset:offset})});
+    const result=await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceType,fileName:file.name,rawText:chunkText,rowOffset:offset,sourceGroupHash})});
     if(result.batch?.id)lastBatch=result.batch.id;
     status('Staged CSV batch '+(Math.floor(offset/chunkSize)+1)+' of '+Math.ceil(dataRows.length/chunkSize)+' · '+Math.min(offset+chunkSize,dataRows.length)+' of '+dataRows.length+' rows.');
    }
