@@ -72,7 +72,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS contact_email_addresses_one_primary_idx
 -- Backfill legacy primary and WhatsApp numbers without deleting or overwriting source fields.
 INSERT INTO public.contact_phone_numbers
   (contact_id, organization_id, phone_type, phone_number, is_primary, whatsapp_enabled)
-SELECT c.id, c.organization_id, 'mobile', BTRIM(c.primary_phone), TRUE, FALSE
+SELECT c.id, c.organization_id, 'mobile', BTRIM(c.primary_phone),
+       NOT EXISTS (SELECT 1 FROM public.contact_phone_numbers p0 WHERE p0.organization_id=c.organization_id AND p0.contact_id=c.id AND p0.is_primary=TRUE), FALSE
   FROM public.contacts c
  WHERE c.organization_id IS NOT NULL
    AND NULLIF(BTRIM(c.primary_phone), '') IS NOT NULL
