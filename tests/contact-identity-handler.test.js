@@ -94,3 +94,22 @@ test('identity deactivation retains records through status and validity fields',
     else process.env.PFRE_CONTACT_IDENTITY_ENABLED=previous;
   }
 });
+
+test('SIM and assignment date validation rejects impossible calendar dates before database writes', async () => {
+  const previous=process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+  process.env.PFRE_CONTACT_IDENTITY_ENABLED='true';
+  const res=response();
+  let calls=0;
+  try {
+    await handleContactIdentity({
+      method:'POST',query:{kind:'phone-assignment'},
+      body:{contactPhoneNumberId:'21',assignedContactId:'person-1',assignedCompanyId:null,validFrom:'2026-02-31'}
+    },res,{query:async()=>{calls++;return {rows:[{id:'1'}],rowCount:1};}},{organizationId:'org'});
+    assert.equal(res.statusCode,400);
+    assert.match(res.payload.error,/real calendar date/i);
+    assert.equal(calls,0);
+  } finally {
+    if(previous===undefined) delete process.env.PFRE_CONTACT_IDENTITY_ENABLED;
+    else process.env.PFRE_CONTACT_IDENTITY_ENABLED=previous;
+  }
+});
