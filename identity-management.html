@@ -158,7 +158,7 @@
       let values=[];
       if(type==='contacts') values=data.contacts.map(x=>[x.id,x.display_name]);
       if(type==='companies') values=data.companies.map(x=>[x.id,x.display_name]);
-      if(type==='phones') values=data.contactPhones.map(x=>[x.id,(x.country_calling_code||'')+' '+x.phone_number+' · '+(x.phone_type||'phone')]);
+      if(type==='phones') values=data.contactPhones.map(x=>[x.id,(x.country_code||'')+' '+x.phone_number+' · '+(x.phone_type||'phone')]);
       if(type==='emails') values=data.contactEmails.map(x=>[x.id,x.email_address+' · '+(x.email_type||'email')]);
       const first=select.querySelector('option[value=""]')?.outerHTML || '<option value="">Choose…</option>';
       select.innerHTML=first+values.map(x=>option(x[0],x[1])).join('');
