@@ -26,5 +26,5 @@ test('identity management page does not offer raw account-number retrieval or cr
   assert.doesNotMatch(html,/decryptIdentityValue|showFullAccountNumber|accountPassword|accountPin|cvv/i);
   assert.match(html,/masked_account_number/);
   assert.match(html,/data-edit-kind/);
-  assert.match(html,/api(recordId\?'PUT':'POST'/);
+  assert.ok(html.includes("api(recordId?'PUT':'POST'"));
 });
