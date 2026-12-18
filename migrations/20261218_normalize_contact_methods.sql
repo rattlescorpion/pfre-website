@@ -2,7 +2,7 @@
 -- Additive and idempotent. Existing contacts columns remain in place for backward compatibility.
 BEGIN;
 
-DO $block$block$
+DO $block$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
