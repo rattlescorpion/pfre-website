@@ -22,8 +22,8 @@
 
   const BRAND = {
     name: configuredBrand.name || 'Property Finder Real Estate',
-    phone: configuredBrand.phone || '+919326990050',
-    displayPhone: configuredBrand.displayPhone || configuredBrand.phone || '+919326990050',
+    phone: configuredBrand.phone || '+919619230958',
+    displayPhone: configuredBrand.displayPhone || configuredBrand.phone || '+919619230958',
     email: configuredBrand.email || 'propertyfinderre@gmail.com',
     address: addressParts.length
       ? addressParts.join(', ')
