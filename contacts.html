@@ -586,7 +586,8 @@
         const options = isPhone ? PHONE_METHOD_TYPES : EMAIL_METHOD_TYPES;
         container.innerHTML = rows.map((method, index) => {
           const type = String(method.type || (isPhone ? 'Mobile' : 'Personal'));
-          const selector = options.map(option => '<option value="' + escapeHTML(option) + '"' + (option.toLowerCase() === type.toLowerCase() ? ' selected' : '') + '>' + escapeHTML(option) + '</option>').join('');
+          const customOption = options.some(option => option.toLowerCase() === type.toLowerCase()) ? '' : '<option value="' + escapeHTML(type) + '" selected>' + escapeHTML(type) + '</option>';
+          const selector = customOption + options.map(option => '<option value="' + escapeHTML(option) + '"' + (option.toLowerCase() === type.toLowerCase() ? ' selected' : '') + '>' + escapeHTML(option) + '</option>').join('');
           const value = isPhone ? method.number : method.address;
           return '<div class="d-grid grid-cols-2 gap-2 mb-2" data-method-row="' + kind + '">' +
             '<select class="form-control" data-method-type aria-label="' + kind + ' type">' + selector + '</select>' +
