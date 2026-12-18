@@ -96,7 +96,7 @@ async function readFromGitHub(limit) {
   const token = process.env.GITHUB_TOKEN;
   const owner = process.env.REPO_OWNER || 'rattlescorpion';
   const repo = process.env.REPO_NAME || 'pfre-website';
-  const branch = process.env.GITHUB_BRANCH || process.env.VERCEL_GIT_COMMIT_REF || 'main';
+  const branch = process.env.VERCEL_GIT_COMMIT_REF || process.env.GITHUB_BRANCH || 'main';
 
   const url =
     `https://api.github.com/repos/${encodeURIComponent(owner)}/` +
@@ -244,6 +244,8 @@ export default async function handler(req, res) {
       ]);
       githubProperties = githubResult.status === 'fulfilled' ? githubResult.value : [];
       databaseProperties = databaseResult.status === 'fulfilled' ? databaseResult.value : [];
+      if (githubResult.status === 'rejected') console.error('GitHub property source unavailable:', githubResult.reason?.message || 'Unknown error');
+      if (databaseResult.status === 'rejected') console.error('Database property source unavailable:', databaseResult.reason?.message || 'Unknown error');
       if (githubResult.status === 'rejected' && databaseResult.status === 'rejected') {
         throw new Error('Both public property sources are unavailable.');
       }
