@@ -301,6 +301,8 @@
         <a href="/admin.html" class="sb-item">&#128202; dashboard</a>
         <a href="/crm.html" class="sb-item">&#128101; crm leads</a>
         <a href="/contacts.html" class="sb-item active">&#128214; phonebook</a>
+        <a href="/companies.html" class="sb-item">&#127970; Companies 360°</a>
+        <a href="/identity-management.html" class="sb-item">&#128179; SIM &amp; bank identity</a>
         <a href="/quick-guide.html" class="sb-item">&#128214; quick guide</a>
         <a href="/inventory.html" class="sb-item">&#127968; inventory</a>
         <a href="/schedule.html" class="sb-item">&#128197; inspection calendar</a>
@@ -417,23 +419,25 @@
           </div>
         </div>
 
-        <!-- Phone and Email -->
-        <div class="d-grid grid-cols-2 gap-4 mb-3">
-          <div class="form-group">
-            <label class="form-label" for="cPhonePrimary">primary mobile phone *</label>
-            <input type="tel" id="cPhonePrimary" class="form-control" required placeholder="+91 98XXX XXXXX">
+        <!-- Centralised, repeatable phone and email collections -->
+        <div class="form-group mb-3">
+          <div class="d-flex align-items-center justify-between mb-2">
+            <label class="form-label mb-0">phone numbers *</label>
+            <button type="button" class="btn btn-outline btn-sm" id="addPhoneMethodBtn">+ Add phone</button>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="cPhoneAlt">alternate phone</label>
-            <input type="tel" id="cPhoneAlt" class="form-control" placeholder="Secondary number or landline">
+          <div id="phoneMethodsList" class="d-grid gap-2"></div>
+          <small class="text-muted">Add mobile, WhatsApp, landline, office, extension, toll-free, customer-care, emergency and other numbers. Mark one primary.</small>
+        </div>
+        <div class="form-group mb-3">
+          <div class="d-flex align-items-center justify-between mb-2">
+            <label class="form-label mb-0">email addresses</label>
+            <button type="button" class="btn btn-outline btn-sm" id="addEmailMethodBtn">+ Add email</button>
           </div>
+          <div id="emailMethodsList" class="d-grid gap-2"></div>
+          <small class="text-muted">Add personal, work, office, support, billing, accounts and other email addresses. Mark one primary.</small>
         </div>
 
         <div class="d-grid grid-cols-2 gap-4 mb-3">
-          <div class="form-group">
-            <label class="form-label" for="cEmail">email address</label>
-            <input type="email" id="cEmail" class="form-control" placeholder="name@domain.com">
-          </div>
           <div class="form-group">
             <label class="form-label" for="cCategory">stakeholder role *</label>
             <select id="cCategory" class="form-control">
@@ -573,6 +577,45 @@
         return 'buyer';
       }
 
+      const PHONE_METHOD_TYPES = ['Mobile','WhatsApp','Landline','Office','Extension','Toll Free','Customer Care','Emergency Contact','Fax','Home','Other'];
+      const EMAIL_METHOD_TYPES = ['Personal','Work','Office','Support','Customer Care','Billing','Accounts','Emergency','Other'];
+      function renderMethodRows(kind, methods = []) {
+        const isPhone = kind === 'phone';
+        const container = $(isPhone ? 'phoneMethodsList' : 'emailMethodsList');
+        if (!container) return;
+        const values = Array.isArray(methods) ? methods : [];
+        const rows = values.length ? values : (isPhone ? [{type:'Mobile',number:'',isPrimary:true}] : []);
+        const options = isPhone ? PHONE_METHOD_TYPES : EMAIL_METHOD_TYPES;
+        container.innerHTML = rows.map((method, index) => {
+          const type = String(method.type || (isPhone ? 'Mobile' : 'Personal'));
+          const customOption = options.some(option => option.toLowerCase() === type.toLowerCase()) ? '' : '<option value="' + escapeHTML(type) + '" selected>' + escapeHTML(type) + '</option>';
+          const selector = customOption + options.map(option => '<option value="' + escapeHTML(option) + '"' + (option.toLowerCase() === type.toLowerCase() ? ' selected' : '') + '>' + escapeHTML(option) + '</option>').join('');
+          const value = isPhone ? method.number : method.address;
+          return '<div class="d-grid grid-cols-2 gap-2 mb-2" data-method-row="' + kind + '">' +
+            '<select class="form-control" data-method-type aria-label="' + kind + ' type">' + selector + '</select>' +
+            '<input class="form-control" data-method-value type="' + (isPhone ? 'tel' : 'email') + '" maxlength="' + (isPhone ? '40' : '254') + '" placeholder="' + (isPhone ? 'Phone number' : 'name@domain.com') + '" value="' + escapeHTML(value || '') + '">' +
+            (isPhone ? '<input class="form-control" data-method-country placeholder="Country code (e.g. +91)" maxlength="8" value="' + escapeHTML(method.countryCode || '') + '">' +
+              '<input class="form-control" data-method-extension placeholder="Extension" maxlength="20" value="' + escapeHTML(method.extension || '') + '">' : '') +
+            '<input class="form-control" data-method-label placeholder="Label (optional)" maxlength="100" value="' + escapeHTML(method.label || '') + '">' +
+            '<div class="d-flex align-items-center gap-2"><label class="form-label mb-0"><input type="radio" name="' + (isPhone ? 'primaryPhoneMethod' : 'primaryEmailMethod') + '" data-method-primary ' + (method.isPrimary ? 'checked' : '') + '> Primary</label>' +
+            '<button type="button" class="btn btn-outline btn-sm" data-remove-method aria-label="Remove ' + kind + '">Remove</button></div></div>';
+        }).join('');
+      }
+      function readMethodRows(kind) {
+        const container = $(kind === 'phone' ? 'phoneMethodsList' : 'emailMethodsList');
+        if (!container) return [];
+        return Array.from(container.querySelectorAll('[data-method-row]')).map(row => {
+          const type = row.querySelector('[data-method-type]')?.value || (kind === 'phone' ? 'Mobile' : 'Personal');
+          const value = row.querySelector('[data-method-value]')?.value.trim() || '';
+          const result = {
+            type,
+            ...(kind === 'phone' ? { number: value, countryCode: row.querySelector('[data-method-country]')?.value.trim() || '', extension: row.querySelector('[data-method-extension]')?.value.trim() || '', whatsappEnabled: type.toLowerCase() === 'whatsapp' } : { address: value.toLowerCase() }),
+            label: row.querySelector('[data-method-label]')?.value.trim() || '',
+            isPrimary: row.querySelector('[data-method-primary]')?.checked === true
+          };
+          return result;
+        }).filter(method => kind === 'phone' ? method.number : method.address);
+      }
       function fromApi(contact) {
         const name = contact?.name || {};
         const phones = Array.isArray(contact?.phones) ? contact.phones : [];
@@ -585,9 +628,11 @@
           id: String(contact?.id || ''),
           firstName: String(name.firstName || parts.shift() || ''),
           lastName: String(name.lastName || parts.join(' ') || ''),
+          phones,
+          emails,
           phonePrimary: String(phones.find(p => p && p.isPrimary)?.number || phones[0]?.number || ''),
-          phoneAlt: String(phones.find(p => p && !p.isPrimary && p.type !== 'WhatsApp')?.number || ''),
-          email: String(emails.find(e => e && (e.type === 'Primary' || e.isPrimary))?.address || emails[0]?.address || ''),
+          phoneAlt: String(phones.find(p => p && !p.isPrimary)?.number || ''),
+          email: String(emails.find(e => e && e.isPrimary)?.address || emails[0]?.address || ''),
           category: normalizeCategory(contact),
           locality: String(rems.pfreLocality || address.city || 'Other Area'),
           building: String(rems.pfreBuilding || address.building || ''),
@@ -608,10 +653,8 @@
         const firstName = item.firstName.trim();
         const lastName = item.lastName.trim();
         const displayName = [firstName, lastName].filter(Boolean).join(' ');
-        const phones = [];
-        if (item.phonePrimary.trim()) phones.push({ type: 'Mobile', number: item.phonePrimary.trim(), isPrimary: true });
-        if (item.phoneAlt.trim()) phones.push({ type: 'Alternate', number: item.phoneAlt.trim(), isPrimary: false });
-        const emails = item.email.trim() ? [{ type: 'Primary', address: item.email.trim(), isPrimary: true }] : [];
+        const phones = Array.isArray(item.phones) ? item.phones : [];
+        const emails = Array.isArray(item.emails) ? item.emails : [];
         const addresses = [{
           ...(base.addresses && base.addresses[0] ? base.addresses[0] : {}),
           type: 'Residence',
@@ -756,9 +799,8 @@
                   <div>${getCategoryBadge(item.category)}</div>
                 </div>
                 <div class="p-2 bg-secondary rounded mb-3 text-xs">
-                  <div class="d-flex justify-between py-1"><span class="text-muted">mobile phone</span>${item.phonePrimary ? '<a href="tel:' + escapeHTML(item.phonePrimary) + '" class="fw-bold text-blue">' + escapeHTML(item.phonePrimary) + '</a>' : '<span>—</span>'}</div>
-                  ${item.phoneAlt ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">alternate</span><a href="tel:' + escapeHTML(item.phoneAlt) + '" class="text-text">' + escapeHTML(item.phoneAlt) + '</a></div>' : ''}
-                  ${item.email ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">email</span><a href="mailto:' + escapeHTML(item.email) + '" class="text-text text-truncate" style="max-width:160px;">' + escapeHTML(item.email) + '</a></div>' : ''}
+                  ${(item.phones || []).map(phone => '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">' + escapeHTML(phone.type || 'Phone') + '</span><a href="tel:' + escapeHTML(phone.number) + '" class="text-text">' + escapeHTML(phone.number) + (phone.extension ? ' ext. ' + escapeHTML(phone.extension) : '') + '</a></div>').join('') || '<div class="py-1 text-muted">No phone numbers</div>'}
+                  ${(item.emails || []).map(email => '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">' + escapeHTML(email.type || 'Email') + '</span><a href="mailto:' + escapeHTML(email.address) + '" class="text-text text-truncate" style="max-width:160px;">' + escapeHTML(email.address) + '</a></div>').join('')}
                   ${item.unitDetails ? '<div class="d-flex justify-between py-1 border-top"><span class="text-muted">unit / flat</span><span class="fw-bold text-text">' + escapeHTML(item.unitDetails) + '</span></div>' : ''}
                 </div>
                 ${item.notes ? '<p class="text-xxs text-muted mb-3" style="font-style:italic;">&#8220;' + escapeHTML(item.notes) + '&#8221;</p>' : ''}
@@ -807,9 +849,8 @@
         $('contactModalTitle').textContent = 'edit contact record';
         $('cFirstName').value = contact.firstName;
         $('cLastName').value = contact.lastName;
-        $('cPhonePrimary').value = contact.phonePrimary;
-        $('cPhoneAlt').value = contact.phoneAlt;
-        $('cEmail').value = contact.email;
+        renderMethodRows('phone', contact.phones);
+        renderMethodRows('email', contact.emails);
         $('cCategory').value = contact.category;
         $('cLocality').value = contact.locality;
         $('cBuilding').value = contact.building;
@@ -850,10 +891,11 @@
           showMessage('There are no server-backed contacts to export.', 'info');
           return;
         }
-        const headers = ['ContactID', 'FirstName', 'LastName', 'PrimaryPhone', 'AltPhone', 'Email', 'Role', 'Locality', 'Building', 'Unit', 'Notes'];
+        const headers = ['ContactID', 'FirstName', 'LastName', 'PrimaryPhone', 'AltPhone', 'AllPhoneNumbers', 'Email', 'AllEmailAddresses', 'Role', 'Locality', 'Building', 'Unit', 'Notes'];
         const rows = contacts.map(c => [
-          c.id, c.firstName, c.lastName, c.phonePrimary, c.phoneAlt, c.email,
-          c.category, c.locality, c.building, c.unitDetails, c.notes
+          c.id, c.firstName, c.lastName, c.phonePrimary, c.phoneAlt,
+          (c.phones || []).map(p => p.type + ': ' + p.number).join(' | '), c.email,
+          (c.emails || []).map(e => e.type + ': ' + e.address).join(' | '), c.category, c.locality, c.building, c.unitDetails, c.notes
         ].map(csvCell).join(','));
         const blob = new Blob(['\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
@@ -897,6 +939,10 @@
       function bindEvents() {
         populateAssignedTeam();
         $('cAssignedTeam')?.addEventListener('change', () => fillAssignedTeam($('cAssignedTeam').value));
+        $('addPhoneMethodBtn')?.addEventListener('click', () => renderMethodRows('phone', [...readMethodRows('phone'), {type:'Mobile',number:''}]));
+        $('addEmailMethodBtn')?.addEventListener('click', () => renderMethodRows('email', [...readMethodRows('email'), {type:'Personal',address:''}]));
+        $('phoneMethodsList')?.addEventListener('click', event => { if (event.target.closest('[data-remove-method]')) { const rows = readMethodRows('phone'); const index = Array.from($('phoneMethodsList').querySelectorAll('[data-method-row]')).indexOf(event.target.closest('[data-method-row]')); rows.splice(index,1); renderMethodRows('phone', rows); } });
+        $('emailMethodsList')?.addEventListener('click', event => { if (event.target.closest('[data-remove-method]')) { const rows = readMethodRows('email'); const index = Array.from($('emailMethodsList').querySelectorAll('[data-method-row]')).indexOf(event.target.closest('[data-method-row]')); rows.splice(index,1); renderMethodRows('email', rows); } });
         $('contactSearchInput')?.addEventListener('input', event => {
           currentQuery = event.target.value.trim();
           renderContacts();
@@ -917,6 +963,8 @@
         $('openAddContactBtn')?.addEventListener('click', () => {
           if (isSaving) return;
           form.reset();
+          renderMethodRows('phone', [{type:'Mobile',number:'',isPrimary:true}]);
+          renderMethodRows('email', []);
           $('editContactId').value = '';
           $('contactModalTitle').textContent = 'create new contact record';
           modal.style.display = 'flex';
@@ -932,9 +980,8 @@
           const item = {
             firstName: $('cFirstName').value.trim(),
             lastName: $('cLastName').value.trim(),
-            phonePrimary: $('cPhonePrimary').value.trim(),
-            phoneAlt: $('cPhoneAlt').value.trim(),
-            email: $('cEmail').value.trim(),
+            phones: readMethodRows('phone'),
+            emails: readMethodRows('email'),
             category: $('cCategory').value,
             locality: $('cLocality').value,
             building: $('cBuilding').value.trim(),
@@ -948,8 +995,8 @@
             notifyWhatsApp: $('notifyWhatsApp').checked,
             notifyEmail: $('notifyEmail').checked
           };
-          if (!item.firstName || !item.phonePrimary) {
-            showMessage('First name and primary mobile phone are required.', 'error');
+          if (!item.firstName || !item.phones.some(phone => phone.isPrimary)) {
+            showMessage('First name and one primary phone number are required.', 'error');
             return;
           }
           if ((item.notifySms || item.notifyWhatsApp || item.notifyEmail) && !item.assignedTeamMemberId) {

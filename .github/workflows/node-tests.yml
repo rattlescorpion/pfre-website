@@ -17,10 +17,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install runtime dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Run Node tests
         run: npm test
       - name: Check tenant-scoped API syntax
         run: |
+          node --check api/auth/[action].js
+          node --check lib/auth-login.js
+          node --check lib/auth/password-flow.js
+          node --check api/contacts.js
           node --check api/projects.js
           node --check api/project-configurations.js
           node --check api/project-land-references.js

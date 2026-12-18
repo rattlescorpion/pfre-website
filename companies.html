@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Companies 360° | PFRE Omni 360°</title><meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="/images/logo.png">
+<link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/mobile.css"><link rel="stylesheet" href="/css/pfre-design-system.css">
+<style>
+body{margin:0;background:var(--bg,#f4f7fb);color:var(--text,#172033);font:14px/1.5 Inter,system-ui,sans-serif}.shell{max-width:1400px;margin:auto;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}h1{font-size:clamp(22px,3vw,30px);margin:0}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted,#64748b)}
+.grid{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px}.card{background:var(--card,#fff);border:1px solid var(--border,#dbe3ee);border-radius:14px;padding:18px;min-width:0;box-shadow:0 4px 18px #0f172a0a}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.full{grid-column:1/-1}label{font-size:12px;font-weight:700}
+input,select,textarea{box-sizing:border-box;width:100%;min-width:0;padding:10px;border:1px solid var(--border,#cbd5e1);border-radius:8px;background:var(--card,#fff);color:var(--text,#172033);font:inherit}
+.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}.btn{padding:9px 13px;border:1px solid var(--border,#dbe3ee);border-radius:9px;background:var(--card,#fff);color:inherit;text-decoration:none;font-weight:700;cursor:pointer}.btn.primary{background:#1155cc;color:white;border-color:#1155cc}
+.notice{padding:12px 14px;border:1px solid var(--border,#dbe3ee);border-radius:10px;margin:14px 0;background:var(--card,#fff)}.notice.error{border-color:#dc2626}.notice.ok{border-color:#16a34a}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tools input{max-width:320px}
+.company{padding:14px;border:1px solid var(--border,#e2e8f0);border-radius:10px;margin-bottom:10px}.company h3{font-size:15px;margin:0 0 3px}.meta{font-size:12px;color:var(--muted,#64748b);display:flex;gap:8px;flex-wrap:wrap}
+.company-actions{display:flex;gap:6px;margin-top:10px}.small{padding:6px 9px;border:1px solid var(--border,#dbe3ee);border-radius:7px;background:transparent;color:inherit;cursor:pointer;font-size:11px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}@media(max-width:540px){.shell{padding:13px}.fields{grid-template-columns:1fr}.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header><div><div class="muted">PFRE · Omni 360°</div><h1>Companies 360°</h1><p class="muted">Organisation-scoped company master, legal identity and trading names.</p></div><div><a class="btn" href="/admin.html">Admin Portal</a> <a class="btn" href="/identity-management.html">SIM &amp; Bank Identity</a> <a class="btn" href="/contacts.html">Contacts 360°</a></div></header>
+<div id="status" class="notice" role="status">Loading company directory…</div>
+<div class="grid">
+<form class="card" id="companyForm">
+<input type="hidden" name="id">
+<h2 id="formTitle">Add company</h2>
+<div class="fields">
+<div class="field full"><label>Legal name *</label><input name="legalName" maxlength="255" required></div>
+<div class="field"><label>Trade name</label><input name="tradeName" maxlength="255"></div>
+<div class="field"><label>Short name</label><input name="shortName" maxlength="80"></div>
+<div class="field"><label>Entity type *</label><select name="entityType">
+<option value="sole_proprietorship">Sole proprietorship</option><option value="partnership">Partnership</option><option value="llp">LLP</option><option value="opc">OPC</option><option value="private_limited">Private limited</option><option value="public_limited">Public limited</option><option value="section_8">Section 8</option><option value="trust">Trust</option><option value="society">Society</option><option value="cooperative">Co-operative</option><option value="huf">HUF</option><option value="government">Government</option><option value="psu">PSU</option><option value="ngo">NGO</option><option value="association">Association</option><option value="other">Other</option>
+</select></div>
+<div class="field"><label>Business status</label><select name="businessStatus"><option value="active">Active</option><option value="inactive">Inactive</option><option value="dissolved">Dissolved</option><option value="under_liquidation">Under liquidation</option><option value="unknown">Unknown</option></select></div>
+<div class="field"><label>Incorporation / formation date</label><input name="incorporationDate" type="date"></div>
+<div class="field"><label>Jurisdiction</label><input name="jurisdiction" maxlength="160" placeholder="e.g. Maharashtra, India"></div>
+<div class="field"><label>Website</label><input name="website" maxlength="255" type="url" placeholder="https://"></div>
+<div class="field"><label>Industry code</label><input name="industryCode" maxlength="80"></div>
+<div class="field full"><label>Business description</label><textarea name="businessDescription" rows="2" maxlength="4000"></textarea></div>
+<div class="field full"><label>Former names (one per line)</label><textarea name="formerNames" rows="2" maxlength="3000"></textarea></div>
+<div class="field"><label>Registered address · Street</label><input name="addressStreet" maxlength="255"></div>
+<div class="field"><label>City</label><input name="addressCity" maxlength="128"></div>
+<div class="field"><label>State</label><input name="addressState" maxlength="128"></div>
+<div class="field"><label>Postal code</label><input name="addressPostalCode" maxlength="20"></div>
+<div class="field"><label>Country</label><input name="addressCountry" maxlength="128" value="India"></div>
+<div class="field"><label>Source reference</label><input name="sourceReference" maxlength="255"></div>
+<div class="field full"><label>Internal notes</label><textarea name="notes" rows="3" maxlength="5000"></textarea></div>
+</div>
+<div class="actions"><button type="button" class="btn" id="resetBtn">Clear</button><button type="submit" class="btn primary">Save company</button></div>
+</form>
+<section class="card">
+<div class="tools"><input id="search" type="search" placeholder="Search legal or trade name"><span id="count" class="muted"></span></div>
+<div id="companyList"></div>
+</section>
+</div>
+</main>
+<script>
+(() => {
+'use strict';
+const $=s=>document.querySelector(s), form=$('#companyForm'), status=$('#status');
+let companies=[];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function notice(message,type=''){status.className='notice '+type;status.textContent=message;}
+async function api(method,body={}) {
+ const response=await fetch('/api/contacts?resource=identity&kind=companies',{method,credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','Accept':'application/json'},...(method==='GET'?{}:{body:JSON.stringify(body)})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||data.success!==true) throw new Error(data.error||'Companies 360 request failed.');
+ return data;
+}
+function render(){
+ const q=$('#search').value.trim().toLowerCase();
+ const rows=companies.filter(c=>[c.legal_name,c.trade_name,c.short_name,c.entity_type,c.business_status].join(' ').toLowerCase().includes(q));
+ $('#count').textContent=rows.length+' of '+companies.length+' companies';
+ $('#companyList').innerHTML=rows.length?rows.map(c=>'<article class="company"><h3>'+esc(c.trade_name||c.legal_name)+'</h3><div class="meta"><span>Legal: '+esc(c.legal_name)+'</span><span>'+esc(c.entity_type)+'</span><span>'+esc(c.business_status)+'</span>'+(c.jurisdiction?'<span>'+esc(c.jurisdiction)+'</span>':'')+'</div><p class="muted">'+esc(c.business_description||'No business description')+'</p><div class="company-actions"><button class="small" data-edit="'+esc(c.id)+'">Edit</button><button class="small" data-archive="'+esc(c.id)+'">Archive</button></div></article>').join(''):'<p class="muted">No matching company records.</p>';
+}
+async function load(){
+ try{const result=await api('GET');companies=result.companies||[];render();notice('Company master loaded from the selected organisation.','ok');}
+ catch(error){companies=[];render();notice(error.message+' Sign in with a user who has Companies permissions.','error');}
+}
+function reset(){form.reset();form.querySelector('[name="id"]').value='';$('#formTitle').textContent='Add company';}
+function edit(id){
+ const c=companies.find(x=>String(x.id)===String(id));if(!c)return;
+ const set=(n,v)=>{const f=form.querySelector('[name="'+n+'"]');if(f)f.value=v??'';};
+ set('id',c.id);set('legalName',c.legal_name);set('tradeName',c.trade_name);set('shortName',c.short_name);
+ set('entityType',c.entity_type);set('businessStatus',c.business_status);set('incorporationDate',c.incorporation_date?.slice(0,10));
+ set('jurisdiction',c.jurisdiction);set('website',c.website);set('industryCode',c.industry_code);set('businessDescription',c.business_description);
+ set('formerNames',(c.former_names||[]).join('\n'));set('addressStreet',c.registered_address?.street);set('addressCity',c.registered_address?.city);
+ set('addressState',c.registered_address?.state);set('addressPostalCode',c.registered_address?.postalCode);set('addressCountry',c.registered_address?.country||'India');
+ set('sourceReference',c.source_reference);set('notes',c.notes);$('#formTitle').textContent='Edit company';form.scrollIntoView({behavior:'smooth',block:'start'});
+}
+form.addEventListener('submit',async event=>{
+ event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());const id=values.id;const address={street:values.addressStreet,city:values.addressCity,state:values.addressState,postalCode:values.addressPostalCode,country:values.addressCountry};
+ const body={...values,registeredAddress:address,formerNames:values.formerNames.split(/\r?\n/).map(v=>v.trim()).filter(Boolean)};
+ delete body.id;delete body.addressStreet;delete body.addressCity;delete body.addressState;delete body.addressPostalCode;delete body.addressCountry;
+ try{await api(id?'PUT':'POST',{...body,...(id?{id}:{})});reset();await load();notice(id?'Company updated.':'Company created.','ok');}
+ catch(error){notice(error.message,'error');}
+});
+$('#resetBtn').addEventListener('click',reset);$('#search').addEventListener('input',render);
+$('#companyList').addEventListener('click',async event=>{
+ const editBtn=event.target.closest('[data-edit]');if(editBtn){edit(editBtn.dataset.edit);return;}
+ const archiveBtn=event.target.closest('[data-archive]');if(!archiveBtn)return;
+ if(!confirm('Archive this company? Linked historical records will be retained.'))return;
+ try{await api('DELETE',{id:archiveBtn.dataset.archive});await load();notice('Company archived. Historical relationships retained.','ok');}
+ catch(error){notice(error.message,'error');}
+});
+load();
+})();
+</script>
+</body>
+</html>
