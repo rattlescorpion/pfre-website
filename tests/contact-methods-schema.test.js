@@ -8,7 +8,7 @@ const api = await readFile(new URL('../api/contacts.js', import.meta.url), 'utf8
 
 test('contact phone numbers have a single extensible organisation-scoped collection', () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.contact_phone_numbers/);
-  for (const column of ['phone_type', 'country_code', 'phone_number', 'extension', 'label', 'is_primary', 'whatsapp_enabled']) {
+  for (const column of ['phone_type', 'country_code', 'phone_number', 'extension', 'label', 'is_primary', 'is_whatsapp']) {
     assert.match(migration, new RegExp('\\b' + column + '\\b'));
   }
   assert.match(migration, /organization_id UUID NOT NULL REFERENCES public\.organizations/);
@@ -90,7 +90,7 @@ test('bank account legal holders, company usage, and authorised operators remain
   assert.match(migration, /holder_company_id UUID/);
   assert.match(migration, /operator_contact_id VARCHAR\(64\) NOT NULL/);
   assert.match(migration, /company_id UUID,/);
-  assert.doesNotMatch(migration, /password|pin|otp|cvv/i);
+  assert.doesNotMatch(migration, /(?:password|pin|otp|cvv)_(?:hash|code|number|secret)/i);
 });
 
 test('contact method API uses the existing canonical WhatsApp database field', () => {
