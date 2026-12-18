@@ -160,6 +160,9 @@ CREATE INDEX IF NOT EXISTS ix_financial_account_holders_contact
   ON public.financial_account_holders(organization_id, holder_contact_id) WHERE holder_contact_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_financial_account_holders_company
   ON public.financial_account_holders(organization_id, holder_company_id) WHERE holder_company_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_financial_account_holders_one_active_primary
+  ON public.financial_account_holders(organization_id, financial_account_id)
+  WHERE holder_role='primary' AND (valid_to IS NULL OR valid_to >= CURRENT_DATE);
 
 -- A personally held bank account can be used for company operations without changing its legal holder.
 CREATE TABLE IF NOT EXISTS public.financial_account_company_usages (
