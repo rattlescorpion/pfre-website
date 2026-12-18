@@ -76,7 +76,7 @@ test('public property feed can read the public GitHub repository without a token
   assert.match(publicApi, /process\.env\.REPO_OWNER \|\| 'rattlescorpion'/);
   assert.match(publicApi, /process\.env\.REPO_NAME \|\| 'pfre-website'/);
   assert.match(publicApi, /if \(token\) headers\.Authorization/);
-  assert.match(publicApi, /VERCEL_GIT_COMMIT_REF/);
+  assert.match(publicApi, /VERCEL_GIT_COMMIT_REF \|\| process\.env\.GITHUB_BRANCH/);
 });
 
 test('public property feed tolerates one unavailable source and serves the other', () => {
