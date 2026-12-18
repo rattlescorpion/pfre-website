@@ -2,7 +2,7 @@
 -- Additive and idempotent. Existing contacts columns remain in place for backward compatibility.
 BEGIN;
 
-DO $block$
+DO $block$block$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -47,7 +47,7 @@ ALTER TABLE public.contact_email_addresses
   ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE,
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
-DO $
+DO $block$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -59,7 +59,7 @@ BEGIN
       FOREIGN KEY (contact_id, organization_id)
       REFERENCES public.contacts(id, organization_id) ON DELETE CASCADE;
   END IF;
-END $;
+END $block$;
 
 CREATE INDEX IF NOT EXISTS contact_email_addresses_contact_idx
   ON public.contact_email_addresses (organization_id, contact_id);
