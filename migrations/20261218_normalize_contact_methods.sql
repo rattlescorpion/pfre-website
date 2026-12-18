@@ -87,7 +87,7 @@ SELECT c.id, c.organization_id, 'mobile', BTRIM(c.primary_phone),
    );
 
 INSERT INTO public.contact_phone_numbers
-  (contact_id, organization_id, phone_type, phone_number, is_primary, whatsapp_enabled)
+  (contact_id, organization_id, phone_type, phone_number, is_primary, is_whatsapp)
 SELECT c.id, c.organization_id, 'whatsapp', BTRIM(c.wa_phone), FALSE, TRUE
   FROM public.contacts c
  WHERE c.organization_id IS NOT NULL
