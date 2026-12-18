@@ -342,7 +342,9 @@
     message('Editing existing record. Sensitive account and holder values are not displayed; leave them blank to retain the encrypted values.','warn');
   }
   document.addEventListener('click',async event=>{
-    const edit=event.target.closest('[data-edit-kind]');\n    if(edit){editRecord(edit.dataset.editKind,edit.dataset.id);return;}\n    const button=event.target.closest('[data-deactivate]');if(!button)return;
+    const edit=event.target.closest('[data-edit-kind]');
+    if(edit){editRecord(edit.dataset.editKind,edit.dataset.id);return;}
+    const button=event.target.closest('[data-deactivate]');if(!button)return;
     if(!confirm('Deactivate this record? Its history will be retained.'))return;
     try{await api('DELETE',button.dataset.deactivate,{id:button.dataset.id});await load();message('Record deactivated. History retained.','ok');}
     catch(error){message(error.message,'error');}
