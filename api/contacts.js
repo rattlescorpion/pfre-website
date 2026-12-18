@@ -275,7 +275,12 @@ export default async function handler(req, res) {
     const isIdentityRequest = String(req.query?.resource || '') === 'identity';
     if (isIdentityRequest) {
       const identityKind = String(req.query?.kind || req.body?.kind || 'overview');
-      if (req.method === 'GET') {
+      if (identityKind === 'companies') {
+        const companyPermission = req.method === 'GET' ? 'companies.view'
+          : req.method === 'POST' ? 'companies.create'
+          : req.method === 'PUT' ? 'companies.update' : 'companies.delete';
+        requirePermission(context, companyPermission);
+      } else if (req.method === 'GET') {
         requirePermission(context, 'contacts.view');
         if (['overview','bank','bank-accounts'].includes(identityKind)) requirePermission(context, 'finance.view');
       } else if (identityKind === 'bank-account' && req.method === 'POST') {
