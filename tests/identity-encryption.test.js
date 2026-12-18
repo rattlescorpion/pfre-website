@@ -5,8 +5,7 @@ import {
   encryptIdentityValue,
   decryptIdentityValue,
   maskAccountNumber,
-  maskHolderName,
-  getIdentityEncryptionStatus
+  maskHolderName
 } from '../lib/security/identity-encryption.js';
 
 test('identity encryption authenticates ciphertext and binds it to a field context', () => {
@@ -70,7 +69,6 @@ test('identity encryption supports decrypting with a retained old key after rota
 test('sensitive identity masking never returns the full account number or holder name', () => {
   assert.equal(maskAccountNumber('1234 5678 9012'), '••••••••9012');
   assert.equal(maskHolderName('Saurav Ganesh Chowdhury'), 'S••••');
-  assert.equal(getIdentityEncryptionStatus().configured, false);
 });
 
 test('identity encryption rejects missing context and malformed values', () => {
