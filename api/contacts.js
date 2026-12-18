@@ -78,6 +78,112 @@ function formatDatabaseContact(row) {
     updatedAt: row.updated_at
   };
 }
+function normalizePhone(phone) {
+  if (!phone || typeof phone !== 'object' || Array.isArray(phone)) return null;
+  const number = String(phone.number || phone.phoneNumber || '').trim();
+  if (!number || number.length > 40) return null;
+  return {
+    type: String(phone.type || 'mobile').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40) || 'mobile',
+    number,
+    countryCode: String(phone.countryCode || '').trim().slice(0, 8) || null,
+    extension: String(phone.extension || '').trim().slice(0, 20) || null,
+    label: String(phone.label || '').trim().slice(0, 100) || null,
+    isPrimary: phone.isPrimary === true,
+    whatsappEnabled: phone.whatsappEnabled === true || String(phone.type || '').toLowerCase() === 'whatsapp'
+  };
+}
+function normalizeEmail(email) {
+  if (!email || typeof email !== 'object' || Array.isArray(email)) return null;
+  const address = String(email.address || email.emailAddress || '').trim().toLowerCase();
+  if (!address || address.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(address)) return null;
+  return {
+    type: String(email.type || 'personal').trim().toLowerCase().slice(0, 40) || 'personal',
+    address,
+    label: String(email.label || '').trim().slice(0, 100) || null,
+    isPrimary: email.isPrimary === true
+  };
+}
+async function replaceContactMethods(client, organizationId, contactId, contact) {
+  const phones = (contact.phones || []).map(normalizePhone);
+  const emails = (contact.emails || []).map(normalizeEmail);
+  if (phones.some(value => !value) || emails.some(value => !value)) {
+    const error = new Error('CONTACT_METHOD_INVALID');
+    error.statusCode = 400;
+    throw error;
+  }
+  await client.query(
+    'DELETE FROM contact_phone_numbers WHERE organization_id=$1 AND contact_id=$2',
+    [organizationId, contactId]
+  );
+  await client.query(
+    'DELETE FROM contact_email_addresses WHERE organization_id=$1 AND contact_id=$2',
+    [organizationId, contactId]
+  );
+  for (const phone of phones) {
+    await client.query(
+      `INSERT INTO contact_phone_numbers
+        (organization_id, contact_id, phone_type, country_code, phone_number, extension, label, is_primary, whatsapp_enabled)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [organizationId, contactId, phone.type, phone.countryCode, phone.number, phone.extension, phone.label, phone.isPrimary, phone.whatsappEnabled]
+    );
+  }
+  for (const email of emails) {
+    await client.query(
+      `INSERT INTO contact_email_addresses
+        (organization_id, contact_id, email_address, email_type, label, is_primary, is_active)
+       VALUES ($1,$2,$3,$4,$5,$6,TRUE)`,
+      [organizationId, contactId, email.address, email.type, email.label, email.isPrimary]
+    );
+  }
+}
+async function attachContactMethods(client, organizationId, contacts) {
+  if (!contacts.length) return contacts;
+  const ids = contacts.map(contact => contact.id);
+  const [phoneResult, emailResult] = await Promise.all([
+    client.query(
+      `SELECT contact_id, phone_type, country_code, phone_number, extension, label, is_primary, whatsapp_enabled
+         FROM contact_phone_numbers
+        WHERE organization_id=$1 AND contact_id = ANY($2::varchar[])
+        ORDER BY is_primary DESC, id ASC`,
+      [organizationId, ids]
+    ),
+    client.query(
+      `SELECT contact_id, email_type, email_address, label, is_primary
+         FROM contact_email_addresses
+        WHERE organization_id=$1 AND contact_id = ANY($2::varchar[]) AND is_active=TRUE
+        ORDER BY is_primary DESC, id ASC`,
+      [organizationId, ids]
+    )
+  ]);
+  const phones = new Map();
+  const emails = new Map();
+  for (const row of phoneResult.rows) {
+    if (!phones.has(row.contact_id)) phones.set(row.contact_id, []);
+    phones.get(row.contact_id).push({
+      type: row.phone_type,
+      number: row.phone_number,
+      countryCode: row.country_code || '',
+      extension: row.extension || '',
+      label: row.label || '',
+      isPrimary: row.is_primary,
+      whatsappEnabled: row.whatsapp_enabled
+    });
+  }
+  for (const row of emailResult.rows) {
+    if (!emails.has(row.contact_id)) emails.set(row.contact_id, []);
+    emails.get(row.contact_id).push({
+      type: row.email_type,
+      address: row.email_address,
+      label: row.label || '',
+      isPrimary: row.is_primary
+    });
+  }
+  return contacts.map(contact => ({
+    ...contact,
+    phones: phones.get(contact.id) || contact.phones || [],
+    emails: emails.get(contact.id) || contact.emails || []
+  }));
+}
 function valuesFor(orgId, contact, normalized) {
   const primaryPhone = contact.phones?.[0]?.number || '';
   const waPhone = contact.phones?.[1]?.number || primaryPhone;
@@ -124,6 +230,7 @@ function errorResponse(res, error) {
   console.error('Contacts API failure:', message || 'UNKNOWN_ERROR');
   if (message === 'CONTACT_ID_CONFLICT') return res.status(409).json({ success:false, error:'This contact ID is already in use.' });
   if (message === 'TEAM_MEMBER_INVALID') return res.status(400).json({ success:false, error:'The selected employee does not exist or is inactive in this organisation.' });
+  if (message === 'CONTACT_METHOD_INVALID') return res.status(400).json({ success:false, error:'Check each phone number and email address. Invalid contact methods were not saved.' });
   return res.status(500).json({ success:false, error:'The contact operation failed. Check server logs.' });
 }
 
@@ -155,7 +262,9 @@ export default async function handler(req, res) {
         'SELECT * FROM contacts WHERE organization_id=$1 ORDER BY display_name ASC',
         [context.organizationId]
       );
-      return res.status(200).json({ success:true, contacts:result.rows.map(formatDatabaseContact) });
+      const formatted = result.rows.map(formatDatabaseContact);
+      const withMethods = await attachContactMethods(client, context.organizationId, formatted);
+      return res.status(200).json({ success:true, contacts:withMethods });
     }
 
     if (req.method === 'POST' || req.method === 'PUT') {
@@ -200,6 +309,7 @@ export default async function handler(req, res) {
           const error = new Error('CONTACT_ID_CONFLICT');
           throw error;
         }
+        await replaceContactMethods(client, context.organizationId, normalized.id, contact);
         await client.query('COMMIT');
       } catch (error) {
         try { await client.query('ROLLBACK'); } catch {}
