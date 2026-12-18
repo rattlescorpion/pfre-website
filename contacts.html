@@ -594,7 +594,7 @@
             (isPhone ? '<input class="form-control" data-method-country placeholder="Country code (e.g. +91)" maxlength="8" value="' + escapeHTML(method.countryCode || '') + '">' +
               '<input class="form-control" data-method-extension placeholder="Extension" maxlength="20" value="' + escapeHTML(method.extension || '') + '">' : '') +
             '<input class="form-control" data-method-label placeholder="Label (optional)" maxlength="100" value="' + escapeHTML(method.label || '') + '">' +
-            '<div class="d-flex align-items-center gap-2"><label class="form-label mb-0"><input type="checkbox" data-method-primary ' + (method.isPrimary ? 'checked' : '') + '> Primary</label>' +
+            '<div class="d-flex align-items-center gap-2"><label class="form-label mb-0"><input type="radio" name="' + (isPhone ? 'primaryPhoneMethod' : 'primaryEmailMethod') + '" data-method-primary ' + (method.isPrimary ? 'checked' : '') + '> Primary</label>' +
             '<button type="button" class="btn btn-outline btn-sm" data-remove-method aria-label="Remove ' + kind + '">Remove</button></div></div>';
         }).join('');
       }
@@ -889,10 +889,11 @@
           showMessage('There are no server-backed contacts to export.', 'info');
           return;
         }
-        const headers = ['ContactID', 'FirstName', 'LastName', 'PrimaryPhone', 'AltPhone', 'Email', 'Role', 'Locality', 'Building', 'Unit', 'Notes'];
+        const headers = ['ContactID', 'FirstName', 'LastName', 'PrimaryPhone', 'AltPhone', 'AllPhoneNumbers', 'Email', 'AllEmailAddresses', 'Role', 'Locality', 'Building', 'Unit', 'Notes'];
         const rows = contacts.map(c => [
-          c.id, c.firstName, c.lastName, c.phonePrimary, c.phoneAlt, c.email,
-          c.category, c.locality, c.building, c.unitDetails, c.notes
+          c.id, c.firstName, c.lastName, c.phonePrimary, c.phoneAlt,
+          (c.phones || []).map(p => p.type + ': ' + p.number).join(' | '), c.email,
+          (c.emails || []).map(e => e.type + ': ' + e.address).join(' | '), c.category, c.locality, c.building, c.unitDetails, c.notes
         ].map(csvCell).join(','));
         const blob = new Blob(['\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
