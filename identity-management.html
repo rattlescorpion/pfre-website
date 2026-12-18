@@ -42,7 +42,7 @@
 
   <section id="simPanel">
     <div class="grid">
-      <form class="card" id="simForm" data-kind="sim">
+      <form class="card" id="simForm" data-kind="sim"><input type="hidden" name="id">
         <h2>Register SIM / eSIM</h2>
         <p class="hint">Subscriber is the legally registered person or company. Actual user is recorded separately below.</p>
         <div class="fields">
@@ -60,7 +60,7 @@
         </div>
         <div class="actions"><button class="btn primary" type="submit">Save SIM subscription</button></div>
       </form>
-      <form class="card" id="assignmentForm" data-kind="phone-assignment">
+      <form class="card" id="assignmentForm" data-kind="phone-assignment"><input type="hidden" name="id">
         <h2>Assign phone to actual user</h2>
         <p class="hint">This is the person or company using the number—not necessarily the registered subscriber.</p>
         <div class="fields">
@@ -83,7 +83,7 @@
 
   <section id="bankPanel" class="hidden">
     <div class="grid">
-      <form class="card" id="bankForm" data-kind="bank-account">
+      <form class="card" id="bankForm" data-kind="bank-account"><input type="hidden" name="id">
         <h2>Add bank account</h2>
         <p class="hint">Account numbers and recorded holder names are encrypted before database storage. The UI only returns masked values.</p>
         <div class="fields">
@@ -91,7 +91,7 @@
           <div class="field"><label>Branch</label><input name="branchName" maxlength="160"></div>
           <div class="field"><label>IFSC</label><input name="ifscCode" maxlength="20" autocapitalize="characters"></div>
           <div class="field"><label>Account type</label><select name="accountType"><option value="savings">Savings</option><option value="current">Current</option><option value="salary">Salary</option><option value="cash_credit">Cash credit</option><option value="overdraft">Overdraft</option><option value="fixed_deposit">Fixed deposit</option><option value="recurring_deposit">Recurring deposit</option><option value="nre">NRE</option><option value="nro">NRO</option><option value="other">Other</option></select></div>
-          <div class="field"><label>Account number</label><input name="accountNumber" inputmode="numeric" autocomplete="off" required minlength="6" maxlength="24"></div>
+          <div class="field"><label>Account number</label><input name="accountNumber" inputmode="numeric" autocomplete="off" minlength="6" maxlength="24"></div>
           <div class="field"><label>Account status</label><select name="accountStatus"><option value="active">Active</option><option value="inactive">Inactive</option><option value="closed">Closed</option><option value="frozen">Frozen</option><option value="dormant">Dormant</option><option value="unknown">Unknown</option></select></div>
           <div class="field"><label>Legal holder type</label><select name="holderType"><option value="contact">Person / Contact</option><option value="company">Company</option></select></div>
           <div class="field"><label>Legal account holder</label><select name="holderId" data-options="contacts" required></select></div>
@@ -185,7 +185,7 @@
     if(!rows.length) return '<p class="muted">No records yet.</p>';
     return '<table><thead><tr>'+columns.map(c=>'<th>'+esc(c.label)+'</th>').join('')+'<th>Action</th></tr></thead><tbody>'+
       rows.map(row=>'<tr>'+columns.map(c=>'<td>'+esc(c.value(row)||'—')+'</td>').join('')+
-      '<td><button class="small-btn" data-deactivate="'+esc(kind)+'" data-id="'+esc(row.id)+'">Deactivate</button></td></tr>').join('')+'</tbody></table>';
+      '<td><button class="small-btn" data-edit-kind="'+esc(kind)+'" data-id="'+esc(row.id)+'">Edit</button> <button class="small-btn" data-deactivate="'+esc(kind)+'" data-id="'+esc(row.id)+'">Deactivate</button></td></tr>').join('')+'</tbody></table>';
   }
   function render() {
     $('#simTable').innerHTML=table(data.simSubscriptions,[
@@ -279,8 +279,61 @@
       :[['bank_registered_mobile','Bank registered mobile'],['sms_alert','SMS alert'],['transaction_alert','Transaction alert'],['otp_delivery','OTP delivery'],['email_statement','Email statement'],['account_notice','Account notice'],['internet_banking_contact','Internet banking contact'],['other','Other']];
     role.innerHTML=choices.map(x=>option(x[0],x[1])).join('');
   });
+  function editRecord(kind,recordId) {
+    const form=kind==='sim'?$('#simForm'):kind==='phone-assignment'?$('#assignmentForm'):$('#bankForm');
+    const record=kind==='sim'?data.simSubscriptions.find(x=>String(x.id)===recordId)
+      :kind==='phone-assignment'?data.phoneAssignments.find(x=>String(x.id)===recordId)
+      :data.bankAccounts.find(x=>String(x.id)===recordId);
+    if(!record||!form)return;
+    const set=(name,value)=>{const field=form.querySelector('[name="'+name+'"]');if(field)field.value=value??'';};
+    set('id',record.id);
+    if(kind==='sim') {
+      set('contactPhoneNumberId',record.contact_phone_number_id);
+      set('subscriberType',record.subscriber_company_id?'company':'contact');
+      set('subscriberId',record.subscriber_company_id||record.subscriber_contact_id);
+      set('registeredHolderName','');
+      set('serviceProvider',record.service_provider);
+      set('serviceType',record.service_type);
+      set('subscriptionStatus',record.subscription_status);
+      set('validFrom',record.valid_from?.slice(0,10));
+      set('validTo',record.valid_to?.slice(0,10));
+      set('verificationStatus',record.verification_status);
+      set('notes',record.notes);
+      toggleEntity(form,'subscriberType','subscriberId');
+    } else if(kind==='phone-assignment') {
+      set('contactPhoneNumberId',record.contact_phone_number_id);
+      set('assigneeType',record.assigned_company_id?'company':'contact');
+      set('assigneeId',record.assigned_company_id||record.assigned_contact_id);
+      set('companyContextId',record.company_context_id);
+      set('assignmentType',record.assignment_type);
+      set('validFrom',record.valid_from?.slice(0,10));
+      set('validTo',record.valid_to?.slice(0,10));
+      set('verificationStatus',record.verification_status);
+      set('notes',record.notes);
+      toggleEntity(form,'assigneeType','assigneeId');
+    } else {
+      set('bankInstitutionName',record.bank_institution_name);
+      set('branchName',record.branch_name);
+      set('ifscCode',record.ifsc_code);
+      set('accountType',record.account_type);
+      set('accountNumber','');
+      set('accountStatus',record.account_status);
+      const holder=(record.holders||[]).find(h=>h.holder_role==='primary')||(record.holders||[])[0];
+      set('holderType',holder?.holder_company_id?'company':'contact');
+      set('holderId',holder?.holder_company_id||holder?.holder_contact_id);
+      set('nameOnRecord','');
+      set('verificationStatus',record.verification_status);
+      set('notes',record.notes);
+      form.querySelector('[name="accountNumber"]').required=false;
+      toggleEntity(form,'holderType','holderId');
+    }
+    const bank=kind==='bank-account';
+    document.querySelector('[data-tab="'+(bank?'bank':'sim')+'"]').click();
+    form.scrollIntoView({behavior:'smooth',block:'center'});
+    message('Editing existing record. Sensitive account and holder values are not displayed; leave them blank to retain the encrypted values.','warn');
+  }
   document.addEventListener('click',async event=>{
-    const button=event.target.closest('[data-deactivate]');if(!button)return;
+    const edit=event.target.closest('[data-edit-kind]');\n    if(edit){editRecord(edit.dataset.editKind,edit.dataset.id);return;}\n    const button=event.target.closest('[data-deactivate]');if(!button)return;
     if(!confirm('Deactivate this record? Its history will be retained.'))return;
     try{await api('DELETE',button.dataset.deactivate,{id:button.dataset.id});await load();message('Record deactivated. History retained.','ok');}
     catch(error){message(error.message,'error');}
