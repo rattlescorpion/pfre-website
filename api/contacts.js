@@ -112,7 +112,7 @@ async function replaceContactMethods(client, organizationId, contactId, contact)
       throw error;
     }
     await client.query(
-      'DELETE FROM contact_phone_numbers WHERE organization_id=$1 AND contact_id=$2',
+      'UPDATE contact_phone_numbers SET is_active=FALSE, is_primary=FALSE, updated_at=now() WHERE organization_id=$1 AND contact_id=$2 AND is_active=TRUE',
       [organizationId, contactId]
     );
     for (const phone of phones) {
@@ -132,7 +132,7 @@ async function replaceContactMethods(client, organizationId, contactId, contact)
       throw error;
     }
     await client.query(
-      'DELETE FROM contact_email_addresses WHERE organization_id=$1 AND contact_id=$2',
+      'UPDATE contact_email_addresses SET is_active=FALSE, is_primary=FALSE, updated_at=now() WHERE organization_id=$1 AND contact_id=$2 AND is_active=TRUE',
       [organizationId, contactId]
     );
     for (const email of emails) {
@@ -152,7 +152,7 @@ async function attachContactMethods(client, organizationId, contacts) {
     client.query(
       `SELECT contact_id, phone_type, country_code, phone_number, extension, label, is_primary, is_whatsapp
          FROM contact_phone_numbers
-        WHERE organization_id=$1 AND contact_id = ANY($2::varchar[])
+        WHERE organization_id=$1 AND contact_id = ANY($2::varchar[]) AND is_active=TRUE
         ORDER BY is_primary DESC, id ASC`,
       [organizationId, ids]
     ),
