@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { Script } from 'node:vm';
 
 const migration = await readFile(new URL('../migrations/20261218_normalize_contact_methods.sql', import.meta.url), 'utf8');
 const api = await readFile(new URL('../api/contacts.js', import.meta.url), 'utf8');
@@ -47,4 +48,13 @@ test('Contacts 360 editor supports multiple typed phone and email methods', asyn
   assert.match(ui, /addEmailMethodBtn/);
   assert.match(ui, /readMethodRows\('phone'\)/);
   assert.match(ui, /readMethodRows\('email'\)/);
+});
+
+test('Contacts 360 inline JavaScript parses after the dynamic method editor changes', async () => {
+  const ui = await readFile(new URL('../contacts.html', import.meta.url), 'utf8');
+  const scripts = [...ui.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+    .map(match => match[1].trim())
+    .filter(Boolean);
+  assert.ok(scripts.length > 0);
+  for (const script of scripts) new Script(script);
 });
