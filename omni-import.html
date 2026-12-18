@@ -67,7 +67,7 @@ function renderItems(){
   const candidates=Array.isArray(item.candidate_contacts)?item.candidate_contacts:[];
   let controls='';
   if(['staged','needs_review'].includes(item.review_status))controls+=(duplicateInImport?'':'<button class="btn primary" data-action="approve" data-item="'+escapeHtml(item.id)+'">Approve</button>')+'<button class="btn danger" data-action="reject" data-item="'+escapeHtml(item.id)+'">Reject</button>';
-  if(item.source_item_type==='contact'&&item.review_status==='approved'&&!candidates.length)controls+='<button class="btn primary" data-action="commit" data-item="'+escapeHtml(item.id)+'">Create new Contact 360°</button>';
+  if(item.source_item_type==='contact'&&item.review_status==='approved'&&!candidates.length&&!duplicateInImport&&preview.displayName!=='Unnamed contact')controls+='<button class="btn primary" data-action="commit" data-item="'+escapeHtml(item.id)+'">Create new Contact 360°</button>';
   const candidateHtml=candidates.length?'<div class="candidates"><strong>Possible existing contacts — link only, no merge:</strong>'+candidates.map(contact=>'<button class="btn" data-action="link_existing" data-item="'+escapeHtml(item.id)+'" data-contact="'+escapeHtml(contact.id)+'">Link to '+escapeHtml(contact.displayName||contact.id)+'</button>').join('')+'</div>':'';
   const matchNote=(duplicateInImport?'<div class="status warning">Repeated phone number or email inside this uploaded file. Review against the earlier row and reject this duplicate if appropriate.</div>':'')+(candidates.length?'<div class="status warning">Possible duplicate. Select the correct existing record to link this import item. This does not overwrite or merge contact fields.</div>':'');
   return '<article class="item"><div class="item-head"><div><h3>'+escapeHtml(name)+'</h3><div class="muted">'+escapeHtml(item.source_item_type)+' · '+escapeHtml(preview.organization||preview.kind||'')+'</div></div><span class="pill">'+escapeHtml(item.review_status)+'</span></div>'+matchNote+candidateHtml+'<div class="actions">'+controls+'</div></article>';
@@ -112,7 +112,7 @@ $('stageButton').addEventListener('click',async()=>{
    const header=records[0],dataRows=records.slice(1),chunkSize=1200;let lastBatch='';
    for(let offset=0;offset<dataRows.length;offset+=chunkSize){
     const chunkText=header+'\r\n'+dataRows.slice(offset,offset+chunkSize).join('\r\n');
-    const result=await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceType,fileName:file.name,rawText:chunkText})});
+    const result=await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceType,fileName:file.name,rawText:chunkText,rowOffset:offset})});
     if(result.batch?.id)lastBatch=result.batch.id;
     status('Staged CSV batch '+(Math.floor(offset/chunkSize)+1)+' of '+Math.ceil(dataRows.length/chunkSize)+' · '+Math.min(offset+chunkSize,dataRows.length)+' of '+dataRows.length+' rows.');
    }
