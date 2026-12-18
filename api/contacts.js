@@ -83,7 +83,7 @@ function normalizePhone(phone) {
   const number = String(phone.number || phone.phoneNumber || '').trim();
   if (!number || number.length > 40) return null;
   return {
-    type: String(phone.type || 'mobile').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40) || 'mobile',
+    type: String(phone.type || 'Mobile').trim().slice(0, 40) || 'Mobile',
     number,
     countryCode: String(phone.countryCode || '').trim().slice(0, 8) || null,
     extension: String(phone.extension || '').trim().slice(0, 20) || null,
@@ -97,7 +97,7 @@ function normalizeEmail(email) {
   const address = String(email.address || email.emailAddress || '').trim().toLowerCase();
   if (!address || address.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return null;
   return {
-    type: String(email.type || 'personal').trim().toLowerCase().slice(0, 40) || 'personal',
+    type: String(email.type || 'Personal').trim().slice(0, 40) || 'Personal',
     address,
     label: String(email.label || '').trim().slice(0, 100) || null,
     isPrimary: email.isPrimary === true
