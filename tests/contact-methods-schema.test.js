@@ -18,6 +18,9 @@ test('email addresses extend the existing central email collection', () => {
   assert.match(migration, /ALTER TABLE public\.contact_email_addresses/);
   assert.doesNotMatch(migration, /CREATE TABLE IF NOT EXISTS public\.contact_email_addresses/);
   assert.match(migration, /LOWER\(email_address\)/);
+  assert.match(migration, /DO \$block\$/);
+  assert.match(migration, /contact_phone_numbers_one_primary_idx/);
+  assert.match(migration, /contact_email_addresses_one_primary_idx/);
 });
 
 test('legacy contact phone and email values are backfilled without deleting source fields', () => {
