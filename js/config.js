@@ -24,9 +24,9 @@
       licenseType: 'MahaRERA Real Estate Agent Training Completion Certificate; not agent registration.',
 
       // Contact details
-      phone: '+919326990050',
-      displayPhone: '+919326990050',
-      whatsapp: '+919326990050',
+      phone: '+919619230958',
+      displayPhone: '+919619230958',
+      whatsapp: '+919619230958',
       email: 'propertyfinderre@gmail.com',
 
       // Official office address
