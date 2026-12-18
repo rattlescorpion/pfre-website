@@ -68,3 +68,33 @@ test('legacy contact columns reflect explicitly primary methods rather than arra
   assert.match(api, /find\(phone => phone\?\.whatsappEnabled/);
   assert.match(api, /find\(email => email\?\.isPrimary\)/);
 });
+
+test('SIM subscriber and actual endpoint user are modelled independently', async () => {
+  const migration = await readFile(new URL('../migrations/20261218_contact_sim_and_bank_identity.sql', import.meta.url), 'utf8');
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.sim_subscriptions/);
+  assert.match(migration, /subscriber_contact_id VARCHAR\(64\)/);
+  assert.match(migration, /subscriber_company_id UUID/);
+  assert.match(migration, /contact_endpoint_assignments[\s\S]*?ADD COLUMN IF NOT EXISTS company_id UUID/);
+  assert.match(migration, /sim_subscriptions_phone_endpoint_fk/);
+  assert.match(migration, /sim_subscriptions_subscriber_one_ck/);
+});
+
+test('bank account legal holders, company usage, and authorised operators remain separate', async () => {
+  const migration = await readFile(new URL('../migrations/20261218_contact_sim_and_bank_identity.sql', import.meta.url), 'utf8');
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.financial_accounts/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.financial_account_holders/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.financial_account_company_usages/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.financial_account_operators/);
+  assert.match(migration, /encrypted_account_number BYTEA/);
+  assert.match(migration, /holder_contact_id VARCHAR\(64\)/);
+  assert.match(migration, /holder_company_id UUID/);
+  assert.match(migration, /operator_contact_id VARCHAR\(64\) NOT NULL/);
+  assert.match(migration, /company_id UUID,/);
+  assert.doesNotMatch(migration, /password|pin|otp|cvv/i);
+});
+
+test('contact method API uses the existing canonical WhatsApp database field', () => {
+  assert.match(api, /is_primary, is_whatsapp/);
+  assert.match(api, /whatsappEnabled: row\.is_whatsapp/);
+  assert.doesNotMatch(api, /whatsapp_enabled/);
+});
