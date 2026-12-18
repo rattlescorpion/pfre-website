@@ -38,6 +38,8 @@ CREATE INDEX IF NOT EXISTS contact_phone_numbers_contact_idx
   ON public.contact_phone_numbers (organization_id, contact_id);
 CREATE INDEX IF NOT EXISTS contact_phone_numbers_lookup_idx
   ON public.contact_phone_numbers (organization_id, phone_number);
+CREATE UNIQUE INDEX IF NOT EXISTS contact_phone_numbers_one_primary_idx
+  ON public.contact_phone_numbers (organization_id, contact_id) WHERE is_primary = TRUE;
 
 -- Extend the existing central email collection rather than creating a second email table.
 ALTER TABLE public.contact_email_addresses
@@ -63,6 +65,9 @@ CREATE INDEX IF NOT EXISTS contact_email_addresses_contact_idx
   ON public.contact_email_addresses (organization_id, contact_id);
 CREATE INDEX IF NOT EXISTS contact_email_addresses_lookup_idx
   ON public.contact_email_addresses (organization_id, LOWER(email_address));
+CREATE UNIQUE INDEX IF NOT EXISTS contact_email_addresses_one_primary_idx
+  ON public.contact_email_addresses (organization_id, contact_id)
+  WHERE is_primary = TRUE AND is_active = TRUE;
 
 -- Backfill legacy primary and WhatsApp numbers without deleting or overwriting source fields.
 INSERT INTO public.contact_phone_numbers
