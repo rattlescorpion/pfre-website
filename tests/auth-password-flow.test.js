@@ -27,3 +27,10 @@ test('consolidated authentication function exposes setup and completion actions'
   assert.match(routes, /complete-password-setup/);
   assert.match(routes, /login: loginHandler/);
 });
+
+test('password flow module resolves its database and mail dependencies', async () => {
+  const module = await import('../lib/auth/password-flow.js');
+  assert.equal(typeof module.requestPasswordSetup, 'function');
+  assert.equal(typeof module.completePasswordSetup, 'function');
+  assert.equal(typeof module.loginWithPassword, 'function');
+});
