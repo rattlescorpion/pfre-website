@@ -110,11 +110,23 @@ async function readFromGitHub(limit) {
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(url, {
+  let response = await fetch(url, {
     method: 'GET',
     headers,
     cache: 'no-store'
   });
+
+  // The repository is public. If a configured token is stale or lacks scope,
+  // retry anonymously rather than failing the public listing feed.
+  if (!response.ok && token) {
+    const publicHeaders = { ...headers };
+    delete publicHeaders.Authorization;
+    response = await fetch(url, {
+      method: 'GET',
+      headers: publicHeaders,
+      cache: 'no-store'
+    });
+  }
 
   if (!response.ok) {
     throw new Error(`GitHub returned HTTP ${response.status}.`);
