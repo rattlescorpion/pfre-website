@@ -1,12 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
 
 const publicationApi = readFileSync(new URL('../lib/project-publications.js', import.meta.url), 'utf8');
 const legacyApi = readFileSync(new URL('../api/post-project.js', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../migrations/20261217_add_project_publication_workflow.sql', import.meta.url), 'utf8');
 const clientApi = readFileSync(new URL('../js/api.js', import.meta.url), 'utf8');
 const clientConfig = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
+
+const adminHtml = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+const projectDetailHtml = readFileSync(new URL('../project-detail.html', import.meta.url), 'utf8');
+const homepageHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const homepageLoader = readFileSync(new URL('../js/load-home-projects.js', import.meta.url), 'utf8');
+const projectCatalogLoader = readFileSync(new URL('../js/load-projects.js', import.meta.url), 'utf8');
 
 test('public project catalogue exposes only explicitly published public_data', () => {
   assert.match(publicationApi, /WHERE publication_status = 'published'/);
@@ -83,4 +90,75 @@ test('publication endpoint is routed through the existing projects function to s
   assert.match(routing, /\/api\/projects\?action=publications/);
   const projectsHandler = readFileSync(new URL('../api/projects.js', import.meta.url), 'utf8');
   assert.match(projectsHandler, /req\.query\?\.action === 'publications'/);
+});
+
+
+test('Projects 360° admin panel uses tenant-owned master and publication APIs', () => {
+  assert.match(adminHtml, /id="nav-projects-360"/);
+  assert.match(adminHtml, /id="view-projects-360"/);
+  assert.match(adminHtml, /\/api\/projects/);
+  assert.match(adminHtml, /\/api\/project-publications\?scope=tenant/);
+  assert.match(adminHtml, /action: 'publish'/);
+  assert.match(adminHtml, /action: 'unpublish'/);
+  const ids = [...adminHtml.matchAll(/id="(project360[^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'Projects 360° controls must have unique IDs');
+});
+
+test('all inline Admin Portal scripts parse as JavaScript', () => {
+  const scripts = [...adminHtml.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+  assert.ok(scripts.length > 0);
+  for (const source of scripts) new vm.Script(source);
+});
+
+test('public project pages use the published feed and static fallback only through the client service', () => {
+  assert.match(clientApi, /projects: '\/api\/project-publications'/);
+  assert.match(clientApi, /response\.status === 503/);
+  assert.match(clientApi, /\/data\/projects\.json/);
+  assert.match(projectDetailHtml, /window\.pfreApi[\s\S]*?getProjects\(\)/);
+  assert.match(homepageHtml, /id="home-featured-projects"/);
+  assert.match(homepageHtml, /\/js\/load-home-projects\.js/);
+  assert.match(homepageLoader, /window\.pfreApi\.getProjects\(\)/);
+});
+
+
+test('project catalogue loader parses and binds each filter control once', () => {
+  assert.doesNotThrow(() => new vm.Script(projectCatalogLoader));
+  const resetFiltersSource = projectCatalogLoader.slice(
+    projectCatalogLoader.indexOf('function resetFilters()'),
+    projectCatalogLoader.indexOf('function bindEvents()')
+  );
+  assert.doesNotMatch(resetFiltersSource, /addEventListener/);
+  const bindEventsSource = projectCatalogLoader.slice(
+    projectCatalogLoader.indexOf('function bindEvents()'),
+    projectCatalogLoader.indexOf('async function init()')
+  );
+  assert.match(bindEventsSource, /developerFilterSelect/);
+  assert.match(bindEventsSource, /resetProjectFilters/);
+});
+
+test('public project detail renders the publication DTO fields safely', () => {
+  const scriptStart = projectDetailHtml.lastIndexOf('<script>') + '<script>'.length;
+  const scriptEnd = projectDetailHtml.lastIndexOf('</script>');
+  assert.ok(scriptStart >= '<script>'.length && scriptEnd > scriptStart);
+  assert.doesNotThrow(() => new vm.Script(projectDetailHtml.slice(scriptStart, scriptEnd)));
+  assert.ok(projectDetailHtml.includes('activeProject.images?.[0]'));
+  assert.ok(projectDetailHtml.includes('activeProject.priceRange'));
+  assert.ok(projectDetailHtml.includes('activeProject.description'));
+  assert.ok(projectDetailHtml.includes('escapeHTML(amenity)'));
+});
+
+
+test('tenant publication queue is authenticated, permission-gated, and organization-scoped', () => {
+  const tenantGet = publicationApi.slice(
+    publicationApi.indexOf("req.method === 'GET' && req.query?.scope === 'tenant'"),
+    publicationApi.indexOf("  if (req.method === 'GET') {")
+  );
+  assert.ok(tenantGet.length > 0, 'tenant queue route must run before the public feed route');
+  assert.match(tenantGet, /getTenantContext\(req\)/);
+  assert.match(tenantGet, /real_estate_projects\.view/);
+  assert.match(tenantGet, /publication\.organization_id = \$1/);
+  assert.match(tenantGet, /project\.organization_id = publication\.organization_id/);
+  assert.match(tenantGet, /project\.name AS project_name/);
+  assert.match(tenantGet, /publications: result\.rows/);
+  assert.match(adminHtml, /project-publications\?scope=tenant/);
 });

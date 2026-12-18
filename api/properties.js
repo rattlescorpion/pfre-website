@@ -94,29 +94,39 @@ async function readFromPostgres(limit) {
 
 async function readFromGitHub(limit) {
   const token = process.env.GITHUB_TOKEN;
-  const owner = process.env.REPO_OWNER;
-  const repo = process.env.REPO_NAME;
-  const branch = process.env.GITHUB_BRANCH || 'main';
-
-  if (!token || !owner || !repo) {
-    throw new Error('GitHub storage is not configured.');
-  }
+  const owner = process.env.REPO_OWNER || 'rattlescorpion';
+  const repo = process.env.REPO_NAME || 'pfre-website';
+  const branch = process.env.VERCEL_GIT_COMMIT_REF || process.env.GITHUB_BRANCH || 'main';
 
   const url =
     `https://api.github.com/repos/${encodeURIComponent(owner)}/` +
     `${encodeURIComponent(repo)}/contents/data/properties.json` +
     `?ref=${encodeURIComponent(branch)}`;
 
-  const response = await fetch(url, {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'PFRE-Property-Reader'
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let response = await fetch(url, {
     method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'PFRE-Property-Reader'
-    },
+    headers,
     cache: 'no-store'
   });
+
+  // The repository is public. If a configured token is stale or lacks scope,
+  // retry anonymously rather than failing the public listing feed.
+  if (!response.ok && token) {
+    const publicHeaders = { ...headers };
+    delete publicHeaders.Authorization;
+    response = await fetch(url, {
+      method: 'GET',
+      headers: publicHeaders,
+      cache: 'no-store'
+    });
+  }
 
   if (!response.ok) {
     throw new Error(`GitHub returned HTTP ${response.status}.`);
@@ -240,10 +250,17 @@ export default async function handler(req, res) {
 
     if (pool) {
       // Read the public catalog and database together.
-      [githubProperties, databaseProperties] = await Promise.all([
+      const [githubResult, databaseResult] = await Promise.allSettled([
         readFromGitHub(MAX_LIMIT),
         readFromPostgres(MAX_LIMIT)
       ]);
+      githubProperties = githubResult.status === 'fulfilled' ? githubResult.value : [];
+      databaseProperties = databaseResult.status === 'fulfilled' ? databaseResult.value : [];
+      if (githubResult.status === 'rejected') console.error('GitHub property source unavailable:', githubResult.reason?.message || 'Unknown error');
+      if (databaseResult.status === 'rejected') console.error('Database property source unavailable:', databaseResult.reason?.message || 'Unknown error');
+      if (githubResult.status === 'rejected' && databaseResult.status === 'rejected') {
+        throw new Error('Both public property sources are unavailable.');
+      }
     } else {
       githubProperties = await readFromGitHub(MAX_LIMIT);
     }
