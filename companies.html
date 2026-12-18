@@ -94,7 +94,7 @@ function edit(id){
 form.addEventListener('submit',async event=>{
  event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());const id=values.id;const address={street:values.addressStreet,city:values.addressCity,state:values.addressState,postalCode:values.addressPostalCode,country:values.addressCountry};
  const body={...values,registeredAddress:address,formerNames:values.formerNames.split(/\r?\n/).map(v=>v.trim()).filter(Boolean)};
- delete body.id;delete body.addressStreet;delete body.addressCity;delete body.addressState;delete body.addressPostalCode;delete body.addressCountry;delete body.formerNames;
+ delete body.id;delete body.addressStreet;delete body.addressCity;delete body.addressState;delete body.addressPostalCode;delete body.addressCountry;
  try{await api(id?'PUT':'POST',{...body,...(id?{id}:{})});reset();await load();notice(id?'Company updated.':'Company created.','ok');}
  catch(error){notice(error.message,'error');}
 });
