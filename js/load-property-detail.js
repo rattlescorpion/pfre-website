@@ -114,7 +114,7 @@
 
     renderGallery(prop.images, prop.title);
 
-    const phone = window.PFRE_CONFIG ? window.PFRE_CONFIG.BRAND.phone : '+919326990050';
+    const phone = window.PFRE_CONFIG ? window.PFRE_CONFIG.BRAND.phone : '+919619230958';
     const waText = encodeURIComponent(`Hello, I am interested in viewing property "${prop.title}" in ${prop.locality}. Please schedule an inspection.`);
 
     const waBtn = document.getElementById('propDetailWaBtn');
