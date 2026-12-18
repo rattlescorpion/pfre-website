@@ -94,27 +94,25 @@ async function readFromPostgres(limit) {
 
 async function readFromGitHub(limit) {
   const token = process.env.GITHUB_TOKEN;
-  const owner = process.env.REPO_OWNER;
-  const repo = process.env.REPO_NAME;
-  const branch = process.env.GITHUB_BRANCH || 'main';
-
-  if (!token || !owner || !repo) {
-    throw new Error('GitHub storage is not configured.');
-  }
+  const owner = process.env.REPO_OWNER || 'rattlescorpion';
+  const repo = process.env.REPO_NAME || 'pfre-website';
+  const branch = process.env.GITHUB_BRANCH || process.env.VERCEL_GIT_COMMIT_REF || 'main';
 
   const url =
     `https://api.github.com/repos/${encodeURIComponent(owner)}/` +
     `${encodeURIComponent(repo)}/contents/data/properties.json` +
     `?ref=${encodeURIComponent(branch)}`;
 
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'PFRE-Property-Reader'
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   const response = await fetch(url, {
     method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'PFRE-Property-Reader'
-    },
+    headers,
     cache: 'no-store'
   });
 
@@ -240,10 +238,15 @@ export default async function handler(req, res) {
 
     if (pool) {
       // Read the public catalog and database together.
-      [githubProperties, databaseProperties] = await Promise.all([
+      const [githubResult, databaseResult] = await Promise.allSettled([
         readFromGitHub(MAX_LIMIT),
         readFromPostgres(MAX_LIMIT)
       ]);
+      githubProperties = githubResult.status === 'fulfilled' ? githubResult.value : [];
+      databaseProperties = databaseResult.status === 'fulfilled' ? databaseResult.value : [];
+      if (githubResult.status === 'rejected' && databaseResult.status === 'rejected') {
+        throw new Error('Both public property sources are unavailable.');
+      }
     } else {
       githubProperties = await readFromGitHub(MAX_LIMIT);
     }
