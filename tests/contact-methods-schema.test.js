@@ -87,6 +87,7 @@ test('bank account legal holders, company usage, and authorised operators remain
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.financial_account_holders/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.financial_account_company_usages/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.financial_account_operators/);
+  assert.match(migration, /ux_financial_account_holders_one_active_primary/);
   assert.match(migration, /encrypted_account_number BYTEA/);
   assert.match(migration, /holder_contact_id VARCHAR\(64\)/);
   assert.match(migration, /holder_company_id UUID/);
