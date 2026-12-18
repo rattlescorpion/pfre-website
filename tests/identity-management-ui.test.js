@@ -25,4 +25,6 @@ test('identity management page exposes separate SIM, assignment, account and rel
 test('identity management page does not offer raw account-number retrieval or credential storage',()=>{
   assert.doesNotMatch(html,/decryptIdentityValue|showFullAccountNumber|accountPassword|accountPin|cvv/i);
   assert.match(html,/masked_account_number/);
+  assert.match(html,/data-edit-kind/);
+  assert.match(html,/api(recordId\?'PUT':'POST'/);
 });
