@@ -102,7 +102,8 @@ SELECT c.id, c.organization_id, 'whatsapp', BTRIM(c.wa_phone), FALSE, TRUE
 -- Backfill the legacy email field into the existing email collection.
 INSERT INTO public.contact_email_addresses
   (contact_id, organization_id, email_address, email_type, is_primary, is_active)
-SELECT c.id, c.organization_id, LOWER(BTRIM(c.email)), 'personal', TRUE, TRUE
+SELECT c.id, c.organization_id, LOWER(BTRIM(c.email)), 'personal',
+       NOT EXISTS (SELECT 1 FROM public.contact_email_addresses e0 WHERE e0.organization_id=c.organization_id AND e0.contact_id=c.id AND e0.is_primary=TRUE AND e0.is_active=TRUE), TRUE
   FROM public.contacts c
  WHERE c.organization_id IS NOT NULL
    AND NULLIF(BTRIM(c.email), '') IS NOT NULL
