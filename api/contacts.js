@@ -95,7 +95,7 @@ function normalizePhone(phone) {
 function normalizeEmail(email) {
   if (!email || typeof email !== 'object' || Array.isArray(email)) return null;
   const address = String(email.address || email.emailAddress || '').trim().toLowerCase();
-  if (!address || address.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(address)) return null;
+  if (!address || address.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return null;
   return {
     type: String(email.type || 'personal').trim().toLowerCase().slice(0, 40) || 'personal',
     address,
