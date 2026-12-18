@@ -26,7 +26,17 @@ function headers(res) {
 }
 function originAllowed(req, res) {
   const origin = req.headers.origin;
-  if (origin && !allowedOrigins.has(origin)) {
+  let sameOrigin = false;
+  if (origin) {
+    try {
+      const parsed = new URL(origin);
+      const requestHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+        .split(',')[0].trim().toLowerCase();
+      sameOrigin = parsed.protocol === 'https:' && Boolean(requestHost) &&
+        parsed.host.toLowerCase() === requestHost;
+    } catch {}
+  }
+  if (origin && !allowedOrigins.has(origin) && !sameOrigin) {
     res.status(403).json({ success: false, error: 'Origin not permitted.' });
     return false;
   }
