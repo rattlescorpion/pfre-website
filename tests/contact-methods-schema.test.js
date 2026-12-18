@@ -52,7 +52,7 @@ test('Contacts 360 editor supports multiple typed phone and email methods', asyn
 
 test('Contacts 360 inline JavaScript parses after the dynamic method editor changes', async () => {
   const ui = await readFile(new URL('../contacts.html', import.meta.url), 'utf8');
-  const scripts = [...ui.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+  const scripts = [...ui.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1].trim())
     .filter(Boolean);
   assert.ok(scripts.length > 0);
