@@ -40,7 +40,7 @@
     const firstImg = item.images && item.images.length > 0 ? item.images[0] : '/images/og-banner.jpg';
     const displayPrice = item.priceDisplay || formatPriceInr(item.priceNumeric);
     const detailLink = `property-detail.html?id=${encodeURIComponent(item.id)}`;
-    const phone = window.PFRE_CONFIG ? window.PFRE_CONFIG.BRAND.phone : '+919326990050';
+    const phone = window.PFRE_CONFIG ? window.PFRE_CONFIG.BRAND.phone : '+919619230958';
     const cleanPhone = phone.replace('+', '');
     const waText = encodeURIComponent(`Hello, I am interested in property "${item.title}" in ${item.locality}. Please provide pricing details and arrange an inspection.`);
 
