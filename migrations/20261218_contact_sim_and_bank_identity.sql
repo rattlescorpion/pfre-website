@@ -154,6 +154,8 @@ CREATE TABLE IF NOT EXISTS public.financial_account_holders (
   CONSTRAINT financial_account_holders_verification_ck CHECK (verification_status IN ('unverified','verified','rejected','under_review')),
   CONSTRAINT financial_account_holders_dates_ck CHECK (valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from)
 );
+ALTER TABLE public.financial_account_holders
+  ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
 CREATE INDEX IF NOT EXISTS ix_financial_account_holders_account
   ON public.financial_account_holders(organization_id, financial_account_id);
 CREATE INDEX IF NOT EXISTS ix_financial_account_holders_contact
@@ -162,7 +164,7 @@ CREATE INDEX IF NOT EXISTS ix_financial_account_holders_company
   ON public.financial_account_holders(organization_id, holder_company_id) WHERE holder_company_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_financial_account_holders_one_active_primary
   ON public.financial_account_holders(organization_id, financial_account_id)
-  WHERE holder_role='primary' AND (valid_to IS NULL OR valid_to >= CURRENT_DATE);
+  WHERE holder_role='primary' AND is_active=TRUE;
 
 -- A personally held bank account can be used for company operations without changing its legal holder.
 CREATE TABLE IF NOT EXISTS public.financial_account_company_usages (
