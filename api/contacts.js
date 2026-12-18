@@ -194,15 +194,16 @@ async function attachContactMethods(client, organizationId, contacts) {
   }));
 }
 function valuesFor(orgId, contact, normalized) {
-  const primaryPhone = contact.phones?.[0]?.number || '';
-  const waPhone = contact.phones?.[1]?.number || primaryPhone;
+  const primaryPhone = contact.phones?.find(phone => phone?.isPrimary)?.number || contact.phones?.[0]?.number || '';
+  const waPhone = contact.phones?.find(phone => phone?.whatsappEnabled || String(phone?.type || '').toLowerCase() === 'whatsapp')?.number || primaryPhone;
+  const primaryEmail = contact.emails?.find(email => email?.isPrimary)?.address || contact.emails?.[0]?.address || '';
   const assigned = String(contact.rems?.pfreAssignedTeamMemberId || '').trim();
   return [
     orgId, normalized.id, contact.name?.prefix || null,
     contact.name?.firstName || contact.name.displayName, contact.name?.lastName || null,
     contact.name.displayName.trim(), contact.name?.nickname || null,
     contact.organization?.company || null, String(primaryPhone), String(waPhone),
-    contact.emails?.[0]?.address || null, contact.dates?.birthday || null,
+    primaryEmail, contact.dates?.birthday || null,
     contact.dates?.anniversary || null, contact.rems?.contactType || 'Buyer',
     contact.rems?.budgetRange || null, contact.rems?.panNumber || null,
     contact.addresses?.[0]?.street || null, contact.addresses?.[0]?.city || 'Mumbai',
