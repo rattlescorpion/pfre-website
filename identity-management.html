@@ -224,11 +224,13 @@
   async function submitForm(event) {
     event.preventDefault();
     const form=event.currentTarget, kind=form.dataset.kind, values=Object.fromEntries(new FormData(form).entries());
+    const recordId=values.id||'';
     try {
       let body={...values};
       if(kind==='sim') {
         body.subscriberContactId=values.subscriberType==='contact'?values.subscriberId:null;
         body.subscriberCompanyId=values.subscriberType==='company'?values.subscriberId:null;
+        if(recordId&&!values.registeredHolderName) delete body.registeredHolderName;
       } else if(kind==='phone-assignment') {
         body.assignedContactId=values.assigneeType==='contact'?values.assigneeId:null;
         body.assignedCompanyId=values.assigneeType==='company'?values.assigneeId:null;
@@ -237,8 +239,13 @@
       }
       delete body.subscriberType;delete body.subscriberId;delete body.assigneeType;delete body.assigneeId;
       delete body.holderType;delete body.holderId;delete body.nameOnRecord;
-      await api('POST',kind,body);
-      form.reset(); await load(); message('Record saved successfully.','ok');
+      delete body.id;
+      await api(recordId?'PUT':'POST',kind,{...body,...(recordId?{id:recordId}:{})});
+      form.reset();
+      form.querySelector('[name="id"]').value='';
+      if(kind==='bank-account') form.querySelector('[name="accountNumber"]').required=true;
+      await load();
+      message(recordId?'Record updated successfully.':'Record saved successfully.','ok');
     } catch(error) { message(error.message,'error'); }
   }
   async function submitRelationship(event) {
