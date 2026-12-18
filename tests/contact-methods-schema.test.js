@@ -34,3 +34,17 @@ test('partial contact updates preserve phone and email collections when omitted'
   assert.match(method, /if \(Array\.isArray\(contact\.phones\)\)/);
   assert.match(method, /if \(Array\.isArray\(contact\.emails\)\)/);
 });
+
+test('Contacts 360 editor supports multiple typed phone and email methods', async () => {
+  const ui = await readFile(new URL('../contacts.html', import.meta.url), 'utf8');
+  for (const type of ['Landline', 'Extension', 'Toll Free', 'Customer Care', 'Emergency Contact']) {
+    assert.ok(ui.includes(type), 'missing phone type ' + type);
+  }
+  for (const type of ['Personal', 'Work', 'Office', 'Support', 'Billing', 'Accounts']) {
+    assert.ok(ui.includes(type), 'missing email type ' + type);
+  }
+  assert.match(ui, /addPhoneMethodBtn/);
+  assert.match(ui, /addEmailMethodBtn/);
+  assert.match(ui, /readMethodRows\('phone'\)/);
+  assert.match(ui, /readMethodRows\('email'\)/);
+});
