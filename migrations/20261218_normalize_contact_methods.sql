@@ -25,7 +25,9 @@ CREATE TABLE IF NOT EXISTS public.contact_phone_numbers (
 ALTER TABLE public.contact_phone_numbers
   ADD COLUMN IF NOT EXISTS country_code VARCHAR(8),
   ADD COLUMN IF NOT EXISTS extension VARCHAR(20),
-  ADD COLUMN IF NOT EXISTS label VARCHAR(100);
+  ADD COLUMN IF NOT EXISTS label VARCHAR(100),
+  ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
 DO $block$
 BEGIN
@@ -39,8 +41,9 @@ CREATE INDEX IF NOT EXISTS contact_phone_numbers_contact_idx
   ON public.contact_phone_numbers (organization_id, contact_id);
 CREATE INDEX IF NOT EXISTS contact_phone_numbers_lookup_idx
   ON public.contact_phone_numbers (organization_id, phone_number);
+DROP INDEX IF EXISTS public.contact_phone_numbers_one_primary_idx;
 CREATE UNIQUE INDEX IF NOT EXISTS contact_phone_numbers_one_primary_idx
-  ON public.contact_phone_numbers (organization_id, contact_id) WHERE is_primary = TRUE;
+  ON public.contact_phone_numbers (organization_id, contact_id) WHERE is_primary = TRUE AND is_active = TRUE;
 
 -- Extend the existing central email collection rather than creating a second email table.
 ALTER TABLE public.contact_email_addresses
@@ -83,6 +86,7 @@ SELECT c.id, c.organization_id, 'mobile', BTRIM(c.primary_phone),
       WHERE p.organization_id = c.organization_id
         AND p.contact_id = c.id
         AND p.phone_type = 'mobile'
+        AND p.is_active = TRUE
         AND p.phone_number = BTRIM(c.primary_phone)
    );
 
@@ -97,6 +101,7 @@ SELECT c.id, c.organization_id, 'whatsapp', BTRIM(c.wa_phone), FALSE, TRUE
       WHERE p.organization_id = c.organization_id
         AND p.contact_id = c.id
         AND p.phone_type = 'whatsapp'
+        AND p.is_active = TRUE
         AND p.phone_number = BTRIM(c.wa_phone)
    );
 
@@ -112,6 +117,7 @@ SELECT c.id, c.organization_id, LOWER(BTRIM(c.email)), 'personal',
      SELECT 1 FROM public.contact_email_addresses e
       WHERE e.organization_id = c.organization_id
         AND e.contact_id = c.id
+        AND e.is_active = TRUE
         AND LOWER(BTRIM(e.email_address)) = LOWER(BTRIM(c.email))
    );
 
