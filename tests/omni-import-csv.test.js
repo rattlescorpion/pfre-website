@@ -30,3 +30,13 @@ test('CSV import UI chunks quoted records and keeps the encrypted review workflo
  assert.match(page,/chunkSize=1200/);
  assert.match(page,/Review every batch before creating contacts/);
 });
+
+import { readFileSync as readSource } from 'node:fs';
+const handler = readSource(new URL('../lib/omni-import-handler.js', import.meta.url), 'utf8');
+
+test('cross-batch CSV duplicate fingerprints are checked before items can be committed',()=>{
+ assert.match(handler,/source_group_hash/);
+ assert.match(handler,/previousItems/);
+ assert.match(handler,/DUPLICATE_WITHIN_IMPORT/);
+ assert.match(handler,/staged\.match_signals\?\.duplicateInImport === true/);
+});
