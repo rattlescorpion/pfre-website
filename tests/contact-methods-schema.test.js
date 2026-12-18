@@ -31,6 +31,16 @@ test('legacy contact phone and email values are backfilled without deleting sour
   assert.match(api, /attachContactMethods\(client, context\.organizationId/);
 });
 
+test('replacing contact methods retires old records instead of deleting linked history', () => {
+  const start = api.indexOf('async function replaceContactMethods');
+  const end = api.indexOf('async function attachContactMethods', start);
+  const method = api.slice(start, end);
+  assert.match(method, /UPDATE contact_phone_numbers SET is_active=FALSE/);
+  assert.match(method, /UPDATE contact_email_addresses SET is_active=FALSE/);
+  assert.doesNotMatch(method, /DELETE FROM contact_phone_numbers/);
+  assert.doesNotMatch(method, /DELETE FROM contact_email_addresses/);
+});
+
 test('partial contact updates preserve phone and email collections when omitted', () => {
   const start = api.indexOf('async function replaceContactMethods');
   const end = api.indexOf('async function attachContactMethods', start);
