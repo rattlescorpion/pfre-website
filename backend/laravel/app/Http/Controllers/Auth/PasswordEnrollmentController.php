@@ -76,16 +76,16 @@ final class PasswordEnrollmentController extends Controller
                             'from' => (string) config('mail.from.name') . ' <' . $fromAddress . '>',
                             'to' => [(string) $user->email],
                             'subject' => 'Set up your PFRE account password',
-                            'text' => "A password enrollment was requested for your PFRE account.\\n\\n"
-                                . 'Use this one-time link within ' . self::TOKEN_MINUTES . " minutes:\\n"
-                                . $setupUrl . "\\n\\n"
+                            'text' => "A password enrollment was requested for your PFRE account.\n\n"
+                                . 'Use this one-time link within ' . self::TOKEN_MINUTES . " minutes:\n"
+                                . $setupUrl . "\n\n"
                                 . 'If you did not request this, you can ignore this email. The link will expire automatically.',
                         ]);
 
                     $response->throw();
 
                     if (!$response->json('id')) {
-                        throw new \\RuntimeException('Resend returned no message identifier for the password enrollment email.');
+                        throw new \RuntimeException('Resend returned no message identifier for the password enrollment email.');
                     }
                 } catch (Throwable $exception) {
                     DB::table('app_user_password_setup_tokens')
