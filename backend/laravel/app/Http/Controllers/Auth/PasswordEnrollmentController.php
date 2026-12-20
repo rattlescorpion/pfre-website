@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Throwable;
@@ -40,8 +40,11 @@ final class PasswordEnrollmentController extends Controller
             $mailer = (string) config('mail.default');
             $fromAddress = (string) config('mail.from.address');
             $appUrl = (string) config('app.url');
+            $resendApiKey = (string) config('services.resend.api_key');
+            $resendEndpoint = (string) config('services.resend.endpoint');
 
-            $mailReady = !in_array($mailer, ['log', 'array'], true)
+            $mailReady = $resendApiKey !== ''
+                && str_starts_with($resendEndpoint, 'https://')
                 && $fromAddress !== ''
                 && !str_ends_with(mb_strtolower($fromAddress), '@example.com')
                 && str_starts_with($appUrl, 'https://');
@@ -65,16 +68,25 @@ final class PasswordEnrollmentController extends Controller
 
                     $setupUrl = route('password-enrollment.form', ['token' => $token]);
 
-                    Mail::raw(
-                        "A password enrollment was requested for your PFRE account.\\n\\n"
-                        . "Use this one-time link within " . self::TOKEN_MINUTES . " minutes:\\n"
-                        . $setupUrl . "\\n\\n"
-                        . "If you did not request this, you can ignore this email. The link will expire automatically.",
-                        static function ($message) use ($user): void {
-                            $message->to((string) $user->email)
-                                ->subject('Set up your PFRE account password');
-                        }
-                    );
+                    $response = Http::withToken($resendApiKey)
+                        ->acceptJson()
+                        ->asJson()
+                        ->timeout(15)
+                        ->post($resendEndpoint, [
+                            'from' => (string) config('mail.from.name') . ' <' . $fromAddress . '>',
+                            'to' => [(string) $user->email],
+                            'subject' => 'Set up your PFRE account password',
+                            'text' => "A password enrollment was requested for your PFRE account.\\n\\n"
+                                . 'Use this one-time link within ' . self::TOKEN_MINUTES . " minutes:\\n"
+                                . $setupUrl . "\\n\\n"
+                                . 'If you did not request this, you can ignore this email. The link will expire automatically.',
+                        ]);
+
+                    $response->throw();
+
+                    if (!$response->json('id')) {
+                        throw new \\RuntimeException('Resend returned no message identifier for the password enrollment email.');
+                    }
                 } catch (Throwable $exception) {
                     DB::table('app_user_password_setup_tokens')
                         ->where('user_id', $user->id)
