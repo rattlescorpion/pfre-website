@@ -28,12 +28,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
 });
 
-
 Route::get('/account/security/password-enrollment', [PasswordEnrollmentController::class, 'create'])
     ->middleware('throttle:10,1')
     ->name('password-enrollment.create');
 Route::post('/account/security/password-enrollment', [PasswordEnrollmentController::class, 'sendLink'])
-    ->middleware('throttle:3,10')
+    ->middleware('throttle:password-enrollment-send')
     ->name('password-enrollment.send');
 
 Route::get('/account/security/password-enrollment/expired', [PasswordEnrollmentController::class, 'expired'])
