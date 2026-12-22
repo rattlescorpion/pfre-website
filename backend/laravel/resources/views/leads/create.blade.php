@@ -124,6 +124,12 @@
                         </div>
 
                         <div>
+                            <label for="follow_up_at" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Next Follow-up Date</label>
+                            <input type="date" name="follow_up_at" id="follow_up_at"
+                                   class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        </div>
+
+                        <div>
                             <label for="preferred_location" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Preferred Location</label>
                             <input type="text" name="preferred_location" id="preferred_location"
                                    class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500">
