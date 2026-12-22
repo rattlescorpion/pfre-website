@@ -6,7 +6,7 @@
     <x-page-header eyebrow="OMNI 360° · CRM" title="Leads" description="Search and manage your organisation's enquiries and follow-ups.">
         <a href="{{ route('crm.leads.create') }}" class="pfre-btn-primary">＋ <span class="ml-2">Add Lead</span></a>
     </x-page-header>
-    @if (session('success')) <x-alert type="success">{{ session('success') }}</x-alert> @endif
+    @if (session('success')) <x-alert type="success" :message="session('success')" /> @endif
     <section class="pfre-card p-4 sm:p-5">
         <form method="GET" action="{{ route('crm.leads.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px_auto]">
             <label class="sr-only" for="lead-search">Search leads</label>
