@@ -217,4 +217,53 @@ final class CrmLeadControllerTest extends TestCase
         $this->assertSame('created', DB::table('pfre_crm_lead_activity')->where('lead_id', $lead->id)->value('event_type'));
     }
 
+
+    public function test_owner_lead_workspace_lists_shows_updates_and_archives_only_its_tenant_records(): void
+    {
+        $controller = app(LeadController::class);
+        [$createRequest, $tenant] = $this->makeRequest('POST', '/crm/leads', [
+            'name' => 'Workspace Lead',
+            'phone' => '+919876543210',
+            'intent' => 'buy',
+            'stage' => 'new',
+            'source' => 'referral',
+            'preferred_location' => 'Malad West',
+            'notes' => 'Call after 6 PM',
+        ]);
+        $controller->store($createRequest, $tenant, app(CrmLeadWriteService::class));
+        $leadId = DB::table('pfre_crm_leads')->where('organization_id', self::ORG_A)->value('id');
+        $repository = new CrmLeadRepository($tenant);
+
+        [$listRequest] = $this->makeRequest('GET', '/crm/leads?search=Workspace');
+        $list = $controller->index($listRequest, $repository);
+        $this->assertSame('leads.index', $list->name());
+        $this->assertCount(1, $list->getData()['leads']);
+        $this->assertSame('Workspace Lead', $list->getData()['leads']->first()->name);
+
+        $detail = $controller->show($leadId, $repository);
+        $this->assertSame('Workspace Lead', $detail->getData()['lead']['name']);
+        $this->assertCount(1, $detail->getData()['activity']);
+
+        $edit = $controller->edit($leadId, $repository);
+        $this->assertSame($leadId, $edit->getData()['lead']['id']);
+
+        [$updateRequest, $updateTenant] = $this->makeRequest('PATCH', '/crm/leads/'.$leadId, [
+            'stage' => 'contacted',
+            'notes' => 'Spoke to customer',
+        ]);
+        $updated = $controller->update($updateRequest, $leadId, $updateTenant, app(CrmLeadWriteService::class));
+        $this->assertSame(302, $updated->getStatusCode());
+        $this->assertSame('contacted', DB::table('pfre_crm_leads')->where('id', $leadId)->value('stage'));
+
+        [$archiveRequest, $archiveTenant] = $this->makeRequest('DELETE', '/crm/leads/'.$leadId);
+        $archived = $controller->archive($archiveRequest, $leadId, $archiveTenant, app(CrmLeadWriteService::class));
+        $this->assertSame(302, $archived->getStatusCode());
+        $this->assertNotNull(DB::table('pfre_crm_leads')->where('id', $leadId)->value('deleted_at'));
+
+        [$otherRequest] = $this->makeRequest('GET', '/crm/leads', [], self::ORG_B);
+        $otherRepository = new CrmLeadRepository(new TenantContext($otherRequest));
+        $this->assertCount(0, $controller->index($otherRequest, $otherRepository)->getData()['leads']);
+    }
+
+
 }
