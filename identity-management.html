@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIM & Bank Identity | PFRE Omni 360°</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" type="image/png" href="/images/logo.png">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/mobile.css">
+  <link rel="stylesheet" href="/css/pfre-design-system.css">
+  <style>
+    :root{color-scheme:light dark}body{margin:0;background:var(--bg,#f4f7fb);color:var(--text,#172033);font:14px/1.5 Inter,system-ui,sans-serif}
+    .shell{max-width:1440px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+    h1{font-size:clamp(22px,3vw,30px);margin:0}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted,#64748b)}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,.btn{border:1px solid var(--border,#dbe3ee);border-radius:9px;padding:9px 13px;background:var(--card,#fff);color:var(--text,#172033);font-weight:650;cursor:pointer;text-decoration:none}
+    .tab[aria-selected=true],.btn.primary{background:#1155cc;color:#fff;border-color:#1155cc}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .card{background:var(--card,#fff);border:1px solid var(--border,#dbe3ee);border-radius:14px;padding:18px;min-width:0;box-shadow:0 4px 18px #0f172a0a}
+    .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field.full{grid-column:1/-1}
+    label{font-size:12px;font-weight:700}.field input,.field select,.field textarea{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--border,#cbd5e1);border-radius:8px;background:var(--card,#fff);color:var(--text,#172033);font:inherit}
+    .hint{font-size:12px;color:var(--muted,#64748b)}.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+    .notice{padding:12px 14px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--border,#dbe3ee);margin:14px 0}
+    .notice.error{border-color:#dc2626}.notice.ok{border-color:#16a34a}.notice.warn{border-color:#d97706}
+    .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border,#e2e8f0);font-size:12px;vertical-align:top}th{color:var(--muted,#64748b)}
+    .small-btn{padding:5px 8px;font-size:11px;border:1px solid var(--border,#dbe3ee);border-radius:7px;background:transparent;color:inherit;cursor:pointer}
+    .section{margin-top:18px}.hidden{display:none!important}.key-status{font-weight:700}
+    @media(max-width:850px){.grid{grid-template-columns:1fr}}@media(max-width:560px){.shell{padding:14px}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}}
+  </style>
+  <script src="/js/auth-guard.js"></script>
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <div><div class="muted">PFRE · Omni 360°</div><h1>SIM & Bank Identity</h1><p class="muted">Manage registered subscribers, assigned users, legal holders, company usage, operators and bank alerts independently.</p></div>
+    <div><a class="btn" href="/login.html?redirect=identity-management.html">Sign in</a> <a class="btn" href="/contacts.html">Back to Contacts 360°</a> <a class="btn" href="/companies.html">Companies 360°</a> <a class="btn" href="/admin.html">Admin Portal</a></div>
+  </header>
+  <div id="status" class="notice" role="status">Checking secure identity services…</div>
+  <div class="tabs" role="tablist">
+    <button class="tab" data-tab="sim" aria-selected="true">SIM & Phone Assignments</button>
+    <button class="tab" data-tab="bank" aria-selected="false">Bank Accounts</button>
+  </div>
+
+  <section id="simPanel">
+    <div class="grid">
+      <form class="card" id="simForm" data-kind="sim"><input type="hidden" name="id">
+        <h2>Register SIM / eSIM</h2>
+        <p class="hint">Subscriber is the legally registered person or company. Actual user is recorded separately below.</p>
+        <div class="fields">
+          <div class="field full"><label>Existing phone number</label><select name="contactPhoneNumberId" data-options="phones" required></select></div>
+          <div class="field"><label>Subscriber type</label><select name="subscriberType"><option value="contact">Person / Contact</option><option value="company">Company</option></select></div>
+          <div class="field"><label>Registered subscriber</label><select name="subscriberId" data-options="contacts" required></select></div>
+          <div class="field"><label>Registered holder name (optional)</label><input name="registeredHolderName" maxlength="120" autocomplete="off"></div>
+          <div class="field"><label>Service provider</label><input name="serviceProvider" list="serviceProviderOptions" maxlength="80" placeholder="Select or type a provider" autocomplete="off"><datalist id="serviceProviderOptions"></datalist><span class="hint">Choose an existing provider or type a new name. New names are added to this organisation’s provider list when you save.</span></div>
+          <div class="field"><label>Service type</label><select name="serviceType"><option value="physical_sim">Physical SIM</option><option value="esim">eSIM</option><option value="other">Other</option></select></div>
+          <div class="field"><label>Status</label><select name="subscriptionStatus"><option value="active">Active</option><option value="suspended">Suspended</option><option value="terminated">Terminated</option><option value="ported">Ported</option><option value="unknown">Unknown</option></select></div>
+          <div class="field"><label>Valid from</label><input name="validFrom" type="date"></div>
+          <div class="field"><label>Valid to</label><input name="validTo" type="date"></div>
+          <div class="field"><label>Verification</label><select name="verificationStatus"><option value="unverified">Unverified</option><option value="verified">Verified</option><option value="under_review">Under review</option><option value="rejected">Rejected</option></select></div>
+          <div class="field full"><label>Notes</label><textarea name="notes" rows="2" maxlength="2000"></textarea></div>
+        </div>
+        <div class="actions"><button class="btn primary" type="submit">Save SIM subscription</button></div>
+      </form>
+      <form class="card" id="assignmentForm" data-kind="phone-assignment"><input type="hidden" name="id">
+        <h2>Assign phone to actual user</h2>
+        <p class="hint">This is the person or company using the number—not necessarily the registered subscriber.</p>
+        <div class="fields">
+          <div class="field full"><label>Phone number</label><select name="contactPhoneNumberId" data-options="phones" required></select></div>
+          <div class="field"><label>Assignee type</label><select name="assigneeType"><option value="contact">Person / Contact</option><option value="company">Company</option></select></div>
+          <div class="field"><label>Assignee</label><select name="assigneeId" data-options="contacts" required></select></div>
+          <div class="field full"><label>Company context (optional)</label><select name="companyContextId" data-options="companies"><option value="">No company context</option></select></div>
+          <div class="field"><label>Assignment type</label><select name="assignmentType"><option value="regular_user">Regular user</option><option value="employee">Employee</option><option value="director">Director</option><option value="authorised_user">Authorised user</option><option value="shared_device">Shared device</option><option value="other">Other</option></select></div>
+          <div class="field"><label>Verification</label><select name="verificationStatus"><option value="unverified">Unverified</option><option value="verified">Verified</option><option value="under_review">Under review</option><option value="revoked">Revoked</option></select></div>
+          <div class="field"><label>Valid from</label><input name="validFrom" type="date"></div>
+          <div class="field"><label>Valid to</label><input name="validTo" type="date"></div>
+          <div class="field full"><label>Notes</label><textarea name="notes" rows="2" maxlength="2000"></textarea></div>
+        </div>
+        <div class="actions"><button class="btn primary" type="submit">Save phone assignment</button></div>
+      </form>
+    </div>
+    <div class="card section"><h2>SIM subscriptions</h2><div class="table-wrap" id="simTable"></div></div>
+    <div class="card section"><h2>Phone assignments</h2><div class="table-wrap" id="assignmentTable"></div></div>
+  </section>
+
+  <section id="bankPanel" class="hidden">
+    <div class="grid">
+      <form class="card" id="bankForm" data-kind="bank-account"><input type="hidden" name="id">
+        <h2>Add bank account</h2>
+        <p class="hint">Account numbers and recorded holder names are encrypted before database storage. The UI only returns masked values.</p>
+        <div class="fields">
+          <div class="field"><label>Bank / Institution</label><input name="bankInstitutionName" required maxlength="160"></div>
+          <div class="field"><label>Branch</label><input name="branchName" maxlength="160"></div>
+          <div class="field"><label>IFSC</label><input name="ifscCode" maxlength="20" autocapitalize="characters"></div>
+          <div class="field"><label>Account type</label><select name="accountType"><option value="savings">Savings</option><option value="current">Current</option><option value="salary">Salary</option><option value="cash_credit">Cash credit</option><option value="overdraft">Overdraft</option><option value="fixed_deposit">Fixed deposit</option><option value="recurring_deposit">Recurring deposit</option><option value="nre">NRE</option><option value="nro">NRO</option><option value="other">Other</option></select></div>
+          <div class="field"><label>Account number</label><input name="accountNumber" inputmode="numeric" autocomplete="off" minlength="6" maxlength="24"></div>
+          <div class="field"><label>Account status</label><select name="accountStatus"><option value="active">Active</option><option value="inactive">Inactive</option><option value="closed">Closed</option><option value="frozen">Frozen</option><option value="dormant">Dormant</option><option value="unknown">Unknown</option></select></div>
+          <div class="field"><label>Legal holder type</label><select name="holderType"><option value="contact">Person / Contact</option><option value="company">Company</option></select></div>
+          <div class="field"><label>Legal account holder</label><select name="holderId" data-options="contacts" required></select></div>
+          <div class="field"><label>Name on bank record (optional)</label><input name="nameOnRecord" maxlength="160" autocomplete="off"></div>
+          <div class="field"><label>Verification</label><select name="verificationStatus"><option value="unverified">Unverified</option><option value="verified">Verified</option><option value="under_review">Under review</option><option value="rejected">Rejected</option></select></div>
+          <div class="field full"><label>Notes</label><textarea name="notes" rows="2" maxlength="2000"></textarea></div>
+        </div>
+        <div class="actions"><button class="btn primary" type="submit">Save bank account</button></div>
+      </form>
+
+      <div class="card">
+        <h2>Link a bank relationship</h2>
+        <p class="hint">Add joint holders, authorised operators, company usage or separate notification recipients.</p>
+        <form id="relationshipForm">
+          <div class="fields">
+            <div class="field full"><label>Bank account</label><select name="financialAccountId" id="relationshipAccount" required></select></div>
+            <div class="field full"><label>Relationship type</label><select name="relationshipType" id="relationshipType">
+              <option value="bank-holder">Joint / additional legal holder</option>
+              <option value="bank-operator">Authorised operator / signatory</option>
+              <option value="bank-company-usage">Company using account</option>
+              <option value="bank-notification">Bank notification channel</option>
+            </select></div>
+            <div class="field"><label>Person</label><select name="contactId" data-options="contacts"><option value="">Select person</option></select></div>
+            <div class="field"><label>Company</label><select name="companyId" data-options="companies"><option value="">Select company</option></select></div>
+            <div class="field"><label>Role / purpose</label><select name="role" id="relationshipRole">
+              <option value="joint">Joint holder</option><option value="signatory">Signatory</option><option value="business_operations">Business operations</option><option value="bank_registered_mobile">Bank registered mobile</option>
+            </select></div>
+            <div class="field"><label>Phone channel</label><select name="phoneNumberId" data-options="phones"><option value="">Select phone</option></select></div>
+            <div class="field"><label>Email channel</label><select name="emailAddressId" data-options="emails"><option value="">Select email</option></select></div>
+            <div class="field"><label>Name on record (holder only)</label><input name="nameOnRecord" maxlength="160"></div>
+            <div class="field"><label>Verification</label><select name="verificationStatus"><option value="unverified">Unverified</option><option value="verified">Verified</option><option value="under_review">Under review</option><option value="revoked">Revoked</option></select></div>
+            <div class="field full"><label>Authority / notes</label><textarea name="notes" rows="2" maxlength="2000"></textarea></div>
+          </div>
+          <div class="actions"><button class="btn primary" type="submit">Add relationship</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="card section"><h2>Bank accounts & linked relationships</h2><div class="table-wrap" id="bankTable"></div></div>
+  </section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = (s,root=document) => root.querySelector(s);
+  const status = $('#status');
+  let data = {simSubscriptions:[],phoneAssignments:[],bankAccounts:[],contacts:[],companies:[],contactPhones:[],contactEmails:[]};
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const option = (value,label) => '<option value="'+esc(value)+'">'+esc(label)+'</option>';
+  function message(text,type='') { status.className='notice '+type; status.textContent=text; }
+  async function api(method,kind,body={}) {
+    const response=await fetch('/api/contacts?resource=identity&kind='+encodeURIComponent(kind),{
+      method,credentials:'same-origin',cache:'no-store',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      ...(method==='GET'?{}:{body:JSON.stringify(body)})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||result.success!==true) throw new Error(result.error||'Identity service request failed.');
+    return result;
+  }
+  function populateSelects() {
+    document.querySelectorAll('[data-options]').forEach(select=>{
+      const type=select.dataset.options;
+      const previous=select.value;
+      let values=[];
+      if(type==='contacts') values=data.contacts.map(x=>[x.id,x.display_name]);
+      if(type==='companies') values=data.companies.map(x=>[x.id,x.display_name]);
+      if(type==='phones') values=data.contactPhones.map(x=>[x.id,(x.country_code||'')+' '+x.phone_number+' · '+(x.phone_type||'phone')]);
+      if(type==='emails') values=data.contactEmails.map(x=>[x.id,x.email_address+' · '+(x.email_type||'email')]);
+      const first=select.querySelector('option[value=""]')?.outerHTML || '<option value="">Choose…</option>';
+      select.innerHTML=first+values.map(x=>option(x[0],x[1])).join('');
+      if([...select.options].some(o=>o.value===previous)) select.value=previous;
+    });
+    const account=$('#relationshipAccount'), previous=account.value;
+    account.innerHTML='<option value="">Choose bank account</option>'+data.bankAccounts.map(x=>option(x.id,x.bank_institution_name+' · '+x.masked_account_number)).join('');
+    if([...account.options].some(o=>o.value===previous)) account.value=previous;
+    document.querySelectorAll('form').forEach(form=>{
+      const st=form.querySelector('[name="subscriberType"],[name="assigneeType"],[name="holderType"]');
+      if(st) st.dispatchEvent(new Event('change'));
+    });
+  }
+  function toggleEntity(form,typeName,idName) {
+    const type=$( '[name="'+typeName+'"]',form), target=$('[name="'+idName+'"]',form);
+    if(!type||!target) return;
+    const companies=type.value==='company';
+    const options=companies?data.companies:data.contacts;
+    const old=target.value;
+    target.innerHTML='<option value="">Choose '+(companies?'company':'person')+'</option>'+options.map(x=>option(x.id,x.display_name)).join('');
+    if([...target.options].some(o=>o.value===old)) target.value=old;
+  }
+  function table(rows,columns,kind) {
+    if(!rows.length) return '<p class="muted">No records yet.</p>';
+    return '<table><thead><tr>'+columns.map(c=>'<th>'+esc(c.label)+'</th>').join('')+'<th>Action</th></tr></thead><tbody>'+
+      rows.map(row=>'<tr>'+columns.map(c=>'<td>'+esc(c.value(row)||'—')+'</td>').join('')+
+      '<td><button class="small-btn" data-edit-kind="'+esc(kind)+'" data-id="'+esc(row.id)+'">Edit</button> <button class="small-btn" data-deactivate="'+esc(kind)+'" data-id="'+esc(row.id)+'">Deactivate</button></td></tr>').join('')+'</tbody></table>';
+  }
+  function render() {
+    $('#simTable').innerHTML=table(data.simSubscriptions,[
+      {label:'Phone',value:r=>r.phone_number},{label:'Registered subscriber',value:r=>r.subscriber_contact_name||r.subscriber_company_name},
+      {label:'Provider',value:r=>r.service_provider},{label:'Type / status',value:r=>r.service_type+' / '+r.subscription_status},
+      {label:'Holder name',value:r=>r.registered_holder_name_masked},{label:'Verification',value:r=>r.verification_status}
+    ],'sim');
+    $('#assignmentTable').innerHTML=table(data.phoneAssignments,[
+      {label:'Phone',value:r=>r.phone_number},{label:'Actual user',value:r=>r.assigned_contact_name||r.assigned_company_name},
+      {label:'Company context',value:r=>r.company_context_name},{label:'Assignment',value:r=>r.assignment_type},
+      {label:'Validity',value:r=>(r.valid_from||'—')+' → '+(r.valid_to||'Current')},{label:'Verification',value:r=>r.verification_status}
+    ],'phone-assignment');
+    $('#bankTable').innerHTML=table(data.bankAccounts,[
+      {label:'Bank',value:r=>r.bank_institution_name},{label:'Branch',value:r=>r.branch_name},
+      {label:'Masked account',value:r=>r.masked_account_number},{label:'Type / status',value:r=>r.account_type+' / '+r.account_status},
+      {label:'Legal holders',value:r=>(r.holders||[]).map(h=>h.holder_contact_name||h.holder_company_name||h.holder_name_on_record_masked).join(', ')},
+      {label:'Company usage',value:r=>(r.companyUsages||[]).map(x=>x.company_name).join(', ')},
+      {label:'Operators',value:r=>(r.operators||[]).map(x=>x.operator_name).join(', ')},
+      {label:'Bank alerts',value:r=>(r.notificationMethods||[]).map(x=>x.phone_number||x.email_address).join(', ')}
+    ],'bank-account');
+    populateSelects();
+  }
+  async function load() {
+    try {
+      const result=await api('GET','overview');
+      data={...data,...result};
+      const providerResult=await api('GET','service-providers');
+      const providerList=$('#serviceProviderOptions');
+      if(providerList) providerList.innerHTML=(providerResult.providers||[]).map(item=>'<option value="'+String(item.provider_name).replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]))+'"></option>').join('');
+      const ready=result.security?.encryptionConfigured===true;
+      message('Identity service enabled. Encryption key: '+(ready?'configured':'not configured')+'. Account-number and holder-name writes remain blocked until encryption is ready.',ready?'ok':'warn');
+      if(!ready) $('#bankForm button[type=submit]').disabled=true;
+      render();
+    } catch(error) {
+      message(error.message+' The Preview migration and feature flag must be enabled before records can be managed. No data has been changed.','warn');
+      document.querySelectorAll('form button[type=submit]').forEach(button=>button.disabled=true);
+    }
+  }
+  async function submitForm(event) {
+    event.preventDefault();
+    const form=event.currentTarget, kind=form.dataset.kind, values=Object.fromEntries(new FormData(form).entries());
+    const recordId=values.id||'';
+    try {
+      let body={...values};
+      if(kind==='sim') {
+        if(values.serviceProvider.trim()) await api('POST','service-provider',{providerName:values.serviceProvider.trim()});
+        body.subscriberContactId=values.subscriberType==='contact'?values.subscriberId:null;
+        body.subscriberCompanyId=values.subscriberType==='company'?values.subscriberId:null;
+        if(recordId&&!values.registeredHolderName) delete body.registeredHolderName;
+      } else if(kind==='phone-assignment') {
+        body.assignedContactId=values.assigneeType==='contact'?values.assigneeId:null;
+        body.assignedCompanyId=values.assigneeType==='company'?values.assigneeId:null;
+      } else if(kind==='bank-account') {
+        body.holder={contactId:values.holderType==='contact'?values.holderId:null,companyId:values.holderType==='company'?values.holderId:null,nameOnRecord:values.nameOnRecord};
+      }
+      delete body.subscriberType;delete body.subscriberId;delete body.assigneeType;delete body.assigneeId;
+      delete body.holderType;delete body.holderId;delete body.nameOnRecord;
+      delete body.id;
+      await api(recordId?'PUT':'POST',kind,{...body,...(recordId?{id:recordId}:{})});
+      form.reset();
+      form.querySelector('[name="id"]').value='';
+      if(kind==='bank-account') { form.querySelector('[name="accountNumber"]').required=true;form.querySelector('[name="holderType"]').disabled=false;form.querySelector('[name="holderId"]').disabled=false; }
+      await load();
+      message(recordId?'Record updated successfully.':'Record saved successfully.','ok');
+    } catch(error) { message(error.message,'error'); }
+  }
+  async function submitRelationship(event) {
+    event.preventDefault();
+    const values=Object.fromEntries(new FormData(event.currentTarget).entries());
+    const kind=values.relationshipType, body={financialAccountId:values.financialAccountId,verificationStatus:values.verificationStatus,notes:values.notes};
+    if(kind==='bank-holder') {
+      body.contactId=values.contactId||null;body.companyId=values.companyId||null;body.nameOnRecord=values.nameOnRecord;
+      body.holderRole=values.role==='joint'?'joint':values.role;
+    } else if(kind==='bank-operator') {
+      body.contactId=values.contactId;body.companyId=values.companyId||null;body.operatorRole=values.role;
+    } else if(kind==='bank-company-usage') {
+      body.companyId=values.companyId;body.usageType=values.role;
+    } else {
+      body.phoneNumberId=values.phoneNumberId||null;body.emailAddressId=values.emailAddressId||null;
+      body.recipientContactId=values.contactId||null;body.methodRole=values.role;
+    }
+    try { await api('POST',kind,body);event.currentTarget.reset();await load();message('Relationship saved.','ok'); }
+    catch(error){message(error.message,'error');}
+  }
+  document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
+    document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b===button)));
+    $('#simPanel').classList.toggle('hidden',button.dataset.tab!=='sim');
+    $('#bankPanel').classList.toggle('hidden',button.dataset.tab!=='bank');
+  }));
+  $('#simForm').addEventListener('submit',submitForm);
+  $('#assignmentForm').addEventListener('submit',submitForm);
+  $('#bankForm').addEventListener('submit',submitForm);
+  $('#relationshipForm').addEventListener('submit',submitRelationship);
+  [['#simForm','subscriberType','subscriberId'],['#assignmentForm','assigneeType','assigneeId'],['#bankForm','holderType','holderId']].forEach(([form,type,idName])=>{
+    $( '[name="'+type+'"]',$(form)).addEventListener('change',()=>toggleEntity($(form),type,idName));
+  });
+  $('#relationshipType').addEventListener('change',event=>{
+    const role=$('#relationshipRole'), type=event.target.value;
+    const choices=type==='bank-holder'?[['joint','Joint holder'],['beneficial_owner','Beneficial owner'],['trustee','Trustee'],['other','Other']]
+      :type==='bank-operator'?[['signatory','Signatory'],['authorised_operator','Authorised operator'],['online_banking_operator','Online banking operator'],['mandate_holder','Mandate holder'],['accountant','Accountant'],['approver','Approver']]
+      :type==='bank-company-usage'?[['business_operations','Business operations'],['collections','Collections'],['payments','Payments'],['payroll','Payroll'],['reimbursements','Reimbursements'],['other','Other']]
+      :[['bank_registered_mobile','Bank registered mobile'],['sms_alert','SMS alert'],['transaction_alert','Transaction alert'],['otp_delivery','OTP delivery'],['email_statement','Email statement'],['account_notice','Account notice'],['internet_banking_contact','Internet banking contact'],['other','Other']];
+    role.innerHTML=choices.map(x=>option(x[0],x[1])).join('');
+  });
+  function editRecord(kind,recordId) {
+    const form=kind==='sim'?$('#simForm'):kind==='phone-assignment'?$('#assignmentForm'):$('#bankForm');
+    const record=kind==='sim'?data.simSubscriptions.find(x=>String(x.id)===recordId)
+      :kind==='phone-assignment'?data.phoneAssignments.find(x=>String(x.id)===recordId)
+      :data.bankAccounts.find(x=>String(x.id)===recordId);
+    if(!record||!form)return;
+    const set=(name,value)=>{const field=form.querySelector('[name="'+name+'"]');if(field)field.value=value??'';};
+    set('id',record.id);
+    if(kind==='sim') {
+      set('contactPhoneNumberId',record.contact_phone_number_id);
+      set('subscriberType',record.subscriber_company_id?'company':'contact');
+      set('subscriberId',record.subscriber_company_id||record.subscriber_contact_id);
+      set('registeredHolderName','');
+      set('serviceProvider',record.service_provider);
+      set('serviceType',record.service_type);
+      set('subscriptionStatus',record.subscription_status);
+      set('validFrom',record.valid_from?.slice(0,10));
+      set('validTo',record.valid_to?.slice(0,10));
+      set('verificationStatus',record.verification_status);
+      set('notes',record.notes);
+      toggleEntity(form,'subscriberType','subscriberId');
+    } else if(kind==='phone-assignment') {
+      set('contactPhoneNumberId',record.contact_phone_number_id);
+      set('assigneeType',record.assigned_company_id?'company':'contact');
+      set('assigneeId',record.assigned_company_id||record.assigned_contact_id);
+      set('companyContextId',record.company_context_id);
+      set('assignmentType',record.assignment_type);
+      set('validFrom',record.valid_from?.slice(0,10));
+      set('validTo',record.valid_to?.slice(0,10));
+      set('verificationStatus',record.verification_status);
+      set('notes',record.notes);
+      toggleEntity(form,'assigneeType','assigneeId');
+    } else {
+      set('bankInstitutionName',record.bank_institution_name);
+      set('branchName',record.branch_name);
+      set('ifscCode',record.ifsc_code);
+      set('accountType',record.account_type);
+      set('accountNumber','');
+      set('accountStatus',record.account_status);
+      const holder=(record.holders||[]).find(h=>h.holder_role==='primary')||(record.holders||[])[0];
+      set('holderType',holder?.holder_company_id?'company':'contact');
+      set('holderId',holder?.holder_company_id||holder?.holder_contact_id);
+      set('nameOnRecord','');
+      set('verificationStatus',record.verification_status);
+      set('notes',record.notes);
+      form.querySelector('[name="accountNumber"]').required=false;
+      form.querySelector('[name="holderType"]').disabled=true;
+      form.querySelector('[name="holderId"]').disabled=true;
+      toggleEntity(form,'holderType','holderId');
+    }
+    const bank=kind==='bank-account';
+    document.querySelector('[data-tab="'+(bank?'bank':'sim')+'"]').click();
+    form.scrollIntoView({behavior:'smooth',block:'center'});
+    message('Editing existing record. Sensitive account and holder values are not displayed; leave them blank to retain the encrypted values.','warn');
+  }
+  document.addEventListener('click',async event=>{
+    const edit=event.target.closest('[data-edit-kind]');
+    if(edit){editRecord(edit.dataset.editKind,edit.dataset.id);return;}
+    const button=event.target.closest('[data-deactivate]');if(!button)return;
+    if(!confirm('Deactivate this record? Its history will be retained.'))return;
+    try{await api('DELETE',button.dataset.deactivate,{id:button.dataset.id});await load();message('Record deactivated. History retained.','ok');}
+    catch(error){message(error.message,'error');}
+  });
+  load();
+})();
+</script>
+</body>
+</html>
