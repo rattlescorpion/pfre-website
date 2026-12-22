@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Repositories\\Neon\\CrmLeadRepository;
-use App\\Services\\Crm\\CrmLeadWriteService;
-use App\\Tenancy\\TenantContext;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\View\\View;
+use App\Repositories\Neon\CrmLeadRepository;
+use App\Services\Crm\CrmLeadWriteService;
+use App\Tenancy\TenantContext;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 final class LeadController extends Controller
 {
