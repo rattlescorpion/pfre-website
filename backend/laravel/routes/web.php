@@ -51,6 +51,49 @@ Route::post('/logout', [LoginController::class, 'destroy'])
     ->name('logout');
 
 Route::middleware(ResolveWebsiteTenant::class)->group(function () {
+    Route::get('/account/diagnostics/database', static function (Request $request) {
+        $tenant = $request->attributes->get('website_tenant', []);
+        $roles = is_array($tenant['role_keys'] ?? null) ? $tenant['role_keys'] : [];
+
+        if (!in_array('owner', $roles, true) && !in_array('super_admin', $roles, true)) {
+            abort(403);
+        }
+
+        try {
+            $identity = DB::selectOne(
+                "select current_setting('neon.branch_id', true) as branch_id, current_schema() as current_schema"
+            );
+            $configuredSchema = (string) config('database.connections.pgsql.search_path', '');
+            $schemaExists = $configuredSchema !== '' && DB::table('information_schema.schemata')
+                ->where('schema_name', $configuredSchema)
+                ->exists();
+
+            $requiredTables = ['organizations', 'contacts', 'pfre_crm_leads', 'projects', 'properties'];
+            $tables = [];
+            foreach ($requiredTables as $table) {
+                $tables[$table] = $identity?->current_schema !== null && DB::table('information_schema.tables')
+                    ->where('table_schema', $identity->current_schema)
+                    ->where('table_name', $table)
+                    ->exists();
+            }
+
+            return response()->json([
+                'status' => 'ok',
+                'branch_id' => $identity?->branch_id,
+                'current_schema' => $identity?->current_schema,
+                'configured_schema' => $configuredSchema,
+                'configured_schema_exists' => $schemaExists,
+                'required_tables_in_current_schema' => $tables,
+                'all_required_tables_present' => !in_array(false, $tables, true),
+            ]);
+        } catch (\\Throwable) {
+            return response()->json([
+                'status' => 'error',
+                'database' => 'unavailable_or_misconfigured',
+            ], 503);
+        }
+    })->middleware('throttle:10,1')->name('account.diagnostics.database');
+
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->middleware('website.permission:dashboard.view')
         ->name('dashboard');
