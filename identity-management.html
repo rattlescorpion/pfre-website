@@ -27,12 +27,13 @@
     .section{margin-top:18px}.hidden{display:none!important}.key-status{font-weight:700}
     @media(max-width:850px){.grid{grid-template-columns:1fr}}@media(max-width:560px){.shell{padding:14px}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}}
   </style>
+  <script src="/js/auth-guard.js"></script>
 </head>
 <body>
 <main class="shell">
   <header class="top">
     <div><div class="muted">PFRE · Omni 360°</div><h1>SIM & Bank Identity</h1><p class="muted">Manage registered subscribers, assigned users, legal holders, company usage, operators and bank alerts independently.</p></div>
-    <div><a class="btn" href="/contacts.html">Back to Contacts 360°</a> <a class="btn" href="/admin.html">Admin Portal</a></div>
+    <div><a class="btn" href="/login.html?redirect=identity-management.html">Sign in</a> <a class="btn" href="/contacts.html">Contacts 360°</a> <a class="btn" href="/companies.html">Companies 360°</a> <a class="btn" href="/admin.html">Admin Portal</a></div>
   </header>
   <div id="status" class="notice" role="status">Checking secure identity services…</div>
   <div class="tabs" role="tablist">
@@ -50,7 +51,7 @@
           <div class="field"><label>Subscriber type</label><select name="subscriberType"><option value="contact">Person / Contact</option><option value="company">Company</option></select></div>
           <div class="field"><label>Registered subscriber</label><select name="subscriberId" data-options="contacts" required></select></div>
           <div class="field"><label>Registered holder name (optional)</label><input name="registeredHolderName" maxlength="120" autocomplete="off"></div>
-          <div class="field"><label>Service provider</label><input name="serviceProvider" maxlength="80" placeholder="e.g. Airtel"></div>
+          <div class="field"><label>Service provider</label><input name="serviceProvider" list="serviceProviderOptions" maxlength="80" placeholder="Select or type a provider" autocomplete="off"><datalist id="serviceProviderOptions"></datalist><span class="hint">Choose an existing provider or type a new name. New names are added to this organisation’s provider list when you save.</span></div>
           <div class="field"><label>Service type</label><select name="serviceType"><option value="physical_sim">Physical SIM</option><option value="esim">eSIM</option><option value="other">Other</option></select></div>
           <div class="field"><label>Status</label><select name="subscriptionStatus"><option value="active">Active</option><option value="suspended">Suspended</option><option value="terminated">Terminated</option><option value="ported">Ported</option><option value="unknown">Unknown</option></select></div>
           <div class="field"><label>Valid from</label><input name="validFrom" type="date"></div>
@@ -212,6 +213,9 @@
     try {
       const result=await api('GET','overview');
       data={...data,...result};
+      const providerResult=await api('GET','service-providers');
+      const providerList=$('#serviceProviderOptions');
+      if(providerList) providerList.innerHTML=(providerResult.providers||[]).map(item=>'<option value="'+String(item.provider_name).replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]))+'"></option>').join('');
       const ready=result.security?.encryptionConfigured===true;
       message('Identity service enabled. Encryption key: '+(ready?'configured':'not configured')+'. Account-number and holder-name writes remain blocked until encryption is ready.',ready?'ok':'warn');
       if(!ready) $('#bankForm button[type=submit]').disabled=true;
@@ -228,6 +232,7 @@
     try {
       let body={...values};
       if(kind==='sim') {
+        if(values.serviceProvider.trim()) await api('POST','service-provider',{providerName:values.serviceProvider.trim()});
         body.subscriberContactId=values.subscriberType==='contact'?values.subscriberId:null;
         body.subscriberCompanyId=values.subscriberType==='company'?values.subscriberId:null;
         if(recordId&&!values.registeredHolderName) delete body.registeredHolderName;
