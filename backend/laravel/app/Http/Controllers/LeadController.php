@@ -108,6 +108,7 @@ final class LeadController extends Controller
             'preferred_location' => ['nullable', 'string', 'max:160'],
             'source' => ['nullable', 'string', 'max:80'],
             'stage' => ['sometimes', 'in:new,contacted,visit_scheduled,negotiation,closed,lost'],
+            'follow_up_at' => ['nullable', 'date'],
             'follow_up_at_time' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:10000'],
         ]);
@@ -125,6 +126,7 @@ final class LeadController extends Controller
             $max = ($data['budget_max'] ?? null) !== null ? number_format((float) $data['budget_max'], 0, '.', '') : 'Open';
             $write['budget'] = $min.' - '.$max;
         }
+        if (array_key_exists('follow_up_at', $data)) $write['follow_up_at'] = $data['follow_up_at'];
         if (array_key_exists('follow_up_at_time', $data)) $write['follow_up_at_time'] = $data['follow_up_at_time'];
         return $write;
     }
