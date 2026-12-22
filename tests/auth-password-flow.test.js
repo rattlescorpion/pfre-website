@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const flow = await readFile(new URL('../lib/auth/password-flow.js', import.meta.url), 'utf8');
 const routes = await readFile(new URL('../api/auth/[action].js', import.meta.url), 'utf8');
 const credentials = await readFile(new URL('../lib/auth/credentials.js', import.meta.url), 'utf8');
+const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 
 test('password setup uses existing active accounts and opaque one-time links', () => {
   assert.match(flow, /FROM app_users[\s\S]*status = 'active'/);
@@ -15,9 +16,18 @@ test('password setup uses existing active accounts and opaque one-time links', (
   assert.doesNotMatch(flow, /INSERT INTO app_users/);
 });
 
+test('new password hashes are interoperable with Laravel bcrypt while legacy scrypt remains verifiable', () => {
+  assert.equal(typeof packageJson.dependencies.bcryptjs, 'string');
+  assert.match(credentials, /bcrypt\.hash\(password, BCRYPT_ROUNDS\)/);
+  assert.match(credentials, /bcrypt\.compare\(password, compatibleHash\)/);
+  assert.match(credentials, /verifyLegacyScryptPassword/);
+  assert.match(credentials, /\$2y\$/);
+  assert.match(flow, /password_hash = \$1/);
+  assert.match(flow, /token_hash/);
+});
+
 test('password setup never stores plaintext password or raw setup token', () => {
   assert.match(credentials, /createHash\('sha256'\)/);
-  assert.match(credentials, /scrypt/);
   assert.match(flow, /password_hash = \$1/);
   assert.match(flow, /token_hash/);
 });
