@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordEnrollmentController;
 use App\Http\Controllers\DashboardController;
@@ -86,7 +87,7 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
                 'required_tables_in_current_schema' => $tables,
                 'all_required_tables_present' => !in_array(false, $tables, true),
             ]);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return response()->json([
                 'status' => 'error',
                 'database' => 'unavailable_or_misconfigured',
