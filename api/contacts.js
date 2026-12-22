@@ -52,6 +52,12 @@ function validateContact(contact, requireId = false) {
   if (!contact || typeof contact !== 'object' || Array.isArray(contact)) return 'A valid contact object is required.';
   if (!contact.name || typeof contact.name !== 'object' || typeof contact.name.displayName !== 'string' || !contact.name.displayName.trim()) return 'Contact display name is required.';
   if (contact.name.displayName.length > 255) return 'Contact display name is too long.';
+  for (const field of ['firstName','middleName','lastName']) {
+    if (contact.name[field] !== undefined && contact.name[field] !== null &&
+        (typeof contact.name[field] !== 'string' || contact.name[field].length > 120)) {
+      return 'Contact ' + field + ' is invalid or too long.';
+    }
+  }
   if (requireId && (typeof contact.id !== 'string' || !contact.id.trim() || contact.id.length > 64)) return 'A valid contact ID is required.';
   if (contact.id !== undefined && (typeof contact.id !== 'string' || contact.id.length > 64)) return 'Invalid contact ID.';
   if (contact.phones !== undefined && !Array.isArray(contact.phones)) return 'Phones must be an array.';
@@ -65,10 +71,21 @@ function makeContactId() {
   return 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 }
 function formatDatabaseContact(row) {
-  if (row.raw_json && Object.keys(row.raw_json).length) return row.raw_json;
+  if (row.raw_json && Object.keys(row.raw_json).length) {
+    return {
+      ...row.raw_json,
+      name: {
+        ...(row.raw_json.name || {}),
+        firstName: row.raw_json.name?.firstName || row.first_name,
+        middleName: row.raw_json.name?.middleName ?? row.middle_name ?? '',
+        lastName: row.raw_json.name?.lastName ?? row.last_name ?? '',
+        displayName: row.raw_json.name?.displayName || row.display_name
+      }
+    };
+  }
   return {
     id: row.id,
-    name: { prefix: row.prefix || '', firstName: row.first_name, lastName: row.last_name || '', displayName: row.display_name, nickname: row.nickname || '' },
+    name: { prefix: row.prefix || '', firstName: row.first_name, middleName: row.middle_name || '', lastName: row.last_name || '', displayName: row.display_name, nickname: row.nickname || '' },
     organization: { company: row.company || '' },
     phones: [
       { type: 'Mobile', number: row.primary_phone, isPrimary: true },
@@ -156,6 +173,26 @@ async function replaceContactMethods(client, organizationId, contactId, contact)
     }
   }
 }
+async function upsertContactNameDictionary(client, organizationId, contact) {
+  const firstMiddleNames = [
+    contact.name?.firstName,
+    contact.name?.middleName
+  ].map(value => String(value || '').trim()).filter(Boolean);
+  const lastName = String(contact.name?.lastName || '').trim();
+  for (const value of firstMiddleNames) {
+    await client.query(
+      'INSERT INTO contact_name_dictionary (organization_id, first_middle_name) VALUES ($1,$2) ON CONFLICT DO NOTHING',
+      [organizationId, value]
+    );
+  }
+  if (lastName) {
+    await client.query(
+      'INSERT INTO contact_name_dictionary (organization_id, last_name) VALUES ($1,$2) ON CONFLICT DO NOTHING',
+      [organizationId, lastName]
+    );
+  }
+}
+
 async function attachContactMethods(client, organizationId, contacts) {
   if (!contacts.length) return contacts;
   const ids = contacts.map(contact => contact.id);
@@ -219,16 +256,17 @@ function valuesFor(orgId, contact, normalized) {
     contact.rems?.budgetRange || null, contact.rems?.panNumber || null,
     contact.addresses?.[0]?.street || null, contact.addresses?.[0]?.city || 'Mumbai',
     contact.notes || null, Boolean(contact.rems?.vipStarred), JSON.stringify(normalized),
-    normalized.createdAt, normalized.updatedAt, assigned && /^\d+$/.test(assigned) ? Number(assigned) : null
+    normalized.createdAt, normalized.updatedAt, assigned && /^\d+$/.test(assigned) ? Number(assigned) : null,
+    String(contact.name?.middleName || '').trim() || null
   ];
 }
 const insertSql = `
   INSERT INTO contacts (
     organization_id,id,prefix,first_name,last_name,display_name,nickname,company,
     primary_phone,wa_phone,email,birthday,anniversary,contact_type,budget_range,
-    pan_number,address,city,notes,vip_starred,raw_json,created_at,updated_at,assigned_team_member_id
+    pan_number,address,city,notes,vip_starred,raw_json,created_at,updated_at,assigned_team_member_id,middle_name
   ) VALUES (
-    $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24
+    $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25
   )
   ON CONFLICT (id) DO NOTHING
   RETURNING id
@@ -239,7 +277,7 @@ const updateSql = `
     company=$8, primary_phone=$9, wa_phone=$10, email=$11, birthday=$12,
     anniversary=$13, contact_type=$14, budget_range=$15, pan_number=$16,
     address=$17, city=$18, notes=$19, vip_starred=$20, raw_json=$21,
-    updated_at=$23, assigned_team_member_id=$24
+    updated_at=$23, assigned_team_member_id=$24, middle_name=$25
   WHERE organization_id=$1 AND id=$2
   RETURNING id
 `;
@@ -311,8 +349,25 @@ export default async function handler(req, res) {
         [context.organizationId]
       );
       const formatted = result.rows.map(formatDatabaseContact);
-      const withMethods = await attachContactMethods(client, context.organizationId, formatted);
-      return res.status(200).json({ success:true, contacts:withMethods });
+      const [withMethods, firstMiddleNames, lastNames] = await Promise.all([
+        attachContactMethods(client, context.organizationId, formatted),
+        client.query(
+          'SELECT first_middle_name FROM contact_name_dictionary WHERE organization_id=$1 AND first_middle_name IS NOT NULL ORDER BY lower(first_middle_name), first_middle_name LIMIT 2000',
+          [context.organizationId]
+        ),
+        client.query(
+          'SELECT last_name FROM contact_name_dictionary WHERE organization_id=$1 AND last_name IS NOT NULL ORDER BY lower(last_name), last_name LIMIT 2000',
+          [context.organizationId]
+        )
+      ]);
+      return res.status(200).json({
+        success:true,
+        contacts:withMethods,
+        nameDictionary:{
+          firstMiddleNames:firstMiddleNames.rows.map(row=>row.first_middle_name),
+          lastNames:lastNames.rows.map(row=>row.last_name)
+        }
+      });
     }
 
     if (req.method === 'POST' || req.method === 'PUT') {
@@ -358,6 +413,7 @@ export default async function handler(req, res) {
           throw error;
         }
         await replaceContactMethods(client, context.organizationId, normalized.id, contact);
+        await upsertContactNameDictionary(client, context.organizationId, contact);
         await client.query('COMMIT');
       } catch (error) {
         try { await client.query('ROLLBACK'); } catch {}
