@@ -4,7 +4,7 @@
 @section('content')
 <div class="pfre-page mx-auto max-w-5xl space-y-6">
     <nav class="text-sm text-gray-500"><a href="{{ route('crm.leads.index') }}" class="hover:text-primary-600">Leads</a> / {{ $lead['name'] }}</nav>
-    @if (session('success')) <x-alert type="success">{{ session('success') }}</x-alert> @endif
+    @if (session('success')) <x-alert type="success" :message="session('success')" /> @endif
     <section class="pfre-card p-5 sm:p-7">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div><p class="text-xs font-bold uppercase tracking-wider text-primary-600">Lead record</p><h1 class="mt-2 text-2xl font-extrabold text-gray-900 dark:text-white">{{ $lead['name'] }}</h1><p class="mt-1 text-sm text-gray-500">{{ $lead['phone'] }}{{ !empty($lead['email']) ? ' · '.$lead['email'] : '' }}</p></div>
