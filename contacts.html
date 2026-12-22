@@ -409,16 +409,22 @@
         <input type="hidden" id="editContactId" value="">
 
         <!-- Name Group -->
-        <div class="d-grid grid-cols-2 gap-4 mb-3">
+        <div class="d-grid grid-cols-3 gap-4 mb-3">
           <div class="form-group">
             <label class="form-label" for="cFirstName">first name *</label>
-            <input type="text" id="cFirstName" class="form-control" required placeholder="First name">
+            <input type="text" id="cFirstName" class="form-control" list="firstMiddleNameOptions" required maxlength="120" placeholder="First name" autocomplete="given-name">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cMiddleName">middle name</label>
+            <input type="text" id="cMiddleName" class="form-control" list="firstMiddleNameOptions" maxlength="120" placeholder="Middle name" autocomplete="additional-name">
           </div>
           <div class="form-group">
             <label class="form-label" for="cLastName">last name</label>
-            <input type="text" id="cLastName" class="form-control" placeholder="Last name">
+            <input type="text" id="cLastName" class="form-control" list="lastNameOptions" maxlength="120" placeholder="Last name" autocomplete="family-name">
           </div>
         </div>
+        <datalist id="firstMiddleNameOptions"></datalist>
+        <datalist id="lastNameOptions"></datalist>
 
         <!-- Centralised, repeatable phone and email collections -->
         <div class="form-group mb-3">
@@ -565,6 +571,36 @@
         })[char]);
       }
 
+      function renderNameDictionaries(dictionary = {}) {
+        const fill = (id, values) => {
+          const list = $(id);
+          if (!list) return;
+          list.replaceChildren();
+          [...new Set((Array.isArray(values) ? values : []).map(value => String(value || '').trim()).filter(Boolean))]
+            .forEach(value => {
+              const option = document.createElement('option');
+              option.value = value;
+              list.appendChild(option);
+            });
+        };
+        fill('firstMiddleNameOptions', dictionary.firstMiddleNames);
+        fill('lastNameOptions', dictionary.lastNames);
+      }
+
+      function addNameDictionaryOptions(item) {
+        const add = (id, value) => {
+          const name = String(value || '').trim();
+          const list = $(id);
+          if (!name || !list || [...list.options].some(option => option.value.toLowerCase() === name.toLowerCase())) return;
+          const option = document.createElement('option');
+          option.value = name;
+          list.appendChild(option);
+        };
+        add('firstMiddleNameOptions', item.firstName);
+        add('firstMiddleNameOptions', item.middleName);
+        add('lastNameOptions', item.lastName);
+      }
+
       function normalizeCategory(contact) {
         const stored = contact?.rems?.pfreCategory || contact?.rems?.category;
         if (VALID_CATEGORIES.has(stored)) return stored;
@@ -623,11 +659,12 @@
         const emails = Array.isArray(contact?.emails) ? contact.emails : [];
         const address = Array.isArray(contact?.addresses) ? (contact.addresses[0] || {}) : {};
         const rems = contact?.rems || {};
-        const displayName = String(name.displayName || [name.firstName, name.lastName].filter(Boolean).join(' ') || '');
+        const displayName = String(name.displayName || [name.firstName, name.middleName, name.lastName].filter(Boolean).join(' ') || '');
         const parts = displayName.trim().split(/\s+/);
         return {
           id: String(contact?.id || ''),
           firstName: String(name.firstName || parts.shift() || ''),
+          middleName: String(name.middleName || ''),
           lastName: String(name.lastName || parts.join(' ') || ''),
           phones,
           emails,
@@ -652,8 +689,9 @@
         const base = existing && existing.apiRecord ? existing.apiRecord : {};
         const previous = base.rems || {};
         const firstName = item.firstName.trim();
+        const middleName = item.middleName.trim();
         const lastName = item.lastName.trim();
-        const displayName = [firstName, lastName].filter(Boolean).join(' ');
+        const displayName = [firstName, middleName, lastName].filter(Boolean).join(' ');
         const phones = Array.isArray(item.phones) ? item.phones : [];
         const emails = Array.isArray(item.emails) ? item.emails : [];
         const addresses = [{
@@ -668,6 +706,7 @@
           name: {
             ...(base.name || {}),
             firstName,
+            middleName,
             lastName,
             displayName
           },
@@ -751,7 +790,7 @@
           if (!currentQuery) return true;
           const q = currentQuery.toLowerCase();
           return [
-            item.firstName, item.lastName, item.phonePrimary, item.phoneAlt,
+            item.firstName, item.middleName, item.lastName, item.phonePrimary, item.phoneAlt,
             item.email, item.building, item.locality, item.unitDetails, item.notes
           ].some(value => String(value || '').toLowerCase().includes(q));
         });
@@ -783,7 +822,7 @@
         grid.innerHTML = filtered.map(item => {
           const phoneDigits = item.phonePrimary.replace(/[^0-9]/g, '');
           const waUrl = phoneDigits
-            ? 'https://wa.me/' + encodeURIComponent(phoneDigits) + '?text=' + encodeURIComponent('Hello ' + item.firstName + ', connecting from Property Finder Real Estate Mumbai.')
+            ? 'https://wa.me/' + encodeURIComponent(phoneDigits) + '?text=' + encodeURIComponent('Hello ' + [item.firstName, item.middleName].filter(Boolean).join(' ') + ', connecting from Property Finder Real Estate Mumbai.')
             : '';
           const initials = ((item.firstName[0] || '') + (item.lastName[0] || '')).toUpperCase() || 'P';
           return `
@@ -793,7 +832,7 @@
                   <div class="d-flex items-center gap-3">
                     <div class="sb-avatar" style="width:42px;height:42px;background:var(--bg-secondary);color:var(--blue);font-weight:700;font-size:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--border-color);">${escapeHTML(initials)}</div>
                     <div>
-                      <h2 class="text-sm fw-bold mb-0 text-text">${escapeHTML([item.firstName, item.lastName].filter(Boolean).join(' '))}</h2>
+                      <h2 class="text-sm fw-bold mb-0 text-text">${escapeHTML([item.firstName, item.middleName, item.lastName].filter(Boolean).join(' '))}</h2>
                       <span class="text-xxs text-muted d-block">${escapeHTML(item.building || item.locality || 'Location not specified')}</span>
                     </div>
                   </div>
@@ -829,7 +868,8 @@
         try {
           const data = await apiRequest('GET');
           if (!Array.isArray(data.contacts)) throw new Error('The server returned an invalid contacts response.');
-          contacts = data.contacts.map(fromApi).filter(item => item.id && (item.firstName || item.lastName));
+          contacts = data.contacts.map(fromApi).filter(item => item.id && (item.firstName || item.middleName || item.lastName));
+          renderNameDictionaries(data.nameDictionary || {});
           renderContacts();
         } catch (error) {
           contacts = [];
@@ -849,6 +889,7 @@
         $('editContactId').value = contact.id;
         $('contactModalTitle').textContent = 'edit contact record';
         $('cFirstName').value = contact.firstName;
+        $('cMiddleName').value = contact.middleName;
         $('cLastName').value = contact.lastName;
         renderMethodRows('phone', contact.phones);
         renderMethodRows('email', contact.emails);
@@ -870,7 +911,7 @@
 
       async function deleteContact(id) {
         const contact = contacts.find(item => item.id === id);
-        if (!contact || !confirm('Delete the contact "' + [contact.firstName, contact.lastName].filter(Boolean).join(' ') + '" from server storage? This cannot be undone.')) return;
+        if (!contact || !confirm('Delete the contact "' + [contact.firstName, contact.middleName, contact.lastName].filter(Boolean).join(' ') + '" from server storage? This cannot be undone.')) return;
         try {
           const result = await apiRequest('DELETE', { id });
           contacts = contacts.filter(item => item.id !== id);
@@ -892,9 +933,9 @@
           showMessage('There are no server-backed contacts to export.', 'info');
           return;
         }
-        const headers = ['ContactID', 'FirstName', 'LastName', 'PrimaryPhone', 'AltPhone', 'AllPhoneNumbers', 'Email', 'AllEmailAddresses', 'Role', 'Locality', 'Building', 'Unit', 'Notes'];
+        const headers = ['ContactID', 'FirstName', 'MiddleName', 'LastName', 'PrimaryPhone', 'AltPhone', 'AllPhoneNumbers', 'Email', 'AllEmailAddresses', 'Role', 'Locality', 'Building', 'Unit', 'Notes'];
         const rows = contacts.map(c => [
-          c.id, c.firstName, c.lastName, c.phonePrimary, c.phoneAlt,
+          c.id, c.firstName, c.middleName, c.lastName, c.phonePrimary, c.phoneAlt,
           (c.phones || []).map(p => p.type + ': ' + p.number).join(' | '), c.email,
           (c.emails || []).map(e => e.type + ': ' + e.address).join(' | '), c.category, c.locality, c.building, c.unitDetails, c.notes
         ].map(csvCell).join(','));
@@ -980,6 +1021,7 @@
           const existing = editId ? contacts.find(item => item.id === editId) : null;
           const item = {
             firstName: $('cFirstName').value.trim(),
+            middleName: $('cMiddleName').value.trim(),
             lastName: $('cLastName').value.trim(),
             phones: readMethodRows('phone'),
             emails: readMethodRows('email'),
@@ -1009,6 +1051,7 @@
             const contact = toApi(item, existing);
             const result = await apiRequest(editId ? 'PUT' : 'POST', { contact });
             const saved = fromApi(result.contact || contact);
+            addNameDictionaryOptions(item);
             if (editId) contacts = contacts.map(entry => entry.id === editId ? saved : entry);
             else contacts.unshift(saved);
             renderContacts();
@@ -1029,7 +1072,7 @@
                   body: JSON.stringify({
                     channels,
                     teamMemberId: item.assignedTeamMemberId,
-                    contact: { name: [item.firstName, item.lastName].filter(Boolean).join(' '), category: item.category, locality: item.locality, building: item.building }
+                    contact: { name: [item.firstName, item.middleName, item.lastName].filter(Boolean).join(' '), category: item.category, locality: item.locality, building: item.building }
                   })
                 });
                 const notifyData = await notifyResponse.json().catch(() => ({}));
