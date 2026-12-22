@@ -19,6 +19,8 @@
     'admin.html': ['super_admin', 'admin'],
     'crm.html': ['super_admin', 'admin', 'agent'],
     'contacts.html': ['super_admin', 'admin', 'agent'],
+    'identity-management.html': ['super_admin', 'admin'],
+    'companies.html': ['super_admin', 'admin'],
     'finance.html': ['super_admin'],
     'hrms.html': ['super_admin', 'admin'],
     'schedule.html': ['super_admin', 'admin', 'agent'],

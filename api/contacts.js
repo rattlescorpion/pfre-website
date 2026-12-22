@@ -280,6 +280,10 @@ export default async function handler(req, res) {
           : req.method === 'POST' ? 'companies.create'
           : req.method === 'PUT' ? 'companies.update' : 'companies.delete';
         requirePermission(context, companyPermission);
+      } else if (identityKind === 'service-providers' && req.method === 'GET') {
+        requirePermission(context, 'contacts.view');
+      } else if (identityKind === 'service-provider' && req.method === 'POST') {
+        requirePermission(context, 'contacts.update');
       } else if (req.method === 'GET') {
         requirePermission(context, 'contacts.view');
         if (['overview','bank','bank-accounts'].includes(identityKind)) requirePermission(context, 'finance.view');
