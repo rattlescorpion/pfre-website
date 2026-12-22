@@ -100,6 +100,15 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
         ->name('dashboard');
 
     Route::prefix('crm')->name('crm.')->middleware('website.permission:crm.view')->group(function () {
+        Route::get('/leads', [LeadController::class, 'index'])->name('leads.index');
+        Route::get('/leads/{leadId}', [LeadController::class, 'show'])->whereUuid('leadId')->name('leads.show');
+        Route::get('/leads/{leadId}/edit', [LeadController::class, 'edit'])->whereUuid('leadId')
+            ->middleware('website.permission:crm.update')->name('leads.edit');
+        Route::patch('/leads/{leadId}', [LeadController::class, 'update'])->whereUuid('leadId')
+            ->middleware('website.permission:crm.update')->name('leads.update');
+        Route::delete('/leads/{leadId}', [LeadController::class, 'archive'])->whereUuid('leadId')
+            ->middleware('website.permission:crm.delete')->name('leads.archive');
+
         Route::get('/leads/create', [LeadController::class, 'create'])
             ->middleware('website.permission:crm.create')
             ->name('leads.create');
