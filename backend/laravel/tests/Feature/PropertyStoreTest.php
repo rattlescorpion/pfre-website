@@ -185,6 +185,38 @@ final class PropertyStoreTest extends TestCase
         $this->assertNotNull(session('errors')->first('floor_id'));
     }
 
+    public function test_legacy_property_create_rejects_archived_building_floor_and_configuration(): void
+    {
+        DB::table('projects')->insert(['id'=>'project-a','organization_id'=>self::ORG_A,'name'=>'Project A','created_at'=>now(),'updated_at'=>now()]);
+        DB::table('project_buildings')->insert(['id'=>10,'project_id'=>'project-a','organization_id'=>self::ORG_A,'building_name'=>'Tower A','archived_at'=>now()]);
+        DB::table('project_floors')->insert(['id'=>100,'building_id'=>10,'organization_id'=>self::ORG_A,'floor_label'=>'10th Floor']);
+        DB::table('project_unit_configurations')->insert(['id'=>1000,'project_id'=>'project-a','organization_id'=>self::ORG_A,'building_id'=>10,'floor_id'=>100,'configuration_name'=>'2 BHK']);
+
+        $payload = ['name'=>'Test Unit','type'=>'flat_apartment','intent'=>'buy','project_id'=>'project-a','building_id'=>10,'floor_id'=>100,'unit_configuration_id'=>1000];
+        $request = Request::create('/inventory/properties','POST',$payload);
+        $request->attributes->set('website_tenant',['organization_id'=>self::ORG_A]);
+        $response = app(PropertyController::class)->store($request,new TenantContext($request));
+        $this->assertSame(302,$response->getStatusCode());
+        $this->assertNotNull(session('errors')->first('building_id'));
+
+        DB::table('project_buildings')->where('id',10)->update(['archived_at'=>null]);
+        DB::table('project_floors')->where('id',100)->update(['archived_at'=>now()]);
+        $request = Request::create('/inventory/properties','POST',$payload);
+        $request->attributes->set('website_tenant',['organization_id'=>self::ORG_A]);
+        $response = app(PropertyController::class)->store($request,new TenantContext($request));
+        $this->assertSame(302,$response->getStatusCode());
+        $this->assertNotNull(session('errors')->first('floor_id'));
+
+        DB::table('project_floors')->where('id',100)->update(['archived_at'=>null]);
+        DB::table('project_unit_configurations')->where('id',1000)->update(['archived_at'=>now()]);
+        $request = Request::create('/inventory/properties','POST',$payload);
+        $request->attributes->set('website_tenant',['organization_id'=>self::ORG_A]);
+        $response = app(PropertyController::class)->store($request,new TenantContext($request));
+        $this->assertSame(302,$response->getStatusCode());
+        $this->assertNotNull(session('errors')->first('unit_configuration_id'));
+        $this->assertSame(0,DB::table('properties')->count());
+    }
+
     public function test_property_archive_is_soft_and_tenant_scoped(): void
     {
         DB::table('projects')->insert([
