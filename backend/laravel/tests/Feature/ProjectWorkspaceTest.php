@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Http\\Controllers\\ProjectController;
-use App\\Tenancy\\TenantContext;
-use Illuminate\\Database\\Schema\\Blueprint;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
-use Tests\\TestCase;
+use App\Http\Controllers\ProjectController;
+use App\Tenancy\TenantContext;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
 
 final class ProjectWorkspaceTest extends TestCase
 {
@@ -118,7 +118,7 @@ final class ProjectWorkspaceTest extends TestCase
         try {
             app(ProjectController::class)->archive('project-b', new TenantContext($request));
             $this->fail('Expected cross-tenant project archive to return 404.');
-        } catch (\\Symfony\\Component\\HttpKernel\\Exception\\HttpException $exception) {
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
             $this->assertSame(404, $exception->getStatusCode());
         }
         $this->assertSame('ready', DB::table('projects')->where('id', 'project-b')->value('project_status'));
