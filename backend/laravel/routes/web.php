@@ -132,16 +132,16 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
         Route::patch('/projects/{projectId}', [ProjectController::class, 'update'])->middleware('website.permission:sales.manage')->name('projects.update');
         Route::delete('/projects/{projectId}', [ProjectController::class, 'archive'])->middleware('website.permission:sales.manage')->name('projects.archive');
         Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
-        Route::get('/properties/{propertyId}', [PropertyController::class, 'show'])->name('properties.show');
-        Route::get('/properties/{propertyId}/edit', [PropertyController::class, 'edit'])->middleware('website.permission:sales.manage')->name('properties.edit');
-        Route::patch('/properties/{propertyId}', [PropertyController::class, 'update'])->middleware('website.permission:sales.manage')->name('properties.update');
-        Route::delete('/properties/{propertyId}', [PropertyController::class, 'archive'])->middleware('website.permission:sales.manage')->name('properties.archive');
         Route::get('/properties/create', [PropertyController::class, 'create'])
             ->middleware('website.permission:sales.manage')
             ->name('properties.create');
         Route::post('/properties', [PropertyController::class, 'store'])
             ->middleware('website.permission:sales.manage')
             ->name('properties.store');
+        Route::get('/properties/{propertyId}', [PropertyController::class, 'show'])->name('properties.show');
+        Route::get('/properties/{propertyId}/edit', [PropertyController::class, 'edit'])->middleware('website.permission:sales.manage')->name('properties.edit');
+        Route::patch('/properties/{propertyId}', [PropertyController::class, 'update'])->middleware('website.permission:sales.manage')->name('properties.update');
+        Route::delete('/properties/{propertyId}', [PropertyController::class, 'archive'])->middleware('website.permission:sales.manage')->name('properties.archive');
     });
 
     Route::prefix('hr')->name('hr.')->middleware('website.permission:employees.view')->group(function () {
