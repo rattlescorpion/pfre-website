@@ -106,7 +106,7 @@ final class PropertyController extends Controller
         return redirect()->route('inventory.properties.index')->with('success','Property archived. Its history is retained.');
     }
 
-    public function create(TenantContext $tenant): View
+    public function create(Request $request, TenantContext $tenant): View
     {
         $projects = DB::table('projects')
             ->where('organization_id', $tenant->organizationId())
@@ -130,7 +130,8 @@ final class PropertyController extends Controller
             ->orderBy('configuration_name')
             ->get(['id', 'project_id', 'building_id', 'floor_id', 'configuration_name', 'series_label', 'bedroom_count', 'configuration_code']);
 
-        return view('properties.create', compact('projects', 'buildings', 'floors', 'configurations'));
+        $defaultProjectId = (string) $request->query('project_id', '');
+        return view('properties.create', compact('projects', 'buildings', 'floors', 'configurations', 'defaultProjectId'));
     }
 
     public function store(Request $request, TenantContext $tenant): RedirectResponse
