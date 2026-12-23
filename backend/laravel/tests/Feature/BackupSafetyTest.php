@@ -36,5 +36,7 @@ final class BackupSafetyTest extends TestCase
         $this->assertSame(['mail'], $notifications[BackupHasFailedNotification::class] ?? null);
         $this->assertSame(['s3'], config('backup.backup.destination.disks'));
         $this->assertSame(['s3'], config('backup.monitor_backups.0.disks'));
+        $this->assertNotContains(storage_path('app'), config('backup.backup.source.files.exclude'));
+        $this->assertContains(storage_path('app/backup-temp'), config('backup.backup.source.files.exclude'));
     }
 }
