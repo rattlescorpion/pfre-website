@@ -123,7 +123,7 @@ final class ProjectController extends Controller
 
     private function postgresTextArray(array $values): string
     {
-        $escaped = array_map(static fn ($value): string => '"' . addcslashes((string) $value, "\\\\"") . '"', $values);
+        $escaped = array_map(static fn ($value): string => '"' . addcslashes((string) $value, "\\\"") . '"', $values);
         return '{' . implode(',', $escaped) . '}';
     }
 
