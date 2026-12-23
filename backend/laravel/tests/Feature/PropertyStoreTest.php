@@ -48,6 +48,7 @@ final class PropertyStoreTest extends TestCase
             $table->uuid('organization_id');
             $table->string('building_name');
             $table->string('building_type')->default('tower');
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('project_floors', function (Blueprint $table): void {
             $table->bigIncrements('id');
@@ -55,6 +56,7 @@ final class PropertyStoreTest extends TestCase
             $table->uuid('organization_id');
             $table->string('floor_label');
             $table->integer('floor_number')->nullable();
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('project_unit_configurations', function (Blueprint $table): void {
             $table->bigIncrements('id');
@@ -63,6 +65,7 @@ final class PropertyStoreTest extends TestCase
             $table->unsignedBigInteger('building_id')->nullable();
             $table->unsignedBigInteger('floor_id')->nullable();
             $table->string('configuration_name');
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('properties', function (Blueprint $table): void {
             $table->string('id')->primary();
