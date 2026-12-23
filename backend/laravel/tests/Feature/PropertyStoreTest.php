@@ -84,6 +84,7 @@ final class PropertyStoreTest extends TestCase
             $table->string('furnishing');
             $table->string('rental_arrangement');
             $table->boolean('is_deleted')->default(false);
+            $table->timestampTz('deleted_at')->nullable();
             $table->timestamps();
         });
     }
@@ -179,6 +180,28 @@ final class PropertyStoreTest extends TestCase
         $this->assertSame(302, $response->getStatusCode());
         $this->assertSame(0, DB::table('properties')->count());
         $this->assertNotNull(session('errors')->first('floor_id'));
+    }
+
+    public function test_property_archive_is_soft_and_tenant_scoped(): void
+    {
+        DB::table('projects')->insert([
+            'id' => 'project-a', 'organization_id' => self::ORG_A, 'name' => 'Project A',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('properties')->insert([
+            'id' => 'property-a', 'organization_id' => self::ORG_A, 'title' => 'Unit A',
+            'intent' => 'buy', 'property_type' => 'flat_apartment', 'property_category' => 'private',
+            'project_id' => 'project-a', 'locality' => 'Malad', 'price_display' => 'Price on request',
+            'authority_name' => '', 'authority_details' => '', 'furnishing' => '',
+            'rental_arrangement' => 'standard_rent', 'is_deleted' => false,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $request = Request::create('/inventory/properties/property-a', 'DELETE');
+        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+        $response = app(PropertyController::class)->archive('property-a', new TenantContext($request));
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertTrue((bool) DB::table('properties')->where('id', 'property-a')->value('is_deleted'));
+        $this->assertNotNull(DB::table('properties')->where('id', 'property-a')->value('deleted_at'));
     }
 
     public function test_property_creation_rejects_a_project_owned_by_another_organization(): void
