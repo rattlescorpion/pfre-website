@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Artisan;
-use Spatie\Backup\Events\BackupHasFailed;
+use Spatie\Backup\Notifications\Notifications\BackupHasFailedNotification;
 use Tests\TestCase;
 
 final class BackupSafetyTest extends TestCase
