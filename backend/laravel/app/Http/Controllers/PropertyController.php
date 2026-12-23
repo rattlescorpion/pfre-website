@@ -33,9 +33,11 @@ final class PropertyController extends Controller
         $property = $properties->find($propertyId);
         abort_if($property === null, 404);
         $property = (object) $property;
-        $timeline = DB::table('property_timeline_events')->where('organization_id', $tenant->organizationId())
-            ->where('property_id', $propertyId)->where('visibility', 'internal')
-            ->orderByDesc('occurred_at')->limit(100)->get(['event_type', 'title', 'description', 'occurred_at', 'created_by']);
+        $timeline = DB::getSchemaBuilder()->hasTable('property_timeline_events')
+            ? DB::table('property_timeline_events')->where('organization_id', $tenant->organizationId())
+                ->where('property_id', $propertyId)->where('visibility', 'internal')
+                ->orderByDesc('occurred_at')->limit(100)->get(['event_type', 'title', 'description', 'occurred_at', 'created_by'])
+            : collect();
         return view('properties.show', compact('property', 'timeline'));
     }
 
@@ -236,6 +238,9 @@ final class PropertyController extends Controller
     }
     private function recordTimeline(Request $request, TenantContext $tenant, string $propertyId, string $eventType, string $title): void
     {
+        if (!DB::getSchemaBuilder()->hasTable('property_timeline_events')) {
+            return;
+        }
         $context = $request->attributes->get('website_tenant', []);
         $actorId = is_array($context) && is_string($context['user_id'] ?? null) ? $context['user_id'] : null;
 
