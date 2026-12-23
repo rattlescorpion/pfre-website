@@ -212,7 +212,7 @@ return [
             /*
              * The event that will fire when a backup fails.
              */
-            'backup_failed' => Spatie\Backup\Events\BackupWasSuccessful::class,
+            'backup_failed' => Spatie\Backup\Events\BackupFailed::class,
 
             /*
              * The event that will fire when a backup succeeds.
