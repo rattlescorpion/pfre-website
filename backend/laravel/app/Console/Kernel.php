@@ -576,14 +576,19 @@ class Kernel extends ConsoleKernel
             ->everyFiveMinutes();
 
         // Application backup (DB + storage)
-        $schedule->command('backup:run')
+        $schedule->command('pfre:backup:safe run')
             ->dailyAt('01:00')
             ->withoutOverlapping()
             ->appendOutputTo(storage_path('logs/cron/backup.log'));
 
         // Cleanup old backups (keep 7 days)
-        $schedule->command('backup:clean')
+        $schedule->command('pfre:backup:safe clean')
             ->dailyAt('01:30')
+            ->withoutOverlapping();
+
+        // Verify that the remote backup destination is reachable and recent.
+        $schedule->command('pfre:backup:safe monitor')
+            ->dailyAt('10:00')
             ->withoutOverlapping();
 
         // SSL certificate expiry check
