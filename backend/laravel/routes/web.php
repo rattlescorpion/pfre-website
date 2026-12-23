@@ -1,17 +1,17 @@
 <?php
 
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Route;
-use Illuminate\\Http\\Request;
-use App\\Http\\Controllers\\Auth\\LoginController;
-use App\\Http\\Controllers\\Auth\\PasswordEnrollmentController;
-use App\\Http\\Controllers\\DashboardController;
-use App\\Http\\Controllers\\LeadController;
-use App\\Http\\Controllers\\ContactWorkspaceController;
-use App\\Http\\Controllers\\PropertyController;
-use App\\Http\\Controllers\\ProjectController;
-use App\\Http\\Controllers\\Hrms\\EmployeeController;
-use App\\Http\\Middleware\\ResolveWebsiteTenant;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordEnrollmentController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LeadController;
+use App\Http\Controllers\ContactWorkspaceController;
+use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\Hrms\EmployeeController;
+use App\Http\Middleware\ResolveWebsiteTenant;
 
 Route::get('/healthz', static fn () => response()->json(['status' => 'ok']))->name('healthz');
 
@@ -19,7 +19,7 @@ Route::get('/healthz/database', static function () {
     try {
         DB::select('select 1');
         return response()->json(['status' => 'ok', 'database' => 'connected']);
-    } catch (\\Throwable) {
+    } catch (\Throwable) {
         return response()->json(['status' => 'error', 'database' => 'unavailable'], 503);
     }
 })->name('healthz.database');
@@ -89,7 +89,7 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
                 'required_tables_in_current_schema' => $tables,
                 'all_required_tables_present' => !in_array(false, $tables, true),
             ]);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return response()->json([
                 'status' => 'error',
                 'database' => 'unavailable_or_misconfigured',
