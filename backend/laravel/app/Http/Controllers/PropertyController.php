@@ -32,6 +32,7 @@ final class PropertyController extends Controller
     {
         $property = $properties->find($propertyId);
         abort_if($property === null, 404);
+        $property = (object) $property;
         return view('properties.show', compact('property'));
     }
 
@@ -39,6 +40,7 @@ final class PropertyController extends Controller
     {
         $property = $properties->find($propertyId);
         abort_if($property === null, 404);
+        $property = (object) $property;
         $organizationId = $tenant->organizationId();
         $projects = DB::table('projects')->where('organization_id', $organizationId)
             ->orderBy('name')->get(['id', 'name', 'district', 'taluka', 'village']);
