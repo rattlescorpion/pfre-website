@@ -586,6 +586,11 @@ class Kernel extends ConsoleKernel
             ->dailyAt('01:30')
             ->withoutOverlapping();
 
+        // Verify that the remote backup destination is reachable and recent.
+        $schedule->command('pfre:backup:safe monitor')
+            ->dailyAt('10:00')
+            ->withoutOverlapping();
+
         // SSL certificate expiry check
         $schedule->command('pfre:system:ssl-expiry-check')
             ->weeklyOn(1, '08:00')
