@@ -35,7 +35,7 @@ Add an index on `(organization_id, archived_at)` for each table. The migration i
 1. Unit configuration: block archive while any non-deleted property references it.
 2. Floor: block archive while any non-deleted property references it or any active unit configuration references it.
 3. Building: block archive while any non-deleted property references it, any active floor/configuration references it, or any active child building references it.
-4. An archived child must not remain under an active parent? No: active parent with archived child is permitted. An archived parent must have no active children.
+4. An active parent may contain archived children. An archived parent must have no active children.
 
 Existing property records remain linked and are never deleted or detached. A property already soft-archived via `is_deleted = true` does not block structure archival. A property still active blocks it.
 
