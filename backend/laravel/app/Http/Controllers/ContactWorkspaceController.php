@@ -92,7 +92,7 @@ final class ContactWorkspaceController extends Controller
     {
         return $request->validate([
             'prefix' => ['nullable', 'string', 'max:40'],
-            'first_name' => [$creating ? 'required' : 'sometimes', 'string', 'max:180'],
+            'first_name' => ['required', 'string', 'max:180'],
             'middle_name' => ['nullable', 'string', 'max:180'],
             'last_name' => ['nullable', 'string', 'max:180'],
             'nickname' => ['nullable', 'string', 'max:120'],
