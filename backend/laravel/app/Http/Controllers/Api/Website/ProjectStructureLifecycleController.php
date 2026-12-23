@@ -55,12 +55,13 @@ final class ProjectStructureLifecycleController extends BaseApiController
             if ($blockers !== []) return ['status' => 'blocked', 'blockers' => $blockers];
 
             $actorId = $this->actorId($request);
-            DB::table($table)->where('organization_id', $organizationId)->where('id', $id)->update([
+            $changes = [
                 'archived_at' => now(),
                 'archived_by_user_id' => $actorId,
                 'archive_reason' => $data['reason'] ?? null,
-                'updated_at' => now(),
-            ]);
+            ];
+            if ($table !== 'project_floors') $changes['updated_at'] = now();
+            DB::table($table)->where('organization_id', $organizationId)->where('id', $id)->update($changes);
             $this->audit($request, $organizationId, $entityType, (string) $id, 'archive', $data['reason'] ?? null);
             return ['status' => 'archived', 'record' => DB::table($table)->where('organization_id', $organizationId)->where('id', $id)->first()];
         });
@@ -79,12 +80,9 @@ final class ProjectStructureLifecycleController extends BaseApiController
 
             if (!$this->restoreParentsActive($organizationId, $table, $record)) return ['status' => 'blocked'];
 
-            DB::table($table)->where('organization_id', $organizationId)->where('id', $id)->update([
-                'archived_at' => null,
-                'archived_by_user_id' => null,
-                'archive_reason' => null,
-                'updated_at' => now(),
-            ]);
+            $changes = ['archived_at' => null, 'archived_by_user_id' => null, 'archive_reason' => null];
+            if ($table !== 'project_floors') $changes['updated_at'] = now();
+            DB::table($table)->where('organization_id', $organizationId)->where('id', $id)->update($changes);
             $this->audit($request, $organizationId, $entityType, (string) $id, 'restore', null);
             return ['status' => 'restored', 'record' => DB::table($table)->where('organization_id', $organizationId)->where('id', $id)->first()];
         });
@@ -160,7 +158,7 @@ final class ProjectStructureLifecycleController extends BaseApiController
             'entity_id' => $entityId,
             'http_method' => strtoupper($request->method()),
             'request_path' => '/'.ltrim($request->path(), '/'),
-            'request_id' => $request->headers->get('x-request-id'),
+            'request_id' => $request->headers->get('x-request-id') ? mb_substr((string) $request->headers->get('x-request-id'), 0, 255) : null,
             'status_code' => $action === 'archive' ? 200 : 200,
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
