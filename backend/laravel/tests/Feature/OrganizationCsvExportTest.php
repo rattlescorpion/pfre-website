@@ -58,11 +58,9 @@ final class OrganizationCsvExportTest extends TestCase
     {
         if (!class_exists(ZipArchive::class)) $this->markTestSkipped('PHP ZIP extension is required.');
 
-        DB::table('contacts')->insert([
-            ['id'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','organization_id'=>self::ORG_A,'first_name'=>'Saurav','middle_name'=>'=2+2','last_name'=>'Chowdhury','pan_number'=>'ABCDE1234F','raw_json'=>'{"secret":"never-export"}','created_at'=>now(),'updated_at'=>now()],
-            ['id'=>'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','organization_id'=>self::ORG_A,'first_name'=>'Archived','deleted_at'=>now(),'created_at'=>now(),'updated_at'=>now()],
-            ['id'=>'cccccccc-cccc-4ccc-8ccc-cccccccccccc','organization_id'=>self::ORG_B,'first_name'=>'Foreign','created_at'=>now(),'updated_at'=>now()],
-        ]);
+        DB::table('contacts')->insert(['id'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','organization_id'=>self::ORG_A,'first_name'=>'Saurav','middle_name'=>'=2+2','last_name'=>'Chowdhury','pan_number'=>'ABCDE1234F','raw_json'=>'{"secret":"never-export"}','created_at'=>now(),'updated_at'=>now()]);
+        DB::table('contacts')->insert(['id'=>'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','organization_id'=>self::ORG_A,'first_name'=>'Archived','deleted_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
+        DB::table('contacts')->insert(['id'=>'cccccccc-cccc-4ccc-8ccc-cccccccccccc','organization_id'=>self::ORG_B,'first_name'=>'Foreign','created_at'=>now(),'updated_at'=>now()]);
 
         $denied = app(OrganizationCsvExportController::class)->download($this->request(['admin']));
         $this->assertSame(403, $denied->getStatusCode());
@@ -101,11 +99,9 @@ final class OrganizationCsvExportTest extends TestCase
     public function test_all_scope_includes_soft_deleted_records_but_still_excludes_other_tenants(): void
     {
         if (!class_exists(ZipArchive::class)) $this->markTestSkipped('PHP ZIP extension is required.');
-        DB::table('contacts')->insert([
-            ['id'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','organization_id'=>self::ORG_A,'first_name'=>'Active','created_at'=>now(),'updated_at'=>now()],
-            ['id'=>'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','organization_id'=>self::ORG_A,'first_name'=>'Archived','deleted_at'=>now(),'created_at'=>now(),'updated_at'=>now()],
-            ['id'=>'cccccccc-cccc-4ccc-8ccc-cccccccccccc','organization_id'=>self::ORG_B,'first_name'=>'Foreign','created_at'=>now(),'updated_at'=>now()],
-        ]);
+        DB::table('contacts')->insert(['id'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','organization_id'=>self::ORG_A,'first_name'=>'Active','created_at'=>now(),'updated_at'=>now()]);
+        DB::table('contacts')->insert(['id'=>'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','organization_id'=>self::ORG_A,'first_name'=>'Archived','deleted_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
+        DB::table('contacts')->insert(['id'=>'cccccccc-cccc-4ccc-8ccc-cccccccccccc','organization_id'=>self::ORG_B,'first_name'=>'Foreign','created_at'=>now(),'updated_at'=>now()]);
         $response = app(OrganizationCsvExportController::class)->download($this->request(['super_admin'], 'all'));
         ob_start();
         $response->sendContent();
