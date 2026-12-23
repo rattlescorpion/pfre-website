@@ -64,7 +64,7 @@ final class OrganizationCsvExportTest extends TestCase
     private function request(array $roles, string $scope = 'active'): Request
     {
         $request = Request::create('/api/website/v1/export.zip?scope='.$scope, 'GET');
-        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A, 'user_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'membership_id' => 'dddddddd-dddd-4ddd-8ddd-dddddddddddd']);
         $principal = new WebsiteTenantPrincipal(['id' => 'user-a'], $roles, []);
         $request->setUserResolver(static fn () => $principal);
         return $request;
