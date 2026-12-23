@@ -11,6 +11,13 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // The standalone Laravel migration-validation job starts without the
+        // legacy Omni core schema. The production/Preview baseline provisions
+        // organizations and contacts before this migration is applied.
+        if (!Schema::hasTable('organizations') || !Schema::hasTable('contacts')) {
+            return;
+        }
+
         if (!Schema::hasColumn('contacts', 'middle_name')) {
             Schema::table('contacts', function (Blueprint $table): void {
                 $table->string('middle_name', 180)->nullable();
@@ -54,6 +61,8 @@ return new class extends Migration
                 $table->foreign(['organization_id', 'name_id'], 'contact_name_parts_name_fk')
                     ->references(['organization_id', 'id'])->on('names')->restrictOnDelete();
             });
+
+            DB::statement("ALTER TABLE contact_name_parts ADD CONSTRAINT contact_name_parts_type_position_ck CHECK (part_type IN ('first', 'middle', 'last') AND position > 0)");
         }
 
         // Preserve all existing tenant dictionary suggestions by tokenizing
