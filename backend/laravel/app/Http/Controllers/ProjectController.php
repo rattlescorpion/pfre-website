@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Tenancy\\TenantContext;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
-use Illuminate\\View\\View;
+use App\Tenancy\TenantContext;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 final class ProjectController extends Controller
 {
@@ -133,7 +133,7 @@ final class ProjectController extends Controller
 
     private function postgresTextArray(array $values): string
     {
-        $escaped = array_map(static fn ($value): string => '"' . addcslashes((string) $value, "\\\"") . '"', $values);
+        $escaped = array_map(static fn ($value): string => '"' . addcslashes((string) $value, "\\"") . '"', $values);
         return '{' . implode(',', $escaped) . '}';
     }
 
