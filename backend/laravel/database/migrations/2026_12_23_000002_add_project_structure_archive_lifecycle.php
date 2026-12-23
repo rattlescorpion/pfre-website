@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Illuminate\\Database\\Migrations\\Migration;
-use Illuminate\\Database\\Schema\\Blueprint;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -36,7 +36,7 @@ return new class extends Migration
 
             $foreignKey = $tableName.'_archived_by_user_fk';
             $foreignKeyExists = DB::table('information_schema.table_constraints')
-                ->where('constraint_schema', DB::raw('current_schema()'))
+                ->whereRaw('constraint_schema = current_schema()')
                 ->where('table_name', $tableName)
                 ->where('constraint_name', $foreignKey)
                 ->exists();
@@ -50,7 +50,7 @@ return new class extends Migration
 
             $indexName = $tableName.'_org_archived_at_idx';
             $indexExists = DB::table('pg_indexes')
-                ->where('schemaname', DB::raw('current_schema()'))
+                ->whereRaw('schemaname = current_schema()')
                 ->where('tablename', $tableName)
                 ->where('indexname', $indexName)
                 ->exists();
@@ -84,7 +84,7 @@ return new class extends Migration
 
             $foreignKey = $tableName.'_archived_by_user_fk';
             $foreignKeyExists = DB::table('information_schema.table_constraints')
-                ->where('constraint_schema', DB::raw('current_schema()'))
+                ->whereRaw('constraint_schema = current_schema()')
                 ->where('table_name', $tableName)
                 ->where('constraint_name', $foreignKey)
                 ->exists();
@@ -97,7 +97,7 @@ return new class extends Migration
 
             $indexName = $tableName.'_org_archived_at_idx';
             $indexExists = DB::table('pg_indexes')
-                ->where('schemaname', DB::raw('current_schema()'))
+                ->whereRaw('schemaname = current_schema()')
                 ->where('tablename', $tableName)
                 ->where('indexname', $indexName)
                 ->exists();
@@ -108,15 +108,16 @@ return new class extends Migration
                 });
             }
 
-            Schema::table($tableName, function (Blueprint $table): void {
-                $columns = array_values(array_filter(
-                    ['archive_reason', 'archived_by_user_id', 'archived_at'],
-                    static fn (string $column): bool => Schema::hasColumn($table->getTable(), $column)
-                ));
-                if ($columns !== []) {
+            $columns = array_values(array_filter(
+                ['archive_reason', 'archived_by_user_id', 'archived_at'],
+                static fn (string $column): bool => Schema::hasColumn($tableName, $column)
+            ));
+
+            if ($columns !== []) {
+                Schema::table($tableName, function (Blueprint $table) use ($columns): void {
                     $table->dropColumn($columns);
-                }
-            });
+                });
+            }
         }
     }
 };
