@@ -56,9 +56,21 @@ return new class extends Migration
             });
         }
 
-        // Backfill from the authoritative structured contact fields only.
-        // The old compound contact_name_dictionary is deliberately retained
-        // unchanged; it is not safe to infer token boundaries from its columns.
+        // Preserve all existing tenant dictionary suggestions by tokenizing
+        // their compound values. The legacy table itself remains untouched.
+        if (Schema::hasTable('contact_name_dictionary')) {
+            DB::table('contact_name_dictionary')
+                ->select(['organization_id', 'first_middle_name', 'last_name'])
+                ->orderBy('id')
+                ->chunk(200, function ($rows): void {
+                    foreach ($rows as $row) {
+                        $this->writeDictionaryTokens((string) $row->organization_id, (string) ($row->first_middle_name ?? ''));
+                        $this->writeDictionaryTokens((string) $row->organization_id, (string) ($row->last_name ?? ''));
+                    }
+                });
+        }
+
+        // Backfill ordered associations from the authoritative structured contact fields.
         DB::table('contacts')
             ->select(['id', 'organization_id', 'first_name', 'middle_name', 'last_name'])
             ->orderBy('id')
@@ -75,6 +87,19 @@ return new class extends Migration
                     );
                 }
             });
+    }
+
+    private function writeDictionaryTokens(string $organizationId, string $value): void
+    {
+        $tokens = preg_split('/\\s+/u', trim($value), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        foreach ($tokens as $token) {
+            DB::table('names')->insertOrIgnore([
+                'organization_id' => $organizationId,
+                'name' => $token,
+                'created_at' => now(),
+            ]);
+        }
     }
 
     private function writeParts(string $organizationId, string $contactId, array $fields): void
