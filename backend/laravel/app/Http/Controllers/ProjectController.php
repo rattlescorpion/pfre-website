@@ -113,11 +113,18 @@ final class ProjectController extends Controller
         ]);
         if ($creating || $request->boolean('property_types_present')) $data['property_types'] = array_values($data['property_types'] ?? []);
         $data['society_formed'] = (bool) ($data['society_formed'] ?? false);
+        if (array_key_exists('property_types', $data)) $data['property_types'] = $this->postgresTextArray($data['property_types']);
         $data['project_status'] = $data['project_status'] ?? 'unknown';
         $data['city'] = $data['city'] ?? 'Mumbai';
         $data['state'] = $data['state'] ?? 'Maharashtra';
         $data['country'] = $data['country'] ?? 'India';
         return $data;
+    }
+
+    private function postgresTextArray(array $values): string
+    {
+        $escaped = array_map(static fn ($value): string => '"' . addcslashes((string) $value, "\\\\"") . '"', $values);
+        return '{' . implode(',', $escaped) . '}';
     }
 
     private function statuses(): array
