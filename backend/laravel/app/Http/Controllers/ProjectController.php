@@ -103,8 +103,8 @@ final class ProjectController extends Controller
         $data = $request->validate([
             'building_name' => ['required', 'string', 'max:255'],
             'building_code' => ['nullable', 'string', 'max:80'],
-            'building_type' => ['required', 'string', 'max:80'],
-            'construction_status' => ['required', 'string', 'max:80'],
+            'building_type' => ['required', 'in:tower,wing,block,phase,other'],
+            'construction_status' => ['required', 'in:unknown,planning,upcoming,under_construction,ready,completed,on_hold'],
             'total_floor_count' => ['nullable', 'integer', 'min:0', 'max:300'],
             'ground_floor_included' => ['sometimes', 'boolean'],
             'notes' => ['nullable', 'string', 'max:5000'],
@@ -125,7 +125,7 @@ final class ProjectController extends Controller
         $data = $request->validate([
             'floor_number' => ['nullable', 'integer', 'min:-10', 'max:300'],
             'floor_label' => ['required', 'string', 'max:100'],
-            'floor_type' => ['required', 'string', 'max:80'],
+            'floor_type' => ['required', 'in:basement,ground,podium,habitable,terrace,mechanical,amenity,other'],
             'is_habitable' => ['sometimes', 'boolean'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
@@ -155,7 +155,7 @@ final class ProjectController extends Controller
             'area_unit' => ['required', 'in:sq_ft,sq_m,sq_yd'],
             'price_min' => ['nullable', 'numeric', 'min:0'],
             'price_max' => ['nullable', 'numeric', 'gte:price_min'],
-            'availability_status' => ['required', 'string', 'max:80'],
+            'availability_status' => ['required', 'in:unknown,available,limited,sold_out,not_launched,on_hold'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
         $organizationId = $tenant->organizationId();
