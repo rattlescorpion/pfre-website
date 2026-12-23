@@ -41,14 +41,16 @@ final class ContactWriteService
             $this->assertAssignedTeamMember($organizationId, $data['assigned_team_member_id'] ?? null);
 
             $firstName = trim((string) $data['first_name']);
+            $middleName = isset($data['middle_name']) ? trim((string) $data['middle_name']) : null;
             $lastName = isset($data['last_name']) ? trim((string) $data['last_name']) : null;
-            $displayName = trim((string) ($data['display_name'] ?? trim($firstName.' '.($lastName ?? ''))));
+            $displayName = trim((string) ($data['display_name'] ?? implode(' ', array_filter([$firstName, $middleName, $lastName], static fn ($part): bool => $part !== null && $part !== ''))));
 
             DB::table('contacts')->insert([
                 'id' => $id,
                 'organization_id' => $organizationId,
                 'prefix' => $data['prefix'] ?? null,
                 'first_name' => $firstName,
+                'middle_name' => $middleName,
                 'last_name' => $lastName,
                 'display_name' => $displayName !== '' ? $displayName : $firstName,
                 'nickname' => $data['nickname'] ?? null,
@@ -71,6 +73,11 @@ final class ContactWriteService
                 'updated_at' => now(),
             ]);
 
+            $this->syncNameParts($organizationId, $id, [
+                'first' => $firstName,
+                'middle' => (string) ($middleName ?? ''),
+                'last' => (string) ($lastName ?? ''),
+            ]);
             $this->syncPrimaryPhone($organizationId, $id, (string) ($data['primary_phone'] ?? ''));
             $this->syncWhatsappPhone($organizationId, $id, $data['wa_phone'] ?? null);
             $this->syncPrimaryEmail($organizationId, $id, $data['email'] ?? null);
@@ -113,7 +120,7 @@ final class ContactWriteService
 
             $changes = $data;
             unset($changes['confirm_duplicate']);
-            foreach (['first_name', 'last_name', 'display_name', 'primary_phone', 'wa_phone', 'email'] as $field) {
+            foreach (['first_name', 'middle_name', 'last_name', 'display_name', 'primary_phone', 'wa_phone', 'email'] as $field) {
                 if (isset($changes[$field]) && is_string($changes[$field])) {
                     $changes[$field] = trim($changes[$field]);
                 }
@@ -122,11 +129,12 @@ final class ContactWriteService
                 $changes['primary_phone'] = trim((string) ($changes['primary_phone'] ?? ''));
             }
 
-            if (array_key_exists('first_name', $changes) || array_key_exists('last_name', $changes) || (array_key_exists('display_name', $changes) && trim((string) $changes['display_name']) === '')) {
+            if (array_key_exists('first_name', $changes) || array_key_exists('middle_name', $changes) || array_key_exists('last_name', $changes) || (array_key_exists('display_name', $changes) && trim((string) $changes['display_name']) === '')) {
                 $first = $changes['first_name'] ?? $current->first_name;
+                $middle = $changes['middle_name'] ?? ($current->middle_name ?? null);
                 $last = $changes['last_name'] ?? $current->last_name;
                 if (!array_key_exists('display_name', $changes) || trim((string) ($changes['display_name'] ?? '')) === '') {
-                    $changes['display_name'] = trim($first.' '.($last ?? ''));
+                    $changes['display_name'] = trim(implode(' ', array_filter([$first, $middle, $last], static fn ($part): bool => $part !== null && trim((string) $part) !== '')));
                 }
             }
 
@@ -136,6 +144,14 @@ final class ContactWriteService
 
             $changes['updated_at'] = now();
             $query->update($changes);
+
+            if (array_key_exists('first_name', $data) || array_key_exists('middle_name', $data) || array_key_exists('last_name', $data)) {
+                $this->syncNameParts($organizationId, $contactId, [
+                    'first' => (string) ($changes['first_name'] ?? $current->first_name),
+                    'middle' => (string) ($changes['middle_name'] ?? ($current->middle_name ?? '')),
+                    'last' => (string) ($changes['last_name'] ?? ($current->last_name ?? '')),
+                ]);
+            }
 
             if (array_key_exists('primary_phone', $data)) {
                 $this->syncPrimaryPhone($organizationId, $contactId, (string) $data['primary_phone']);
@@ -373,6 +389,51 @@ final class ContactWriteService
             'occurred_at' => now(),
             'created_at' => now(),
         ]);
+    }
+
+    /**
+     * Maintain the canonical token dictionary and the contact's ordered name parts.
+     * Tokens are matched exactly within the organization; spelling is never normalized
+     * or fuzzy-merged. Repeated tokens remain separate positional associations.
+     *
+     * @param array{first: string, middle: string, last: string} $parts
+     */
+    private function syncNameParts(string $organizationId, string $contactId, array $parts): void
+    {
+        DB::table('contact_name_parts')
+            ->where('organization_id', $organizationId)
+            ->where('contact_id', $contactId)
+            ->delete();
+
+        foreach ($parts as $partType => $value) {
+            $tokens = preg_split('/\\s+/u', trim($value), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+            foreach ($tokens as $index => $token) {
+                DB::table('names')->insertOrIgnore([
+                    'organization_id' => $organizationId,
+                    'name' => $token,
+                    'created_at' => now(),
+                ]);
+
+                $nameId = DB::table('names')
+                    ->where('organization_id', $organizationId)
+                    ->where('name', $token)
+                    ->value('id');
+
+                if ($nameId === null) {
+                    throw new \\RuntimeException('Unable to resolve a contact name dictionary token.');
+                }
+
+                DB::table('contact_name_parts')->insert([
+                    'organization_id' => $organizationId,
+                    'contact_id' => $contactId,
+                    'name_id' => $nameId,
+                    'part_type' => $partType,
+                    'position' => $index + 1,
+                    'created_at' => now(),
+                ]);
+            }
+        }
     }
 
     private function nullableTrim(mixed $value): ?string
