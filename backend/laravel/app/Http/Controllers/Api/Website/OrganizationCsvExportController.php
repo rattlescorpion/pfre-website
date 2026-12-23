@@ -16,16 +16,19 @@ final class OrganizationCsvExportController extends BaseApiController
 {
     private const SCHEMA_VERSION = 'omni-360-export-v1';
     private const TABLES = [
-        'contacts' => ['id','organization_id','first_name','middle_name','last_name','company_id','job_title','life_status','assigned_team_member_id','created_at','updated_at','deleted_at'],
+        'contacts' => ['id','organization_id','prefix','first_name','middle_name','last_name','display_name','nickname','company','primary_phone','wa_phone','email','birthday','anniversary','contact_type','budget_range','address','city','notes','vip_starred','life_status','death_date','assigned_team_member_id','created_at','updated_at','deleted_at'],
         'names' => ['id','organization_id','name','created_at','updated_at'],
         'contact_name_parts' => ['id','organization_id','contact_id','name_id','part_type','position','created_at'],
-        'pfre_crm_leads' => ['id','organization_id','contact_id','first_name','middle_name','last_name','full_name','phone','email','lead_source','lead_status','status','temperature','assigned_to','follow_up_date','follow_up_time','created_at','updated_at','deleted_at'],
+        'pfre_crm_leads' => ['id','organization_id','name','phone','email','intent','locality','budget','stage','source','follow_up_at','follow_up_at_time','notes','assigned_team_member_id','created_by','updated_by','created_at','updated_at','deleted_at'],
         'projects' => ['id','organization_id','name','project_name','codename','developer_company_id','project_type','status','district','division','sub_division','sub_district','taluka','village','locality','city','state','postal_code','full_address','created_at','updated_at','deleted_at'],
         'properties' => ['id','organization_id','title','intent','property_type','property_category','project_id','building_id','floor_id','unit_configuration_id','locality','address','price_display','price_numeric','is_deleted','deleted_at','created_at','updated_at'],
         'project_buildings' => ['id','organization_id','project_id','parent_building_id','building_name','building_type','wing','created_at','updated_at','archived_at','archive_reason'],
         'project_floors' => ['id','organization_id','building_id','floor_label','floor_number','created_at','archived_at','archive_reason'],
         'project_unit_configurations' => ['id','organization_id','project_id','building_id','floor_id','configuration_name','series_label','bedroom_count','configuration_code','created_at','updated_at','archived_at','archive_reason'],
         'property_timeline_events' => ['id','organization_id','property_id','event_type','title','description','occurred_at','source_type','source_id','visibility','created_by','created_at'],
+        'contact_timeline_events' => ['id','organization_id','contact_id','event_type','title','description','occurred_at','source_type','source_id','visibility','created_by','created_at'],
+        'pfre_crm_lead_activity' => ['id','organization_id','lead_id','event_type','description','created_at'],
+        'website_audit_events' => ['id','organization_id','action_key','entity_type','entity_id','status_code','created_at'],
     ];
 
     public function download(Request $request): JsonResponse|StreamedResponse
@@ -69,6 +72,13 @@ final class OrganizationCsvExportController extends BaseApiController
                 if ($handle === false) throw new \RuntimeException('Unable to create export CSV.');
                 fputcsv($handle, $columns, ',', '"', '');
                 $query = DB::table($table)->where('organization_id', $organizationId);
+                if ($table === 'website_audit_events') {
+                    $query->whereIn('entity_type', ['project','project_building','project_floor','project_unit_configuration','property']);
+                }
+                if (in_array($table, ['property_timeline_events','contact_timeline_events'], true)
+                    && in_array('visibility', $available, true)) {
+                    $query->where('visibility', 'internal');
+                }
                 if ($scope === 'active') {
                     if (in_array('deleted_at', $available, true)) $query->whereNull('deleted_at');
                     if (in_array('archived_at', $available, true)) $query->whereNull('archived_at');
