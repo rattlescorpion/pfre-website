@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Website;
+
+use App\Http\Controllers\Api\BaseApiController;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use ZipArchive;
+
+final class OrganizationCsvExportController extends BaseApiController
+{
+    private const SCHEMA_VERSION = 'omni-360-export-v1';
+    private const TABLES = [
+        'contacts' => ['id','organization_id','first_name','middle_name','last_name','company_id','job_title','life_status','assigned_team_member_id','created_at','updated_at','deleted_at'],
+        'names' => ['id','organization_id','name','created_at','updated_at'],
+        'contact_name_parts' => ['id','organization_id','contact_id','name_id','part_type','position','created_at'],
+        'pfre_crm_leads' => ['id','organization_id','contact_id','first_name','middle_name','last_name','full_name','phone','email','lead_source','lead_status','status','temperature','assigned_to','follow_up_date','follow_up_time','created_at','updated_at','deleted_at'],
+        'projects' => ['id','organization_id','name','project_name','codename','developer_company_id','project_type','status','district','division','sub_division','sub_district','taluka','village','locality','city','state','postal_code','full_address','created_at','updated_at','deleted_at'],
+        'properties' => ['id','organization_id','title','intent','property_type','property_category','project_id','building_id','floor_id','unit_configuration_id','locality','address','price_display','price_numeric','is_deleted','deleted_at','created_at','updated_at'],
+        'project_buildings' => ['id','organization_id','project_id','parent_building_id','building_name','building_type','wing','created_at','updated_at','archived_at','archive_reason'],
+        'project_floors' => ['id','organization_id','building_id','floor_label','floor_number','created_at','archived_at','archive_reason'],
+        'project_unit_configurations' => ['id','organization_id','project_id','building_id','floor_id','configuration_name','series_label','bedroom_count','configuration_code','created_at','updated_at','archived_at','archive_reason'],
+        'property_timeline_events' => ['id','organization_id','property_id','event_type','title','description','occurred_at','source_type','source_id','visibility','created_by','created_at'],
+    ];
+
+    public function download(Request $request): JsonResponse|StreamedResponse
+    {
+        $principal = $request->user();
+        if ($principal === null || !method_exists($principal, 'hasRole')
+            || (!$principal->hasRole('owner') && !$principal->hasRole('super_admin'))) {
+            return $this->sendError('Only organization owners and super administrators can export organization data.', [], 403);
+        }
+
+        $scope = $request->query('scope', 'active');
+        if (!is_string($scope) || !in_array($scope, ['active', 'all'], true)) {
+            return $this->sendError('Scope must be active or all.', [], 422);
+        }
+
+        if (!class_exists(ZipArchive::class)) {
+            return $this->sendError('ZIP export is unavailable on this server.', [], 503);
+        }
+
+        $context = $request->attributes->get('website_tenant', []);
+        $organizationId = is_array($context) && is_string($context['organization_id'] ?? null)
+            ? $context['organization_id'] : null;
+        if ($organizationId === null) return $this->sendError('Authenticated organization context is required.', [], 403);
+
+        $directory = sys_get_temp_dir().'/omni-export-'.bin2hex(random_bytes(12));
+        if (!mkdir($directory, 0700, true) && !is_dir($directory)) {
+            return $this->sendError('Unable to prepare export workspace.', [], 500);
+        }
+        $zipPath = $directory.'/omni-360-export.zip';
+        $counts = [];
+        $files = [];
+        try {
+            foreach (self::TABLES as $table => $allowedColumns) {
+                if (!Schema::hasTable($table)) continue;
+                $available = Schema::getColumnListing($table);
+                $columns = array_values(array_intersect($allowedColumns, $available));
+                if (!in_array('id', $columns, true) || !in_array('organization_id', $available, true)) continue;
+
+                $csvPath = $directory.'/'.$table.'.csv';
+                $handle = fopen($csvPath, 'wb');
+                if ($handle === false) throw new \RuntimeException('Unable to create export CSV.');
+                fputcsv($handle, $columns, ',', '"', '');
+                $query = DB::table($table)->where('organization_id', $organizationId);
+                if ($scope === 'active') {
+                    if (in_array('deleted_at', $available, true)) $query->whereNull('deleted_at');
+                    if (in_array('archived_at', $available, true)) $query->whereNull('archived_at');
+                    if (in_array('is_deleted', $available, true)) $query->where('is_deleted', false);
+                }
+                $count = 0;
+                $query->orderBy('id')->chunkById(500, function ($rows) use ($handle, $columns, &$count): void {
+                    foreach ($rows as $row) {
+                        $values = [];
+                        foreach ($columns as $column) {
+                            $value = $row->{$column} ?? null;
+                            if (is_string($value) && preg_match('/^\s*[=+\-@]/u', $value) === 1) $value = "'".$value;
+                            $values[] = $value;
+                        }
+                        fputcsv($handle, $values, ',', '"', '');
+                        $count++;
+                    }
+                }, 'id');
+                fclose($handle);
+                $counts[$table] = $count;
+                $files[] = $csvPath;
+            }
+
+            $manifest = [
+                'schema_version' => self::SCHEMA_VERSION,
+                'generated_at' => now()->toIso8601String(),
+                'scope' => $scope,
+                'organization_scope' => 'Authenticated organization only; organization identifier is not client supplied.',
+                'files' => array_map(static fn (string $path): string => basename($path), $files),
+                'row_counts' => $counts,
+            ];
+            file_put_contents($directory.'/manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
+            $zip = new ZipArchive();
+            if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new \RuntimeException('Unable to create ZIP archive.');
+            }
+            foreach ($files as $file) $zip->addFile($file, basename($file));
+            $zip->addFile($directory.'/manifest.json', 'manifest.json');
+            $zip->close();
+
+            return response()->streamDownload(static function () use ($zipPath, $directory): void {
+                readfile($zipPath);
+                foreach (glob($directory.'/*') ?: [] as $file) @unlink($file);
+                @rmdir($directory);
+            }, 'omni-360-export-'.now()->format('Ymd-His').'.zip', [
+                'Content-Type' => 'application/zip',
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        } catch (\Throwable $exception) {
+            foreach (glob($directory.'/*') ?: [] as $file) @unlink($file);
+            @rmdir($directory);
+            report($exception);
+            return $this->sendError('The organization export could not be completed.', [], 500);
+        }
+    }
+}
