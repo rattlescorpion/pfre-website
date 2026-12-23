@@ -53,21 +53,30 @@ final class ProjectController extends Controller
         $project = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->first();
         abort_if($project === null, 404);
         $propertyCount = DB::table('properties')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)->where('is_deleted', false)->count();
-        $buildings = DB::getSchemaBuilder()->hasTable('project_buildings')
-            ? DB::table('project_buildings')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)->orderBy('building_name')->get()
-            : collect();
-        $floors = DB::getSchemaBuilder()->hasTable('project_floors')
-            ? DB::table('project_floors')->where('organization_id', $tenant->organizationId())->whereIn('building_id', $buildings->pluck('id'))->orderBy('floor_number')->get()
-            : collect();
-        $configurations = DB::getSchemaBuilder()->hasTable('project_unit_configurations')
-            ? DB::table('project_unit_configurations')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)->orderBy('configuration_name')->get()
-            : collect();
+        $buildingsQuery = DB::getSchemaBuilder()->hasTable('project_buildings')
+            ? DB::table('project_buildings')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)
+            : null;
+        $buildings = $buildingsQuery ? (clone $buildingsQuery)->whereNull('archived_at')->orderBy('building_name')->get() : collect();
+        $archivedBuildings = $buildingsQuery ? (clone $buildingsQuery)->whereNotNull('archived_at')->orderBy('building_name')->get() : collect();
+
+        $floorsQuery = DB::getSchemaBuilder()->hasTable('project_floors')
+            ? DB::table('project_floors')->where('organization_id', $tenant->organizationId())
+            : null;
+        $projectBuildingIds = $buildings->pluck('id')->merge($archivedBuildings->pluck('id'))->unique()->values();
+        $floors = $floorsQuery ? (clone $floorsQuery)->whereIn('building_id', $buildings->pluck('id'))->whereNull('archived_at')->orderBy('floor_number')->get() : collect();
+        $archivedFloors = $floorsQuery ? (clone $floorsQuery)->whereIn('building_id', $projectBuildingIds)->whereNotNull('archived_at')->orderBy('building_id')->orderBy('floor_number')->get() : collect();
+
+        $configurationsQuery = DB::getSchemaBuilder()->hasTable('project_unit_configurations')
+            ? DB::table('project_unit_configurations')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)
+            : null;
+        $configurations = $configurationsQuery ? (clone $configurationsQuery)->whereNull('archived_at')->orderBy('configuration_name')->get() : collect();
+        $archivedConfigurations = $configurationsQuery ? (clone $configurationsQuery)->whereNotNull('archived_at')->orderBy('configuration_name')->get() : collect();
         $timeline = DB::getSchemaBuilder()->hasTable('website_audit_events')
             ? DB::table('website_audit_events')->where('organization_id', $tenant->organizationId())
                 ->where('entity_type', 'project')->where('entity_id', $projectId)
                 ->orderByDesc('created_at')->limit(100)->get(['action_key', 'metadata', 'created_at'])
             : collect();
-        return view('projects.show', compact('project', 'propertyCount', 'timeline', 'buildings', 'floors', 'configurations'));
+        return view('projects.show', compact('project', 'propertyCount', 'timeline', 'buildings', 'floors', 'configurations', 'archivedBuildings', 'archivedFloors', 'archivedConfigurations'));
     }
 
     public function edit(string $projectId, TenantContext $tenant): View

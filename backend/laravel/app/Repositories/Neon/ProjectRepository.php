@@ -22,6 +22,7 @@ final class ProjectRepository extends TenantScopedReadRepository
         return \Illuminate\Support\Facades\DB::table('project_buildings')
             ->where('organization_id', $this->tenant->organizationId())
             ->where('project_id', $projectId)
+            ->whereNull('archived_at')
             ->orderBy('building_name')
             ->limit($limit)
             ->get();

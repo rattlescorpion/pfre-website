@@ -23,7 +23,7 @@
         <div class="space-y-4">
             @forelse($buildings as $building)
                 <article class="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
-                    <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="font-bold text-gray-900 dark:text-white">{{ $building->building_name }}</h3><p class="text-xs text-gray-500">{{ ucfirst($building->building_type) }} · {{ str_replace('_',' ',$building->construction_status) }} · {{ $building->total_floor_count ?? '—' }} floors</p></div><span class="text-xs text-gray-500">{{ $floors->where('building_id',$building->id)->count() }} registered floors</span></div>
+                    <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="font-bold text-gray-900 dark:text-white">{{ $building->building_name }}</h3><p class="text-xs text-gray-500">{{ ucfirst($building->building_type) }} · {{ str_replace('_',' ',$building->construction_status) }} · {{ $building->total_floor_count ?? '—' }} floors</p></div><span class="text-xs text-gray-500">{{ $floors->where('building_id',$building->id)->count() }} registered floors</span><button type="button" class="pfre-btn-secondary min-h-9 text-xs" data-structure-lifecycle data-kind="archive" data-url="{{ url('/api/website/v1/buildings/'.$building->id.'/archive') }}">Archive building</button></div>
                     <details class="mt-3 rounded-lg bg-gray-50 p-3 dark:bg-gray-800"><summary class="cursor-pointer text-sm font-semibold">Edit building / wing</summary>
                         <form method="POST" action="{{ route('inventory.projects.buildings.update',[$project->id,$building->id]) }}" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">@csrf @method('PATCH')
                             <div><label class="pfre-form-label">Name *</label><input class="pfre-form-control" name="building_name" required maxlength="255" value="{{ $building->building_name }}"></div>
@@ -44,7 +44,7 @@
                         <div class="flex items-end"><button class="pfre-btn-secondary w-full" type="submit">Add Floor</button></div>
                     </form>
                     <div class="mt-3 space-y-2">@foreach($floors->where('building_id',$building->id) as $floor)
-                        <details class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"><summary class="cursor-pointer text-sm font-medium">{{ $floor->floor_label }} · {{ str_replace('_',' ',$floor->floor_type) }} — Edit</summary>
+                        <details class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"><summary class="cursor-pointer text-sm font-medium">{{ $floor->floor_label }} · {{ str_replace('_',' ',$floor->floor_type) }} — Edit</summary><div class="mt-2 flex flex-wrap items-center gap-2"><button type="button" class="pfre-btn-secondary min-h-9 text-xs" data-structure-lifecycle data-kind="archive" data-url="{{ url('/api/website/v1/floors/'.$floor->id.'/archive') }}">Archive floor</button></div>
                             <form method="POST" action="{{ route('inventory.projects.floors.update',[$project->id,$building->id,$floor->id]) }}" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">@csrf @method('PATCH')
                                 <div><label class="pfre-form-label">Floor label *</label><input class="pfre-form-control" name="floor_label" required maxlength="100" value="{{ $floor->floor_label }}"></div>
                                 <div><label class="pfre-form-label">Floor number</label><input class="pfre-form-control" name="floor_number" type="number" min="-10" max="300" value="{{ $floor->floor_number }}"></div>
@@ -78,7 +78,7 @@
             <div class="sm:col-span-2 lg:col-span-4"><label class="pfre-form-label" for="configuration_notes">Notes</label><textarea class="pfre-form-control" id="configuration_notes" name="notes" rows="2"></textarea></div>
             <div class="sm:col-span-2 lg:col-span-4"><button class="pfre-btn-primary" type="submit">Add Unit Configuration</button></div>
         </form>
-        <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead><tr class="border-b text-left text-xs uppercase text-gray-500"><th class="px-3 py-2">Configuration</th><th class="px-3 py-2">Bedrooms</th><th class="px-3 py-2">Carpet area</th><th class="px-3 py-2">Price range</th><th class="px-3 py-2">Availability</th><th class="px-3 py-2">Actions</th></tr></thead><tbody>@forelse($configurations as $configuration)<tr class="border-b border-gray-100 dark:border-gray-700"><td class="px-3 py-3 font-semibold">{{ $configuration->configuration_name }}</td><td class="px-3 py-3">{{ $configuration->bedroom_count ?? '—' }}</td><td class="px-3 py-3">{{ $configuration->carpet_area_min ?? '—' }} – {{ $configuration->carpet_area_max ?? '—' }} {{ $configuration->area_unit }}</td><td class="px-3 py-3">{{ $configuration->price_min ?? '—' }} – {{ $configuration->price_max ?? '—' }}</td><td class="px-3 py-3">{{ str_replace('_',' ',$configuration->availability_status) }}</td><td class="px-3 py-3"><details><summary class="cursor-pointer text-primary-700">Edit</summary>
+        <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead><tr class="border-b text-left text-xs uppercase text-gray-500"><th class="px-3 py-2">Configuration</th><th class="px-3 py-2">Bedrooms</th><th class="px-3 py-2">Carpet area</th><th class="px-3 py-2">Price range</th><th class="px-3 py-2">Availability</th><th class="px-3 py-2">Actions</th></tr></thead><tbody>@forelse($configurations as $configuration)<tr class="border-b border-gray-100 dark:border-gray-700"><td class="px-3 py-3 font-semibold">{{ $configuration->configuration_name }}</td><td class="px-3 py-3">{{ $configuration->bedroom_count ?? '—' }}</td><td class="px-3 py-3">{{ $configuration->carpet_area_min ?? '—' }} – {{ $configuration->carpet_area_max ?? '—' }} {{ $configuration->area_unit }}</td><td class="px-3 py-3">{{ $configuration->price_min ?? '—' }} – {{ $configuration->price_max ?? '—' }}</td><td class="px-3 py-3">{{ str_replace('_',' ',$configuration->availability_status) }}</td><td class="px-3 py-3"><button type="button" class="pfre-btn-secondary mb-2 min-h-9 text-xs" data-structure-lifecycle data-kind="archive" data-url="{{ url('/api/website/v1/unit-configurations/'.$configuration->id.'/archive') }}">Archive</button><details><summary class="cursor-pointer text-primary-700">Edit</summary>
 <form method="POST" action="{{ route('inventory.projects.unit-configurations.update',[$project->id,$configuration->id]) }}" class="mt-3 min-w-64 space-y-2">@csrf @method('PATCH')
 <input class="pfre-form-control" name="configuration_name" required maxlength="160" value="{{ $configuration->configuration_name }}" aria-label="Configuration name">
 <input class="pfre-form-control" name="configuration_code" maxlength="80" value="{{ $configuration->configuration_code }}" placeholder="Code">
@@ -95,6 +95,46 @@
 <textarea class="pfre-form-control" name="notes" rows="2" placeholder="Notes">{{ $configuration->notes }}</textarea>
 <button class="pfre-btn-secondary" type="submit">Save configuration</button></form></details></td></tr>@empty<tr><td class="px-3 py-4 text-gray-500" colspan="6">No unit configurations recorded.</td></tr>@endforelse</tbody></table></div>
     </section>
+    <section class="pfre-card space-y-4 p-5 sm:p-6">
+        <div>
+            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Archived project structures</h2>
+            <p class="mt-1 text-sm text-gray-500">Archived records remain available for audit history. Restore parent buildings before their floors or configurations.</p>
+        </div>
+        @if($archivedBuildings->isEmpty() && $archivedFloors->isEmpty() && $archivedConfigurations->isEmpty())
+            <p class="text-sm text-gray-500">No archived buildings, floors or unit configurations.</p>
+        @else
+            @if($archivedBuildings->isNotEmpty())
+                <div class="space-y-2"><h3 class="font-semibold">Buildings / wings</h3>
+                    @foreach($archivedBuildings as $item)
+                        <div class="flex flex-col gap-2 rounded-lg border border-gray-200 p-3 dark:border-gray-700 sm:flex-row sm:items-center sm:justify-between">
+                            <div><p class="font-medium">{{ $item->building_name }}</p><p class="text-xs text-gray-500">Archived {{ \Illuminate\Support\Carbon::parse($item->archived_at)->timezone('Asia/Kolkata')->format('d M Y, h:i A') }} · {{ $item->archive_reason ?: 'No reason supplied' }}</p></div>
+                            <button type="button" class="pfre-btn-secondary min-h-10" data-structure-lifecycle data-kind="restore" data-url="{{ url('/api/website/v1/buildings/'.$item->id.'/restore') }}">Restore building</button>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+            @if($archivedFloors->isNotEmpty())
+                <div class="space-y-2"><h3 class="font-semibold">Floors</h3>
+                    @foreach($archivedFloors as $item)
+                        <div class="flex flex-col gap-2 rounded-lg border border-gray-200 p-3 dark:border-gray-700 sm:flex-row sm:items-center sm:justify-between">
+                            <div><p class="font-medium">{{ $item->floor_label }}</p><p class="text-xs text-gray-500">Building ID {{ $item->building_id }} · Archived {{ \Illuminate\Support\Carbon::parse($item->archived_at)->timezone('Asia/Kolkata')->format('d M Y, h:i A') }} · {{ $item->archive_reason ?: 'No reason supplied' }}</p></div>
+                            <button type="button" class="pfre-btn-secondary min-h-10" data-structure-lifecycle data-kind="restore" data-url="{{ url('/api/website/v1/floors/'.$item->id.'/restore') }}">Restore floor</button>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+            @if($archivedConfigurations->isNotEmpty())
+                <div class="space-y-2"><h3 class="font-semibold">Unit configurations</h3>
+                    @foreach($archivedConfigurations as $item)
+                        <div class="flex flex-col gap-2 rounded-lg border border-gray-200 p-3 dark:border-gray-700 sm:flex-row sm:items-center sm:justify-between">
+                            <div><p class="font-medium">{{ $item->configuration_name }}</p><p class="text-xs text-gray-500">Archived {{ \Illuminate\Support\Carbon::parse($item->archived_at)->timezone('Asia/Kolkata')->format('d M Y, h:i A') }} · {{ $item->archive_reason ?: 'No reason supplied' }}</p></div>
+                            <button type="button" class="pfre-btn-secondary min-h-10" data-structure-lifecycle data-kind="restore" data-url="{{ url('/api/website/v1/unit-configurations/'.$item->id.'/restore') }}">Restore configuration</button>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        @endif
+    </section>
     <section class="pfre-card p-5 sm:p-6">
         <h2 class="font-bold text-gray-900 dark:text-white">Project audit timeline</h2>
         <ol class="mt-4 space-y-4">
@@ -106,4 +146,44 @@
     <div class="flex flex-wrap gap-3"><a class="pfre-btn-secondary" href="{{ route('inventory.projects.index') }}">Back to Projects</a><a class="pfre-btn-secondary" href="{{ route('inventory.properties.create',['project_id'=>$project->id]) }}">Add Property to Project</a>
     @if($project->project_status!=='archived')<form method="POST" action="{{ route('inventory.projects.archive',$project->id) }}" onsubmit="return confirm('Archive this project? Existing properties and history will be retained.')">@csrf @method('DELETE')<button class="pfre-btn-secondary" type="submit">Archive Project</button></form>@endif</div>
 </div>
+@push('scripts')
+<script>
+document.querySelectorAll('[data-structure-lifecycle]').forEach((button) => {
+    button.addEventListener('click', async () => {
+        const restore = button.dataset.kind === 'restore';
+        if (!window.confirm(restore
+            ? 'Restore this project structure record?'
+            : 'Archive this structure? Active linked properties or children will block the operation.')) return;
+        let reason = null;
+        if (!restore) {
+            reason = window.prompt('Archive reason (optional):', '');
+            if (reason === null) return;
+        }
+        button.disabled = true;
+        const originalText = button.textContent;
+        button.textContent = restore ? 'Restoring…' : 'Archiving…';
+        try {
+            const response = await fetch(button.dataset.url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify(restore ? {} : { reason })
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(payload.message || 'The structure change could not be completed.');
+            window.location.reload();
+        } catch (error) {
+            window.alert(error.message || 'The structure change could not be completed.');
+            button.disabled = false;
+            button.textContent = originalText;
+        }
+    });
+});
+</script>
+@endpush
+
 @endsection
