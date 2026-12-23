@@ -88,4 +88,3 @@ final class PropertyStructureController extends BaseApiController
         return $this->sendResponse($result['record'], 'Property project structure updated.');
     }
 }
-}
