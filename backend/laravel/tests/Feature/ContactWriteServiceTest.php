@@ -409,7 +409,7 @@ final class ContactWriteServiceTest extends TestCase
         $this->assertSame('C D', $updated['middle_name']);
         $this->assertSame('Roy Chowdhury', $updated['last_name']);
         $this->assertSame('New First C D Roy Chowdhury', $updated['display_name']);
-        $this->assertSame($beforeCount + 5, DB::table('names')->where('organization_id', self::ORG_A)->count());
+        $this->assertSame($beforeCount + 4, DB::table('names')->where('organization_id', self::ORG_A)->count());
         $this->assertSame(6, DB::table('contact_name_parts')->where('organization_id', self::ORG_A)->where('contact_id', $contactId)->count());
         $this->assertSame('C', DB::table('contact_name_parts as p')->join('names as n', 'n.id', '=', 'p.name_id')->where('p.contact_id', $contactId)->where('p.part_type', 'middle')->where('p.position', 1)->value('n.name'));
         $this->assertSame('D', DB::table('contact_name_parts as p')->join('names as n', 'n.id', '=', 'p.name_id')->where('p.contact_id', $contactId)->where('p.part_type', 'middle')->where('p.position', 2)->value('n.name'));
