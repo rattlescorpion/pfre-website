@@ -28,6 +28,10 @@ final class BackupSafetyTest extends TestCase
         $this->artisan('pfre:backup:safe clean')
             ->expectsOutput('Backup operation blocked: encrypted remote S3 storage is not fully configured. No backup or cleanup was run.')
             ->assertExitCode(1);
+
+        $this->artisan('pfre:backup:safe monitor')
+            ->expectsOutput('Backup operation blocked: encrypted remote S3 storage is not fully configured. No backup or cleanup was run.')
+            ->assertExitCode(1);
     }
 
     public function test_backup_failure_event_is_not_misconfigured_as_success(): void
