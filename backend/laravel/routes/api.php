@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\Website\CrmLeadController;
 use App\Http\Controllers\Api\Website\ContactController;
 use App\Http\Controllers\Api\Website\CrmNotificationController;
 use App\Http\Controllers\Api\Website\LeaveLicenseController;
+use App\Http\Controllers\Api\Website\OrganizationCsvExportController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -182,4 +183,7 @@ Route::prefix('website/v1')
                 ->whereNumber('linkId')
                 ->name('api.website.ownership.destroy');
         });
+        Route::get('/export.zip', [OrganizationCsvExportController::class, 'download'])
+            ->middleware('throttle:3,1')
+            ->name('api.website.organization.export');
     });
