@@ -254,9 +254,9 @@ final class ProjectStructureController extends BaseApiController
         return DB::table($table)->where('organization_id', $organizationId);
     }
 
-    private function buildingQuery(string $organizationId): Builder { return $this->scoped('project_buildings', $organizationId); }
-    private function floorQuery(string $organizationId): Builder { return $this->scoped('project_floors', $organizationId); }
-    private function configurationQuery(string $organizationId): Builder { return $this->scoped('project_unit_configurations', $organizationId); }
+    private function buildingQuery(string $organizationId): Builder { return $this->scoped('project_buildings', $organizationId)->whereNull('archived_at'); }
+    private function floorQuery(string $organizationId): Builder { return $this->scoped('project_floors', $organizationId)->whereNull('archived_at'); }
+    private function configurationQuery(string $organizationId): Builder { return $this->scoped('project_unit_configurations', $organizationId)->whereNull('archived_at'); }
 
     private function projectExists(string $projectId, string $organizationId): bool
     {
