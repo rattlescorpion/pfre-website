@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Website\PropertyOwnershipController;
 use App\Http\Controllers\Api\Website\PropertyStructureController;
 use App\Http\Controllers\Api\Website\Property360Controller;
 use App\Http\Controllers\Api\Website\ProjectStructureController;
+use App\Http\Controllers\Api\Website\ProjectStructureLifecycleController;
 use App\Http\Controllers\Api\Website\ProjectPhaseController;
 use App\Http\Controllers\Api\Website\TenantReadController;
 use App\Http\Controllers\Api\Website\CrmLeadController;
