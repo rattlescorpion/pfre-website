@@ -81,7 +81,8 @@ final class ProjectWorkspaceTest extends TestCase
                 'updated_at' => $now->copy()->addSeconds($i),
             ];
         }
-        $rows[] = [
+        DB::table('projects')->insert($rows);
+        DB::table('projects')->insert([
             'id' => 'foreign-project',
             'organization_id' => self::ORG_B,
             'name' => 'Foreign tenant project',
@@ -90,8 +91,7 @@ final class ProjectWorkspaceTest extends TestCase
             'project_status' => 'ready',
             'created_at' => $now,
             'updated_at' => $now,
-        ];
-        DB::table('projects')->insert($rows);
+        ]);
 
         $request = Request::create('/inventory/projects?search=PFRE&status=ready');
         $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
