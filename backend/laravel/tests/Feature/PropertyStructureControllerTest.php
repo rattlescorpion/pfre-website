@@ -35,11 +35,13 @@ final class PropertyStructureControllerTest extends TestCase
             $table->bigIncrements('id');
             $table->string('project_id');
             $table->string('organization_id');
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('project_floors', function (Blueprint $table): void {
             $table->bigIncrements('id');
             $table->unsignedBigInteger('building_id');
             $table->string('organization_id');
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('project_unit_configurations', function (Blueprint $table): void {
             $table->bigIncrements('id');
@@ -47,6 +49,7 @@ final class PropertyStructureControllerTest extends TestCase
             $table->string('organization_id');
             $table->unsignedBigInteger('building_id')->nullable();
             $table->unsignedBigInteger('floor_id')->nullable();
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('properties', function (Blueprint $table): void {
             $table->string('id')->primary();
