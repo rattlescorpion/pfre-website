@@ -53,9 +53,11 @@ final class ProjectController extends Controller
         $project = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->first();
         abort_if($project === null, 404);
         $propertyCount = DB::table('properties')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)->where('is_deleted', false)->count();
-        $timeline = DB::table('website_audit_events')->where('organization_id', $tenant->organizationId())
-            ->where('entity_type', 'project')->where('entity_id', $projectId)
-            ->orderByDesc('created_at')->limit(100)->get(['action_key', 'metadata', 'created_at']);
+        $timeline = DB::getSchemaBuilder()->hasTable('website_audit_events')
+            ? DB::table('website_audit_events')->where('organization_id', $tenant->organizationId())
+                ->where('entity_type', 'project')->where('entity_id', $projectId)
+                ->orderByDesc('created_at')->limit(100)->get(['action_key', 'metadata', 'created_at'])
+            : collect();
         return view('projects.show', compact('project', 'propertyCount', 'timeline'));
     }
 
