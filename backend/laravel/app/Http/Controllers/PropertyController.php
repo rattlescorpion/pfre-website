@@ -28,6 +28,71 @@ final class PropertyController extends Controller
         return view('properties.index', ['properties' => $list]);
     }
 
+    public function show(string $propertyId, PropertyRepository $properties): View
+    {
+        $property = $properties->find($propertyId);
+        abort_if($property === null, 404);
+        return view('properties.show', compact('property'));
+    }
+
+    public function edit(string $propertyId, PropertyRepository $properties, TenantContext $tenant): View
+    {
+        $property = $properties->find($propertyId);
+        abort_if($property === null, 404);
+        $projects = DB::table('projects')->where('organization_id', $tenant->organizationId())
+            ->orderBy('name')->get(['id', 'name', 'district', 'taluka', 'village']);
+        return view('properties.edit', compact('property', 'projects'));
+    }
+
+    public function update(Request $request, string $propertyId, TenantContext $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'type' => ['required', 'in:flat_apartment,shop,office,plot,villa'],
+            'intent' => ['required', 'in:buy,rent,commercial,lease'],
+            'price' => ['nullable', 'numeric', 'min:0'],
+            'project_id' => ['required', 'string', 'max:255'],
+            'building_id' => ['nullable', 'integer', 'min:1'],
+            'floor_id' => ['nullable', 'integer', 'min:1'],
+            'unit_configuration_id' => ['nullable', 'integer', 'min:1'],
+            'address' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $organizationId = $tenant->organizationId();
+        $project = DB::table('projects')->where('organization_id', $organizationId)->where('id', $data['project_id'])->first(['id', 'locality']);
+        abort_if($project === null, 422, 'Select a project belonging to your organisation.');
+        $buildingId = $data['building_id'] ?? null;
+        $floorId = $data['floor_id'] ?? null;
+        $configurationId = $data['unit_configuration_id'] ?? null;
+        if ($floorId !== null && ($buildingId === null || !DB::table('project_floors')->where('organization_id',$organizationId)->where('building_id',$buildingId)->where('id',$floorId)->exists())) {
+            return back()->withErrors(['floor_id' => 'Select a floor belonging to the selected building.'])->withInput();
+        }
+        if ($buildingId !== null && !DB::table('project_buildings')->where('organization_id',$organizationId)->where('project_id',$project->id)->where('id',$buildingId)->exists()) {
+            return back()->withErrors(['building_id' => 'Select a building belonging to the selected project.'])->withInput();
+        }
+        if ($configurationId !== null && !DB::table('project_unit_configurations')->where('organization_id',$organizationId)->where('project_id',$project->id)->where('id',$configurationId)->exists()) {
+            return back()->withErrors(['unit_configuration_id' => 'Select a configuration belonging to the selected project.'])->withInput();
+        }
+        $price = ($data['price'] ?? '') !== '' ? (float)$data['price'] : null;
+        $updated = DB::table('properties')->where('organization_id',$organizationId)->where('id',$propertyId)->where('is_deleted',false)->update([
+            'title' => trim($data['name']), 'property_type' => $data['type'], 'intent' => $data['intent'],
+            'price_numeric' => $price === null ? 0 : (int)$price,
+            'price_display' => $price === null ? 'Price on request' : '₹'.number_format($price,0,'.',','),
+            'project_id' => $project->id, 'building_id' => $buildingId, 'floor_id' => $floorId,
+            'unit_configuration_id' => $configurationId, 'locality' => $project->locality ?? '',
+            'address' => trim((string)($data['address'] ?? '')) ?: null, 'updated_at' => now(),
+        ]);
+        abort_if($updated === 0 && !DB::table('properties')->where('organization_id',$organizationId)->where('id',$propertyId)->where('is_deleted',false)->exists(),404);
+        return redirect()->route('inventory.properties.show',$propertyId)->with('success','Property updated successfully.');
+    }
+
+    public function archive(string $propertyId, TenantContext $tenant): RedirectResponse
+    {
+        $updated = DB::table('properties')->where('organization_id',$tenant->organizationId())->where('id',$propertyId)->where('is_deleted',false)
+            ->update(['is_deleted'=>true,'deleted_at'=>now(),'updated_at'=>now()]);
+        abort_if($updated===0,404);
+        return redirect()->route('inventory.properties.index')->with('success','Property archived. Its history is retained.');
+    }
+
     public function create(TenantContext $tenant): View
     {
         $projects = DB::table('projects')
