@@ -9,6 +9,7 @@ use Illuminate\Support\Collection;
 final class ProjectUnitConfigurationRepository extends TenantScopedReadRepository
 {
     protected string $table = 'project_unit_configurations';
+    protected ?string $softDeleteColumn = 'archived_at';
 
     /** @return Collection<int, object> */
     public function forProject(string $projectId, int $limit = 100): Collection
