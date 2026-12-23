@@ -124,6 +124,13 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
     });
 
     Route::prefix('inventory')->name('inventory.')->middleware('website.permission:sales.view')->group(function () {
+        Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+        Route::get('/projects/create', [ProjectController::class, 'create'])->middleware('website.permission:sales.manage')->name('projects.create');
+        Route::post('/projects', [ProjectController::class, 'store'])->middleware('website.permission:sales.manage')->name('projects.store');
+        Route::get('/projects/{projectId}', [ProjectController::class, 'show'])->name('projects.show');
+        Route::get('/projects/{projectId}/edit', [ProjectController::class, 'edit'])->middleware('website.permission:sales.manage')->name('projects.edit');
+        Route::patch('/projects/{projectId}', [ProjectController::class, 'update'])->middleware('website.permission:sales.manage')->name('projects.update');
+        Route::delete('/projects/{projectId}', [ProjectController::class, 'archive'])->middleware('website.permission:sales.manage')->name('projects.archive');
         Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/create', [PropertyController::class, 'create'])
             ->middleware('website.permission:sales.manage')
