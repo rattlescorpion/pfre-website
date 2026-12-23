@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\PasswordEnrollmentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\Hrms\EmployeeController;
 use App\Http\Middleware\ResolveWebsiteTenant;
 
