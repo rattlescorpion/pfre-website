@@ -72,38 +72,33 @@ final class PropertyController extends Controller
             'address' => ['nullable', 'string', 'max:2000'],
         ]);
         $organizationId = $tenant->organizationId();
-        $project = DB::table('projects')->where('organization_id', $organizationId)->where('id', $data['project_id'])->first(['id', 'locality']);
-        abort_if($project === null, 422, 'Select a project belonging to your organisation.');
-        $buildingId = $data['building_id'] ?? null;
-        $floorId = $data['floor_id'] ?? null;
-        $configurationId = $data['unit_configuration_id'] ?? null;
-        if ($floorId !== null && ($buildingId === null || !DB::table('project_floors')->where('organization_id',$organizationId)->where('building_id',$buildingId)->where('id',$floorId)->exists())) {
-            return back()->withErrors(['floor_id' => 'Select a floor belonging to the selected building.'])->withInput();
-        }
-        if ($buildingId !== null && !DB::table('project_buildings')->where('organization_id',$organizationId)->where('project_id',$project->id)->where('id',$buildingId)->exists()) {
-            return back()->withErrors(['building_id' => 'Select a building belonging to the selected project.'])->withInput();
-        }
-        if ($configurationId !== null) {
-            $configuration = DB::table('project_unit_configurations')->where('organization_id',$organizationId)
-                ->where('project_id',$project->id)->where('id',$configurationId)->first();
-            if ($configuration === null
-                || ($configuration->building_id !== null && (string)$configuration->building_id !== (string)$buildingId)
-                || ($configuration->floor_id !== null && (string)$configuration->floor_id !== (string)$floorId)) {
-                return back()->withErrors(['unit_configuration_id' => 'Select a configuration consistent with the selected project, building and floor.'])->withInput();
-            }
-        }
-        $price = ($data['price'] ?? '') !== '' ? (float)$data['price'] : null;
-        $updated = DB::table('properties')->where('organization_id',$organizationId)->where('id',$propertyId)->where('is_deleted',false)->update([
-            'title' => trim($data['name']), 'property_type' => $data['type'], 'intent' => $data['intent'],
-            'price_numeric' => $price === null ? 0 : (int)$price,
-            'price_display' => $price === null ? 'Price on request' : '₹'.number_format($price,0,'.',','),
-            'project_id' => $project->id, 'building_id' => $buildingId, 'floor_id' => $floorId,
-            'unit_configuration_id' => $configurationId, 'locality' => $project->locality ?? '',
-            'address' => trim((string)($data['address'] ?? '')) ?: null, 'updated_at' => now(),
-        ]);
-        abort_if($updated === 0 && !DB::table('properties')->where('organization_id',$organizationId)->where('id',$propertyId)->where('is_deleted',false)->exists(),404);
+        $outcome = DB::transaction(function () use ($data, $organizationId, $propertyId): array {
+            $property = DB::table('properties')->where('organization_id', $organizationId)
+                ->where('id', $propertyId)->where('is_deleted', false)->lockForUpdate()->first();
+            if ($property === null) return ['status' => 'not_found'];
+            $project = DB::table('projects')->where('organization_id', $organizationId)
+                ->where('id', $data['project_id'])->first(['id', 'locality']);
+            if ($project === null) return ['status' => 'invalid', 'field' => 'project_id', 'message' => 'Select a project belonging to your organisation.'];
+            $buildingId = $data['building_id'] ?? null;
+            $floorId = $data['floor_id'] ?? null;
+            $configurationId = $data['unit_configuration_id'] ?? null;
+            $problem = $this->lockAndValidateActiveStructure($organizationId, $project->id, $buildingId, $floorId, $configurationId);
+            if ($problem !== null) return $problem;
+            $price = ($data['price'] ?? '') !== '' ? (float) $data['price'] : null;
+            DB::table('properties')->where('organization_id', $organizationId)->where('id', $propertyId)->update([
+                'title' => trim($data['name']), 'property_type' => $data['type'], 'intent' => $data['intent'],
+                'price_numeric' => $price === null ? 0 : (int) $price,
+                'price_display' => $price === null ? 'Price on request' : '₹'.number_format($price, 0, '.', ','),
+                'project_id' => $project->id, 'building_id' => $buildingId, 'floor_id' => $floorId,
+                'unit_configuration_id' => $configurationId, 'locality' => $project->locality ?? '',
+                'address' => trim((string) ($data['address'] ?? '')) ?: null, 'updated_at' => now(),
+            ]);
+            return ['status' => 'updated'];
+        });
+        if ($outcome['status'] === 'not_found') abort(404);
+        if ($outcome['status'] === 'invalid') return back()->withErrors([$outcome['field'] => $outcome['message']])->withInput();
         $this->recordTimeline($request, $tenant, $propertyId, 'property_updated', 'Property updated');
-        return redirect()->route('inventory.properties.show',$propertyId)->with('success','Property updated successfully.');
+        return redirect()->route('inventory.properties.show', $propertyId)->with('success', 'Property updated successfully.');
     }
 
     public function archive(string $propertyId, TenantContext $tenant, ?Request $request = null): RedirectResponse
@@ -157,86 +152,67 @@ final class PropertyController extends Controller
             'unit_configuration_id' => ['nullable', 'integer', 'min:1'],
             'address' => ['nullable', 'string', 'max:2000'],
         ]);
+        $organizationId = $tenant->organizationId();
+        $propertyId = (string) Str::uuid();
+        $outcome = DB::transaction(function () use ($data, $organizationId, $propertyId): array {
+            $project = DB::table('projects')->where('organization_id', $organizationId)
+                ->where('id', $data['project_id'])->first(['id', 'locality']);
+            if ($project === null) return ['status' => 'invalid', 'field' => 'project_id', 'message' => 'Select a project belonging to your organisation.'];
+            $buildingId = $data['building_id'] ?? null;
+            $floorId = $data['floor_id'] ?? null;
+            $configurationId = $data['unit_configuration_id'] ?? null;
+            $problem = $this->lockAndValidateActiveStructure($organizationId, $project->id, $buildingId, $floorId, $configurationId);
+            if ($problem !== null) return $problem;
+            $price = ($data['price'] ?? '') !== '' ? (float) $data['price'] : null;
+            DB::table('properties')->insert([
+                'id' => $propertyId, 'organization_id' => $organizationId, 'title' => trim($data['name']),
+                'intent' => $data['intent'], 'property_type' => $data['type'], 'property_category' => 'private',
+                'project_id' => $project->id, 'building_id' => $buildingId, 'floor_id' => $floorId,
+                'unit_configuration_id' => $configurationId, 'locality' => $project->locality ?? '',
+                'address' => trim((string) ($data['address'] ?? '')) ?: null,
+                'price_display' => $price === null ? 'Price on request' : '₹'.number_format($price, 0, '.', ','),
+                'price_numeric' => $price === null ? 0 : (int) $price,
+                'authority_name' => '', 'authority_details' => '', 'furnishing' => '',
+                'rental_arrangement' => 'standard_rent', 'is_deleted' => false,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            return ['status' => 'created'];
+        });
+        if ($outcome['status'] === 'invalid') return back()->withErrors([$outcome['field'] => $outcome['message']])->withInput();
+        $this->recordTimeline($request, $tenant, $propertyId, 'property_created', 'Property created');
+        return redirect()->route('inventory.properties.show', $propertyId)->with('success', 'Property added to your workspace.');
+    }
 
-        $project = DB::table('projects')
-            ->where('organization_id', $tenant->organizationId())
-            ->where('id', $data['project_id'])
-            ->first(['id', 'name', 'district', 'taluka', 'village', 'locality', 'full_address']);
-        if ($project === null) {
-            return back()->withErrors(['project_id' => 'Select a project belonging to your organisation.'])->withInput();
-        }
-
-        $buildingId = $data['building_id'] ?? null;
-        $floorId = $data['floor_id'] ?? null;
-        $configurationId = $data['unit_configuration_id'] ?? null;
-
+    private function lockAndValidateActiveStructure(string $organizationId, string $projectId, ?int $buildingId, ?int $floorId, ?int $configurationId): ?array
+    {
         if ($floorId !== null && $buildingId === null) {
-            return back()->withErrors(['floor_id' => 'Select a building before selecting a floor.'])->withInput();
+            return ['status' => 'invalid', 'field' => 'floor_id', 'message' => 'Select a building before selecting a floor.'];
         }
-        if ($buildingId !== null && ! DB::table('project_buildings')
-            ->where('organization_id', $tenant->organizationId())
-            ->where('project_id', $project->id)
-            ->where('id', $buildingId)
-            ->exists()) {
-            return back()->withErrors(['building_id' => 'Select a building belonging to the selected project.'])->withInput();
+        if ($buildingId !== null) {
+            $building = DB::table('project_buildings')->where('organization_id', $organizationId)
+                ->where('project_id', $projectId)->where('id', $buildingId)
+                ->whereNull('archived_at')->lockForUpdate()->first();
+            if ($building === null) return ['status' => 'invalid', 'field' => 'building_id', 'message' => 'Select an active building belonging to the selected project.'];
         }
-        if ($floorId !== null && ! DB::table('project_floors')
-            ->where('organization_id', $tenant->organizationId())
-            ->where('building_id', $buildingId)
-            ->where('id', $floorId)
-            ->exists()) {
-            return back()->withErrors(['floor_id' => 'Select a floor belonging to the selected building.'])->withInput();
+        if ($floorId !== null) {
+            $floor = DB::table('project_floors')->where('organization_id', $organizationId)
+                ->where('building_id', $buildingId)->where('id', $floorId)
+                ->whereNull('archived_at')->lockForUpdate()->first();
+            if ($floor === null) return ['status' => 'invalid', 'field' => 'floor_id', 'message' => 'Select an active floor belonging to the selected building.'];
         }
         if ($configurationId !== null) {
-            $configuration = DB::table('project_unit_configurations')
-                ->where('organization_id', $tenant->organizationId())
-                ->where('project_id', $project->id)
-                ->where('id', $configurationId)
-                ->first();
+            $configuration = DB::table('project_unit_configurations')->where('organization_id', $organizationId)
+                ->where('project_id', $projectId)->where('id', $configurationId)
+                ->whereNull('archived_at')->lockForUpdate()->first();
             if ($configuration === null
                 || ($configuration->building_id !== null && (string) $configuration->building_id !== (string) $buildingId)
                 || ($configuration->floor_id !== null && (string) $configuration->floor_id !== (string) $floorId)) {
-                return back()->withErrors(['unit_configuration_id' => 'Select a unit configuration consistent with the selected project, building and floor.'])->withInput();
+                return ['status' => 'invalid', 'field' => 'unit_configuration_id', 'message' => 'Select an active unit configuration consistent with the selected project, building and floor.'];
             }
         }
-
-        $priceDisplay = isset($data['price']) && $data['price'] !== ''
-            ? '₹' . number_format((float) $data['price'], 0, '.', ',')
-            : 'Price on request';
-
-        $unitAddress = trim((string) ($data['address'] ?? ''));
-        $fullAddress = $unitAddress !== '' ? $unitAddress : null;
-
-        $propertyId = (string) Str::uuid();
-        DB::table('properties')->insert([
-            'id' => $propertyId,
-            'organization_id' => $tenant->organizationId(),
-            'title' => trim($data['name']),
-            'intent' => $data['intent'],
-            'property_type' => $data['type'],
-            'property_category' => 'private',
-            'project_id' => $project->id,
-            'building_id' => $buildingId,
-            'floor_id' => $floorId,
-            'unit_configuration_id' => $configurationId,
-            'locality' => $project->locality ?? '',
-            'address' => $fullAddress,
-            'price_display' => $priceDisplay,
-            'price_numeric' => isset($data['price']) ? (int) $data['price'] : 0,
-            'authority_name' => '',
-            'authority_details' => '',
-            'furnishing' => '',
-            'rental_arrangement' => 'standard_rent',
-            'is_deleted' => false,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $this->recordTimeline($request, $tenant, $propertyId, 'property_created', 'Property created');
-
-        return redirect()->route('inventory.properties.show', $propertyId)
-            ->with('success', 'Property added to your workspace.');
+        return null;
     }
+
     private function recordTimeline(Request $request, TenantContext $tenant, string $propertyId, string $eventType, string $title): void
     {
         if (!DB::getSchemaBuilder()->hasTable('property_timeline_events')) {
