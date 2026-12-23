@@ -48,6 +48,7 @@
                 <div><label class="pfre-form-label" for="wa_phone">WhatsApp Phone</label><input class="pfre-form-control" id="wa_phone" name="wa_phone" type="tel" value="{{ old('wa_phone',$contact['wa_phone'] ?? '') }}"></div>
                 <div><label class="pfre-form-label" for="email">Email</label><input class="pfre-form-control" id="email" name="email" type="email" value="{{ old('email',$contact['email'] ?? '') }}"></div>
                 <div><label class="pfre-form-label" for="contact_type">Contact Type</label><select class="pfre-form-control" id="contact_type" name="contact_type">@foreach(['Buyer','Seller','Tenant','Owner','Landlord','Builder','Channel Partner','Vendor','Other'] as $v)<option value="{{ $v }}" @selected(old('contact_type',$contact['contact_type'] ?? 'Buyer')===$v)>{{ $v }}</option>@endforeach</select></div>
+                <div><label class="pfre-form-label" for="assigned_team_member_id">Assigned Team Member</label><select class="pfre-form-control" id="assigned_team_member_id" name="assigned_team_member_id"><option value="">Unassigned</option>@foreach($teamMembers as $member)<option value="{{ $member->id }}" @selected((string)old('assigned_team_member_id',$contact['assigned_team_member_id'] ?? '')===(string)$member->id)>{{ $member->full_name }}{{ $member->job_title ? ' · '.$member->job_title : '' }}</option>@endforeach</select></div>
                 <div><label class="pfre-form-label" for="birthday">Birthday</label><input class="pfre-form-control" id="birthday" name="birthday" type="date" value="{{ old('birthday',$contact['birthday'] ?? '') }}"></div>
                 <div><label class="pfre-form-label" for="anniversary">Anniversary</label><input class="pfre-form-control" id="anniversary" name="anniversary" type="date" value="{{ old('anniversary',$contact['anniversary'] ?? '') }}"></div>
             </div>
@@ -61,7 +62,7 @@
                 <div><label class="pfre-form-label" for="budget_range">Budget Range</label><input class="pfre-form-control" id="budget_range" name="budget_range" value="{{ old('budget_range',$contact['budget_range'] ?? '') }}"></div>
                 <div class="sm:col-span-2"><label class="pfre-form-label" for="address">Address</label><textarea class="pfre-form-control" id="address" name="address" rows="2">{{ old('address',$contact['address'] ?? '') }}</textarea></div>
                 <div class="sm:col-span-2"><label class="pfre-form-label" for="notes">Internal Notes</label><textarea class="pfre-form-control" id="notes" name="notes" rows="4">{{ old('notes',$contact['notes'] ?? '') }}</textarea></div>
-                <label class="inline-flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="vip_starred" value="1" @checked(old('vip_starred',$contact['vip_starred'] ?? false))> Mark as VIP</label>
+                <div class="sm:col-span-2"><input type="hidden" name="vip_starred" value="0"><label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="vip_starred" value="1" @checked(old('vip_starred',$contact['vip_starred'] ?? false))> Mark as VIP</label></div>
             </div>
         </section>
         <div class="flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 dark:border-gray-700 sm:flex-row sm:justify-between">
