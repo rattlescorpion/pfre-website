@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\Artisan;
+use Spatie\Backup\Events\BackupFailed;
+use Tests\TestCase;
+
+final class BackupSafetyTest extends TestCase
+{
+    public function test_backup_and_cleanup_fail_closed_without_encrypted_remote_storage_credentials(): void
+    {
+        config([
+            'backup.backup.password' => '',
+            'backup.backup.destination.disks' => ['s3'],
+            'filesystems.disks.s3.key' => '',
+            'filesystems.disks.s3.secret' => '',
+            'filesystems.disks.s3.region' => '',
+            'filesystems.disks.s3.bucket' => '',
+        ]);
+
+        $this->artisan('pfre:backup:safe run')
+            ->expectsOutput('Backup operation blocked: encrypted remote S3 storage is not fully configured. No backup or cleanup was run.')
+            ->assertExitCode(1);
+
+        $this->artisan('pfre:backup:safe clean')
+            ->expectsOutput('Backup operation blocked: encrypted remote S3 storage is not fully configured. No backup or cleanup was run.')
+            ->assertExitCode(1);
+    }
+
+    public function test_backup_failure_event_is_not_misconfigured_as_success(): void
+    {
+        $this->assertSame(BackupFailed::class, config('backup.backup.events.backup_failed'));
+    }
+}
