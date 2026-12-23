@@ -61,6 +61,7 @@ class TenantScopedNeonRepositoryTest extends TestCase
             $table->string('project_id');
             $table->uuid('organization_id');
             $table->string('building_name');
+            $table->timestampTz('archived_at')->nullable();
             $table->timestamp('created_at')->nullable();
         });
         Schema::create('project_floors', function (Blueprint $table) {
@@ -68,6 +69,7 @@ class TenantScopedNeonRepositoryTest extends TestCase
             $table->unsignedBigInteger('building_id');
             $table->uuid('organization_id');
             $table->string('floor_label');
+            $table->timestampTz('archived_at')->nullable();
             $table->timestamp('created_at')->nullable();
         });
         Schema::create('project_unit_configurations', function (Blueprint $table) {
@@ -77,6 +79,7 @@ class TenantScopedNeonRepositoryTest extends TestCase
             $table->unsignedBigInteger('floor_id')->nullable();
             $table->uuid('organization_id');
             $table->string('configuration_name');
+            $table->timestampTz('archived_at')->nullable();
             $table->timestamp('created_at')->nullable();
         });
         Schema::create('properties', function (Blueprint $table) {
