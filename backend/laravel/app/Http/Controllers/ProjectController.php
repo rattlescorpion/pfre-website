@@ -21,9 +21,12 @@ final class ProjectController extends Controller
         if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $like = '%'.$search.'%';
-                $q->where('name', 'ilike', $like)->orWhere('developer_name', 'ilike', $like)
-                    ->orWhere('project_rera_id', 'ilike', $like)->orWhere('locality', 'ilike', $like)
-                    ->orWhere('district', 'ilike', $like);
+                $needle = mb_strtolower($like);
+                $q->whereRaw('LOWER(name) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(developer_name) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(project_rera_id) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(locality) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(district) LIKE ?', [$needle]);
             });
         }
         if ($status !== '') $query->where('project_status', $status);
