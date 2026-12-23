@@ -111,7 +111,7 @@ final class ProjectController extends Controller
             'description' => ['nullable', 'string', 'max:10000'],
             'notes' => ['nullable', 'string', 'max:10000'],
         ]);
-        if ($creating || array_key_exists('property_types', $data)) $data['property_types'] = array_values($data['property_types'] ?? []);
+        if ($creating || $request->boolean('property_types_present')) $data['property_types'] = array_values($data['property_types'] ?? []);
         $data['society_formed'] = (bool) ($data['society_formed'] ?? false);
         $data['project_status'] = $data['project_status'] ?? 'unknown';
         $data['city'] = $data['city'] ?? 'Mumbai';
