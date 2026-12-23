@@ -53,6 +53,12 @@ Route::prefix('website/v1')
             Route::patch('/floors/{floorId}', [ProjectStructureController::class, 'updateFloor'])->whereNumber('floorId')->name('api.website.floors.update');
             Route::post('/projects/{projectId}/unit-configurations', [ProjectStructureController::class, 'storeUnitConfiguration'])->name('api.website.projects.unit-configurations.store');
             Route::patch('/unit-configurations/{configurationId}', [ProjectStructureController::class, 'updateUnitConfiguration'])->whereNumber('configurationId')->name('api.website.unit-configurations.update');
+            Route::post('/buildings/{buildingId}/archive', [ProjectStructureLifecycleController::class, 'archiveBuilding'])->whereNumber('buildingId')->name('api.website.buildings.archive');
+            Route::post('/buildings/{buildingId}/restore', [ProjectStructureLifecycleController::class, 'restoreBuilding'])->whereNumber('buildingId')->name('api.website.buildings.restore');
+            Route::post('/floors/{floorId}/archive', [ProjectStructureLifecycleController::class, 'archiveFloor'])->whereNumber('floorId')->name('api.website.floors.archive');
+            Route::post('/floors/{floorId}/restore', [ProjectStructureLifecycleController::class, 'restoreFloor'])->whereNumber('floorId')->name('api.website.floors.restore');
+            Route::post('/unit-configurations/{configurationId}/archive', [ProjectStructureLifecycleController::class, 'archiveUnitConfiguration'])->whereNumber('configurationId')->name('api.website.unit-configurations.archive');
+            Route::post('/unit-configurations/{configurationId}/restore', [ProjectStructureLifecycleController::class, 'restoreUnitConfiguration'])->whereNumber('configurationId')->name('api.website.unit-configurations.restore');
         });
 
         Route::middleware('website.permission:real_estate_projects.manage')->group(function () {
