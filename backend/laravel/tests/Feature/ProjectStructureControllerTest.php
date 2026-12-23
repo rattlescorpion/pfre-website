@@ -51,6 +51,9 @@ final class ProjectStructureControllerTest extends TestCase
             $table->string('verification_status');
             $table->timestamp('created_at')->nullable();
             $table->timestamp('updated_at')->nullable();
+            $table->timestampTz('archived_at')->nullable();
+            $table->uuid('archived_by_user_id')->nullable();
+            $table->text('archive_reason')->nullable();
         });
 
         Schema::create('project_floors', function (Blueprint $table): void {
@@ -63,6 +66,9 @@ final class ProjectStructureControllerTest extends TestCase
             $table->boolean('is_habitable');
             $table->text('notes')->nullable();
             $table->timestamp('created_at')->nullable();
+            $table->timestampTz('archived_at')->nullable();
+            $table->uuid('archived_by_user_id')->nullable();
+            $table->text('archive_reason')->nullable();
         });
 
         DB::table('projects')->insert([
