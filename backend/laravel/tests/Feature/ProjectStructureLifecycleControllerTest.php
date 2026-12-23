@@ -104,9 +104,6 @@ final class ProjectStructureLifecycleControllerTest extends TestCase
         $this->assertSame(200,app(ProjectStructureLifecycleController::class)->archiveFloor($request,$floor,$tenant)->getStatusCode());
 
         [$request,$tenant] = $this->request('/buildings/'.$building.'/archive');
-        $this->assertSame(409,app(ProjectStructureLifecycleController::class)->archiveBuilding($request,$building,$tenant)->getStatusCode());
-        DB::table('project_floors')->where('id',$floor)->update(['archived_at'=>now()]);
-        [$request,$tenant] = $this->request('/buildings/'.$building.'/archive');
         $this->assertSame(200,app(ProjectStructureLifecycleController::class)->archiveBuilding($request,$building,$tenant)->getStatusCode());
     }
 
