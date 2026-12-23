@@ -27,7 +27,7 @@ final class ProjectController extends Controller
             });
         }
         if ($status !== '') $query->where('project_status', $status);
-        $projects = $query->orderByDesc('updated_at')->limit(200)->get();
+        $projects = $query->orderByDesc('updated_at')->orderBy('id')->paginate(25)->withQueryString();
         return view('projects.index', compact('projects', 'search', 'status'));
     }
 
