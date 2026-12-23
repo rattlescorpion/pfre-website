@@ -84,6 +84,45 @@ final class OrganizationCsvExportController extends BaseApiController
                     if (in_array('deleted_at', $available, true)) $query->whereNull('deleted_at');
                     if (in_array('archived_at', $available, true)) $query->whereNull('archived_at');
                     if (in_array('is_deleted', $available, true)) $query->where('is_deleted', false);
+
+                    if (in_array($table, ['contact_name_parts', 'contact_timeline_events'], true)) {
+                        $contactKey = $table === 'contact_name_parts' ? 'contact_id' : 'contact_id';
+                        $query->whereExists(function ($subquery) use ($contactKey, $table): void {
+                            $subquery->selectRaw('1')->from('contacts as c')
+                                ->whereColumn('c.id', $table.'.'.$contactKey)
+                                ->whereColumn('c.organization_id', $table.'.organization_id')
+                                ->whereNull('c.deleted_at');
+                        });
+                    }
+                    if ($table === 'property_timeline_events') {
+                        $query->whereExists(function ($subquery): void {
+                            $subquery->selectRaw('1')->from('properties as p')
+                                ->whereColumn('p.id', 'property_timeline_events.property_id')
+                                ->whereColumn('p.organization_id', 'property_timeline_events.organization_id')
+                                ->where('p.is_deleted', false)->whereNull('p.deleted_at');
+                        });
+                    }
+                    if ($table === 'pfre_crm_lead_activity') {
+                        $query->whereExists(function ($subquery): void {
+                            $subquery->selectRaw('1')->from('pfre_crm_leads as l')
+                                ->whereColumn('l.id', 'pfre_crm_lead_activity.lead_id')
+                                ->whereColumn('l.organization_id', 'pfre_crm_lead_activity.organization_id')
+                                ->whereNull('l.deleted_at');
+                        });
+                    }
+                    if ($table === 'property_contact_links') {
+                        $query->whereExists(function ($subquery): void {
+                            $subquery->selectRaw('1')->from('properties as p')
+                                ->whereColumn('p.id', 'property_contact_links.property_id')
+                                ->whereColumn('p.organization_id', 'property_contact_links.organization_id')
+                                ->where('p.is_deleted', false)->whereNull('p.deleted_at');
+                        })->whereExists(function ($subquery): void {
+                            $subquery->selectRaw('1')->from('contacts as c')
+                                ->whereColumn('c.id', 'property_contact_links.contact_id')
+                                ->whereColumn('c.organization_id', 'property_contact_links.organization_id')
+                                ->whereNull('c.deleted_at');
+                        });
+                    }
                 }
                 $count = 0;
                 $query->orderBy('id')->chunkById(500, function ($rows) use ($handle, $columns, &$count): void {
