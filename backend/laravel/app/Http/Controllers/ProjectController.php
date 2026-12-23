@@ -44,15 +44,19 @@ final class ProjectController extends Controller
             'id' => $id, 'organization_id' => $tenant->organizationId(),
             'created_at' => now(), 'updated_at' => now(),
         ]);
+        $this->recordAudit($request, $tenant, $id, 'project.created');
         return redirect()->route('inventory.projects.show', $id)->with('success', 'Project created successfully.');
     }
 
-    public function show(string $projectId, TenantContext $tenant): View
+    public function show(string $projectId, TenantContext $tenant, Request $request): View
     {
         $project = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->first();
         abort_if($project === null, 404);
         $propertyCount = DB::table('properties')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)->where('is_deleted', false)->count();
-        return view('projects.show', compact('project', 'propertyCount'));
+        $timeline = DB::table('website_audit_events')->where('organization_id', $tenant->organizationId())
+            ->where('entity_type', 'project')->where('entity_id', $projectId)
+            ->orderByDesc('created_at')->limit(100)->get(['action_key', 'metadata', 'created_at']);
+        return view('projects.show', compact('project', 'propertyCount', 'timeline'));
     }
 
     public function edit(string $projectId, TenantContext $tenant): View
@@ -67,16 +71,47 @@ final class ProjectController extends Controller
         $data = $this->validated($request, false);
         $updated = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->update($data + ['updated_at' => now()]);
         abort_if($updated === 0 && !DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->exists(), 404);
+        $this->recordAudit($request, $tenant, $projectId, 'project.updated');
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Project updated successfully.');
     }
 
-    public function archive(string $projectId, TenantContext $tenant): RedirectResponse
+    public function archive(string $projectId, TenantContext $tenant, Request $request): RedirectResponse
     {
         $exists = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->exists();
         abort_unless($exists, 404);
         DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)
             ->update(['project_status' => 'archived', 'updated_at' => now()]);
+        $this->recordAudit($request, $tenant, $projectId, 'project.archived');
         return redirect()->route('inventory.projects.index')->with('success', 'Project archived. Existing properties and project history are retained.');
+    }
+
+
+    private function recordAudit(Request $request, TenantContext $tenant, string $projectId, string $action): void
+    {
+        $context = $request->attributes->get('website_tenant', []);
+        $userId = is_array($context) ? ($context['user_id'] ?? null) : null;
+        $membershipId = is_array($context) ? ($context['membership_id'] ?? null) : null;
+
+        if (!is_string($userId) || !is_string($membershipId) || !DB::getSchemaBuilder()->hasTable('website_audit_events')) {
+            return;
+        }
+
+        DB::table('website_audit_events')->insert([
+            'organization_id' => $tenant->organizationId(),
+            'user_id' => $userId,
+            'membership_id' => $membershipId,
+            'action_key' => $action,
+            'entity_type' => 'project',
+            'entity_id' => $projectId,
+            'http_method' => $request->method(),
+            'request_path' => $request->path(),
+            'request_id' => $request->headers->get('X-Request-ID'),
+            'status_code' => 200,
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'metadata' => json_encode(['source' => 'Omni 360 Project 360'], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
     }
 
     private function validated(Request $request, bool $creating): array
