@@ -183,7 +183,7 @@ final class PropertyController extends Controller
         return redirect()->route('inventory.properties.show', $propertyId)->with('success', 'Property added to your workspace.');
     }
 
-    private function lockAndValidateActiveStructure(string $organizationId, string $projectId, ?int $buildingId, ?int $floorId, ?int $configurationId): ?array
+    private function lockAndValidateActiveStructure(string $organizationId, string $projectId, int|string|null $buildingId, int|string|null $floorId, int|string|null $configurationId): ?array
     {
         if ($floorId !== null && $buildingId === null) {
             return ['status' => 'invalid', 'field' => 'floor_id', 'message' => 'Select a building before selecting a floor.'];
