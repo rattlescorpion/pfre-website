@@ -35,11 +35,12 @@ return new class extends Migration
             });
 
             $foreignKey = $tableName.'_archived_by_user_fk';
-            $foreignKeyExists = DB::table('information_schema.table_constraints')
-                ->whereRaw('constraint_schema = current_schema()')
-                ->where('table_name', $tableName)
-                ->where('constraint_name', $foreignKey)
-                ->exists();
+            $foreignKeyExists = DB::connection()->getDriverName() === 'pgsql'
+                && DB::table('information_schema.table_constraints')
+                    ->whereRaw('constraint_schema = current_schema()')
+                    ->where('table_name', $tableName)
+                    ->where('constraint_name', $foreignKey)
+                    ->exists();
 
             if (Schema::hasTable('app_users') && !$foreignKeyExists) {
                 Schema::table($tableName, function (Blueprint $table) use ($foreignKey): void {
@@ -49,11 +50,12 @@ return new class extends Migration
             }
 
             $indexName = $tableName.'_org_archived_at_idx';
-            $indexExists = DB::table('pg_indexes')
-                ->whereRaw('schemaname = current_schema()')
-                ->where('tablename', $tableName)
-                ->where('indexname', $indexName)
-                ->exists();
+            $indexExists = DB::connection()->getDriverName() === 'pgsql'
+                && DB::table('pg_indexes')
+                    ->whereRaw('schemaname = current_schema()')
+                    ->where('tablename', $tableName)
+                    ->where('indexname', $indexName)
+                    ->exists();
 
             if (!$indexExists) {
                 Schema::table($tableName, function (Blueprint $table) use ($indexName): void {
@@ -83,11 +85,12 @@ return new class extends Migration
             }
 
             $foreignKey = $tableName.'_archived_by_user_fk';
-            $foreignKeyExists = DB::table('information_schema.table_constraints')
-                ->whereRaw('constraint_schema = current_schema()')
-                ->where('table_name', $tableName)
-                ->where('constraint_name', $foreignKey)
-                ->exists();
+            $foreignKeyExists = DB::connection()->getDriverName() === 'pgsql'
+                && DB::table('information_schema.table_constraints')
+                    ->whereRaw('constraint_schema = current_schema()')
+                    ->where('table_name', $tableName)
+                    ->where('constraint_name', $foreignKey)
+                    ->exists();
 
             if ($foreignKeyExists) {
                 Schema::table($tableName, function (Blueprint $table) use ($foreignKey): void {
@@ -96,13 +99,14 @@ return new class extends Migration
             }
 
             $indexName = $tableName.'_org_archived_at_idx';
-            $indexExists = DB::table('pg_indexes')
-                ->whereRaw('schemaname = current_schema()')
-                ->where('tablename', $tableName)
-                ->where('indexname', $indexName)
-                ->exists();
+            $indexExists = DB::connection()->getDriverName() === 'pgsql'
+                && DB::table('pg_indexes')
+                    ->whereRaw('schemaname = current_schema()')
+                    ->where('tablename', $tableName)
+                    ->where('indexname', $indexName)
+                    ->exists();
 
-            if ($indexExists) {
+            if ($indexExists || DB::connection()->getDriverName() !== 'pgsql') {
                 Schema::table($tableName, function (Blueprint $table) use ($indexName): void {
                     $table->dropIndex($indexName);
                 });
