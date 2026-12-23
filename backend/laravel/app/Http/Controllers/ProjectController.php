@@ -33,7 +33,7 @@ final class ProjectController extends Controller
 
     public function create(): View
     {
-        return view('projects.form', ['project' => null, 'statuses' => $this->statuses()]);
+        return view('projects.form', ['project' => null, 'statuses' => $this->statuses(), 'selectedPropertyTypes' => []]);
     }
 
     public function store(Request $request, TenantContext $tenant): RedirectResponse
@@ -59,7 +59,7 @@ final class ProjectController extends Controller
     {
         $project = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->first();
         abort_if($project === null, 404);
-        return view('projects.form', ['project' => $project, 'statuses' => $this->statuses()]);
+        return view('projects.form', ['project' => $project, 'statuses' => $this->statuses(), 'selectedPropertyTypes' => $this->parsePostgresTextArray($project->property_types ?? '{}')]);
     }
 
     public function update(Request $request, string $projectId, TenantContext $tenant): RedirectResponse
@@ -119,6 +119,16 @@ final class ProjectController extends Controller
         $data['state'] = $data['state'] ?? 'Maharashtra';
         $data['country'] = $data['country'] ?? 'India';
         return $data;
+    }
+
+    private function parsePostgresTextArray(string $value): array
+    {
+        $value = trim($value);
+        if ($value === '' || $value === '{}') return [];
+        return array_values(array_filter(array_map(
+            static fn (string $item): string => trim($item, '"'),
+            explode(',', trim($value, '{}'))
+        ), static fn (string $item): bool => $item !== ''));
     }
 
     private function postgresTextArray(array $values): string
