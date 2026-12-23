@@ -121,6 +121,22 @@ final class OrganizationCsvExportController extends BaseApiController
             $zip->addFile($directory.'/manifest.json', 'manifest.json');
             $zip->close();
 
+            if (Schema::hasTable('website_audit_events')) {
+                DB::table('website_audit_events')->insert([
+                    'organization_id' => $organizationId,
+                    'user_id' => $context['user_id'] ?? null,
+                    'membership_id' => $context['membership_id'] ?? null,
+                    'action_key' => 'organization.export_downloaded',
+                    'entity_type' => 'organization',
+                    'entity_id' => $organizationId,
+                    'http_method' => 'GET',
+                    'request_path' => '/api/website/v1/export.zip',
+                    'status_code' => 200,
+                    'metadata' => json_encode(['scope' => $scope, 'row_counts' => $counts], JSON_THROW_ON_ERROR),
+                    'created_at' => now(),
+                ]);
+            }
+
             return response()->streamDownload(static function () use ($zipPath, $directory): void {
                 readfile($zipPath);
                 foreach (glob($directory.'/*') ?: [] as $file) @unlink($file);
