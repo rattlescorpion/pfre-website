@@ -76,8 +76,14 @@ final class PropertyController extends Controller
         if ($buildingId !== null && !DB::table('project_buildings')->where('organization_id',$organizationId)->where('project_id',$project->id)->where('id',$buildingId)->exists()) {
             return back()->withErrors(['building_id' => 'Select a building belonging to the selected project.'])->withInput();
         }
-        if ($configurationId !== null && !DB::table('project_unit_configurations')->where('organization_id',$organizationId)->where('project_id',$project->id)->where('id',$configurationId)->exists()) {
-            return back()->withErrors(['unit_configuration_id' => 'Select a configuration belonging to the selected project.'])->withInput();
+        if ($configurationId !== null) {
+            $configuration = DB::table('project_unit_configurations')->where('organization_id',$organizationId)
+                ->where('project_id',$project->id)->where('id',$configurationId)->first();
+            if ($configuration === null
+                || ($configuration->building_id !== null && (string)$configuration->building_id !== (string)$buildingId)
+                || ($configuration->floor_id !== null && (string)$configuration->floor_id !== (string)$floorId)) {
+                return back()->withErrors(['unit_configuration_id' => 'Select a configuration consistent with the selected project, building and floor.'])->withInput();
+            }
         }
         $price = ($data['price'] ?? '') !== '' ? (float)$data['price'] : null;
         $updated = DB::table('properties')->where('organization_id',$organizationId)->where('id',$propertyId)->where('is_deleted',false)->update([
