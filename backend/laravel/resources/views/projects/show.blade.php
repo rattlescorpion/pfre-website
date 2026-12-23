@@ -24,6 +24,18 @@
             @forelse($buildings as $building)
                 <article class="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
                     <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="font-bold text-gray-900 dark:text-white">{{ $building->building_name }}</h3><p class="text-xs text-gray-500">{{ ucfirst($building->building_type) }} · {{ str_replace('_',' ',$building->construction_status) }} · {{ $building->total_floor_count ?? '—' }} floors</p></div><span class="text-xs text-gray-500">{{ $floors->where('building_id',$building->id)->count() }} registered floors</span></div>
+                    <details class="mt-3 rounded-lg bg-gray-50 p-3 dark:bg-gray-800"><summary class="cursor-pointer text-sm font-semibold">Edit building / wing</summary>
+                        <form method="POST" action="{{ route('inventory.projects.buildings.update',[$project->id,$building->id]) }}" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">@csrf @method('PATCH')
+                            <div><label class="pfre-form-label">Name *</label><input class="pfre-form-control" name="building_name" required maxlength="255" value="{{ $building->building_name }}"></div>
+                            <div><label class="pfre-form-label">Code</label><input class="pfre-form-control" name="building_code" maxlength="80" value="{{ $building->building_code }}"></div>
+                            <div><label class="pfre-form-label">Type</label><select class="pfre-form-control" name="building_type">@foreach(['tower'=>'Tower','wing'=>'Wing','block'=>'Block','phase'=>'Phase','other'=>'Other'] as $key=>$label)<option value="{{ $key }}" @selected($building->building_type===$key)>{{ $label }}</option>@endforeach</select></div>
+                            <div><label class="pfre-form-label">Construction status</label><select class="pfre-form-control" name="construction_status">@foreach(['unknown'=>'Unknown','planning'=>'Planning','upcoming'=>'Upcoming','under_construction'=>'Under construction','ready'=>'Ready','completed'=>'Completed','on_hold'=>'On hold'] as $key=>$label)<option value="{{ $key }}" @selected($building->construction_status===$key)>{{ $label }}</option>@endforeach</select></div>
+                            <div><label class="pfre-form-label">Total floors</label><input class="pfre-form-control" name="total_floor_count" type="number" min="0" max="300" value="{{ $building->total_floor_count }}"></div>
+                            <div class="flex items-center gap-2 pt-6"><input name="ground_floor_included" type="checkbox" value="1" @checked($building->ground_floor_included)><span class="text-sm">Ground floor included</span></div>
+                            <div class="sm:col-span-2"><label class="pfre-form-label">Notes</label><input class="pfre-form-control" name="notes" maxlength="5000" value="{{ $building->notes }}"></div>
+                            <div class="flex items-end"><button class="pfre-btn-secondary w-full" type="submit">Save building</button></div>
+                        </form>
+                    </details>
                     <form method="POST" action="{{ route('inventory.projects.floors.store',[$project->id,$building->id]) }}" class="mt-4 grid gap-3 sm:grid-cols-4">
                         @csrf
                         <div><label class="pfre-form-label" for="floor_label_{{ $building->id }}">Floor label *</label><input class="pfre-form-control" id="floor_label_{{ $building->id }}" name="floor_label" required maxlength="100" placeholder="Ground / 1st / 2nd"></div>
@@ -31,7 +43,18 @@
                         <div><label class="pfre-form-label" for="floor_type_{{ $building->id }}">Floor type</label><select class="pfre-form-control" id="floor_type_{{ $building->id }}" name="floor_type"><option value="habitable">Habitable</option><option value="basement">Basement</option><option value="ground">Ground</option><option value="podium">Podium</option><option value="terrace">Terrace</option><option value="mechanical">Mechanical</option><option value="amenity">Amenity</option><option value="other">Other</option></select></div>
                         <div class="flex items-end"><button class="pfre-btn-secondary w-full" type="submit">Add Floor</button></div>
                     </form>
-                    <div class="mt-3 flex flex-wrap gap-2">@foreach($floors->where('building_id',$building->id) as $floor)<span class="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200">{{ $floor->floor_label }} · {{ $floor->floor_type }}</span>@endforeach</div>
+                    <div class="mt-3 space-y-2">@foreach($floors->where('building_id',$building->id) as $floor)
+                        <details class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"><summary class="cursor-pointer text-sm font-medium">{{ $floor->floor_label }} · {{ str_replace('_',' ',$floor->floor_type) }} — Edit</summary>
+                            <form method="POST" action="{{ route('inventory.projects.floors.update',[$project->id,$building->id,$floor->id]) }}" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">@csrf @method('PATCH')
+                                <div><label class="pfre-form-label">Floor label *</label><input class="pfre-form-control" name="floor_label" required maxlength="100" value="{{ $floor->floor_label }}"></div>
+                                <div><label class="pfre-form-label">Floor number</label><input class="pfre-form-control" name="floor_number" type="number" min="-10" max="300" value="{{ $floor->floor_number }}"></div>
+                                <div><label class="pfre-form-label">Floor type</label><select class="pfre-form-control" name="floor_type">@foreach(['basement'=>'Basement','ground'=>'Ground','podium'=>'Podium','habitable'=>'Habitable','terrace'=>'Terrace','mechanical'=>'Mechanical','amenity'=>'Amenity','other'=>'Other'] as $key=>$label)<option value="{{ $key }}" @selected($floor->floor_type===$key)>{{ $label }}</option>@endforeach</select></div>
+                                <div class="flex items-center gap-2 pt-6"><input name="is_habitable" type="checkbox" value="1" @checked($floor->is_habitable)><span class="text-sm">Habitable</span></div>
+                                <div class="sm:col-span-2 lg:col-span-4"><label class="pfre-form-label">Notes</label><input class="pfre-form-control" name="notes" maxlength="5000" value="{{ $floor->notes }}"></div>
+                                <div><button class="pfre-btn-secondary" type="submit">Save floor</button></div>
+                            </form>
+                        </details>
+                    @endforeach</div>
                 </article>
             @empty <p class="text-sm text-gray-500">No buildings or wings recorded yet.</p> @endforelse
         </div>
@@ -55,7 +78,22 @@
             <div class="sm:col-span-2 lg:col-span-4"><label class="pfre-form-label" for="configuration_notes">Notes</label><textarea class="pfre-form-control" id="configuration_notes" name="notes" rows="2"></textarea></div>
             <div class="sm:col-span-2 lg:col-span-4"><button class="pfre-btn-primary" type="submit">Add Unit Configuration</button></div>
         </form>
-        <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead><tr class="border-b text-left text-xs uppercase text-gray-500"><th class="px-3 py-2">Configuration</th><th class="px-3 py-2">Bedrooms</th><th class="px-3 py-2">Carpet area</th><th class="px-3 py-2">Price range</th><th class="px-3 py-2">Availability</th></tr></thead><tbody>@forelse($configurations as $configuration)<tr class="border-b border-gray-100 dark:border-gray-700"><td class="px-3 py-3 font-semibold">{{ $configuration->configuration_name }}</td><td class="px-3 py-3">{{ $configuration->bedroom_count ?? '—' }}</td><td class="px-3 py-3">{{ $configuration->carpet_area_min ?? '—' }} – {{ $configuration->carpet_area_max ?? '—' }} {{ $configuration->area_unit }}</td><td class="px-3 py-3">{{ $configuration->price_min ?? '—' }} – {{ $configuration->price_max ?? '—' }}</td><td class="px-3 py-3">{{ str_replace('_',' ',$configuration->availability_status) }}</td></tr>@empty<tr><td class="px-3 py-4 text-gray-500" colspan="5">No unit configurations recorded.</td></tr>@endforelse</tbody></table></div>
+        <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead><tr class="border-b text-left text-xs uppercase text-gray-500"><th class="px-3 py-2">Configuration</th><th class="px-3 py-2">Bedrooms</th><th class="px-3 py-2">Carpet area</th><th class="px-3 py-2">Price range</th><th class="px-3 py-2">Availability</th><th class="px-3 py-2">Actions</th></tr></thead><tbody>@forelse($configurations as $configuration)<tr class="border-b border-gray-100 dark:border-gray-700"><td class="px-3 py-3 font-semibold">{{ $configuration->configuration_name }}</td><td class="px-3 py-3">{{ $configuration->bedroom_count ?? '—' }}</td><td class="px-3 py-3">{{ $configuration->carpet_area_min ?? '—' }} – {{ $configuration->carpet_area_max ?? '—' }} {{ $configuration->area_unit }}</td><td class="px-3 py-3">{{ $configuration->price_min ?? '—' }} – {{ $configuration->price_max ?? '—' }}</td><td class="px-3 py-3">{{ str_replace('_',' ',$configuration->availability_status) }}</td><td class="px-3 py-3"><details><summary class="cursor-pointer text-primary-700">Edit</summary>
+<form method="POST" action="{{ route('inventory.projects.unit-configurations.update',[$project->id,$configuration->id]) }}" class="mt-3 min-w-64 space-y-2">@csrf @method('PATCH')
+<input class="pfre-form-control" name="configuration_name" required maxlength="160" value="{{ $configuration->configuration_name }}" aria-label="Configuration name">
+<input class="pfre-form-control" name="configuration_code" maxlength="80" value="{{ $configuration->configuration_code }}" placeholder="Code">
+<input class="pfre-form-control" name="series_label" maxlength="120" value="{{ $configuration->series_label }}" placeholder="Series">
+<input class="pfre-form-control" name="bedroom_count" type="number" min="0" max="20" step="0.5" value="{{ $configuration->bedroom_count }}" placeholder="Bedrooms">
+<select class="pfre-form-control" name="building_id"><option value="">Any building</option>@foreach($buildings as $building)<option value="{{ $building->id }}" @selected((string)$configuration->building_id===(string)$building->id)>{{ $building->building_name }}</option>@endforeach</select>
+<select class="pfre-form-control" name="floor_id"><option value="">Any floor</option>@foreach($floors as $floor)<option value="{{ $floor->id }}" @selected((string)$configuration->floor_id===(string)$floor->id)>{{ $floor->floor_label }}</option>@endforeach</select>
+<input class="pfre-form-control" name="carpet_area_min" type="number" min="0" step="0.01" value="{{ $configuration->carpet_area_min }}" placeholder="Carpet area min">
+<input class="pfre-form-control" name="carpet_area_max" type="number" min="0" step="0.01" value="{{ $configuration->carpet_area_max }}" placeholder="Carpet area max">
+<select class="pfre-form-control" name="area_unit">@foreach(['sq_ft'=>'Sq. ft.','sq_m'=>'Sq. m.','sq_yd'=>'Sq. yd.'] as $key=>$label)<option value="{{ $key }}" @selected($configuration->area_unit===$key)>{{ $label }}</option>@endforeach</select>
+<input class="pfre-form-control" name="price_min" type="number" min="0" step="1" value="{{ $configuration->price_min }}" placeholder="Price min (INR)">
+<input class="pfre-form-control" name="price_max" type="number" min="0" step="1" value="{{ $configuration->price_max }}" placeholder="Price max (INR)">
+<select class="pfre-form-control" name="availability_status">@foreach(['unknown'=>'Unknown','available'=>'Available','limited'=>'Limited','sold_out'=>'Sold out','not_launched'=>'Not launched','on_hold'=>'On hold'] as $key=>$label)<option value="{{ $key }}" @selected($configuration->availability_status===$key)>{{ $label }}</option>@endforeach</select>
+<textarea class="pfre-form-control" name="notes" rows="2" placeholder="Notes">{{ $configuration->notes }}</textarea>
+<button class="pfre-btn-secondary" type="submit">Save configuration</button></form></details></td></tr>@empty<tr><td class="px-3 py-4 text-gray-500" colspan="6">No unit configurations recorded.</td></tr>@endforelse</tbody></table></div>
     </section>
     <section class="pfre-card p-5 sm:p-6">
         <h2 class="font-bold text-gray-900 dark:text-white">Project audit timeline</h2>

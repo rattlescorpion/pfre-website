@@ -176,6 +176,89 @@ final class ProjectController extends Controller
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Unit configuration added to project.');
     }
 
+    public function updateBuilding(Request $request, string $projectId, int $buildingId, TenantContext $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'building_name' => ['required', 'string', 'max:255'],
+            'building_code' => ['nullable', 'string', 'max:80'],
+            'building_type' => ['required', 'in:tower,wing,block,phase,other'],
+            'construction_status' => ['required', 'in:unknown,planning,upcoming,under_construction,ready,completed,on_hold'],
+            'total_floor_count' => ['nullable', 'integer', 'min:0', 'max:300'],
+            'ground_floor_included' => ['sometimes', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $organizationId = $tenant->organizationId();
+        $exists = DB::table('project_buildings')->where('organization_id', $organizationId)
+            ->where('project_id', $projectId)->where('id', $buildingId)->exists();
+        abort_unless($exists, 404);
+        $data['ground_floor_included'] = (bool) ($data['ground_floor_included'] ?? false);
+        DB::table('project_buildings')->where('organization_id', $organizationId)
+            ->where('project_id', $projectId)->where('id', $buildingId)
+            ->update($data + ['updated_at' => now()]);
+        $this->recordAudit($request, $tenant, $projectId, 'project.building_updated');
+        return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Building updated.');
+    }
+
+    public function updateFloor(Request $request, string $projectId, int $buildingId, int $floorId, TenantContext $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'floor_number' => ['nullable', 'integer', 'min:-10', 'max:300'],
+            'floor_label' => ['required', 'string', 'max:100'],
+            'floor_type' => ['required', 'in:basement,ground,podium,habitable,terrace,mechanical,amenity,other'],
+            'is_habitable' => ['sometimes', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $organizationId = $tenant->organizationId();
+        $exists = DB::table('project_floors as f')
+            ->join('project_buildings as b', function ($join): void {
+                $join->on('b.id', '=', 'f.building_id')->on('b.organization_id', '=', 'f.organization_id');
+            })
+            ->where('f.organization_id', $organizationId)->where('b.project_id', $projectId)
+            ->where('f.building_id', $buildingId)->where('f.id', $floorId)->exists();
+        abort_unless($exists, 404);
+        $data['is_habitable'] = (bool) ($data['is_habitable'] ?? false);
+        DB::table('project_floors')->where('organization_id', $organizationId)
+            ->where('building_id', $buildingId)->where('id', $floorId)->update($data);
+        $this->recordAudit($request, $tenant, $projectId, 'project.floor_updated');
+        return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Floor updated.');
+    }
+
+    public function updateUnitConfiguration(Request $request, string $projectId, int $configurationId, TenantContext $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'building_id' => ['nullable', 'integer', 'min:1'],
+            'floor_id' => ['nullable', 'integer', 'min:1'],
+            'configuration_name' => ['required', 'string', 'max:160'],
+            'configuration_code' => ['nullable', 'string', 'max:80'],
+            'series_label' => ['nullable', 'string', 'max:120'],
+            'bedroom_count' => ['nullable', 'numeric', 'min:0', 'max:20'],
+            'carpet_area_min' => ['nullable', 'numeric', 'min:0'],
+            'carpet_area_max' => ['nullable', 'numeric', 'gte:carpet_area_min'],
+            'area_unit' => ['required', 'in:sq_ft,sq_m,sq_yd'],
+            'price_min' => ['nullable', 'numeric', 'min:0'],
+            'price_max' => ['nullable', 'numeric', 'gte:price_min'],
+            'availability_status' => ['required', 'in:unknown,available,limited,sold_out,not_launched,on_hold'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $organizationId = $tenant->organizationId();
+        $exists = DB::table('project_unit_configurations')->where('organization_id', $organizationId)
+            ->where('project_id', $projectId)->where('id', $configurationId)->exists();
+        abort_unless($exists, 404);
+        $buildingId = $data['building_id'] ?? null;
+        $floorId = $data['floor_id'] ?? null;
+        if ($buildingId !== null && !DB::table('project_buildings')->where('organization_id', $organizationId)->where('project_id', $projectId)->where('id', $buildingId)->exists()) {
+            return back()->withErrors(['building_id' => 'Select a building in this project.'])->withInput();
+        }
+        if ($floorId !== null && ($buildingId === null || !DB::table('project_floors')->where('organization_id', $organizationId)->where('building_id', $buildingId)->where('id', $floorId)->exists())) {
+            return back()->withErrors(['floor_id' => 'Select a floor in the selected building.'])->withInput();
+        }
+        DB::table('project_unit_configurations')->where('organization_id', $organizationId)
+            ->where('project_id', $projectId)->where('id', $configurationId)
+            ->update($data + ['updated_at' => now()]);
+        $this->recordAudit($request, $tenant, $projectId, 'project.unit_configuration_updated');
+        return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Unit configuration updated.');
+    }
+
     private function recordAudit(Request $request, TenantContext $tenant, string $projectId, string $action): void
     {
         $context = $request->attributes->get('website_tenant', []);
