@@ -42,9 +42,9 @@ final class ContactWorkspaceController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(TenantContext $tenant): View
     {
-        return view('contacts.form', ['contact' => null, 'nameSuggestions' => $this->nameSuggestions()]);
+        return view('contacts.form', ['contact' => null, 'nameSuggestions' => $this->nameSuggestions($tenant), 'teamMembers' => $this->teamMembers($tenant)]);
     }
 
     public function store(Request $request, TenantContext $tenant, ContactWriteService $writer): RedirectResponse
@@ -66,11 +66,11 @@ final class ContactWorkspaceController extends Controller
         return view('contacts.show', ['contact' => $contact, 'timeline' => $contacts->timeline($contactId, 100)]);
     }
 
-    public function edit(string $contactId, ContactRepository $contacts): View
+    public function edit(string $contactId, ContactRepository $contacts, TenantContext $tenant): View
     {
         $contact = $contacts->find($contactId);
         abort_if($contact === null, 404);
-        return view('contacts.form', ['contact' => $contact, 'nameSuggestions' => $this->nameSuggestions()]);
+        return view('contacts.form', ['contact' => $contact, 'nameSuggestions' => $this->nameSuggestions($tenant), 'teamMembers' => $this->teamMembers($tenant)]);
     }
 
     public function update(Request $request, string $contactId, TenantContext $tenant, ContactWriteService $writer): RedirectResponse
@@ -115,10 +115,16 @@ final class ContactWorkspaceController extends Controller
         ]);
     }
 
-    private function nameSuggestions(): array
+    private function nameSuggestions(TenantContext $tenant): array
     {
-        return DB::table('names')->where('organization_id', app(TenantContext::class)->organizationId())
+        return DB::table('names')->where('organization_id', $tenant->organizationId())
             ->orderBy('name')->limit(200)->pluck('name')->all();
+    }
+
+    private function teamMembers(TenantContext $tenant): array
+    {
+        return DB::table('pfre_team_members')->where('organization_id', $tenant->organizationId())
+            ->where('status', 'active')->orderBy('full_name')->get(['id', 'full_name', 'job_title'])->all();
     }
 
     private function actorId(Request $request): ?string
