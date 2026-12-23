@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers\\Api\\Website;
+namespace App\Http\Controllers\Api\Website;
 
-use App\\Http\\Controllers\\Api\\BaseApiController;
-use App\\Tenancy\\TenantContext;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
+use App\Http\Controllers\Api\BaseApiController;
+use App\Tenancy\TenantContext;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 final class ProjectStructureLifecycleController extends BaseApiController
 {
@@ -140,7 +140,7 @@ final class ProjectStructureLifecycleController extends BaseApiController
         $context = $request->attributes->get('website_tenant', []);
         $id = is_array($context) ? ($context['user_id'] ?? null) : null;
         if (!is_string($id) || !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $id)) {
-            throw new \\RuntimeException('Authenticated actor is required for archive audit events.');
+            throw new \RuntimeException('Authenticated actor is required for archive audit events.');
         }
         return $id;
     }
@@ -149,7 +149,7 @@ final class ProjectStructureLifecycleController extends BaseApiController
     {
         $context = $request->attributes->get('website_tenant', []);
         if (!is_array($context) || !is_string($context['membership_id'] ?? null)) {
-            throw new \\RuntimeException('Authenticated membership is required for archive audit events.');
+            throw new \RuntimeException('Authenticated membership is required for archive audit events.');
         }
         DB::table('website_audit_events')->insert([
             'organization_id' => $organizationId,
