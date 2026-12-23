@@ -406,7 +406,7 @@ final class ContactWriteService
             ->delete();
 
         foreach ($parts as $partType => $value) {
-            $tokens = preg_split('/\\s+/u', trim($value), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $tokens = preg_split('/\s+/u', trim($value), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
             foreach ($tokens as $index => $token) {
                 DB::table('names')->insertOrIgnore([
@@ -421,7 +421,7 @@ final class ContactWriteService
                     ->value('id');
 
                 if ($nameId === null) {
-                    throw new \\RuntimeException('Unable to resolve a contact name dictionary token.');
+                    throw new \RuntimeException('Unable to resolve a contact name dictionary token.');
                 }
 
                 DB::table('contact_name_parts')->insert([
