@@ -11,6 +11,14 @@
         @endforeach
         <div class="sm:col-span-2 lg:col-span-3"><dt class="text-xs font-semibold text-gray-500">Unit-specific address</dt><dd class="mt-1 whitespace-pre-line text-sm">{{ $property->address ?: '—' }}</dd></div>
     </dl></section>
+    <section class="pfre-card p-5 sm:p-6">
+        <h2 class="font-bold text-gray-900 dark:text-white">Property activity timeline</h2>
+        <ol class="mt-4 space-y-4">
+            @forelse ($timeline as $event)
+                <li class="flex gap-3"><span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-primary-500"></span><div><p class="text-sm font-medium text-gray-800 dark:text-gray-200">{{ $event->title }}</p><p class="mt-1 text-xs text-gray-500">{{ str_replace('_',' ',$event->event_type) }} · {{ \Illuminate\Support\Carbon::parse($event->occurred_at)->timezone('Asia/Kolkata')->format('d M Y, h:i A') }}</p>@if($event->description)<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $event->description }}</p>@endif</div></li>
+            @empty <li class="text-sm text-gray-500">No property activity recorded yet.</li> @endforelse
+        </ol>
+    </section>
     <div class="flex flex-wrap gap-3"><a class="pfre-btn-secondary" href="{{ route('inventory.properties.index') }}">Back to Properties</a><form method="POST" action="{{ route('inventory.properties.archive',$property->id) }}" onsubmit="return confirm('Archive this property? Its record and history will be retained.')">@csrf @method('DELETE')<button class="pfre-btn-secondary" type="submit">Archive Property</button></form></div>
 </div>
 @endsection

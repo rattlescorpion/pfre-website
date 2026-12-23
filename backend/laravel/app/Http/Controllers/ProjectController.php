@@ -44,15 +44,30 @@ final class ProjectController extends Controller
             'id' => $id, 'organization_id' => $tenant->organizationId(),
             'created_at' => now(), 'updated_at' => now(),
         ]);
+        $this->recordAudit($request, $tenant, $id, 'project.created');
         return redirect()->route('inventory.projects.show', $id)->with('success', 'Project created successfully.');
     }
 
-    public function show(string $projectId, TenantContext $tenant): View
+    public function show(string $projectId, TenantContext $tenant, Request $request): View
     {
         $project = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->first();
         abort_if($project === null, 404);
         $propertyCount = DB::table('properties')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)->where('is_deleted', false)->count();
-        return view('projects.show', compact('project', 'propertyCount'));
+        $buildings = DB::getSchemaBuilder()->hasTable('project_buildings')
+            ? DB::table('project_buildings')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)->orderBy('building_name')->get()
+            : collect();
+        $floors = DB::getSchemaBuilder()->hasTable('project_floors')
+            ? DB::table('project_floors')->where('organization_id', $tenant->organizationId())->whereIn('building_id', $buildings->pluck('id'))->orderBy('floor_number')->get()
+            : collect();
+        $configurations = DB::getSchemaBuilder()->hasTable('project_unit_configurations')
+            ? DB::table('project_unit_configurations')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)->orderBy('configuration_name')->get()
+            : collect();
+        $timeline = DB::getSchemaBuilder()->hasTable('website_audit_events')
+            ? DB::table('website_audit_events')->where('organization_id', $tenant->organizationId())
+                ->where('entity_type', 'project')->where('entity_id', $projectId)
+                ->orderByDesc('created_at')->limit(100)->get(['action_key', 'metadata', 'created_at'])
+            : collect();
+        return view('projects.show', compact('project', 'propertyCount', 'timeline', 'buildings', 'floors', 'configurations'));
     }
 
     public function edit(string $projectId, TenantContext $tenant): View
@@ -67,16 +82,126 @@ final class ProjectController extends Controller
         $data = $this->validated($request, false);
         $updated = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->update($data + ['updated_at' => now()]);
         abort_if($updated === 0 && !DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->exists(), 404);
+        $this->recordAudit($request, $tenant, $projectId, 'project.updated');
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Project updated successfully.');
     }
 
-    public function archive(string $projectId, TenantContext $tenant): RedirectResponse
+    public function archive(string $projectId, TenantContext $tenant, ?Request $request = null): RedirectResponse
     {
         $exists = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->exists();
         abort_unless($exists, 404);
         DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)
             ->update(['project_status' => 'archived', 'updated_at' => now()]);
+        $this->recordAudit($request ?? request(), $tenant, $projectId, 'project.archived');
         return redirect()->route('inventory.projects.index')->with('success', 'Project archived. Existing properties and project history are retained.');
+    }
+
+
+
+    public function storeBuilding(Request $request, string $projectId, TenantContext $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'building_name' => ['required', 'string', 'max:255'],
+            'building_code' => ['nullable', 'string', 'max:80'],
+            'building_type' => ['required', 'in:tower,wing,block,phase,other'],
+            'construction_status' => ['required', 'in:unknown,planning,upcoming,under_construction,ready,completed,on_hold'],
+            'total_floor_count' => ['nullable', 'integer', 'min:0', 'max:300'],
+            'ground_floor_included' => ['sometimes', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $organizationId = $tenant->organizationId();
+        abort_unless(DB::table('projects')->where('organization_id', $organizationId)->where('id', $projectId)->exists(), 404);
+        DB::table('project_buildings')->insert($data + [
+            'organization_id' => $organizationId, 'project_id' => $projectId,
+            'ground_floor_included' => (bool) ($data['ground_floor_included'] ?? false),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->recordAudit($request, $tenant, $projectId, 'project.building_created');
+        return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Building added to project.');
+    }
+
+    public function storeFloor(Request $request, string $projectId, int $buildingId, TenantContext $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'floor_number' => ['nullable', 'integer', 'min:-10', 'max:300'],
+            'floor_label' => ['required', 'string', 'max:100'],
+            'floor_type' => ['required', 'in:basement,ground,podium,habitable,terrace,mechanical,amenity,other'],
+            'is_habitable' => ['sometimes', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $organizationId = $tenant->organizationId();
+        $building = DB::table('project_buildings')->where('organization_id', $organizationId)
+            ->where('project_id', $projectId)->where('id', $buildingId)->first();
+        abort_if($building === null, 404);
+        DB::table('project_floors')->insert($data + [
+            'organization_id' => $organizationId, 'building_id' => $buildingId,
+            'is_habitable' => (bool) ($data['is_habitable'] ?? false), 'created_at' => now(),
+        ]);
+        $this->recordAudit($request, $tenant, $projectId, 'project.floor_created');
+        return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Floor added to building.');
+    }
+
+    public function storeUnitConfiguration(Request $request, string $projectId, TenantContext $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'building_id' => ['nullable', 'integer', 'min:1'],
+            'floor_id' => ['nullable', 'integer', 'min:1'],
+            'configuration_name' => ['required', 'string', 'max:160'],
+            'configuration_code' => ['nullable', 'string', 'max:80'],
+            'series_label' => ['nullable', 'string', 'max:120'],
+            'bedroom_count' => ['nullable', 'numeric', 'min:0', 'max:20'],
+            'carpet_area_min' => ['nullable', 'numeric', 'min:0'],
+            'carpet_area_max' => ['nullable', 'numeric', 'gte:carpet_area_min'],
+            'area_unit' => ['required', 'in:sq_ft,sq_m,sq_yd'],
+            'price_min' => ['nullable', 'numeric', 'min:0'],
+            'price_max' => ['nullable', 'numeric', 'gte:price_min'],
+            'availability_status' => ['required', 'in:unknown,available,limited,sold_out,not_launched,on_hold'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $organizationId = $tenant->organizationId();
+        abort_unless(DB::table('projects')->where('organization_id', $organizationId)->where('id', $projectId)->exists(), 404);
+        $buildingId = $data['building_id'] ?? null;
+        $floorId = $data['floor_id'] ?? null;
+        if ($buildingId !== null && !DB::table('project_buildings')->where('organization_id', $organizationId)->where('project_id', $projectId)->where('id', $buildingId)->exists()) {
+            return back()->withErrors(['building_id' => 'Select a building in this project.'])->withInput();
+        }
+        if ($floorId !== null && ($buildingId === null || !DB::table('project_floors')->where('organization_id', $organizationId)->where('building_id', $buildingId)->where('id', $floorId)->exists())) {
+            return back()->withErrors(['floor_id' => 'Select a floor in the selected building.'])->withInput();
+        }
+        DB::table('project_unit_configurations')->insert($data + [
+            'organization_id' => $organizationId, 'project_id' => $projectId,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->recordAudit($request, $tenant, $projectId, 'project.unit_configuration_created');
+        return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Unit configuration added to project.');
+    }
+
+    private function recordAudit(Request $request, TenantContext $tenant, string $projectId, string $action): void
+    {
+        $context = $request->attributes->get('website_tenant', []);
+        $userId = is_array($context) ? ($context['user_id'] ?? null) : null;
+        $membershipId = is_array($context) ? ($context['membership_id'] ?? null) : null;
+
+        if (!is_string($userId) || !is_string($membershipId) || !DB::getSchemaBuilder()->hasTable('website_audit_events')) {
+            return;
+        }
+
+        DB::table('website_audit_events')->insert([
+            'organization_id' => $tenant->organizationId(),
+            'user_id' => $userId,
+            'membership_id' => $membershipId,
+            'action_key' => $action,
+            'entity_type' => 'project',
+            'entity_id' => $projectId,
+            'http_method' => $request->method(),
+            'request_path' => $request->path(),
+            'request_id' => $request->headers->get('X-Request-ID'),
+            'status_code' => 200,
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            'metadata' => json_encode(['source' => 'Omni 360 Project 360'], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
     }
 
     private function validated(Request $request, bool $creating): array

@@ -28,12 +28,17 @@ final class PropertyController extends Controller
         return view('properties.index', ['properties' => $list]);
     }
 
-    public function show(string $propertyId, PropertyRepository $properties): View
+    public function show(string $propertyId, PropertyRepository $properties, TenantContext $tenant): View
     {
         $property = $properties->find($propertyId);
         abort_if($property === null, 404);
         $property = (object) $property;
-        return view('properties.show', compact('property'));
+        $timeline = DB::getSchemaBuilder()->hasTable('property_timeline_events')
+            ? DB::table('property_timeline_events')->where('organization_id', $tenant->organizationId())
+                ->where('property_id', $propertyId)->where('visibility', 'internal')
+                ->orderByDesc('occurred_at')->limit(100)->get(['event_type', 'title', 'description', 'occurred_at', 'created_by'])
+            : collect();
+        return view('properties.show', compact('property', 'timeline'));
     }
 
     public function edit(string $propertyId, PropertyRepository $properties, TenantContext $tenant): View
@@ -97,14 +102,16 @@ final class PropertyController extends Controller
             'address' => trim((string)($data['address'] ?? '')) ?: null, 'updated_at' => now(),
         ]);
         abort_if($updated === 0 && !DB::table('properties')->where('organization_id',$organizationId)->where('id',$propertyId)->where('is_deleted',false)->exists(),404);
+        $this->recordTimeline($request, $tenant, $propertyId, 'property_updated', 'Property updated');
         return redirect()->route('inventory.properties.show',$propertyId)->with('success','Property updated successfully.');
     }
 
-    public function archive(string $propertyId, TenantContext $tenant): RedirectResponse
+    public function archive(string $propertyId, TenantContext $tenant, ?Request $request = null): RedirectResponse
     {
         $updated = DB::table('properties')->where('organization_id',$tenant->organizationId())->where('id',$propertyId)->where('is_deleted',false)
             ->update(['is_deleted'=>true,'deleted_at'=>now(),'updated_at'=>now()]);
         abort_if($updated===0,404);
+        $this->recordTimeline($request ?? request(), $tenant, $propertyId, 'property_archived', 'Property archived');
         return redirect()->route('inventory.properties.index')->with('success','Property archived. Its history is retained.');
     }
 
@@ -199,8 +206,9 @@ final class PropertyController extends Controller
         $unitAddress = trim((string) ($data['address'] ?? ''));
         $fullAddress = $unitAddress !== '' ? $unitAddress : null;
 
+        $propertyId = (string) Str::uuid();
         DB::table('properties')->insert([
-            'id' => (string) Str::uuid(),
+            'id' => $propertyId,
             'organization_id' => $tenant->organizationId(),
             'title' => trim($data['name']),
             'intent' => $data['intent'],
@@ -223,7 +231,32 @@ final class PropertyController extends Controller
             'updated_at' => now(),
         ]);
 
-        return redirect()->route('inventory.properties.index')
+        $this->recordTimeline($request, $tenant, $propertyId, 'property_created', 'Property created');
+
+        return redirect()->route('inventory.properties.show', $propertyId)
             ->with('success', 'Property added to your workspace.');
     }
+    private function recordTimeline(Request $request, TenantContext $tenant, string $propertyId, string $eventType, string $title): void
+    {
+        if (!DB::getSchemaBuilder()->hasTable('property_timeline_events')) {
+            return;
+        }
+        $context = $request->attributes->get('website_tenant', []);
+        $actorId = is_array($context) && is_string($context['user_id'] ?? null) ? $context['user_id'] : null;
+
+        DB::table('property_timeline_events')->insert([
+            'organization_id' => $tenant->organizationId(),
+            'property_id' => $propertyId,
+            'event_type' => $eventType,
+            'title' => $title,
+            'description' => 'Recorded from Omni 360 Property 360 workspace.',
+            'occurred_at' => now(),
+            'source_type' => 'omni_360',
+            'source_id' => $propertyId,
+            'visibility' => 'internal',
+            'created_by' => $actorId,
+            'created_at' => now(),
+        ]);
+    }
+
 }
