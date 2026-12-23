@@ -437,5 +437,26 @@ final class ContactWriteServiceTest extends TestCase
         $this->assertSame(1, DB::table('names')->where('organization_id', self::ORG_A)->where('name', 'Saurav')->count());
         $this->assertSame(1, DB::table('names')->where('organization_id', self::ORG_B)->where('name', 'Saurav')->count());
     }
+    public function test_empty_middle_and_last_name_updates_clear_their_current_associations(): void
+    {
+        $service = $this->service(self::ORG_A);
+        $created = $service->create($this->tenant(self::ORG_A), [
+            'first_name' => 'Amit',
+            'middle_name' => 'Ganesh',
+            'last_name' => 'Patil',
+        ]);
+        $contactId = $created['contact']['id'];
+
+        $updated = $service->update($this->tenant(self::ORG_A), $contactId, [
+            'middle_name' => null,
+            'last_name' => null,
+        ]);
+
+        $this->assertNull($updated['middle_name']);
+        $this->assertNull($updated['last_name']);
+        $this->assertSame('Amit', $updated['display_name']);
+        $this->assertSame(1, DB::table('contact_name_parts')->where('organization_id', self::ORG_A)->where('contact_id', $contactId)->count());
+        $this->assertSame('Amit', DB::table('contact_name_parts as p')->join('names as n', 'n.id', '=', 'p.name_id')->where('p.contact_id', $contactId)->value('n.name'));
+    }
 
 }
