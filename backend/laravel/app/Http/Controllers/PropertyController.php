@@ -57,6 +57,7 @@ final class PropertyController extends Controller
         $property = (object) $property;
         $organizationId = $tenant->organizationId();
         $projects = DB::table('projects')->where('organization_id', $organizationId)
+            ->where('project_status', '<>', 'archived')
             ->orderBy('name')->get(['id', 'name', 'district', 'taluka', 'village']);
         $buildings = DB::table('project_buildings')->where('organization_id', $organizationId)
             ->where('project_id', $property->project_id)->whereNull('archived_at')->orderBy('building_name')->get(['id', 'building_name', 'building_type']);
