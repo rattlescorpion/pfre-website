@@ -21,7 +21,22 @@ final class OrganizationCsvExportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Schema::dropIfExists('website_audit_events');
         Schema::dropIfExists('contacts');
+        Schema::create('website_audit_events', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->uuid('organization_id');
+            $table->uuid('user_id')->nullable();
+            $table->uuid('membership_id')->nullable();
+            $table->string('action_key');
+            $table->string('entity_type');
+            $table->string('entity_id');
+            $table->string('http_method');
+            $table->string('request_path');
+            $table->integer('status_code');
+            $table->json('metadata')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
         Schema::create('contacts', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('organization_id');
@@ -42,6 +57,7 @@ final class OrganizationCsvExportTest extends TestCase
     protected function tearDown(): void
     {
         Schema::dropIfExists('contacts');
+        Schema::dropIfExists('website_audit_events');
         parent::tearDown();
     }
 
@@ -91,6 +107,9 @@ final class OrganizationCsvExportTest extends TestCase
             $decoded = json_decode($manifest, true, 512, JSON_THROW_ON_ERROR);
             $this->assertSame(1, $decoded['row_counts']['contacts']);
             $this->assertSame('active', $decoded['scope']);
+            $audit = DB::table('website_audit_events')->where('action_key', 'organization.export_downloaded')->first();
+            $this->assertNotNull($audit);
+            $this->assertSame(self::ORG_A, $audit->organization_id);
         } finally {
             @unlink($zipPath);
         }
