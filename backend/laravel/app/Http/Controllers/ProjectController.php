@@ -62,8 +62,9 @@ final class ProjectController extends Controller
         $floorsQuery = DB::getSchemaBuilder()->hasTable('project_floors')
             ? DB::table('project_floors')->where('organization_id', $tenant->organizationId())
             : null;
+        $projectBuildingIds = $buildings->pluck('id')->merge($archivedBuildings->pluck('id'))->unique()->values();
         $floors = $floorsQuery ? (clone $floorsQuery)->whereIn('building_id', $buildings->pluck('id'))->whereNull('archived_at')->orderBy('floor_number')->get() : collect();
-        $archivedFloors = $floorsQuery ? (clone $floorsQuery)->whereNotNull('archived_at')->orderBy('building_id')->orderBy('floor_number')->get() : collect();
+        $archivedFloors = $floorsQuery ? (clone $floorsQuery)->whereIn('building_id', $projectBuildingIds)->whereNotNull('archived_at')->orderBy('building_id')->orderBy('floor_number')->get() : collect();
 
         $configurationsQuery = DB::getSchemaBuilder()->hasTable('project_unit_configurations')
             ? DB::table('project_unit_configurations')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)
