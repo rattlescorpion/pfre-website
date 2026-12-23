@@ -86,13 +86,13 @@ final class ProjectController extends Controller
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Project updated successfully.');
     }
 
-    public function archive(string $projectId, TenantContext $tenant, Request $request): RedirectResponse
+    public function archive(string $projectId, TenantContext $tenant, ?Request $request = null): RedirectResponse
     {
         $exists = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->exists();
         abort_unless($exists, 404);
         DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)
             ->update(['project_status' => 'archived', 'updated_at' => now()]);
-        $this->recordAudit($request, $tenant, $projectId, 'project.archived');
+        $this->recordAudit($request ?? request(), $tenant, $projectId, 'project.archived');
         return redirect()->route('inventory.projects.index')->with('success', 'Project archived. Existing properties and project history are retained.');
     }
 
