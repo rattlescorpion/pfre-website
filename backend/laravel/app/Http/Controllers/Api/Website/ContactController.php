@@ -17,6 +17,7 @@ final class ContactController extends BaseApiController
         $data = $request->validate([
             'prefix' => ['sometimes', 'nullable', 'string', 'max:40'],
             'first_name' => ['required', 'string', 'max:180'],
+            'middle_name' => ['sometimes', 'nullable', 'string', 'max:180'],
             'last_name' => ['sometimes', 'nullable', 'string', 'max:180'],
             'display_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'nickname' => ['sometimes', 'nullable', 'string', 'max:120'],
@@ -62,6 +63,7 @@ final class ContactController extends BaseApiController
         $data = $request->validate([
             'prefix' => ['sometimes', 'nullable', 'string', 'max:40'],
             'first_name' => ['sometimes', 'required', 'string', 'max:180'],
+            'middle_name' => ['sometimes', 'nullable', 'string', 'max:180'],
             'last_name' => ['sometimes', 'nullable', 'string', 'max:180'],
             'display_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'nickname' => ['sometimes', 'nullable', 'string', 'max:120'],
