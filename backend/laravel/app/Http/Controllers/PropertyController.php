@@ -86,8 +86,9 @@ final class PropertyController extends Controller
                 ->where('id', $propertyId)->where('is_deleted', false)->lockForUpdate()->first();
             if ($property === null) return ['status' => 'not_found'];
             $project = DB::table('projects')->where('organization_id', $organizationId)
-                ->where('id', $data['project_id'])->first(['id', 'locality']);
-            if ($project === null) return ['status' => 'invalid', 'field' => 'project_id', 'message' => 'Select a project belonging to your organisation.'];
+                ->where('id', $data['project_id'])->where('project_status', '<>', 'archived')
+                ->lockForUpdate()->first(['id', 'locality']);
+            if ($project === null) return ['status' => 'invalid', 'field' => 'project_id', 'message' => 'Select an active project belonging to your organisation.'];
             $buildingId = $data['building_id'] ?? null;
             $floorId = $data['floor_id'] ?? null;
             $configurationId = $data['unit_configuration_id'] ?? null;
@@ -123,6 +124,7 @@ final class PropertyController extends Controller
     {
         $projects = DB::table('projects')
             ->where('organization_id', $tenant->organizationId())
+            ->where('project_status', '<>', 'archived')
             ->orderBy('name')
             ->get(['id', 'name', 'district', 'taluka', 'village', 'locality', 'city', 'state', 'postal_code', 'full_address']);
 
@@ -165,8 +167,9 @@ final class PropertyController extends Controller
         $propertyId = (string) Str::uuid();
         $outcome = DB::transaction(function () use ($data, $organizationId, $propertyId): array {
             $project = DB::table('projects')->where('organization_id', $organizationId)
-                ->where('id', $data['project_id'])->first(['id', 'locality']);
-            if ($project === null) return ['status' => 'invalid', 'field' => 'project_id', 'message' => 'Select a project belonging to your organisation.'];
+                ->where('id', $data['project_id'])->where('project_status', '<>', 'archived')
+                ->lockForUpdate()->first(['id', 'locality']);
+            if ($project === null) return ['status' => 'invalid', 'field' => 'project_id', 'message' => 'Select an active project belonging to your organisation.'];
             $buildingId = $data['building_id'] ?? null;
             $floorId = $data['floor_id'] ?? null;
             $configurationId = $data['unit_configuration_id'] ?? null;
