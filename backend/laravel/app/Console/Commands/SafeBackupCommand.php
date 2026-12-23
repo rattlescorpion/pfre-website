@@ -16,7 +16,7 @@ final class SafeBackupCommand extends Command
     public function handle(): int
     {
         $operation = (string) $this->argument('operation');
-        if (!in_array($operation, ['run', 'clean'], true)) {
+        if (!in_array($operation, ['run', 'clean', 'monitor'], true)) {
             $this->error('Operation must be run or clean.');
             return self::INVALID;
         }
@@ -36,7 +36,7 @@ final class SafeBackupCommand extends Command
             return self::FAILURE;
         }
 
-        $command = $operation === 'run' ? 'backup:run' : 'backup:clean';
+        $command = match ($operation) { 'run' => 'backup:run', 'clean' => 'backup:clean', 'monitor' => 'backup:monitor' };
         $exitCode = Artisan::call($command);
         $output = trim(Artisan::output());
         if ($output !== '') $this->line($output);
@@ -46,7 +46,7 @@ final class SafeBackupCommand extends Command
             return $exitCode;
         }
 
-        $this->info($operation === 'run' ? 'Encrypted remote backup completed.' : 'Remote backup retention cleanup completed.');
+        $this->info(match ($operation) { 'run' => 'Encrypted remote backup completed.', 'clean' => 'Remote backup retention cleanup completed.', 'monitor' => 'Remote backup health check completed.' });
         return self::SUCCESS;
     }
 }
