@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordEnrollmentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\ContactWorkspaceController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\Hrms\EmployeeController;
@@ -109,19 +110,23 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
             ->middleware('website.permission:crm.update')->name('leads.update');
         Route::delete('/leads/{leadId}', [LeadController::class, 'archive'])->whereUuid('leadId')
             ->middleware('website.permission:crm.delete')->name('leads.archive');
-
         Route::get('/leads/create', [LeadController::class, 'create'])
-            ->middleware('website.permission:crm.create')
-            ->name('leads.create');
+            ->middleware('website.permission:crm.create')->name('leads.create');
         Route::post('/leads', [LeadController::class, 'store'])
-            ->middleware('website.permission:crm.create')
-            ->name('leads.store');
-
+            ->middleware('website.permission:crm.create')->name('leads.store');
         Route::view('/leave-and-license', 'crm.leave-and-license.index')
-            ->middleware('website.permission:crm.view')
-            ->name('leave-and-license.index');
-        Route::view('/leave-and-license/sop', 'crm.leave-and-license.sop')
-            ->name('leave-and-license.sop');
+            ->middleware('website.permission:crm.view')->name('leave-and-license.index');
+        Route::view('/leave-and-license/sop', 'crm.leave-and-license.sop')->name('leave-and-license.sop');
+    });
+
+    Route::prefix('contacts')->name('contacts.')->middleware('website.permission:contacts.view')->group(function () {
+        Route::get('/', [ContactWorkspaceController::class, 'index'])->name('index');
+        Route::get('/create', [ContactWorkspaceController::class, 'create'])->middleware('website.permission:contacts.manage')->name('create');
+        Route::post('/', [ContactWorkspaceController::class, 'store'])->middleware('website.permission:contacts.manage')->name('store');
+        Route::get('/{contactId}', [ContactWorkspaceController::class, 'show'])->name('show');
+        Route::get('/{contactId}/edit', [ContactWorkspaceController::class, 'edit'])->middleware('website.permission:contacts.manage')->name('edit');
+        Route::patch('/{contactId}', [ContactWorkspaceController::class, 'update'])->middleware('website.permission:contacts.manage')->name('update');
+        Route::delete('/{contactId}', [ContactWorkspaceController::class, 'archive'])->middleware('website.permission:contacts.manage')->name('archive');
     });
 
     Route::prefix('inventory')->name('inventory.')->middleware('website.permission:sales.view')->group(function () {
@@ -133,12 +138,8 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
         Route::patch('/projects/{projectId}', [ProjectController::class, 'update'])->middleware('website.permission:sales.manage')->name('projects.update');
         Route::delete('/projects/{projectId}', [ProjectController::class, 'archive'])->middleware('website.permission:sales.manage')->name('projects.archive');
         Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
-        Route::get('/properties/create', [PropertyController::class, 'create'])
-            ->middleware('website.permission:sales.manage')
-            ->name('properties.create');
-        Route::post('/properties', [PropertyController::class, 'store'])
-            ->middleware('website.permission:sales.manage')
-            ->name('properties.store');
+        Route::get('/properties/create', [PropertyController::class, 'create'])->middleware('website.permission:sales.manage')->name('properties.create');
+        Route::post('/properties', [PropertyController::class, 'store'])->middleware('website.permission:sales.manage')->name('properties.store');
         Route::get('/properties/{propertyId}', [PropertyController::class, 'show'])->name('properties.show');
         Route::get('/properties/{propertyId}/edit', [PropertyController::class, 'edit'])->middleware('website.permission:sales.manage')->name('properties.edit');
         Route::patch('/properties/{propertyId}', [PropertyController::class, 'update'])->middleware('website.permission:sales.manage')->name('properties.update');
