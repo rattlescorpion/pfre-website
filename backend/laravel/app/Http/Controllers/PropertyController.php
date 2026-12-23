@@ -39,9 +39,16 @@ final class PropertyController extends Controller
     {
         $property = $properties->find($propertyId);
         abort_if($property === null, 404);
-        $projects = DB::table('projects')->where('organization_id', $tenant->organizationId())
+        $organizationId = $tenant->organizationId();
+        $projects = DB::table('projects')->where('organization_id', $organizationId)
             ->orderBy('name')->get(['id', 'name', 'district', 'taluka', 'village']);
-        return view('properties.edit', compact('property', 'projects'));
+        $buildings = DB::table('project_buildings')->where('organization_id', $organizationId)
+            ->where('project_id', $property->project_id)->orderBy('building_name')->get(['id', 'building_name', 'building_type']);
+        $floors = DB::table('project_floors')->where('organization_id', $organizationId)
+            ->whereIn('building_id', $buildings->pluck('id'))->orderBy('floor_number')->get(['id', 'building_id', 'floor_label']);
+        $configurations = DB::table('project_unit_configurations')->where('organization_id', $organizationId)
+            ->where('project_id', $property->project_id)->orderBy('configuration_name')->get(['id', 'building_id', 'floor_id', 'configuration_name', 'series_label', 'bedroom_count']);
+        return view('properties.edit', compact('property', 'projects', 'buildings', 'floors', 'configurations'));
     }
 
     public function update(Request $request, string $propertyId, TenantContext $tenant): RedirectResponse
