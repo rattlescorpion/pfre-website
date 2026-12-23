@@ -42,7 +42,7 @@ return new class extends Migration
                     ->where('constraint_name', $foreignKey)
                     ->exists();
 
-            if (Schema::hasTable('app_users') && !$foreignKeyExists) {
+            if (DB::connection()->getDriverName() === 'pgsql' && Schema::hasTable('app_users') && !$foreignKeyExists) {
                 Schema::table($tableName, function (Blueprint $table) use ($foreignKey): void {
                     $table->foreign('archived_by_user_id', $foreignKey)
                         ->references('id')->on('app_users')->restrictOnDelete();
