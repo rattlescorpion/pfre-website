@@ -32,6 +32,6 @@ final class BackupSafetyTest extends TestCase
 
     public function test_backup_failure_event_is_not_misconfigured_as_success(): void
     {
-        $this->assertSame(BackupFailed::class, config('backup.backup.events.backup_failed'));
+        $this->assertSame(BackupHasFailed::class, config('backup.backup.events.backup_failed'));
     }
 }
