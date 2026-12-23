@@ -93,7 +93,7 @@
 <input class="pfre-form-control" name="price_max" type="number" min="0" step="1" value="{{ $configuration->price_max }}" placeholder="Price max (INR)">
 <select class="pfre-form-control" name="availability_status">@foreach(['unknown'=>'Unknown','available'=>'Available','limited'=>'Limited','sold_out'=>'Sold out','not_launched'=>'Not launched','on_hold'=>'On hold'] as $key=>$label)<option value="{{ $key }}" @selected($configuration->availability_status===$key)>{{ $label }}</option>@endforeach</select>
 <textarea class="pfre-form-control" name="notes" rows="2" placeholder="Notes">{{ $configuration->notes }}</textarea>
-<button class="pfre-btn-secondary" type="submit">Save configuration</button></form></details></td></tr>@empty<tr><td class="px-3 py-4 text-gray-500" colspan="5">No unit configurations recorded.</td></tr>@endforelse</tbody></table></div>
+<button class="pfre-btn-secondary" type="submit">Save configuration</button></form></details></td></tr>@empty<tr><td class="px-3 py-4 text-gray-500" colspan="6">No unit configurations recorded.</td></tr>@endforelse</tbody></table></div>
     </section>
     <section class="pfre-card p-5 sm:p-6">
         <h2 class="font-bold text-gray-900 dark:text-white">Project audit timeline</h2>
