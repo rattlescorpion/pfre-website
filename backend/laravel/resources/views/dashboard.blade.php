@@ -50,4 +50,25 @@
         </div>
     </section>
 </div>
+
+@php
+    $tenantContext = request()->attributes->get('website_tenant', []);
+    $tenantRoles = is_array($tenantContext) && is_array($tenantContext['role_keys'] ?? null) ? $tenantContext['role_keys'] : [];
+    $canExportOrganization = in_array('owner', $tenantRoles, true) || in_array('super_admin', $tenantRoles, true);
+@endphp
+@if ($canExportOrganization)
+    <section class="pfre-card space-y-4 p-5" aria-labelledby="organization-export-title">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400">Data portability</p>
+            <h2 id="organization-export-title" class="mt-2 text-lg font-bold text-gray-900 dark:text-white">Organization data export</h2>
+            <p class="mt-1 max-w-3xl text-sm leading-6 text-gray-600 dark:text-gray-300">Download a tenant-scoped ZIP containing separate UTF-8 CSV files and a manifest. Sensitive identity and authentication fields are excluded.</p>
+        </div>
+        <div class="flex flex-col gap-3 sm:flex-row">
+            <a href="{{ url('/api/website/v1/export.zip?scope=active') }}" class="pfre-btn-primary inline-flex min-h-11 items-center justify-center">Export active records</a>
+            <a href="{{ url('/api/website/v1/export.zip?scope=all') }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700">Export all records</a>
+        </div>
+        <p class="text-xs text-gray-500 dark:text-gray-400">Exports are limited to 3 requests per minute. Keep downloaded archives in a secure location.</p>
+    </section>
+@endif
+
 @endsection
