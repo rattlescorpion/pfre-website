@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Artisan;
 
 final class SafeBackupCommand extends Command
 {
-    protected $signature = 'pfre:backup:safe {operation=run : run or clean}';
+    protected $signature = 'pfre:backup:safe {operation=run : run, clean or monitor}';
 
     protected $description = 'Run encrypted backups or retention cleanup only when durable remote storage is configured.';
 
