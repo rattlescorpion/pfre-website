@@ -50,11 +50,11 @@ final class PropertyController extends Controller
         $projects = DB::table('projects')->where('organization_id', $organizationId)
             ->orderBy('name')->get(['id', 'name', 'district', 'taluka', 'village']);
         $buildings = DB::table('project_buildings')->where('organization_id', $organizationId)
-            ->where('project_id', $property->project_id)->orderBy('building_name')->get(['id', 'building_name', 'building_type']);
+            ->where('project_id', $property->project_id)->whereNull('archived_at')->orderBy('building_name')->get(['id', 'building_name', 'building_type']);
         $floors = DB::table('project_floors')->where('organization_id', $organizationId)
-            ->whereIn('building_id', $buildings->pluck('id'))->orderBy('floor_number')->get(['id', 'building_id', 'floor_label']);
+            ->whereIn('building_id', $buildings->pluck('id'))->whereNull('project_floors.archived_at')->orderBy('floor_number')->get(['id', 'building_id', 'floor_label']);
         $configurations = DB::table('project_unit_configurations')->where('organization_id', $organizationId)
-            ->where('project_id', $property->project_id)->orderBy('configuration_name')->get(['id', 'building_id', 'floor_id', 'configuration_name', 'series_label', 'bedroom_count']);
+            ->where('project_id', $property->project_id)->whereNull('archived_at')->orderBy('configuration_name')->get(['id', 'building_id', 'floor_id', 'configuration_name', 'series_label', 'bedroom_count']);
         return view('properties.edit', compact('property', 'projects', 'buildings', 'floors', 'configurations'));
     }
 
@@ -123,7 +123,7 @@ final class PropertyController extends Controller
             ->get(['id', 'name', 'district', 'taluka', 'village', 'locality', 'city', 'state', 'postal_code', 'full_address']);
 
         $buildings = DB::table('project_buildings')
-            ->where('organization_id', $tenant->organizationId())
+            ->where('organization_id', $tenant->organizationId())->whereNull('archived_at')
             ->orderBy('building_name')
             ->get(['id', 'project_id', 'building_name', 'building_type', 'parent_building_id']);
         $floors = DB::table('project_floors')
@@ -132,10 +132,11 @@ final class PropertyController extends Controller
                     ->where('project_buildings.organization_id', '=', $tenant->organizationId());
             })
             ->where('project_floors.organization_id', $tenant->organizationId())
+            ->whereNull('project_floors.archived_at')->whereNull('project_buildings.archived_at')
             ->orderBy('project_floors.floor_number')
             ->get(['project_floors.id', 'project_floors.building_id', 'project_floors.floor_label', 'project_floors.floor_number']);
         $configurations = DB::table('project_unit_configurations')
-            ->where('organization_id', $tenant->organizationId())
+            ->where('organization_id', $tenant->organizationId())->whereNull('archived_at')
             ->orderBy('configuration_name')
             ->get(['id', 'project_id', 'building_id', 'floor_id', 'configuration_name', 'series_label', 'bedroom_count', 'configuration_code']);
 
