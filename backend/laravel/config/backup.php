@@ -171,53 +171,21 @@ return [
         ],
 
         'notifications' => [
-
-            /*
-             * This class will be used to send all notifications.
-             */
-            'handler' => Spatie\Backup\Notifications\Notification::class,
-
-            /*
-             * Here you can specify the ways you want to be notified when certain
-             * events take place. Possible values are: 'log', 'mail', 'slack'.
-             *
-             * Slack requires the installation of the maknz/slack package.
-             */
-            'channels' => ['log'],
-
-            /*
-             * Here you can specify how emails should be sent.
-             */
+            'notifications' => [
+                Spatie\\Backup\\Notifications\\Notifications\\BackupHasFailedNotification::class => ['mail'],
+                Spatie\\Backup\\Notifications\\Notifications\\UnhealthyBackupWasFoundNotification::class => ['mail'],
+                Spatie\\Backup\\Notifications\\Notifications\\CleanupHasFailedNotification::class => ['mail'],
+            ],
+            'notifiable' => Spatie\\Backup\\Notifications\\Notifiable::class,
             'mail' => [
-                'to' => env('BACKUP_NOTIFICATION_EMAIL'),
-                'from' => env('MAIL_FROM_ADDRESS'),
-            ],
-
-            /*
-             * Here you can specify how messages should be sent to Slack.
-             */
-            'slack' => [
-                'webhook_url' => env('BACKUP_SLACK_WEBHOOK'),
-                'channel' => env('BACKUP_SLACK_CHANNEL'),
-                'username' => env('BACKUP_SLACK_USERNAME'),
-                'icon' => env('BACKUP_SLACK_ICON'),
+                'to' => env('BACKUP_NOTIFICATION_EMAIL', 'propertyfinderre@gmail.com'),
+                'from' => [
+                    'address' => env('MAIL_FROM_ADDRESS'),
+                    'name' => env('MAIL_FROM_NAME', 'PFRE Omni 360'),
+                ],
             ],
         ],
 
-        /*
-         * Here you can specify which events should be fired.
-         */
-        'events' => [
-
-            /*
-             * The event that will fire when a backup fails.
-             */
-            'backup_failed' => Spatie\Backup\Events\BackupHasFailed::class,
-
-            /*
-             * The event that will fire when a backup succeeds.
-             */
-            'backup_successful' => Spatie\Backup\Events\BackupWasSuccessful::class,
-        ],
+        'log_channel' => env('BACKUP_LOG_CHANNEL', 'stderr'),
     ],
 ];
