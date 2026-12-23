@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\PasswordEnrollmentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\Hrms\EmployeeController;
 use App\Http\Middleware\ResolveWebsiteTenant;
 
@@ -124,6 +125,13 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
     });
 
     Route::prefix('inventory')->name('inventory.')->middleware('website.permission:sales.view')->group(function () {
+        Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+        Route::get('/projects/create', [ProjectController::class, 'create'])->middleware('website.permission:sales.manage')->name('projects.create');
+        Route::post('/projects', [ProjectController::class, 'store'])->middleware('website.permission:sales.manage')->name('projects.store');
+        Route::get('/projects/{projectId}', [ProjectController::class, 'show'])->name('projects.show');
+        Route::get('/projects/{projectId}/edit', [ProjectController::class, 'edit'])->middleware('website.permission:sales.manage')->name('projects.edit');
+        Route::patch('/projects/{projectId}', [ProjectController::class, 'update'])->middleware('website.permission:sales.manage')->name('projects.update');
+        Route::delete('/projects/{projectId}', [ProjectController::class, 'archive'])->middleware('website.permission:sales.manage')->name('projects.archive');
         Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/create', [PropertyController::class, 'create'])
             ->middleware('website.permission:sales.manage')
@@ -131,6 +139,10 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
         Route::post('/properties', [PropertyController::class, 'store'])
             ->middleware('website.permission:sales.manage')
             ->name('properties.store');
+        Route::get('/properties/{propertyId}', [PropertyController::class, 'show'])->name('properties.show');
+        Route::get('/properties/{propertyId}/edit', [PropertyController::class, 'edit'])->middleware('website.permission:sales.manage')->name('properties.edit');
+        Route::patch('/properties/{propertyId}', [PropertyController::class, 'update'])->middleware('website.permission:sales.manage')->name('properties.update');
+        Route::delete('/properties/{propertyId}', [PropertyController::class, 'archive'])->middleware('website.permission:sales.manage')->name('properties.archive');
     });
 
     Route::prefix('hr')->name('hr.')->middleware('website.permission:employees.view')->group(function () {
