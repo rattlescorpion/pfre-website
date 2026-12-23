@@ -106,12 +106,12 @@ final class PropertyController extends Controller
         return redirect()->route('inventory.properties.show',$propertyId)->with('success','Property updated successfully.');
     }
 
-    public function archive(Request $request, string $propertyId, TenantContext $tenant): RedirectResponse
+    public function archive(string $propertyId, TenantContext $tenant, ?Request $request = null): RedirectResponse
     {
         $updated = DB::table('properties')->where('organization_id',$tenant->organizationId())->where('id',$propertyId)->where('is_deleted',false)
             ->update(['is_deleted'=>true,'deleted_at'=>now(),'updated_at'=>now()]);
         abort_if($updated===0,404);
-        $this->recordTimeline($request, $tenant, $propertyId, 'property_archived', 'Property archived');
+        $this->recordTimeline($request ?? request(), $tenant, $propertyId, 'property_archived', 'Property archived');
         return redirect()->route('inventory.properties.index')->with('success','Property archived. Its history is retained.');
     }
 
