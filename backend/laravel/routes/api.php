@@ -175,4 +175,7 @@ Route::prefix('website/v1')
                 ->whereNumber('linkId')
                 ->name('api.website.ownership.destroy');
         });
+        Route::get('/export.zip', [OrganizationCsvExportController::class, 'download'])
+            ->middleware('throttle:3,1')
+            ->name('api.website.organization.export');
     });
