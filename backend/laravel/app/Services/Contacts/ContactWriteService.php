@@ -130,9 +130,9 @@ final class ContactWriteService
             }
 
             if (array_key_exists('first_name', $changes) || array_key_exists('middle_name', $changes) || array_key_exists('last_name', $changes) || (array_key_exists('display_name', $changes) && trim((string) $changes['display_name']) === '')) {
-                $first = $changes['first_name'] ?? $current->first_name;
-                $middle = $changes['middle_name'] ?? ($current->middle_name ?? null);
-                $last = $changes['last_name'] ?? $current->last_name;
+                $first = array_key_exists('first_name', $changes) ? $changes['first_name'] : $current->first_name;
+                $middle = array_key_exists('middle_name', $changes) ? $changes['middle_name'] : ($current->middle_name ?? null);
+                $last = array_key_exists('last_name', $changes) ? $changes['last_name'] : $current->last_name;
                 if (!array_key_exists('display_name', $changes) || trim((string) ($changes['display_name'] ?? '')) === '') {
                     $changes['display_name'] = trim(implode(' ', array_filter([$first, $middle, $last], static fn ($part): bool => $part !== null && trim((string) $part) !== '')));
                 }
@@ -147,9 +147,9 @@ final class ContactWriteService
 
             if (array_key_exists('first_name', $data) || array_key_exists('middle_name', $data) || array_key_exists('last_name', $data)) {
                 $this->syncNameParts($organizationId, $contactId, [
-                    'first' => (string) ($changes['first_name'] ?? $current->first_name),
-                    'middle' => (string) ($changes['middle_name'] ?? ($current->middle_name ?? '')),
-                    'last' => (string) ($changes['last_name'] ?? ($current->last_name ?? '')),
+                    'first' => (string) (array_key_exists('first_name', $changes) ? $changes['first_name'] : $current->first_name),
+                    'middle' => (string) (array_key_exists('middle_name', $changes) ? ($changes['middle_name'] ?? '') : ($current->middle_name ?? '')),
+                    'last' => (string) (array_key_exists('last_name', $changes) ? ($changes['last_name'] ?? '') : ($current->last_name ?? '')),
                 ]);
             }
 
