@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Website\CrmLeadController;
 use App\Http\Controllers\Api\Website\ContactController;
 use App\Http\Controllers\Api\Website\CrmNotificationController;
 use App\Http\Controllers\Api\Website\LeaveLicenseController;
+use App\Http\Controllers\Api\Website\OrganizationCsvExportController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
