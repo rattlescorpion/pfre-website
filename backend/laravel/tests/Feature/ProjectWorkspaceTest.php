@@ -78,7 +78,7 @@ final class ProjectWorkspaceTest extends TestCase
                 'locality' => 'Malad West',
                 'district' => 'Mumbai Suburban',
                 'created_at' => $now,
-                'updated_at' => $now,
+                'updated_at' => $now->copy()->addSeconds($i),
             ];
         }
         $rows[] = [
