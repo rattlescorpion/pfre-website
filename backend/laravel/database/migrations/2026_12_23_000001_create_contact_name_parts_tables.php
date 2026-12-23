@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Illuminate\\Database\\Migrations\\Migration;
-use Illuminate\\Database\\Schema\\Blueprint;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -80,7 +80,7 @@ return new class extends Migration
     private function writeParts(string $organizationId, string $contactId, array $fields): void
     {
         foreach ($fields as $partType => $value) {
-            $tokens = preg_split('/\\s+/u', trim($value), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $tokens = preg_split('/\s+/u', trim($value), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
             foreach ($tokens as $index => $token) {
                 DB::table('names')->insertOrIgnore([
