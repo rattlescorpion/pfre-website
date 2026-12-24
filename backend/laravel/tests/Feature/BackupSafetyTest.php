@@ -44,6 +44,28 @@ final class BackupSafetyTest extends TestCase
         $this->assertContains(storage_path('app/backup-temp'), config('backup.backup.source.files.exclude'));
     }
 
+    public function test_backup_archive_excludes_runtime_secrets_but_preserves_private_user_documents(): void
+    {
+        $excluded = config('backup.backup.source.files.exclude');
+
+        foreach ([
+            base_path('.env'),
+            base_path('vendor'),
+            base_path('node_modules'),
+            base_path('.git'),
+            base_path('storage/logs'),
+            base_path('storage/framework/cache'),
+            base_path('storage/framework/sessions'),
+            base_path('storage/framework/views'),
+        ] as $sensitivePath) {
+            $this->assertContains($sensitivePath, $excluded);
+        }
+
+        $this->assertNotContains(storage_path('app'), $excluded);
+        $this->assertNotContains(storage_path('app/private'), $excluded);
+        $this->assertSame(['pgsql'], config('backup.backup.source.databases'));
+    }
+
     public function test_backup_schedule_is_disabled_until_explicitly_enabled(): void
     {
         $schedule = new \Illuminate\Console\Scheduling\Schedule(config('app.timezone'));
