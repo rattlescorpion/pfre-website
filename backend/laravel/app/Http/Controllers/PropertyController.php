@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Auth\WebsiteTenantPrincipal;
 use App\Repositories\Neon\PropertyRepository;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -37,17 +38,49 @@ final class PropertyController extends Controller
         ]);
     }
 
-    public function show(string $propertyId, PropertyRepository $properties, TenantContext $tenant): View
+    public function show(string $propertyId, PropertyRepository $properties, TenantContext $tenant, Request $request): View
     {
         $property = $properties->find($propertyId);
         abort_if($property === null, 404);
         $property = (object) $property;
+        $organizationId = $tenant->organizationId();
+        $principal = $request->user();
+        $canViewContacts = $principal instanceof WebsiteTenantPrincipal && $principal->hasPermission('contacts.view');
+        $canManageOwnership = $canViewContacts && $principal->hasPermission('sales.manage') && $principal->hasPermission('contacts.manage');
+        $canManageMeasurements = $principal instanceof WebsiteTenantPrincipal && $principal->hasPermission('sales.manage');
+
         $timeline = DB::getSchemaBuilder()->hasTable('property_timeline_events')
-            ? DB::table('property_timeline_events')->where('organization_id', $tenant->organizationId())
+            ? DB::table('property_timeline_events')->where('organization_id', $organizationId)
                 ->where('property_id', $propertyId)->where('visibility', 'internal')
                 ->orderByDesc('occurred_at')->limit(100)->get(['event_type', 'title', 'description', 'occurred_at', 'created_by'])
             : collect();
-        return view('properties.show', compact('property', 'timeline'));
+        $measurements = DB::getSchemaBuilder()->hasTable('property_area_measurements')
+            ? DB::table('property_area_measurements')->where('organization_id', $organizationId)
+                ->where('property_id', $propertyId)
+                ->orderByDesc('measured_on')->orderByDesc('created_at')->orderByDesc('id')->limit(250)->get()
+            : collect();
+
+        $ownershipLinks = collect();
+        $contactOptions = collect();
+        if ($canViewContacts && DB::getSchemaBuilder()->hasTable('property_contact_links') && DB::getSchemaBuilder()->hasTable('contacts')) {
+            $ownershipLinks = DB::table('property_contact_links as l')
+                ->leftJoin('contacts as c', function ($join): void {
+                    $join->on('c.id', '=', 'l.contact_id')->on('c.organization_id', '=', 'l.organization_id');
+                })
+                ->where('l.organization_id', $organizationId)->where('l.property_id', $propertyId)
+                ->whereNull('l.deleted_at')->orderByDesc('l.is_primary')->orderBy('c.display_name')
+                ->get(['l.id', 'l.contact_id', 'l.relationship_type', 'l.ownership_percentage', 'l.is_primary',
+                    'l.valid_from', 'l.valid_to', 'l.verification_status', 'l.source_reference', 'l.notes',
+                    'c.display_name', 'c.primary_phone', 'c.email', 'c.deleted_at as contact_deleted_at']);
+            $contactOptions = DB::table('contacts')->where('organization_id', $organizationId)
+                ->whereNull('deleted_at')->orderBy('display_name')
+                ->get(['id', 'display_name', 'primary_phone', 'email']);
+        }
+
+        return view('properties.show', compact(
+            'property', 'timeline', 'measurements', 'ownershipLinks', 'contactOptions',
+            'canViewContacts', 'canManageOwnership', 'canManageMeasurements'
+        ));
     }
 
     public function edit(string $propertyId, PropertyRepository $properties, TenantContext $tenant): View
