@@ -584,17 +584,20 @@ class Kernel extends ConsoleKernel
         // Cleanup old backups (keep 7 days)
         $schedule->command('pfre:backup:safe clean')
             ->dailyAt('01:30')
-            ->withoutOverlapping();
+            ->withoutOverlapping()
+            ->when(static fn (): bool => (bool) config('backup.scheduler_enabled', false));
 
         // Verify that the remote backup destination is reachable and recent.
         $schedule->command('pfre:backup:safe monitor')
             ->dailyAt('10:00')
-            ->withoutOverlapping();
+            ->withoutOverlapping()
+            ->when(static fn (): bool => (bool) config('backup.scheduler_enabled', false));
 
         // SSL certificate expiry check
         $schedule->command('pfre:system:ssl-expiry-check')
             ->weeklyOn(1, '08:00')
-            ->withoutOverlapping();
+            ->withoutOverlapping()
+            ->when(static fn (): bool => (bool) config('backup.scheduler_enabled', false));
 
         // =====================================================================
         // CLUSTER 18 — POSSESSION & HANDOVER
