@@ -9,10 +9,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Some existing Preview installations contain these BIGINT primary keys
-     * without PostgreSQL identity/sequence defaults. The application uses
-     * insertGetId(), so make the existing tables sequence-backed without
-     * changing or deleting any history rows.
+     * Some installations may contain BIGINT primary keys without either a
+     * PostgreSQL identity definition or a sequence-backed default. Laravel's
+     * insertGetId() needs one of those generators. Preserve existing rows.
      */
     public function up(): void
     {
@@ -26,12 +25,15 @@ return new class extends Migration
             }
 
             $column = DB::selectOne(
-                "SELECT column_default FROM information_schema.columns
+                "SELECT column_default, is_identity
+                 FROM information_schema.columns
                  WHERE table_schema = current_schema() AND table_name = ? AND column_name = 'id'",
                 [$table]
             );
 
-            if (($column->column_default ?? null) !== null) {
+            // Identity columns already have an owned sequence even though
+            // information_schema.column_default is NULL for them.
+            if (($column->is_identity ?? 'NO') === 'YES' || ($column->column_default ?? null) !== null) {
                 continue;
             }
 
