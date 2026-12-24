@@ -61,6 +61,49 @@ final class ProjectWorkspaceTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_project_inventory_uses_stable_tenant_scoped_pagination(): void
+    {
+        $now = now();
+        $rows = [];
+        for ($i = 1; $i <= 31; $i++) {
+            $rows[] = [
+                'id' => 'project-page-'.$i,
+                'organization_id' => self::ORG_A,
+                'name' => 'Project '.$i,
+                'project_type' => 'residential',
+                'property_types' => '{}',
+                'project_status' => 'ready',
+                'developer_name' => 'PFRE Test Developer',
+                'project_rera_id' => null,
+                'locality' => 'Malad West',
+                'district' => 'Mumbai Suburban',
+                'created_at' => $now,
+                'updated_at' => $now->copy()->addSeconds($i),
+            ];
+        }
+        DB::table('projects')->insert($rows);
+        DB::table('projects')->insert([
+            'id' => 'foreign-project',
+            'organization_id' => self::ORG_B,
+            'name' => 'Foreign tenant project',
+            'project_type' => 'residential',
+            'property_types' => '{}',
+            'project_status' => 'ready',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $request = Request::create('/inventory/projects?search=PFRE&status=ready');
+        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+        $view = app(ProjectController::class)->index($request, new TenantContext($request));
+        $page = $view->getData()['projects'];
+
+        $this->assertSame(31, $page->total());
+        $this->assertCount(25, $page->items());
+        $this->assertSame(1, $page->currentPage());
+        $this->assertSame('Project 31', $page->items()[0]->name);
+    }
+
     public function test_project_creation_is_scoped_to_the_active_organization(): void
     {
         $request = Request::create('/inventory/projects', 'POST', [

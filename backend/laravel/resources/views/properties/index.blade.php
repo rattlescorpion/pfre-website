@@ -6,10 +6,34 @@
     <x-page-header eyebrow="Inventory" title="Property Inventory" description="View and manage property listings in your workspace.">
         <a href="{{ route('inventory.properties.create') }}" class="pfre-btn-primary">Add Property</a>
     </x-page-header>
-    <section class="pfre-card">
+    <section class="pfre-card p-4">
+        <form method="GET" action="{{ route('inventory.properties.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_180px_180px_190px_auto]">
+            <input name="search" value="{{ $filters['search'] }}" type="search" maxlength="120" placeholder="Search property, project, address or locality" class="pfre-form-control">
+            <select name="intent" class="pfre-form-control">
+                <option value="">All intents</option>
+                @foreach(['buy'=>'Sale','rent'=>'Rent','commercial'=>'Commercial','lease'=>'Lease'] as $key=>$label)
+                    <option value="{{ $key }}" @selected($filters['intent'] === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <select name="type" class="pfre-form-control">
+                <option value="">All property types</option>
+                @foreach(['flat_apartment'=>'Flat / Apartment','shop'=>'Shop','office'=>'Office','plot'=>'Plot','villa'=>'Villa'] as $key=>$label)
+                    <option value="{{ $key }}" @selected($filters['type'] === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <select name="publication_status" class="pfre-form-control">
+                <option value="">All publication states</option>
+                @foreach(['draft'=>'Draft','published'=>'Published','unpublished'=>'Unpublished'] as $key=>$label)
+                    <option value="{{ $key }}" @selected($filters['publication_status'] === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <div class="flex gap-2"><button class="pfre-btn-primary" type="submit">Apply</button><a class="pfre-btn-secondary" href="{{ route('inventory.properties.index') }}">Clear</a></div>
+        </form>
+    </section>
+    <section class="pfre-card overflow-hidden">
         <div class="pfre-card-header">
             <h2 class="text-base font-semibold text-gray-900 dark:text-white">All properties</h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $properties->count() }} records in this view</p>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $properties->total() }} records found · page {{ $properties->currentPage() }} of {{ $properties->lastPage() }}</p>
         </div>
         <div class="overflow-x-auto">
             <table class="pfre-table">
@@ -30,6 +54,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="border-t border-gray-100 px-5 py-4 dark:border-gray-700">{{ $properties->links() }}</div>
     </section>
 </div>
 @endsection

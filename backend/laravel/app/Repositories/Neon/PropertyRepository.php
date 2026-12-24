@@ -36,4 +36,44 @@ final class PropertyRepository extends TenantScopedReadRepository
                 DB::raw("(SELECT pr.full_address FROM projects pr WHERE pr.id = properties.project_id AND pr.organization_id = properties.organization_id LIMIT 1) AS project_full_address"),
             ]);
     }
+ 
+    /**
+     * Tenant-scoped property inventory search with stable pagination.
+     *
+     * @param array{search?: string, intent?: string, type?: string, publication_status?: string} $filters
+     */
+    public function searchForWorkspace(array $filters = [], int $perPage = 25)
+    {
+        $perPage = max(1, min(100, $perPage));
+        $query = $this->query();
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $like = '%'.mb_strtolower($search).'%';
+            $query->where(function (Builder $where) use ($like): void {
+                $where->whereRaw('LOWER(properties.title) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(properties.locality) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(properties.address) LIKE ?', [$like])
+                    ->orWhereExists(function (Builder $project) use ($like): void {
+                        $project->selectRaw('1')->from('projects')
+                            ->whereColumn('projects.id', 'properties.project_id')
+                            ->whereColumn('projects.organization_id', 'properties.organization_id')
+                            ->whereRaw('LOWER(projects.name) LIKE ?', [$like]);
+                    });
+            });
+        }
+
+        foreach (['intent' => 'intent', 'type' => 'property_type', 'publication_status' => 'publication_status'] as $filter => $column) {
+            $value = trim((string) ($filters[$filter] ?? ''));
+            if ($value !== '') {
+                $query->where('properties.'.$column, $value);
+            }
+        }
+
+        return $query->orderByDesc('properties.updated_at')
+            ->orderBy('properties.id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
 }

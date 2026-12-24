@@ -14,10 +14,16 @@ use Illuminate\View\View;
 
 final class PropertyController extends Controller
 {
-    public function index(PropertyRepository $properties): View
+    public function index(Request $request, PropertyRepository $properties): View
     {
-        $rows = $properties->list(200);
-        $list = $rows->map(static function ($property): object {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:120'],
+            'intent' => ['nullable', 'in:buy,rent,commercial,lease'],
+            'type' => ['nullable', 'in:flat_apartment,shop,office,plot,villa'],
+            'publication_status' => ['nullable', 'in:draft,published,unpublished'],
+        ]);
+        $propertiesPage = $properties->searchForWorkspace($filters, 25);
+        $propertiesPage->getCollection()->transform(static function ($property): object {
             $property->name = $property->title;
             $property->type = $property->property_type;
             $property->price = $property->price_display;
@@ -25,7 +31,10 @@ final class PropertyController extends Controller
             return $property;
         });
 
-        return view('properties.index', ['properties' => $list]);
+        return view('properties.index', [
+            'properties' => $propertiesPage,
+            'filters' => array_merge(['search' => '', 'intent' => '', 'type' => '', 'publication_status' => ''], $filters),
+        ]);
     }
 
     public function show(string $propertyId, PropertyRepository $properties, TenantContext $tenant): View
