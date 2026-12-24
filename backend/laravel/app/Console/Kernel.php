@@ -575,6 +575,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('horizon:snapshot')
             ->everyFiveMinutes();
 
+        // Keep backup operations dormant until the private S3 destination and runner are verified.
         // Application backup (DB + storage)
         $schedule->command('pfre:backup:safe run')
             ->dailyAt('01:00')
