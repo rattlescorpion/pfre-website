@@ -61,6 +61,7 @@ final class ProjectWorkspaceTest extends TestCase
             $table->string('legal_name');
             $table->string('trade_name')->nullable();
             $table->timestamp('deleted_at')->nullable();
+            $table->timestamps();
         });
         Schema::dropIfExists('project_company_links');
         Schema::create('project_company_links', function (Blueprint $table): void {
