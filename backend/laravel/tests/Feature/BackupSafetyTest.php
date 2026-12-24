@@ -60,12 +60,12 @@ final class BackupSafetyTest extends TestCase
 
         config(['backup.scheduler_enabled' => false]);
         foreach ($backupEvents as $event) {
-            $this->assertFalse($event->filtersPass());
+            $this->assertFalse($event->filtersPass(app()));
         }
 
         config(['backup.scheduler_enabled' => true]);
         foreach ($backupEvents as $event) {
-            $this->assertTrue($event->filtersPass());
+            $this->assertTrue($event->filtersPass(app()));
         }
     }
 }
