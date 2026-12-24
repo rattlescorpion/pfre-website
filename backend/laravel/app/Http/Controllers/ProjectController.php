@@ -100,12 +100,50 @@ final class ProjectController extends Controller
 
     public function archive(string $projectId, TenantContext $tenant, ?Request $request = null): RedirectResponse
     {
-        $exists = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->exists();
-        abort_unless($exists, 404);
-        DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)
-            ->update(['project_status' => 'archived', 'updated_at' => now()]);
+        $outcome = DB::transaction(function () use ($projectId, $tenant): string {
+            $project = DB::table('projects')
+                ->where('organization_id', $tenant->organizationId())
+                ->where('id', $projectId)
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if ($project === null) {
+                return 'not_found';
+            }
+
+            // Serialize project archival with property creation/update, which also
+            // locks the parent project before validating its active state.
+            $hasActiveProperties = DB::table('properties')
+                ->where('organization_id', $tenant->organizationId())
+                ->where('project_id', $projectId)
+                ->where('is_deleted', false)
+                ->exists();
+
+            if ($hasActiveProperties) {
+                return 'active_properties';
+            }
+
+            DB::table('projects')
+                ->where('organization_id', $tenant->organizationId())
+                ->where('id', $projectId)
+                ->update(['project_status' => 'archived', 'updated_at' => now()]);
+
+            return 'archived';
+        });
+
+        if ($outcome === 'not_found') {
+            abort(404);
+        }
+
+        if ($outcome === 'active_properties') {
+            return back()->withErrors([
+                'project' => 'Archive or reassign all active properties before archiving this project. No property records were changed.',
+            ])->withInput();
+        }
+
         $this->recordAudit($request ?? request(), $tenant, $projectId, 'project.archived');
-        return redirect()->route('inventory.projects.index')->with('success', 'Project archived. Existing properties and project history are retained.');
+
+        return redirect()->route('inventory.projects.index')->with('success', 'Project archived. Its history is retained.');
     }
 
 

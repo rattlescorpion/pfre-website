@@ -53,10 +53,19 @@ final class ProjectWorkspaceTest extends TestCase
             $table->string('village')->nullable();
             $table->timestamps();
         });
+
+        Schema::dropIfExists('properties');
+        Schema::create('properties', function (Blueprint $table): void {
+            $table->string('id')->primary();
+            $table->uuid('organization_id');
+            $table->string('project_id');
+            $table->boolean('is_deleted')->default(false);
+        });
     }
 
     protected function tearDown(): void
     {
+        Schema::dropIfExists('properties');
         Schema::dropIfExists('projects');
         parent::tearDown();
     }
@@ -145,6 +154,50 @@ final class ProjectWorkspaceTest extends TestCase
         $this->assertSame(302, $response->getStatusCode());
         $this->assertSame(1, DB::table('projects')->count());
         $this->assertSame('archived', DB::table('projects')->where('id', 'project-a')->value('project_status'));
+    }
+
+    public function test_project_archive_is_blocked_while_active_properties_are_linked(): void
+    {
+        DB::table('projects')->insert([
+            'id' => 'project-with-property', 'organization_id' => self::ORG_A,
+            'name' => 'Active Project', 'project_type' => 'residential',
+            'property_types' => '{}', 'project_status' => 'ready',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('properties')->insert([
+            'id' => 'active-property', 'organization_id' => self::ORG_A,
+            'project_id' => 'project-with-property', 'is_deleted' => false,
+        ]);
+        $request = Request::create('/inventory/projects/project-with-property', 'DELETE');
+        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+
+        $response = app(ProjectController::class)->archive('project-with-property', new TenantContext($request));
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame('ready', DB::table('projects')->where('id', 'project-with-property')->value('project_status'));
+        $this->assertSame(1, DB::table('properties')->where('id', 'active-property')->where('is_deleted', false)->count());
+    }
+
+    public function test_project_archive_is_allowed_when_only_deleted_properties_remain(): void
+    {
+        DB::table('projects')->insert([
+            'id' => 'project-with-deleted-property', 'organization_id' => self::ORG_A,
+            'name' => 'Archived Property Project', 'project_type' => 'residential',
+            'property_types' => '{}', 'project_status' => 'ready',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('properties')->insert([
+            'id' => 'deleted-property', 'organization_id' => self::ORG_A,
+            'project_id' => 'project-with-deleted-property', 'is_deleted' => true,
+        ]);
+        $request = Request::create('/inventory/projects/project-with-deleted-property', 'DELETE');
+        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+
+        $response = app(ProjectController::class)->archive('project-with-deleted-property', new TenantContext($request));
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame('archived', DB::table('projects')->where('id', 'project-with-deleted-property')->value('project_status'));
+        $this->assertSame(1, DB::table('properties')->where('id', 'deleted-property')->count());
     }
 
     public function test_project_archive_cannot_change_another_organizations_record(): void

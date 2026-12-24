@@ -262,6 +262,6 @@ final class PropertyStoreTest extends TestCase
 
         $this->assertSame(302, $response->getStatusCode());
         $this->assertSame(0, DB::table('properties')->count());
-        $this->assertSame('Select a project belonging to your organisation.', session('errors')->first('project_id'));
+        $this->assertSame('Select an active project belonging to your organisation.', session('errors')->first('project_id'));
     }
 }
