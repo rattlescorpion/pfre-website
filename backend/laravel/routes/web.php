@@ -137,6 +137,8 @@ Route::middleware(ResolveWebsiteTenant::class)->group(function () {
         Route::get('/projects/{projectId}/edit', [ProjectController::class, 'edit'])->middleware('website.permission:sales.manage')->name('projects.edit');
         Route::patch('/projects/{projectId}', [ProjectController::class, 'update'])->middleware('website.permission:sales.manage')->name('projects.update');
         Route::delete('/projects/{projectId}', [ProjectController::class, 'archive'])->middleware('website.permission:sales.manage')->name('projects.archive');
+        Route::post('/projects/{projectId}/companies', [ProjectController::class, 'storeCompanyLink'])->middleware('website.permission:sales.manage')->name('projects.companies.store');
+        Route::delete('/projects/{projectId}/companies/{linkId}', [ProjectController::class, 'archiveCompanyLink'])->whereNumber('linkId')->middleware('website.permission:sales.manage')->name('projects.companies.archive');
         Route::post('/projects/{projectId}/buildings', [ProjectController::class, 'storeBuilding'])->middleware('website.permission:sales.manage')->name('projects.buildings.store');
         Route::post('/projects/{projectId}/buildings/{buildingId}/floors', [ProjectController::class, 'storeFloor'])->whereNumber('buildingId')->middleware('website.permission:sales.manage')->name('projects.floors.store');
         Route::post('/projects/{projectId}/unit-configurations', [ProjectController::class, 'storeUnitConfiguration'])->middleware('website.permission:sales.manage')->name('projects.unit-configurations.store');
