@@ -43,4 +43,21 @@ final class BackupSafetyTest extends TestCase
         $this->assertNotContains(storage_path('app'), config('backup.backup.source.files.exclude'));
         $this->assertContains(storage_path('app/backup-temp'), config('backup.backup.source.files.exclude'));
     }
+
+    public function test_backup_schedule_is_disabled_until_explicitly_enabled(): void
+    {
+        config(['backup.scheduler_enabled' => false]);
+        Artisan::call('schedule:list');
+        $disabledOutput = Artisan::output();
+        $this->assertStringNotContainsString('pfre:backup:safe run', $disabledOutput);
+        $this->assertStringNotContainsString('pfre:backup:safe clean', $disabledOutput);
+        $this->assertStringNotContainsString('pfre:backup:safe monitor', $disabledOutput);
+
+        config(['backup.scheduler_enabled' => true]);
+        Artisan::call('schedule:list');
+        $enabledOutput = Artisan::output();
+        $this->assertStringContainsString('pfre:backup:safe run', $enabledOutput);
+        $this->assertStringContainsString('pfre:backup:safe clean', $enabledOutput);
+        $this->assertStringContainsString('pfre:backup:safe monitor', $enabledOutput);
+    }
 }
