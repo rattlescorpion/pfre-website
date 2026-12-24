@@ -56,6 +56,20 @@ final class ProjectController extends Controller
         $project = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->first();
         abort_if($project === null, 404);
         $propertyCount = DB::table('properties')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)->where('is_deleted', false)->count();
+        $companies = DB::getSchemaBuilder()->hasTable('companies')
+            ? DB::table('companies')->where('organization_id', $tenant->organizationId())
+                ->whereNull('deleted_at')->orderBy('legal_name')->get(['id', 'legal_name', 'trade_name'])
+            : collect();
+        $companyLinks = DB::getSchemaBuilder()->hasTable('project_company_links')
+            ? DB::table('project_company_links as pcl')
+                ->join('companies as c', function ($join): void {
+                    $join->on('c.id', '=', 'pcl.company_id')->on('c.organization_id', '=', 'pcl.organization_id');
+                })
+                ->where('pcl.organization_id', $tenant->organizationId())
+                ->where('pcl.project_id', $projectId)->whereNull('pcl.deleted_at')
+                ->orderByDesc('pcl.is_primary_promoter')->orderBy('c.legal_name')
+                ->get(['pcl.id', 'pcl.relationship_type', 'pcl.is_primary_promoter', 'pcl.valid_from', 'pcl.valid_to', 'pcl.verification_status', 'pcl.source_reference', 'pcl.notes', 'c.legal_name', 'c.trade_name'])
+            : collect();
         $buildingsQuery = DB::getSchemaBuilder()->hasTable('project_buildings')
             ? DB::table('project_buildings')->where('organization_id', $tenant->organizationId())->where('project_id', $projectId)
             : null;
@@ -79,7 +93,7 @@ final class ProjectController extends Controller
                 ->where('entity_type', 'project')->where('entity_id', $projectId)
                 ->orderByDesc('created_at')->limit(100)->get(['action_key', 'metadata', 'created_at'])
             : collect();
-        return view('projects.show', compact('project', 'propertyCount', 'timeline', 'buildings', 'floors', 'configurations', 'archivedBuildings', 'archivedFloors', 'archivedConfigurations'));
+        return view('projects.show', compact('project', 'propertyCount', 'companies', 'companyLinks', 'timeline', 'buildings', 'floors', 'configurations', 'archivedBuildings', 'archivedFloors', 'archivedConfigurations'));
     }
 
     public function edit(string $projectId, TenantContext $tenant): View
@@ -96,6 +110,84 @@ final class ProjectController extends Controller
         abort_if($updated === 0 && !DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->exists(), 404);
         $this->recordAudit($request, $tenant, $projectId, 'project.updated');
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Project updated successfully.');
+    }
+
+    public function storeCompanyLink(Request $request, string $projectId, TenantContext $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'company_id' => ['required', 'uuid'],
+            'relationship_type' => ['required', 'in:promoter,developer,landowner,joint_venture_partner,contractor,architect,consultant,sales_partner,other'],
+            'is_primary_promoter' => ['sometimes', 'boolean'],
+            'valid_from' => ['nullable', 'date'],
+            'valid_to' => ['nullable', 'date', 'after_or_equal:valid_from'],
+            'verification_status' => ['required', 'in:unverified,reported,document_verified,government_record_verified,disputed'],
+            'source_reference' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $organizationId = $tenant->organizationId();
+        $outcome = DB::transaction(function () use ($data, $organizationId, $projectId): string {
+            // Serialize primary-promoter changes and ensure the project cannot be
+            // archived between validation and relationship creation.
+            $project = DB::table('projects')->where('organization_id', $organizationId)
+                ->where('id', $projectId)->where('project_status', '<>', 'archived')
+                ->lockForUpdate()->first(['id']);
+            if ($project === null) {
+                return 'project_not_found';
+            }
+
+            $companyExists = DB::table('companies')->where('organization_id', $organizationId)
+                ->where('id', $data['company_id'])->whereNull('deleted_at')->exists();
+            if (!$companyExists) {
+                return 'company_invalid';
+            }
+
+            if ((bool) ($data['is_primary_promoter'] ?? false)) {
+                DB::table('project_company_links')->where('organization_id', $organizationId)
+                    ->where('project_id', $projectId)->whereNull('deleted_at')
+                    ->update(['is_primary_promoter' => false, 'updated_at' => now()]);
+            }
+
+            DB::table('project_company_links')->insert([
+                'organization_id' => $organizationId,
+                'project_id' => $projectId,
+                'company_id' => $data['company_id'],
+                'relationship_type' => $data['relationship_type'],
+                'is_primary_promoter' => (bool) ($data['is_primary_promoter'] ?? false),
+                'valid_from' => $data['valid_from'] ?? null,
+                'valid_to' => $data['valid_to'] ?? null,
+                'verification_status' => $data['verification_status'],
+                'source_reference' => $data['source_reference'] ?? null,
+                'notes' => $data['notes'] ?? null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return 'linked';
+        });
+
+        if ($outcome === 'project_not_found') {
+            abort(404);
+        }
+        if ($outcome === 'company_invalid') {
+            return back()->withErrors(['company_id' => 'Select an active company belonging to your organisation.'])->withInput();
+        }
+
+        $this->recordAudit($request, $tenant, $projectId, 'project.company_linked');
+
+        return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Company relationship added to project.');
+    }
+
+    public function archiveCompanyLink(Request $request, string $projectId, int $linkId, TenantContext $tenant): RedirectResponse
+    {
+        $updated = DB::table('project_company_links')->where('organization_id', $tenant->organizationId())
+            ->where('project_id', $projectId)->where('id', $linkId)->whereNull('deleted_at')
+            ->update(['deleted_at' => now(), 'updated_at' => now()]);
+
+        abort_if($updated === 0, 404);
+        $this->recordAudit($request, $tenant, $projectId, 'project.company_link_archived');
+
+        return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Company relationship archived. Company and project records were retained.');
     }
 
     public function archive(string $projectId, TenantContext $tenant, ?Request $request = null): RedirectResponse
