@@ -17,7 +17,7 @@ final class SafeBackupCommand extends Command
     {
         $operation = (string) $this->argument('operation');
         if (!in_array($operation, ['run', 'clean', 'monitor'], true)) {
-            $this->error('Operation must be run or clean.');
+            $this->error('Operation must be run, clean or monitor.');
             return self::INVALID;
         }
 

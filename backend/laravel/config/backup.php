@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // Keep scheduled backups disabled until the durable S3 destination is verified.
+    'scheduler_enabled' => env('BACKUP_SCHEDULER_ENABLED', false),
+
     'backup' => [
         'name' => env('APP_NAME', 'PFRE OMNI'),
         'source' => [
