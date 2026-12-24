@@ -126,17 +126,22 @@ final class ProjectController extends Controller
         ]);
 
         $organizationId = $tenant->organizationId();
-        $project = DB::table('projects')->where('organization_id', $organizationId)
-            ->where('id', $projectId)->where('project_status', '<>', 'archived')->first(['id']);
-        abort_if($project === null, 404);
+        $outcome = DB::transaction(function () use ($data, $organizationId, $projectId): string {
+            // Serialize primary-promoter changes and ensure the project cannot be
+            // archived between validation and relationship creation.
+            $project = DB::table('projects')->where('organization_id', $organizationId)
+                ->where('id', $projectId)->where('project_status', '<>', 'archived')
+                ->lockForUpdate()->first(['id']);
+            if ($project === null) {
+                return 'project_not_found';
+            }
 
-        $companyExists = DB::table('companies')->where('organization_id', $organizationId)
-            ->where('id', $data['company_id'])->whereNull('deleted_at')->exists();
-        if (!$companyExists) {
-            return back()->withErrors(['company_id' => 'Select an active company belonging to your organisation.'])->withInput();
-        }
+            $companyExists = DB::table('companies')->where('organization_id', $organizationId)
+                ->where('id', $data['company_id'])->whereNull('deleted_at')->exists();
+            if (!$companyExists) {
+                return 'company_invalid';
+            }
 
-        DB::transaction(function () use ($data, $organizationId, $projectId): void {
             if ((bool) ($data['is_primary_promoter'] ?? false)) {
                 DB::table('project_company_links')->where('organization_id', $organizationId)
                     ->where('project_id', $projectId)->whereNull('deleted_at')
@@ -157,7 +162,16 @@ final class ProjectController extends Controller
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            return 'linked';
         });
+
+        if ($outcome === 'project_not_found') {
+            abort(404);
+        }
+        if ($outcome === 'company_invalid') {
+            return back()->withErrors(['company_id' => 'Select an active company belonging to your organisation.'])->withInput();
+        }
 
         $this->recordAudit($request, $tenant, $projectId, 'project.company_linked');
 
