@@ -54,6 +54,31 @@ final class ProjectWorkspaceTest extends TestCase
             $table->timestamps();
         });
 
+        Schema::dropIfExists('companies');
+        Schema::create('companies', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('organization_id');
+            $table->string('legal_name');
+            $table->string('trade_name')->nullable();
+            $table->timestamp('deleted_at')->nullable();
+        });
+        Schema::dropIfExists('project_company_links');
+        Schema::create('project_company_links', function (Blueprint $table): void {
+            $table->id();
+            $table->uuid('organization_id');
+            $table->string('project_id');
+            $table->uuid('company_id');
+            $table->string('relationship_type');
+            $table->boolean('is_primary_promoter')->default(false);
+            $table->date('valid_from')->nullable();
+            $table->date('valid_to')->nullable();
+            $table->string('verification_status')->default('unverified');
+            $table->string('source_reference')->nullable();
+            $table->text('notes')->nullable();
+            $table->timestamp('deleted_at')->nullable();
+            $table->timestamps();
+        });
+
         Schema::dropIfExists('properties');
         Schema::create('properties', function (Blueprint $table): void {
             $table->string('id')->primary();
@@ -65,6 +90,8 @@ final class ProjectWorkspaceTest extends TestCase
 
     protected function tearDown(): void
     {
+        Schema::dropIfExists('project_company_links');
+        Schema::dropIfExists('companies');
         Schema::dropIfExists('properties');
         Schema::dropIfExists('projects');
         parent::tearDown();
@@ -198,6 +225,79 @@ final class ProjectWorkspaceTest extends TestCase
         $this->assertSame(302, $response->getStatusCode());
         $this->assertSame('archived', DB::table('projects')->where('id', 'project-with-deleted-property')->value('project_status'));
         $this->assertSame(1, DB::table('properties')->where('id', 'deleted-property')->count());
+    }
+
+    public function test_project_company_link_uses_existing_company_and_is_tenant_scoped(): void
+    {
+        DB::table('projects')->insert([
+            'id' => 'project-company-a', 'organization_id' => self::ORG_A,
+            'name' => 'Company Project', 'project_type' => 'residential',
+            'property_types' => '{}', 'project_status' => 'ready',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $companyId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        DB::table('companies')->insert([
+            'id' => $companyId, 'organization_id' => self::ORG_A,
+            'legal_name' => 'PFRE Test Developer', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $request = Request::create('/inventory/projects/project-company-a/companies', 'POST', [
+            'company_id' => $companyId,
+            'relationship_type' => 'developer',
+            'is_primary_promoter' => '1',
+            'verification_status' => 'document_verified',
+        ]);
+        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+
+        $response = app(ProjectController::class)->storeCompanyLink($request, 'project-company-a', new TenantContext($request));
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame(1, DB::table('project_company_links')->where('organization_id', self::ORG_A)->count());
+        $this->assertSame($companyId, DB::table('project_company_links')->value('company_id'));
+        $this->assertTrue((bool) DB::table('project_company_links')->value('is_primary_promoter'));
+    }
+
+    public function test_project_company_link_rejects_a_company_from_another_organization(): void
+    {
+        DB::table('projects')->insert([
+            'id' => 'project-company-tenant', 'organization_id' => self::ORG_A,
+            'name' => 'Tenant Project', 'project_type' => 'residential',
+            'property_types' => '{}', 'project_status' => 'ready',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $companyId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        DB::table('companies')->insert([
+            'id' => $companyId, 'organization_id' => self::ORG_B,
+            'legal_name' => 'Foreign Company', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $request = Request::create('/inventory/projects/project-company-tenant/companies', 'POST', [
+            'company_id' => $companyId,
+            'relationship_type' => 'developer',
+            'verification_status' => 'unverified',
+        ]);
+        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+
+        $response = app(ProjectController::class)->storeCompanyLink($request, 'project-company-tenant', new TenantContext($request));
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame(0, DB::table('project_company_links')->count());
+    }
+
+    public function test_project_company_relationship_archive_retains_the_link_record(): void
+    {
+        $linkId = DB::table('project_company_links')->insertGetId([
+            'organization_id' => self::ORG_A, 'project_id' => 'project-company-archive',
+            'company_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            'relationship_type' => 'developer', 'is_primary_promoter' => true,
+            'verification_status' => 'unverified', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $request = Request::create('/inventory/projects/project-company-archive/companies/'.$linkId, 'DELETE');
+        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+
+        $response = app(ProjectController::class)->archiveCompanyLink($request, 'project-company-archive', $linkId, new TenantContext($request));
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame(1, DB::table('project_company_links')->where('id', $linkId)->count());
+        $this->assertNotNull(DB::table('project_company_links')->where('id', $linkId)->value('deleted_at'));
     }
 
     public function test_project_archive_cannot_change_another_organizations_record(): void
