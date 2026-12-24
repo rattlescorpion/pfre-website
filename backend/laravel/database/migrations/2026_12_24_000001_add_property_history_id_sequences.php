@@ -40,13 +40,12 @@ return new class extends Migration
             $qualifiedSequence = '"'.str_replace('"', '""', $sequence).'"';
 
             DB::statement('CREATE SEQUENCE IF NOT EXISTS '.$qualifiedSequence);
+            $sequenceLiteral = str_replace("'", "''", $sequence);
             DB::statement(
-                'SELECT setval(?, COALESCE((SELECT MAX(id) FROM '.$qualifiedTable.'), 0) + 1, false)',
-                [$sequence]
+                "SELECT setval('".$sequenceLiteral."'::regclass, COALESCE((SELECT MAX(id) FROM ".$qualifiedTable."), 0) + 1, false)"
             );
             DB::statement(
-                'ALTER TABLE '.$qualifiedTable.' ALTER COLUMN id SET DEFAULT nextval(?)',
-                [$sequence]
+                "ALTER TABLE ".$qualifiedTable." ALTER COLUMN id SET DEFAULT nextval('".$sequenceLiteral."'::regclass)"
             );
             DB::statement(
                 'ALTER SEQUENCE '.$qualifiedSequence.' OWNED BY '.$qualifiedTable.'.id'
