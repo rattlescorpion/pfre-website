@@ -579,6 +579,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('pfre:backup:safe run')
             ->dailyAt('01:00')
             ->withoutOverlapping()
+            ->when(static fn (): bool => (bool) config('backup.scheduler_enabled', false))
             ->appendOutputTo(storage_path('logs/cron/backup.log'));
 
         // Cleanup old backups (keep 7 days)
@@ -596,8 +597,7 @@ class Kernel extends ConsoleKernel
         // SSL certificate expiry check
         $schedule->command('pfre:system:ssl-expiry-check')
             ->weeklyOn(1, '08:00')
-            ->withoutOverlapping()
-            ->when(static fn (): bool => (bool) config('backup.scheduler_enabled', false));
+            ->withoutOverlapping();
 
         // =====================================================================
         // CLUSTER 18 — POSSESSION & HANDOVER
