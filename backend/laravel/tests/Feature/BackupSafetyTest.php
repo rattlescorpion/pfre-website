@@ -46,18 +46,26 @@ final class BackupSafetyTest extends TestCase
 
     public function test_backup_schedule_is_disabled_until_explicitly_enabled(): void
     {
+        $schedule = new \\Illuminate\\Console\\Scheduling\\Schedule(config('app.timezone'));
+        $kernel = app(\\App\\Console\\Kernel::class);
+        $method = new \\ReflectionMethod($kernel, 'schedule');
+        $method->setAccessible(true);
+        $method->invoke($kernel, $schedule);
+
+        $backupEvents = array_values(array_filter(
+            $schedule->events(),
+            static fn ($event): bool => str_contains((string) $event->command, 'pfre:backup:safe')
+        ));
+        $this->assertCount(3, $backupEvents);
+
         config(['backup.scheduler_enabled' => false]);
-        Artisan::call('schedule:list');
-        $disabledOutput = Artisan::output();
-        $this->assertStringNotContainsString('pfre:backup:safe run', $disabledOutput);
-        $this->assertStringNotContainsString('pfre:backup:safe clean', $disabledOutput);
-        $this->assertStringNotContainsString('pfre:backup:safe monitor', $disabledOutput);
+        foreach ($backupEvents as $event) {
+            $this->assertFalse($event->filtersPass());
+        }
 
         config(['backup.scheduler_enabled' => true]);
-        Artisan::call('schedule:list');
-        $enabledOutput = Artisan::output();
-        $this->assertStringContainsString('pfre:backup:safe run', $enabledOutput);
-        $this->assertStringContainsString('pfre:backup:safe clean', $enabledOutput);
-        $this->assertStringContainsString('pfre:backup:safe monitor', $enabledOutput);
+        foreach ($backupEvents as $event) {
+            $this->assertTrue($event->filtersPass());
+        }
     }
 }
