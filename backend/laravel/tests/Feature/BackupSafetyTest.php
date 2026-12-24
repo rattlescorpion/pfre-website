@@ -46,9 +46,9 @@ final class BackupSafetyTest extends TestCase
 
     public function test_backup_schedule_is_disabled_until_explicitly_enabled(): void
     {
-        $schedule = new \\Illuminate\\Console\\Scheduling\\Schedule(config('app.timezone'));
-        $kernel = app(\\App\\Console\\Kernel::class);
-        $method = new \\ReflectionMethod($kernel, 'schedule');
+        $schedule = new \Illuminate\Console\Scheduling\Schedule(config('app.timezone'));
+        $kernel = app(\App\Console\Kernel::class);
+        $method = new \ReflectionMethod($kernel, 'schedule');
         $method->setAccessible(true);
         $method->invoke($kernel, $schedule);
 
