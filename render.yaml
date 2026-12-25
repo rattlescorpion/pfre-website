@@ -42,7 +42,7 @@ services:
       - key: DB_PASSWORD
         sync: false
       - key: CACHE_DRIVER
-        value: file
+        value: redis
       - key: SESSION_DRIVER
         value: file
       - key: QUEUE_CONNECTION
@@ -51,6 +51,9 @@ services:
         value: local
       - key: REDIS_CLIENT
         value: predis
-      # Optional shared Redis endpoint. Keep CACHE_DRIVER=file until Redis is provisioned and verified.
+      # Free Render Key Value is cache-only: it is volatile and must not hold sessions or queued jobs.
       - key: REDIS_URL
-        sync: false
+        fromService:
+          name: omni-360-preview-cache
+          type: keyvalue
+          property: connectionString
