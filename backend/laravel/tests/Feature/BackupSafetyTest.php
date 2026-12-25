@@ -34,6 +34,23 @@ final class BackupSafetyTest extends TestCase
             ->assertExitCode(1);
     }
 
+    public function test_backup_run_fails_closed_without_a_direct_neon_endpoint(): void
+    {
+        config([
+            'backup.backup.password' => 'test-password',
+            'backup.backup.destination.disks' => ['s3'],
+            'filesystems.disks.s3.key' => 'test-key',
+            'filesystems.disks.s3.secret' => 'test-secret',
+            'filesystems.disks.s3.region' => 'us-east-2',
+            'filesystems.disks.s3.bucket' => 'test-bucket',
+            'database.connections.pgsql.direct_host' => 'ep-example-pooler.c-1.aws.neon.tech',
+        ]);
+
+        $this->artisan('pfre:backup:safe run')
+            ->expectsOutput('Backup operation blocked: a direct Neon database endpoint is required for pg_dump. No backup was run.')
+            ->assertExitCode(1);
+    }
+
     public function test_backup_failure_event_is_not_misconfigured_as_success(): void
     {
         $notifications = config('backup.notifications.notifications');
