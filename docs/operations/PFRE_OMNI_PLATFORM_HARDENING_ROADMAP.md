@@ -8,7 +8,7 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 | --- | --- | --- |
 | CDN | Vercel serves the static website through its edge CDN; `vercel.json` already defines long-lived image/icon caching and separate private/no-store rules for authenticated CRM routes. | Existing |
 | Compression | Render Apache did not enable Brotli. This PR enables Brotli and gzip for text responses; CI builds the Render container. | In progress |
-| Redis | Predis and Laravel Redis cache/queue/session drivers are already in dependencies/config. Render currently uses file cache, file sessions and sync queue. An optional `REDIS_URL` variable is added but not activated. | Awaiting Redis service |
+| Redis | A free Render Key Value instance (`omni-360-preview-cache`, Valkey 8.1.13, Singapore) is provisioned with 25 MB RAM, 50 connections and volatile in-memory storage. This is suitable for rebuildable cache only; never use it for sessions or queued jobs. Blueprint wiring and the `CACHE_DRIVER=redis` switch are pending. | Provisioned; wiring pending |
 | API pagination | Companies support `page`/`per_page`; other tenant-read endpoints have bounded `limit` values. Project/property search pagination was delivered in earlier Preview work; endpoint-by-endpoint consistency still needs audit. | Partial |
 | Rate limiting | Laravel has named API/auth/upload/critical limiters and API routes use `throttle:api`. Login and webhook route coverage needs audit. | Partial |
 | RBAC | Website tenant middleware resolves organization membership, roles and permissions from PostgreSQL; route groups enforce permissions. | Existing; audit needed |
@@ -25,7 +25,7 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 ### 1. Performance and delivery
 - [x] Enable Brotli and gzip on Render Apache text responses.
 - [x] Keep static assets on Vercel's CDN with explicit cache rules; keep authenticated APIs private/no-store.
-- [ ] Provision Redis and verify TLS/auth/connectivity before changing cache/session/queue drivers.
+- [x] Provision a free Render Key Value instance for rebuildable cache; wire its private connection through Render Blueprint and verify the cache driver after deploy. Keep sessions on file and the queue synchronous because free Key Value is volatile.
 - [ ] Add tenant-safe cache keys, bounded TTLs, invalidation tests and stampede protection before caching CRM reads.
 - [ ] Debounce search inputs and cancel stale in-flight requests.
 - [ ] Apply native lazy loading and explicit dimensions/aspect ratios to image-heavy pages.
