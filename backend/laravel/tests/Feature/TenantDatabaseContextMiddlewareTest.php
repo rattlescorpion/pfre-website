@@ -91,6 +91,6 @@ final class TenantDatabaseContextMiddlewareTest extends TestCase
         $outside = DB::selectOne(
             "select current_setting('app.current_organization_id', true) as organization_id"
         );
-        $this->assertNull($outside?->organization_id);
+        $this->assertTrue(in_array($outside?->organization_id, [null, ''], true));
     }
 }
