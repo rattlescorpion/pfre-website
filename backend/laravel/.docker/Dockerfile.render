@@ -16,7 +16,7 @@ ENV APACHE_DOCUMENT_ROOT=/var/www/html/public \
     COMPOSER_ALLOW_SUPERUSER=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl git unzip gettext-base libapache2-mod-brotli \
+    ca-certificates curl git unzip gettext-base libbrotli1 \
     libfreetype6-dev libjpeg62-turbo-dev libpng-dev libicu-dev \
     libonig-dev libpq-dev libxml2-dev libzip-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
