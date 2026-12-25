@@ -325,7 +325,7 @@ export default async function handler(req, res) {
          WHERE c.organization_id=$1 AND c.deleted_at IS NULL
          ORDER BY c.display_name ASC`,
         [context.organizationId]
-      );
+      ));
       return res.status(200).json({ success:true, contacts:result.rows.map(row => {
         const contact = formatDatabaseContact(row);
         contact.names = row.names_360 || [];
