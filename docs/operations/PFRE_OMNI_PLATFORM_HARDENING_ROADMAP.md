@@ -8,13 +8,13 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 | --- | --- | --- |
 | CDN | Vercel serves the static website through its edge CDN; `vercel.json` already defines long-lived image/icon caching and separate private/no-store rules for authenticated CRM routes. | Existing |
 | Compression | Render Preview Apache now enables Brotli with gzip fallback for CSS, JavaScript and SVG; dynamic HTML/JSON are excluded. Deployment is live. | Deployed to Preview |
-| Redis | A free Render Key Value instance (`omni-360-preview-cache`, Valkey 8.1.13, Singapore) is provisioned with 25 MB RAM, 50 connections and volatile in-memory storage. Render Blueprint now supplies its private connection and sets `CACHE_DRIVER=redis`; sessions remain file-backed and queue remains sync. A cache/database readiness probe is in this PR. | Wired; readiness verification pending |
+| Redis | A free Render Key Value instance (`omni-360-preview-cache`, Valkey 8.1.13, Singapore) is provisioned with 25 MB RAM, 50 connections and volatile in-memory storage. Render Blueprint now supplies its private connection and sets `CACHE_DRIVER=redis`; sessions remain file-backed and queue remains sync. The combined readiness endpoint `/healthz/ready` passed the Render Preview deployment health check using the Neon pooler and Valkey cache. | Wired and verified in Preview |
 | API pagination | Companies support `page`/`per_page`; Projects, Properties, Contacts and CRM Leads now support optional `page`/`per_page` while preserving the legacy bounded `limit` response for older clients. | Implemented for primary lists |
 | Rate limiting | Laravel has named API/auth/upload/critical limiters and API routes use `throttle:api`. Login and webhook route coverage needs audit. | Partial |
 | RBAC | Website tenant middleware resolves organization membership, roles and permissions from PostgreSQL; route groups enforce permissions. | Existing; audit needed |
 | Secure cookies | Shared website session uses a `__Host-` cookie with Secure, HttpOnly and SameSite=Lax attributes. | Existing |
 | Health checks | Render health endpoint is configured at `/healthz`. | Existing |
-| UI foundation | Design tokens, responsive utility classes, dark styling, Alpine toast store and empty-state styles exist. Search debounce and native lazy loading are deployed; duplicate dark-mode event binding is fixed and toast text is now rendered safely. Skeletons, optimistic updates, transitions and undo flows remain incomplete. | Partial; improvements deployed |
+| UI foundation | Design tokens, responsive utility classes, dark styling, Alpine toast store and empty-state styles exist. Search debounce and native lazy loading are deployed; duplicate dark-mode event binding is fixed and toast text is now rendered safely. Skeleton loading states and reduced-motion-aware cross-document transitions are now deployed on Contacts, Projects, Properties and Inventory. Optimistic updates and undo flows remain incomplete. | Partial; improvements deployed |
 | Automated backups | Encrypted S3-only backup code and disabled-by-default scheduler gate are deployed. No IAM keys, successful S3 test, backup artifact, or scheduler runner exists yet. | Awaiting owner credentials |
 | Password hashing | Laravel default remains bcrypt to preserve compatibility with the website's shared password verifier. | Argon2id migration required |
 | Database RLS | Preview catalog audit found 0 of 100 public tables with RLS enabled. | Critical security gap |
@@ -32,7 +32,7 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 - [ ] Generate WebP derivatives while retaining original uploads and fallbacks; never overwrite originals.
 - [x] Add optional pagination, stable ordering and a 100-row maximum to primary tenant read lists; nested list endpoints still need audit.
 - [ ] Profile N+1 query patterns and add eager loading/batched repository queries with integration tests.
-- [x] Configure the Preview web service to use Neon's pooled endpoint for ordinary web traffic. Keep direct connections for migrations, backup/restore and session-dependent operations; verify the new combined readiness probe before considering pooling fully validated.
+- [x] Configure the Preview web service to use Neon's pooled endpoint for ordinary web traffic; Render's `/healthz/ready` check now verifies the pooled database connection and Redis cache. Backups use a separate direct endpoint.
 - [ ] Apply the five reviewed tenant-list indexes to Neon Preview after the branch-limit issue is resolved or the owner approves a direct additive migration. Do not apply them to Production.
 
 ### 2. UI and interaction quality
@@ -68,7 +68,7 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 
 ### 5. Reliability and operations
 - [ ] Complete S3 IAM setup, first encrypted backup, checksum verification, retention validation and isolated restore drill.
-- [ ] Standardize structured JSON logs with request correlation and safe request metadata; implementation is in the current PR. Tenant IDs and personal data remain excluded.
+- [x] Standardize structured JSON logs with request IDs, method, route, status and duration; request bodies, query strings, credentials, tenant IDs and personal data are excluded.
 - [ ] Add OpenTelemetry traces and measured p50/p95/p99 latency dashboards.
 - [ ] Set explicit connect/read/write timeouts for database and external API calls.
 - [ ] Expand integration tests for tenant isolation, RBAC, concurrency, queue retries and webhooks.
