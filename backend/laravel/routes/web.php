@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Auth\LoginController;
@@ -23,6 +25,42 @@ Route::get('/healthz/database', static function () {
         return response()->json(['status' => 'error', 'database' => 'unavailable'], 503);
     }
 })->name('healthz.database');
+
+Route::get('/healthz/cache', static function () {
+    $key = 'healthz:cache-probe:'.Str::uuid();
+
+    try {
+        Cache::put($key, 'ok', 5);
+        $connected = Cache::get($key) === 'ok';
+        Cache::forget($key);
+
+        return response()->json([
+            'status' => $connected ? 'ok' : 'error',
+            'cache' => $connected ? 'connected' : 'unavailable',
+        ], $connected ? 200 : 503);
+    } catch (\Throwable) {
+        return response()->json(['status' => 'error', 'cache' => 'unavailable'], 503);
+    }
+})->name('healthz.cache');
+
+Route::get('/healthz/ready', static function () {
+    $key = 'healthz:ready-probe:'.Str::uuid();
+
+    try {
+        DB::select('select 1');
+        Cache::put($key, 'ok', 5);
+        $cacheConnected = Cache::get($key) === 'ok';
+        Cache::forget($key);
+
+        if (!$cacheConnected) {
+            return response()->json(['status' => 'unavailable'], 503);
+        }
+
+        return response()->json(['status' => 'ok']);
+    } catch (\Throwable) {
+        return response()->json(['status' => 'unavailable'], 503);
+    }
+})->name('healthz.ready');
 
 Route::view('/', 'welcome')->name('home');
 
