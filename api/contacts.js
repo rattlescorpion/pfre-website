@@ -367,8 +367,8 @@ export default async function handler(req, res) {
       }
 
       await client.query('BEGIN');
-      await setTenantContextInTransaction(client, context);
       try {
+        await setTenantContextInTransaction(client, context);
         if (req.method === 'PUT') {
           const exists = await client.query(
             'SELECT id FROM contacts WHERE id=$1 AND organization_id=$2 AND deleted_at IS NULL FOR UPDATE',
@@ -409,8 +409,8 @@ export default async function handler(req, res) {
     const id = typeof req.body?.id === 'string' ? req.body.id.trim() : '';
     if (!id || id.length > 64) return res.status(400).json({ success:false, error:'A valid contact ID is required.' });
     await client.query('BEGIN');
-    await setTenantContextInTransaction(client, context);
     try {
+      await setTenantContextInTransaction(client, context);
       const archived = await client.query(
         `UPDATE contacts
          SET deleted_at=COALESCE(deleted_at, NOW()),
