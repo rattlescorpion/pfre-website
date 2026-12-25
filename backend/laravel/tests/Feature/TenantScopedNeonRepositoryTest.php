@@ -126,7 +126,7 @@ class TenantScopedNeonRepositoryTest extends TestCase
 
         DB::table('projects')->insert([
             ['id' => 'project-a', 'organization_id' => self::ORG_A, 'name' => 'A project', 'district' => 'Project District', 'taluka' => 'Project Taluka', 'village' => 'Project Village', 'locality' => 'Project Locality', 'area_name' => 'Project Area', 'city' => 'Mumbai', 'state' => 'Maharashtra', 'country' => 'India', 'postal_code' => '400095', 'full_address' => 'Project Full Address', 'created_at' => now()],
-            ['id' => 'project-b', 'organization_id' => self::ORG_B, 'name' => 'B project', 'district' => 'Other District', 'created_at' => now()],
+            ['id' => 'project-b', 'organization_id' => self::ORG_B, 'name' => 'B project', 'district' => 'Other District', 'taluka' => null, 'village' => null, 'locality' => null, 'area_name' => null, 'city' => null, 'state' => null, 'country' => null, 'postal_code' => null, 'full_address' => null, 'created_at' => now()],
         ]);
         DB::table('project_buildings')->insert([
             ['id' => 1, 'project_id' => 'project-a', 'organization_id' => self::ORG_A, 'building_name' => 'A tower', 'created_at' => now()],
@@ -144,7 +144,7 @@ class TenantScopedNeonRepositoryTest extends TestCase
         ]);
         DB::table('properties')->insert([
             ['id' => 'property-a', 'organization_id' => self::ORG_A, 'title' => 'A property', 'project_id' => 'project-a', 'district' => 'Stale Property District', 'taluka' => 'Stale Property Taluka', 'village' => 'Stale Property Village', 'locality' => 'Stale Property Locality', 'is_deleted' => false, 'created_at' => now()],
-            ['id' => 'property-b', 'organization_id' => self::ORG_B, 'title' => 'B property', 'project_id' => 'project-b', 'is_deleted' => false, 'created_at' => now()],
+            ['id' => 'property-b', 'organization_id' => self::ORG_B, 'title' => 'B property', 'project_id' => 'project-b', 'district' => null, 'taluka' => null, 'village' => null, 'locality' => null, 'is_deleted' => false, 'created_at' => now()],
             ['id' => 'property-a-deleted', 'organization_id' => self::ORG_A, 'title' => 'Deleted', 'is_deleted' => true, 'created_at' => now()],
         ]);
         DB::table('contacts')->insert([
