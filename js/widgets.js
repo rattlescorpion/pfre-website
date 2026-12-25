@@ -13,21 +13,32 @@
   }
 
   function showToast(message, type = 'info', duration = 3500) {
+    const safeType = ['success', 'error', 'info'].includes(type) ? type : 'info';
+    const safeDuration = Math.max(1000, Math.min(10000, Number(duration) || 3500));
+
     let container = document.querySelector('.toast-container');
     if (!container) {
       container = document.createElement('div');
       container.className = 'toast-container';
+      container.setAttribute('aria-live', 'polite');
+      container.setAttribute('aria-relevant', 'additions');
       document.body.appendChild(container);
     }
 
     const toast = document.createElement('div');
-    toast.className = `toast toast-${type}`;
-    
-    let icon = '&#8505;&#65039;';
-    if (type === 'success') icon = '&#10003;';
-    if (type === 'error') icon = '&#9888;&#65039;';
+    toast.className = `toast toast-${safeType}`;
+    toast.setAttribute('role', safeType === 'error' ? 'alert' : 'status');
 
-    toast.innerHTML = `<span>${icon}</span><div style="flex:1">${message}</div>`;
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = safeType === 'success' ? '✓' : (safeType === 'error' ? '⚠️' : 'ℹ️');
+
+    const content = document.createElement('div');
+    content.style.flex = '1';
+    // Toast text can contain API or user-derived messages; never interpret it as HTML.
+    content.textContent = String(message ?? '');
+
+    toast.append(icon, content);
     container.appendChild(toast);
 
     requestAnimationFrame(() => {
@@ -39,7 +50,7 @@
       setTimeout(() => {
         if (toast.parentElement) toast.parentElement.removeChild(toast);
       }, 300);
-    }, duration);
+    }, safeDuration);
   }
 
   window.showToast = showToast;
