@@ -51,3 +51,6 @@ services:
         value: local
       - key: REDIS_CLIENT
         value: predis
+      # Optional shared Redis endpoint. Keep CACHE_DRIVER=file until Redis is provisioned and verified.
+      - key: REDIS_URL
+        sync: false
