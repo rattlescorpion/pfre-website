@@ -12,10 +12,9 @@ final class CacheHealthCheckTest extends TestCase
     {
         $response = $this->get('/healthz/cache');
 
-        $response->assertOk()
-            ->assertJsonPath('status', 'ok')
-            ->assertJsonPath('cache', 'connected')
-            ->assertJsonMissingPath('secret')
-            ->assertJsonMissingPath('url');
+        $response->assertOk()->assertExactJson([
+            'status' => 'ok',
+            'cache' => 'connected',
+        ]);
     }
 }
