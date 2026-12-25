@@ -8,7 +8,7 @@ services:
     plan: free
     dockerfilePath: ./backend/laravel/.docker/Dockerfile.render
     dockerContext: ./backend/laravel
-    healthCheckPath: /healthz
+    healthCheckPath: /healthz/ready
     autoDeployTrigger: commit
     envVars:
       - key: APP_NAME
