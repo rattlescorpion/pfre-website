@@ -46,7 +46,11 @@ final class RequestContextMiddleware
                 $context['exception_type'] = $exceptionType;
             }
 
-            Log::log($exceptionType === null ? 'info' : 'warning', 'http.request.completed', $context);
+            if ($exceptionType === null) {
+                Log::info('http.request.completed', $context);
+            } else {
+                Log::warning('http.request.completed', $context);
+            }
             Log::withoutContext();
         }
     }
