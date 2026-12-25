@@ -17,4 +17,11 @@ final class CacheHealthCheckTest extends TestCase
             'cache' => 'connected',
         ]);
     }
+
+    public function test_readiness_check_requires_database_and_cache(): void
+    {
+        $this->get('/healthz/ready')
+            ->assertOk()
+            ->assertExactJson(['status' => 'ok']);
+    }
 }
