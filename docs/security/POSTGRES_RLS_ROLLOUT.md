@@ -28,14 +28,14 @@ The current repository audit found these signed-session tenant paths. They are n
 
 | Path | Current database pattern | Work still required |
 |---|---|---|
-| `api/contacts.js` | `getTenantContext`, one checked-out client, manual transactions for writes; reads happen outside those write transactions | **Pending:** bind every read and write to tenant context; refactor inner BEGIN/COMMIT/ROLLBACK blocks safely |
+| `api/contacts.js` | `getTenantContext`; lifecycle metadata check remains a global catalog lookup; Contacts 360 reads use `withTenantQuery`; POST/PUT/DELETE transactions set both tenant GUCs after BEGIN (PR #93) | **In this PR:** every tenant-data query uses transaction-local context when enabled; writes preserve their existing multi-statement transaction boundary |
 | `api/team-directory.js` | `getTenantContext`; list/create/update/deactivate and notification lookup queries use `withTenantTransaction` (PR #91) | **Merged to Preview source:** each query gets its own tenant transaction when the flag is enabled; external notification calls happen after the lookup transaction |
 | `api/add-property.js` | `getTenantContext`; property upsert uses `withTenantTransaction` (PR #90) | **Merged to Preview source:** single insert/upsert runs with transaction-local context when enabled |
 | `api/manage-property.js` | `getTenantContext`, pool/client operations and manual write transactions | **Pending:** move reads and writes onto transaction-bound clients; remove or convert nested transaction boundaries |
 | `api/projects.js` | `getTenantContext`; GET/POST/PATCH queries use `withTenantTransaction` (PR #89) | **Merged to Preview source:** each project operation runs in its own tenant transaction when enabled |
 | `lib/companies-handler.js` | `getTenantContext`, checked-out client and manual write transaction | **Pending:** identify its API entry point, then cover all reads/writes with tenant context |
 
-- `lib/db/tenant-transaction.js` provides `withTenantTransaction(pool, tenant, work)`. With `TENANT_RLS_CONTEXT_ENABLED=true`, it starts a transaction, sets both GUCs with bound parameters, executes the supplied query on the same client, and commits/rolls back. When the flag is off, it uses a checked-out client without opening a transaction or setting a GUC. The flag has not been enabled in Vercel or Render.
+- `lib/db/tenant-transaction.js` provides `withTenantTransaction(pool, tenant, work)` for one-query handlers, `withTenantQuery(client, tenant, work)` for queries on an existing checked-out client, and `setTenantContextInTransaction(client, tenant)` for an existing multi-statement transaction. With `TENANT_RLS_CONTEXT_ENABLED=true`, these set both GUCs with bound parameters on the same transaction/client. When the flag is off, they do not open transactions or set GUCs. The flag has not been enabled in Vercel or Render.
 - The Node migrations cover one SQL statement per transaction in the listed handlers; they do not yet provide a request-wide transaction for multi-query operations.
 - `lib/auth/tenant-context.js` itself resolves the user's active membership with `pool.query` before a tenant organization is known. Treat this as control-plane authentication work and design its access separately; it cannot depend on the tenant GUC it is responsible for resolving.
 - Other database-backed API files without a direct `getTenantContext` call were also found: `api/dropdown-master.js`, `api/post-project.js`, `api/project-configurations.js`, `api/project-land-references.js`, `api/project-nearby-places.js`, and `api/properties.js`. Their public-catalogue, global-reference, legacy-authenticated, or tenant-owned access patterns must be classified before policies are applied.
@@ -95,7 +95,7 @@ Use a fail-closed expression: missing or invalid context must not expose rows. T
 ## Rollout gates
 
 1. Build a Preview-only non-owner runtime role and verify its grants without changing Render's active DB user.
-2. Finish the remaining Node/Vercel tenant routes (especially contacts and manage-property), then validate the helper on the deployed Preview runtime once Vercel builds are available.
+2. Finish the remaining Node/Vercel tenant routes (especially manage-property and companies handler), then validate the helper on the deployed Preview runtime once Vercel builds are available.
 3. Add policy tests for two organizations, no-context access, cross-tenant reads, cross-tenant writes, inserts with forged organization IDs, soft deletes, exports, jobs and admin workflows.
 4. Run the full Laravel integration suite against a dedicated Preview clone or disposable branch. Do not use the production database for RLS experiments.
 5. Enable RLS table-by-table only after passing tests with the non-owner runtime role. Consider `FORCE ROW LEVEL SECURITY` only after ownership and migration workflows are proven.

@@ -5,6 +5,7 @@ import legacyContactsHandler from '../lib/legacy-contacts-handler.js';
  */
 import { getPool } from '../lib/db/pool.js';
 import { getTenantContext } from '../lib/auth/tenant-context.js';
+import { withTenantQuery, setTenantContextInTransaction } from '../lib/db/tenant-transaction.js';
 import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
 import legacyContactsHandler from '../lib/legacy-contacts-handler.js';
 import companyHandler from '../lib/companies-handler.js';
@@ -155,7 +156,7 @@ const updateSql = `
 `;
 function errorResponse(res, error) {
   const message = error?.message || '';
-  if (['AUTHENTICATION_REQUIRED','PERMISSION_DENIED','ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED','ORGANIZATION_SELECTION_REQUIRED','DATABASE_NOT_CONFIGURED','SESSION_CONFIGURATION_ERROR'].includes(message)) {
+  if (['AUTHENTICATION_REQUIRED','PERMISSION_DENIED','ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED','ORGANIZATION_SELECTION_REQUIRED','DATABASE_NOT_CONFIGURED','SESSION_CONFIGURATION_ERROR','TENANT_DATABASE_CONTEXT_REQUIRED'].includes(message)) {
     return permissionErrorResponse(res, error);
   }
   console.error('Contacts API failure:', message || 'UNKNOWN_ERROR');
@@ -266,7 +267,7 @@ export default async function handler(req, res) {
       });
     }
     if (req.method === 'GET') {
-      const result = await client.query(
+      const result = await withTenantQuery(client, context, (tenantClient) => tenantClient.query(
         `SELECT c.*,
           COALESCE((SELECT jsonb_agg(jsonb_build_object(
             'id',t.id,'eventType',t.event_type,'title',t.title,'description',t.description,
@@ -324,7 +325,7 @@ export default async function handler(req, res) {
          WHERE c.organization_id=$1 AND c.deleted_at IS NULL
          ORDER BY c.display_name ASC`,
         [context.organizationId]
-      );
+      ));
       return res.status(200).json({ success:true, contacts:result.rows.map(row => {
         const contact = formatDatabaseContact(row);
         contact.names = row.names_360 || [];
@@ -355,10 +356,10 @@ export default async function handler(req, res) {
       const assignedId = String(normalized.rems?.pfreAssignedTeamMemberId || '').trim();
       if (assignedId) {
         if (!/^\d+$/.test(assignedId)) return res.status(400).json({ success:false, error:'Choose an employee from the central team directory.' });
-        const assigned = await client.query(
+        const assigned = await withTenantQuery(client, context, (tenantClient) => tenantClient.query(
           "SELECT id FROM pfre_team_members WHERE id=$1 AND organization_id=$2 AND status='active'",
           [assignedId, context.organizationId]
-        );
+        ));
         if (!assigned.rowCount) {
           const error = new Error('TEAM_MEMBER_INVALID');
           throw error;
@@ -367,6 +368,7 @@ export default async function handler(req, res) {
 
       await client.query('BEGIN');
       try {
+        await setTenantContextInTransaction(client, context);
         if (req.method === 'PUT') {
           const exists = await client.query(
             'SELECT id FROM contacts WHERE id=$1 AND organization_id=$2 AND deleted_at IS NULL FOR UPDATE',
@@ -408,6 +410,7 @@ export default async function handler(req, res) {
     if (!id || id.length > 64) return res.status(400).json({ success:false, error:'A valid contact ID is required.' });
     await client.query('BEGIN');
     try {
+      await setTenantContextInTransaction(client, context);
       const archived = await client.query(
         `UPDATE contacts
          SET deleted_at=COALESCE(deleted_at, NOW()),
