@@ -17,13 +17,15 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 | UI foundation | Search debounce and native lazy loading are deployed; duplicate dark-mode event binding is fixed and toast text is rendered safely. Skeleton loading states and reduced-motion-aware cross-document transitions are deployed on Contacts, Projects, Properties and Inventory. Shared styles include responsive skeletons, empty states and form-error states. Optimistic updates, undo flows, explicit image dimensions and complete page-by-page responsive/dark-mode audit remain follow-ups. | Partial; improvements deployed |
 | Automated backups | Encrypted S3-only backup code and disabled-by-default scheduler gate are deployed. No IAM keys, successful S3 test, backup artifact, or scheduler runner exists yet. | Awaiting owner credentials |
 | Password hashing | Laravel default remains bcrypt to preserve compatibility with the website's shared password verifier. | Argon2id migration required |
-| Database RLS | Preview catalog audit found 0 of 100 public tables with RLS enabled. | Critical security gap |
-| Query/index health | Five additive tenant-leading list indexes are merged in a Laravel migration and PostgreSQL CI verifies them. The Neon migration helper could not create its temporary test branch because the project branch limit is reached; no index has yet been applied to the live Preview branch. Slow-query statistics are unavailable because `pg_stat_statements` is not installed. | Migration merged; Preview application pending owner approval |
+| Database RLS | Preview catalog audit found 0 of 100 public tables with RLS enabled. Middleware currently resolves a tenant into request attributes; it does not establish transaction-scoped PostgreSQL tenant context. RLS therefore remains blocked pending a safe context mechanism and least-privilege non-owner runtime role. | Critical security gap |
+| Query/index health | Five additive tenant-leading list indexes are merged in a Laravel migration and were applied directly to the Neon Preview branch `br-jolly-morning-bev7eorj` with owner approval on 2026-12-25. A catalog query confirmed all five indexes are present, valid and ready. Production was not changed. Slow-query statistics are unavailable because `pg_stat_statements` is not installed. | Applied and verified in Preview |
 | Query optimization | PropertyRepository replaced 11 correlated scalar subqueries with one tenant-safe LEFT JOIN; backend integration tests pass. | Deployed to Preview |
 | Observability | Structured JSON request logs include request ID, route, method, status and duration without request bodies, query strings, credentials, tenant IDs or personal data. | Deployed to Preview |
 | Dependency maintenance | Dependabot weekly dependency update configuration is merged. | Implemented |
 
 ## Delivery sequence
+
+**2026-12-25 update:** Owner-approved Preview indexes are applied and catalog-verified. The next security design task is RLS readiness: the current middleware keeps organization context in request attributes only, so no RLS policy should be enabled until context propagation is transaction-scoped and all runtime connections use a non-owner role.
 
 ### 1. Performance and delivery
 - [x] Enable Brotli and gzip on Render Apache text responses.
@@ -36,7 +38,7 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 - [x] Add optional pagination, stable ordering and a 100-row maximum to primary tenant read lists; nested list endpoints still need audit.
 - [x] Replace the identified repeated PropertyRepository scalar project lookups with one tenant-safe join; continue auditing other query paths for N+1 patterns.
 - [x] Configure the Preview web service to use Neon's pooled endpoint for ordinary web traffic; Render's `/healthz/ready` check verifies the pooled database connection and Redis cache. Backups use a separate direct endpoint.
-- [ ] Apply the five reviewed tenant-list indexes to Neon Preview after owner approval. Do not apply them to Production.
+- [x] Apply the five reviewed tenant-list indexes to Neon Preview after owner approval; catalog verification confirms all five are valid and ready. Production remains untouched.
 
 ### 2. UI and interaction quality
 - [x] Add reusable skeletons for page-specific loading states on Contacts, Projects, Properties and Inventory.
