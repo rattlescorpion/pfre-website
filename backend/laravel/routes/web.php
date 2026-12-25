@@ -91,7 +91,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware(ResolveWebsiteTenant::class)
     ->name('logout');
 
-Route::middleware(ResolveWebsiteTenant::class)->group(function () {
+Route::middleware([ResolveWebsiteTenant::class, TenantDatabaseContext::class])->group(function () {
     Route::get('/account/diagnostics/database', static function (Request $request) {
         $tenant = $request->attributes->get('website_tenant', []);
         $roles = is_array($tenant['role_keys'] ?? null) ? $tenant['role_keys'] : [];
