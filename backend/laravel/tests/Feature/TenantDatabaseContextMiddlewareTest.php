@@ -15,6 +15,10 @@ final class TenantDatabaseContextMiddlewareTest extends TestCase
     {
         config()->set('app.tenant_rls_context_enabled', false);
         $request = Request::create('/api/website/v1/contacts', 'GET');
+        $request->attributes->set('website_tenant', [
+            'organization_id' => '22222222-2222-4222-8222-222222222222',
+            'membership_id' => '33333333-3333-4333-8333-333333333333',
+        ]);
         $called = false;
 
         $response = (new TenantDatabaseContext())->handle($request, function () use (&$called) {
@@ -53,6 +57,7 @@ final class TenantDatabaseContextMiddlewareTest extends TestCase
         $request = Request::create('/api/website/v1/contacts', 'GET');
         $request->attributes->set('website_tenant', [
             'organization_id' => '22222222-2222-4222-8222-222222222222',
+            'membership_id' => '33333333-3333-4333-8333-333333333333',
         ]);
         $called = false;
 
@@ -74,23 +79,43 @@ final class TenantDatabaseContextMiddlewareTest extends TestCase
 
         config()->set('app.tenant_rls_context_enabled', true);
         $organizationId = '22222222-2222-4222-8222-222222222222';
+        $membershipId = '33333333-3333-4333-8333-333333333333';
         $request = Request::create('/api/website/v1/contacts', 'GET');
-        $request->attributes->set('website_tenant', ['organization_id' => $organizationId]);
+        $request->attributes->set('website_tenant', [
+            'organization_id' => $organizationId,
+            'membership_id' => $membershipId,
+        ]);
 
+        // AuditMiddleware opens an outer transaction for website API mutations.
+        // Confirm that the tenant GUC survives the inner savepoint until the outer transaction ends.
+        DB::beginTransaction();
         $response = (new TenantDatabaseContext())->handle($request, function () {
             $inside = DB::selectOne(
-                "select current_setting('app.current_organization_id', true) as organization_id"
+                "select current_setting('app.current_organization_id', true) as organization_id, current_setting('app.current_membership_id', true) as membership_id"
             );
 
-            return response()->json(['organization_id' => $inside?->organization_id]);
+            return response()->json([
+                'organization_id' => $inside?->organization_id,
+                'membership_id' => $inside?->membership_id,
+            ]);
         });
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame($organizationId, json_decode((string) $response->getContent(), true)['organization_id']);
+        $payload = json_decode((string) $response->getContent(), true);
+        $this->assertSame($organizationId, $payload['organization_id']);
+        $this->assertSame($membershipId, $payload['membership_id']);
 
+        $insideOuterTransaction = DB::selectOne(
+            "select current_setting('app.current_organization_id', true) as organization_id, current_setting('app.current_membership_id', true) as membership_id"
+        );
+        $this->assertSame($organizationId, $insideOuterTransaction?->organization_id);
+        $this->assertSame($membershipId, $insideOuterTransaction?->membership_id);
+
+        DB::rollBack();
         $outside = DB::selectOne(
-            "select current_setting('app.current_organization_id', true) as organization_id"
+            "select current_setting('app.current_organization_id', true) as organization_id, current_setting('app.current_membership_id', true) as membership_id"
         );
         $this->assertTrue(in_array($outside?->organization_id, [null, ''], true));
+        $this->assertTrue(in_array($outside?->membership_id, [null, ''], true));
     }
 }
