@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withTenantTransaction } from '../lib/db/tenant-transaction.js';
+import { withTenantTransaction, withTenantQuery, setTenantContextInTransaction } from '../lib/db/tenant-transaction.js';
 
 function fakePool({ failOnWork = false } = {}) {
   const calls = [];
@@ -105,6 +105,49 @@ test('tenant transaction helper rolls back and releases the client after a query
       'RELEASE'
     ]);
   } finally {
+    if (previous === undefined) delete process.env.TENANT_RLS_CONTEXT_ENABLED;
+    else process.env.TENANT_RLS_CONTEXT_ENABLED = previous;
+  }
+});
+
+
+test('withTenantQuery sets transaction-local context on an existing client', async () => {
+  const previous = process.env.TENANT_RLS_CONTEXT_ENABLED;
+  process.env.TENANT_RLS_CONTEXT_ENABLED = 'true';
+  const pool = fakePool();
+  const client = await pool.connect();
+
+  try {
+    const result = await withTenantQuery(client, tenant, (tx) => tx.query('SELECT tenant_data'));
+    assert.equal(result.rowCount, 1);
+    assert.deepEqual(pool.calls.map((call) => call.sql), [
+      'CONNECT',
+      'BEGIN',
+      "SELECT set_config('app.current_organization_id', $1, true), set_config('app.current_membership_id', $2, true)",
+      'SELECT tenant_data',
+      'COMMIT'
+    ]);
+  } finally {
+    client.release();
+    if (previous === undefined) delete process.env.TENANT_RLS_CONTEXT_ENABLED;
+    else process.env.TENANT_RLS_CONTEXT_ENABLED = previous;
+  }
+});
+
+test('setTenantContextInTransaction only sets context inside an existing transaction', async () => {
+  const previous = process.env.TENANT_RLS_CONTEXT_ENABLED;
+  process.env.TENANT_RLS_CONTEXT_ENABLED = 'true';
+  const pool = fakePool();
+  const client = await pool.connect();
+
+  try {
+    await setTenantContextInTransaction(client, tenant);
+    assert.deepEqual(pool.calls.map((call) => call.sql), [
+      'CONNECT',
+      "SELECT set_config('app.current_organization_id', $1, true), set_config('app.current_membership_id', $2, true)"
+    ]);
+  } finally {
+    client.release();
     if (previous === undefined) delete process.env.TENANT_RLS_CONTEXT_ENABLED;
     else process.env.TENANT_RLS_CONTEXT_ENABLED = previous;
   }
