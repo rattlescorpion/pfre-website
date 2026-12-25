@@ -8,11 +8,16 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 final class RequestContextMiddleware
 {
+    public function __construct(private LoggerInterface $logger)
+    {
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         $requestId = (string) Str::uuid();
@@ -34,6 +39,7 @@ final class RequestContextMiddleware
         } finally {
             $route = $request->route();
             $context = [
+                'request_id' => $requestId,
                 'method' => $request->method(),
                 'route' => is_object($route)
                     ? ($route->getName() ?: $route->uri())
@@ -47,9 +53,9 @@ final class RequestContextMiddleware
             }
 
             if ($exceptionType === null) {
-                Log::info('http.request.completed', $context);
+                $this->logger->info('http.request.completed', $context);
             } else {
-                Log::warning('http.request.completed', $context);
+                $this->logger->warning('http.request.completed', $context);
             }
             Log::withoutContext();
         }
