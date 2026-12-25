@@ -145,7 +145,7 @@ class TenantScopedNeonRepositoryTest extends TestCase
         DB::table('properties')->insert([
             ['id' => 'property-a', 'organization_id' => self::ORG_A, 'title' => 'A property', 'project_id' => 'project-a', 'district' => 'Stale Property District', 'taluka' => 'Stale Property Taluka', 'village' => 'Stale Property Village', 'locality' => 'Stale Property Locality', 'is_deleted' => false, 'created_at' => now()],
             ['id' => 'property-b', 'organization_id' => self::ORG_B, 'title' => 'B property', 'project_id' => 'project-b', 'district' => null, 'taluka' => null, 'village' => null, 'locality' => null, 'is_deleted' => false, 'created_at' => now()],
-            ['id' => 'property-a-deleted', 'organization_id' => self::ORG_A, 'title' => 'Deleted', 'is_deleted' => true, 'created_at' => now()],
+            ['id' => 'property-a-deleted', 'organization_id' => self::ORG_A, 'title' => 'Deleted', 'project_id' => null, 'district' => null, 'taluka' => null, 'village' => null, 'locality' => null, 'is_deleted' => true, 'created_at' => now()],
         ]);
         DB::table('contacts')->insert([
             ['id' => 'contact-a', 'organization_id' => self::ORG_A, 'display_name' => 'A Contact', 'life_status' => 'alive', 'pan_number' => 'REDACTEDTESTPAN', 'raw_json' => json_encode(['panNumber' => 'REDACTEDTESTPAN']), 'created_at' => now()],
