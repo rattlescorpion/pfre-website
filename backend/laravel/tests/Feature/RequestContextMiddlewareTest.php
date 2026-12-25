@@ -27,10 +27,9 @@ final class RequestContextMiddlewareTest extends TestCase
         $this->assertMatchesRegularExpression('/^[0-9a-f-]{36}$/i', $requestId);
         $this->assertSame($requestId, $request->attributes->get('request_id'));
 
-        Log::shouldHaveReceived('log')->once()->withArgs(
+        Log::shouldHaveReceived('info')->once()->withArgs(
             static fn ($level, $message, $context) =>
-                $level === 'info'
-                && $message === 'http.request.completed'
+                $message === 'http.request.completed'
                 && ($context['method'] ?? null) === 'GET'
                 && ($context['status_code'] ?? null) === 200
                 && ($context['request_id'] ?? null) === $requestId
