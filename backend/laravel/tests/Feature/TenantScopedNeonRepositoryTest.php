@@ -125,8 +125,8 @@ class TenantScopedNeonRepositoryTest extends TestCase
         });
 
         DB::table('projects')->insert([
-            ['id' => 'project-a', 'organization_id' => self::ORG_A, 'name' => 'A project', 'created_at' => now()],
-            ['id' => 'project-b', 'organization_id' => self::ORG_B, 'name' => 'B project', 'created_at' => now()],
+            ['id' => 'project-a', 'organization_id' => self::ORG_A, 'name' => 'A project', 'district' => 'Project District', 'taluka' => 'Project Taluka', 'village' => 'Project Village', 'locality' => 'Project Locality', 'area_name' => 'Project Area', 'city' => 'Mumbai', 'state' => 'Maharashtra', 'country' => 'India', 'postal_code' => '400095', 'full_address' => 'Project Full Address', 'created_at' => now()],
+            ['id' => 'project-b', 'organization_id' => self::ORG_B, 'name' => 'B project', 'district' => 'Other District', 'created_at' => now()],
         ]);
         DB::table('project_buildings')->insert([
             ['id' => 1, 'project_id' => 'project-a', 'organization_id' => self::ORG_A, 'building_name' => 'A tower', 'created_at' => now()],
@@ -143,8 +143,8 @@ class TenantScopedNeonRepositoryTest extends TestCase
             ['id' => 4, 'project_id' => 'project-a', 'building_id' => 1, 'floor_id' => 2, 'organization_id' => self::ORG_A, 'configuration_name' => 'Cross-tenant floor', 'created_at' => now()],
         ]);
         DB::table('properties')->insert([
-            ['id' => 'property-a', 'organization_id' => self::ORG_A, 'title' => 'A property', 'is_deleted' => false, 'created_at' => now()],
-            ['id' => 'property-b', 'organization_id' => self::ORG_B, 'title' => 'B property', 'is_deleted' => false, 'created_at' => now()],
+            ['id' => 'property-a', 'organization_id' => self::ORG_A, 'title' => 'A property', 'project_id' => 'project-a', 'district' => 'Stale Property District', 'taluka' => 'Stale Property Taluka', 'village' => 'Stale Property Village', 'locality' => 'Stale Property Locality', 'is_deleted' => false, 'created_at' => now()],
+            ['id' => 'property-b', 'organization_id' => self::ORG_B, 'title' => 'B property', 'project_id' => 'project-b', 'is_deleted' => false, 'created_at' => now()],
             ['id' => 'property-a-deleted', 'organization_id' => self::ORG_A, 'title' => 'Deleted', 'is_deleted' => true, 'created_at' => now()],
         ]);
         DB::table('contacts')->insert([
@@ -181,6 +181,15 @@ class TenantScopedNeonRepositoryTest extends TestCase
         $this->assertSame(['project-a'], $projects->list()->pluck('id')->all());
         $this->assertNull($projects->find('project-b'));
         $this->assertSame(['property-a'], $properties->list()->pluck('id')->all());
+        $property = $properties->find('property-a');
+        $this->assertSame('A project', $property['project_name']);
+        $this->assertSame('Project District', $property['display_district']);
+        $this->assertSame('Project Taluka', $property['display_taluka']);
+        $this->assertSame('Project Village', $property['display_village']);
+        $this->assertSame('Project Locality', $property['display_locality']);
+        $this->assertSame('Project Area', $property['project_area_name']);
+        $this->assertSame('Mumbai', $property['project_city']);
+        $this->assertSame('Project Full Address', $property['project_full_address']);
         $this->assertNull($properties->find('property-b'));
         $this->assertNull($properties->find('property-a-deleted'));
         $this->assertEqualsCanonicalizing(['contact-a', 'contact-a-deceased'], $contacts->list()->pluck('id')->all());
