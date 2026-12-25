@@ -14,6 +14,7 @@ use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\Hrms\EmployeeController;
 use App\Http\Middleware\ResolveWebsiteTenant;
+use App\Http\Middleware\TenantDatabaseContext;
 
 Route::get('/healthz', static fn () => response()->json(['status' => 'ok']))->name('healthz');
 
