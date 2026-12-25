@@ -281,6 +281,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/pfre-ui-polish.css">
 </head>
 <body class="admin-body">
   <a href="#contactsMain" class="skip-link">skip to main content</a>
@@ -738,7 +739,9 @@
         if (badge) badge.textContent = isLoading ? 'loading…' : contacts.length + ' contacts';
         if (!grid) return;
         if (isLoading) {
-          grid.innerHTML = '<div class="calc-widget p-4 text-sm" role="status">Loading contacts from the secure server…</div>';
+          grid.innerHTML = '<div class="pfre-skeleton-grid" role="status" aria-label="Loading contacts">' +
+            Array.from({ length: 6 }, () => '<article class="pfre-skeleton-card"><div class="d-flex align-items-center gap-3"><span class="pfre-skeleton pfre-skeleton-avatar"></span><span class="pfre-skeleton pfre-skeleton-line is-medium"></span></div><span class="pfre-skeleton pfre-skeleton-line"></span><span class="pfre-skeleton pfre-skeleton-line is-medium"></span><span class="pfre-skeleton pfre-skeleton-line is-short"></span></article>').join('') +
+            '</div>';
           if (emptyNotice) emptyNotice.style.display = 'none';
           return;
         }
