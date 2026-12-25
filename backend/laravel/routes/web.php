@@ -43,6 +43,25 @@ Route::get('/healthz/cache', static function () {
     }
 })->name('healthz.cache');
 
+Route::get('/healthz/ready', static function () {
+    $key = 'healthz:ready-probe:'.Str::uuid();
+
+    try {
+        DB::select('select 1');
+        Cache::put($key, 'ok', 5);
+        $cacheConnected = Cache::get($key) === 'ok';
+        Cache::forget($key);
+
+        if (!$cacheConnected) {
+            return response()->json(['status' => 'unavailable'], 503);
+        }
+
+        return response()->json(['status' => 'ok']);
+    } catch (\\Throwable) {
+        return response()->json(['status' => 'unavailable'], 503);
+    }
+})->name('healthz.ready');
+
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware('guest')->group(function () {
