@@ -180,7 +180,7 @@ export default async function handler(req, res) {
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)
            RETURNING ${columns}`,
           [context.organizationId,member.employeeCode,member.fullName,member.email,member.phone,member.jobTitle,member.department,member.roleKey,member.status,member.notes,context.email]
-        );
+        ));
       } else {
         if (!/^\d+$/.test(id)) return response(res, 400, { success:false, error:'Valid team member ID required.' });
         result = await withTenantTransaction(pool, context, (client) => client.query(
@@ -189,7 +189,7 @@ export default async function handler(req, res) {
              updated_at=CURRENT_TIMESTAMP,updated_by=$12
            WHERE id=$1 AND organization_id=$2 RETURNING ${columns}`,
           [id,context.organizationId,member.employeeCode,member.fullName,member.email,member.phone,member.jobTitle,member.department,member.roleKey,member.status,member.notes,context.email]
-        );
+        ));
         if (!result.rowCount) return response(res, 404, { success:false, error:'Team member not found in this organisation.' });
       }
       return response(res, req.method === 'POST' ? 201 : 200, { success:true, teamMember:mapRow(result.rows[0]) });
