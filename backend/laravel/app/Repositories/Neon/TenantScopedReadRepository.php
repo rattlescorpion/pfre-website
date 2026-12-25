@@ -24,7 +24,7 @@ abstract class TenantScopedReadRepository
     protected function query(): Builder
     {
         $query = DB::table($this->table)
-            ->where('organization_id', $this->tenant->organizationId());
+            ->where($this->table.'.organization_id', $this->tenant->organizationId());
 
         if ($this->softDeleteColumn !== null) {
             if ($this->activeValue === null) {
@@ -43,7 +43,7 @@ abstract class TenantScopedReadRepository
         $this->assertLimit($limit);
 
         return $this->query()
-            ->orderByDesc('created_at')
+            ->orderByDesc($this->table.'.created_at')
             ->limit($limit)
             ->get();
     }
@@ -69,7 +69,7 @@ abstract class TenantScopedReadRepository
     public function find(string|int $id): ?array
     {
         $row = $this->query()
-            ->where($this->keyColumn, $id)
+            ->where($this->table.'.'.$this->keyColumn, $id)
             ->first();
 
         return $row === null ? null : (array) $row;
@@ -81,8 +81,8 @@ abstract class TenantScopedReadRepository
         $this->assertLimit($limit);
 
         return $this->query()
-            ->where($parentColumn, $parentId)
-            ->orderByDesc('created_at')
+            ->where(str_contains($parentColumn, '.') ? $parentColumn : $this->table.'.'.$parentColumn, $parentId)
+            ->orderByDesc($this->table.'.created_at')
             ->limit($limit)
             ->get();
     }
