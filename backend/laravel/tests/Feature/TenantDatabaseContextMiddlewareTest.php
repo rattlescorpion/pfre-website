@@ -45,6 +45,10 @@ final class TenantDatabaseContextMiddlewareTest extends TestCase
 
     public function test_enabled_context_rejects_non_postgresql_connections(): void
     {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            $this->markTestSkipped('This assertion is specific to non-PostgreSQL test connections.');
+        }
+
         config()->set('app.tenant_rls_context_enabled', true);
         $request = Request::create('/api/website/v1/contacts', 'GET');
         $request->attributes->set('website_tenant', [
@@ -57,10 +61,6 @@ final class TenantDatabaseContextMiddlewareTest extends TestCase
 
             return response()->json(['ok' => true]);
         });
-
-        if (DB::connection()->getDriverName() === 'pgsql') {
-            $this->markTestSkipped('This assertion is specific to non-PostgreSQL test connections.');
-        }
 
         $this->assertFalse($called);
         $this->assertSame(503, $response->getStatusCode());
