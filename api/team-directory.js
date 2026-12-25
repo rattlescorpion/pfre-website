@@ -1,6 +1,7 @@
 import { getPool } from '../lib/db/pool.js';
 import legacyTeamDirectoryHandler from '../lib/legacy-team-directory-handler.js';
 import { getTenantContext } from '../lib/auth/tenant-context.js';
+import { withTenantTransaction } from '../lib/db/tenant-transaction.js';
 import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
 
 const pool = getPool();
@@ -93,10 +94,8 @@ export default async function handler(req, res) {
   }
   if (!pool) return response(res, 503, { success:false, error:'PostgreSQL is not configured.' });
 
-  let client;
   try {
     const context = await getTenantContext(req);
-    client = await pool.connect();
     const action = String(req.query?.action || '');
     if (req.method === 'POST' && action === 'notify') {
       requirePermission(context, 'employees.view');
@@ -107,10 +106,10 @@ export default async function handler(req, res) {
       }
       const memberId = String(req.body?.teamMemberId || '');
       if (!/^\d+$/.test(memberId)) return response(res, 400, { success:false, error:'Choose a team member from the central directory.' });
-      const found = await client.query(
+      const found = await withTenantTransaction(pool, context, (client) => client.query(
         'SELECT id, full_name, email, phone, status FROM pfre_team_members WHERE id=$1 AND organization_id=$2',
         [memberId, context.organizationId]
-      );
+      ));
       if (!found.rowCount) return response(res, 404, { success:false, error:'Assigned team member was not found in this organisation.' });
       const member = found.rows[0];
       if (member.status !== 'active') return response(res, 409, { success:false, error:'This team member is inactive.' });
@@ -162,11 +161,11 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       requirePermission(context, 'employees.view');
       const all = String(req.query?.includeInactive || '') === 'true';
-      const result = await client.query(
+      const result = await withTenantTransaction(pool, context, (client) => client.query(
         'SELECT ' + columns + ' FROM pfre_team_members WHERE organization_id=$1 ' +
         (all ? '' : "AND status='active' ") + 'ORDER BY full_name ASC',
         [context.organizationId]
-      );
+      ));
       return response(res, 200, { success:true, teamMembers:result.rows.map(mapRow) });
     }
 
@@ -175,7 +174,7 @@ export default async function handler(req, res) {
       const member = normalize(req.body?.teamMember);
       let result;
       if (req.method === 'POST') {
-        result = await client.query(
+        result = await withTenantTransaction(pool, context, (client) => client.query(
           `INSERT INTO pfre_team_members
             (organization_id,employee_code,full_name,email,phone,job_title,department,role_key,status,notes,created_by,updated_by)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)
@@ -184,7 +183,7 @@ export default async function handler(req, res) {
         );
       } else {
         if (!/^\d+$/.test(id)) return response(res, 400, { success:false, error:'Valid team member ID required.' });
-        result = await client.query(
+        result = await withTenantTransaction(pool, context, (client) => client.query(
           `UPDATE pfre_team_members SET employee_code=$3,full_name=$4,email=$5,phone=$6,
              job_title=$7,department=$8,role_key=$9,status=$10,notes=$11,
              updated_at=CURRENT_TIMESTAMP,updated_by=$12
@@ -198,22 +197,20 @@ export default async function handler(req, res) {
 
     requirePermission(context, 'employees.delete');
     if (!/^\d+$/.test(id)) return response(res, 400, { success:false, error:'Valid team member ID required.' });
-    const result = await client.query(
+    const result = await withTenantTransaction(pool, context, (client) => client.query(
       "UPDATE pfre_team_members SET status='inactive',updated_at=CURRENT_TIMESTAMP,updated_by=$3 WHERE id=$1 AND organization_id=$2 RETURNING id",
       [id,context.organizationId,context.email]
-    );
+    ));
     if (!result.rowCount) return response(res, 404, { success:false, error:'Team member not found in this organisation.' });
     return response(res, 200, { success:true, message:'Team member deactivated.' });
   } catch (error) {
     const msg = error?.message || '';
-    if (['AUTHENTICATION_REQUIRED','PERMISSION_DENIED','ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED','ORGANIZATION_SELECTION_REQUIRED','DATABASE_NOT_CONFIGURED','SESSION_CONFIGURATION_ERROR'].includes(msg)) {
+    if (['AUTHENTICATION_REQUIRED','PERMISSION_DENIED','ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED','ORGANIZATION_SELECTION_REQUIRED','DATABASE_NOT_CONFIGURED','SESSION_CONFIGURATION_ERROR','TENANT_DATABASE_CONTEXT_REQUIRED'].includes(msg)) {
       return permissionErrorResponse(res, error);
     }
     console.error('Team directory API error:', msg);
     if (/duplicate key|unique constraint/i.test(msg)) return response(res, 409, { success:false, error:'Employee code or email already exists in this organisation.' });
     if (/employee code|full name|valid email|valid phone|invalid status|invalid team role|too long|text\./i.test(msg)) return response(res, 400, { success:false, error:msg });
     return response(res, 500, { success:false, error:'Team directory operation failed.' });
-  } finally {
-    if (client) client.release();
   }
 }
