@@ -46,7 +46,7 @@ Route::prefix('v1')
     });
 
 Route::prefix('website/v1')
-    ->middleware(['website.tenant', 'throttle:api'])
+    ->middleware(['website.tenant', 'website.tenant.database-context', 'throttle:api'])
     ->group(function () {
         Route::middleware('website.permission:real_estate_projects.manage')->group(function () {
             Route::post('/projects/{projectId}/buildings', [ProjectStructureController::class, 'storeBuilding'])->name('api.website.projects.buildings.store');
