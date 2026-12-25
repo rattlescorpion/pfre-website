@@ -27,8 +27,7 @@ services:
         sync: false
       - key: DB_CONNECTION
         value: pgsql
-      - key: DB_SCHEMA
-        value: pfre_omni
+      # DB_SCHEMA is intentionally omitted: preserve the already-working Preview schema setting.
       - key: DB_SSLMODE
         value: require
       - key: DB_PORT
