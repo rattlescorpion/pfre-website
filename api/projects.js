@@ -2,6 +2,7 @@ import projectPhasesHandler from '../lib/project-phases-handler.js';
 
 import { randomUUID } from 'node:crypto';
 import { getTenantContext } from '../lib/auth/tenant-context.js';
+import { withTenantTransaction } from '../lib/db/tenant-transaction.js';
 import { requirePermission, permissionErrorResponse } from '../lib/auth/permissions.js';
 import { Pool } from 'pg';
 
@@ -270,13 +271,13 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const result = await pool.query(`
+      const result = await withTenantTransaction(pool, tenant, (client) => client.query(`
         SELECT *
         FROM projects
         WHERE organization_id = $1
         ORDER BY updated_at DESC, name ASC
         LIMIT 500
-      `, [tenant.organizationId]);
+      `, [tenant.organizationId]));
 
       return respond(res, 200, {
         success: true,
@@ -312,12 +313,12 @@ export default async function handler(req, res) {
       const values = Object.values(project);
       const placeholders = values.map((_, i) => `$${i + 1}`);
 
-      const result = await pool.query(
+      const result = await withTenantTransaction(pool, tenant, (client) => client.query(
         `INSERT INTO projects (id, organization_id, ${columns.join(', ')})
          VALUES ($${values.length + 1}, $${values.length + 2}, ${placeholders.join(', ')})
          RETURNING *`,
         [...values, id, tenant.organizationId]
-      );
+      ));
 
       return respond(res, 201, {
         success: true,
@@ -350,13 +351,13 @@ export default async function handler(req, res) {
     );
     values.push(id);
 
-    const result = await pool.query(
+    const result = await withTenantTransaction(pool, tenant, (client) => client.query(
       `UPDATE projects
        SET ${assignments.join(', ')}, updated_at = CURRENT_TIMESTAMP
        WHERE id = $${values.length} AND organization_id = $${values.length + 1}
        RETURNING *`,
       [...values, tenant.organizationId]
-    );
+    ));
 
     if (!result.rowCount) {
       return respond(res, 404, {
