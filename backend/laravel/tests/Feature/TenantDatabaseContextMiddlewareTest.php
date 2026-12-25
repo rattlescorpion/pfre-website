@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Http\Middleware\TenantDatabaseContext;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+final class TenantDatabaseContextMiddlewareTest extends TestCase
+{
+    public function test_context_middleware_is_inert_while_feature_flag_is_disabled(): void
+    {
+        config()->set('app.tenant_rls_context_enabled', false);
+        $request = Request::create('/api/website/v1/contacts', 'GET');
+        $called = false;
+
+        $response = (new TenantDatabaseContext())->handle($request, function () use (&$called) {
+            $called = true;
+
+            return response()->json(['ok' => true]);
+        });
+
+        $this->assertTrue($called);
+        $this->assertSame(200, $response->getStatusCode());
+    }
+
+    public function test_enabled_context_fails_closed_without_tenant_identity(): void
+    {
+        config()->set('app.tenant_rls_context_enabled', true);
+        $request = Request::create('/api/website/v1/contacts', 'GET');
+        $called = false;
+
+        $response = (new TenantDatabaseContext())->handle($request, function () use (&$called) {
+            $called = true;
+
+            return response()->json(['ok' => true]);
+        });
+
+        $this->assertFalse($called);
+        $this->assertSame(403, $response->getStatusCode());
+    }
+
+    public function test_enabled_context_rejects_non_postgresql_connections(): void
+    {
+        config()->set('app.tenant_rls_context_enabled', true);
+        $request = Request::create('/api/website/v1/contacts', 'GET');
+        $request->attributes->set('website_tenant', [
+            'organization_id' => '22222222-2222-4222-8222-222222222222',
+        ]);
+        $called = false;
+
+        $response = (new TenantDatabaseContext())->handle($request, function () use (&$called) {
+            $called = true;
+
+            return response()->json(['ok' => true]);
+        });
+
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            $this->markTestSkipped('This assertion is specific to non-PostgreSQL test connections.');
+        }
+
+        $this->assertFalse($called);
+        $this->assertSame(503, $response->getStatusCode());
+    }
+
+    public function test_postgresql_setting_is_transaction_local_and_cleared_after_response(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Requires a PostgreSQL test database.');
+        }
+
+        config()->set('app.tenant_rls_context_enabled', true);
+        $organizationId = '22222222-2222-4222-8222-222222222222';
+        $request = Request::create('/api/website/v1/contacts', 'GET');
+        $request->attributes->set('website_tenant', ['organization_id' => $organizationId]);
+
+        $response = (new TenantDatabaseContext())->handle($request, function () {
+            $inside = DB::selectOne(
+                "select current_setting('app.current_organization_id', true) as organization_id"
+            );
+
+            return response()->json(['organization_id' => $inside?->organization_id]);
+        });
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame($organizationId, json_decode((string) $response->getContent(), true)['organization_id']);
+
+        $outside = DB::selectOne(
+            "select current_setting('app.current_organization_id', true) as organization_id"
+        );
+        $this->assertNull($outside?->organization_id);
+    }
+}
