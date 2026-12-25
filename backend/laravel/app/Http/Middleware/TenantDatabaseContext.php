@@ -22,8 +22,11 @@ final class TenantDatabaseContext
         $organizationId = is_array($tenant) && is_string($tenant['organization_id'] ?? null)
             ? trim($tenant['organization_id'])
             : '';
+        $membershipId = is_array($tenant) && is_string($tenant['membership_id'] ?? null)
+            ? trim($tenant['membership_id'])
+            : '';
 
-        if ($organizationId === '') {
+        if ($organizationId === '' || $membershipId === '') {
             return new JsonResponse([
                 'success' => false,
                 'error' => 'TENANT_DATABASE_CONTEXT_REQUIRED',
@@ -40,10 +43,10 @@ final class TenantDatabaseContext
 
         // The third argument makes this setting transaction-local for Neon transaction pooling.
         // The outer transaction also contains nested controller transactions/savepoints.
-        return $connection->transaction(function () use ($connection, $organizationId, $request, $next): Response {
+        return $connection->transaction(function () use ($connection, $organizationId, $membershipId, $request, $next): Response {
             $connection->selectOne(
-                "select set_config('app.current_organization_id', ?, true) as organization_id",
-                [$organizationId]
+                "select set_config('app.current_organization_id', ?, true) as organization_id, set_config('app.current_membership_id', ?, true) as membership_id",
+                [$organizationId, $membershipId]
             );
 
             return $next($request);
