@@ -12,16 +12,16 @@ class Kernel extends HttpKernel
      * @var array<int, class-string|string>
      */
     protected $middleware = [
-        // \\App\\Http\\Middleware\\TrustHosts::class,
-        \\App\\Http\\Middleware\\TrustProxies::class,
-        \\Illuminate\\Http\\Middleware\\HandleCors::class,
-        \\App\\Http\\Middleware\\RequestContextMiddleware::class,
-        \\App\\Http\\Middleware\\PreventRequestsDuringMaintenance::class,
-        \\Illuminate\\Foundation\\Http\\Middleware\\ValidatePostSize::class,
-        \\App\\Http\\Middleware\\TrimStrings::class,
-        \\Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull::class,
-        \\App\\Http\\Middleware\\SecurityHeaders::class,
-        \\App\\Http\\Middleware\\ForceSSL::class,
+        // \App\Http\Middleware\TrustHosts::class,
+        \App\Http\Middleware\TrustProxies::class,
+        \Illuminate\Http\Middleware\HandleCors::class,
+        \App\Http\Middleware\RequestContextMiddleware::class,
+        \App\Http\Middleware\PreventRequestsDuringMaintenance::class,
+        \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
+        \App\Http\Middleware\TrimStrings::class,
+        \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+        \App\Http\Middleware\SecurityHeaders::class,
+        \App\Http\Middleware\ForceSSL::class,
     ];
 
     /**
@@ -31,21 +31,21 @@ class Kernel extends HttpKernel
      */
     protected $middlewareGroups = [
         'web' => [
-            \\App\\Http\\Middleware\\EncryptCookies::class,
-            \\Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse::class,
-            \\Illuminate\\Session\\Middleware\\StartSession::class,
-            \\Illuminate\\View\\Middleware\\ShareErrorsFromSession::class,
-            \\App\\Http\\Middleware\\VerifyCsrfToken::class,
-            \\Illuminate\\Routing\\Middleware\\SubstituteBindings::class,
-            \\App\\Http\\Middleware\\AuditMiddleware::class,
+            \App\Http\Middleware\EncryptCookies::class,
+            \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+            \Illuminate\Session\Middleware\StartSession::class,
+            \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+            \App\Http\Middleware\VerifyCsrfToken::class,
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \App\Http\Middleware\AuditMiddleware::class,
         ],
 
         'api' => [
-            \\Laravel\\Sanctum\\Http\\Middleware\\EnsureFrontendRequestsAreStateful::class,
-            \\Illuminate\\Routing\\Middleware\\ThrottleRequests::class.':api',
-            \\Illuminate\\Routing\\Middleware\\SubstituteBindings::class,
-            \\App\\Http\\Middleware\\SecurityHeaders::class,
-            \\App\\Http\\Middleware\\AuditMiddleware::class,
+            \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+            \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \App\Http\Middleware\SecurityHeaders::class,
+            \App\Http\Middleware\AuditMiddleware::class,
         ],
     ];
 
@@ -55,25 +55,25 @@ class Kernel extends HttpKernel
      * @var array<string, class-string|string>
      */
     protected $middlewareAliases = [
-        'auth' => \\App\\Http\\Middleware\\Authenticate::class,
-        'auth.basic' => \\Illuminate\\Auth\\Middleware\\AuthenticateWithBasicAuth::class,
-        'auth.session' => \\Illuminate\\Session\\Middleware\\AuthenticateSession::class,
-        'cache.headers' => \\Illuminate\\Http\\Middleware\\SetCacheHeaders::class,
-        'can' => \\Illuminate\\Auth\\Middleware\\Authorize::class,
-        'guest' => \\App\\Http\\Middleware\\RedirectIfAuthenticated::class,
-        'password.confirm' => \\Illuminate\\Auth\\Middleware\\RequirePassword::class,
-        'precognitive' => \\Illuminate\\Foundation\\Http\\Middleware\\HandlePrecognitiveRequests::class,
-        'signed' => \\App\\Http\\Middleware\\ValidateSignature::class,
-        'throttle' => \\Illuminate\\Routing\\Middleware\\ThrottleRequests::class,
-        'throttle:api' => \\Illuminate\\Routing\\Middleware\\ThrottleRequests::class.':api',
-        'throttle:uploads' => \\Illuminate\\Routing\\Middleware\\ThrottleRequests::class.':uploads',
-        'throttle:auth' => \\Illuminate\\Routing\\Middleware\\ThrottleRequests::class.':auth',
-        'verified' => \\Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified::class,
-        'audit' => \\App\\Http\\Middleware\\AuditMiddleware::class,
-        'security.headers' => \\App\\Http\\Middleware\\SecurityHeaders::class,
-        'force.ssl' => \\App\\Http\\Middleware\\ForceSSL::class,
-        'website.tenant' => \\App\\Http\\Middleware\\ResolveWebsiteTenant::class,
-        'website.tenant.database-context' => \\App\\Http\\Middleware\\TenantDatabaseContext::class,
-        'website.permission' => \\App\\Http\\Middleware\\RequireWebsitePermission::class,
+        'auth' => \App\Http\Middleware\Authenticate::class,
+        'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
+        'auth.session' => \Illuminate\Session\Middleware\AuthenticateSession::class,
+        'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,
+        'can' => \Illuminate\Auth\Middleware\Authorize::class,
+        'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
+        'password.confirm' => \Illuminate\Auth\Middleware\RequirePassword::class,
+        'precognitive' => \Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests::class,
+        'signed' => \App\Http\Middleware\ValidateSignature::class,
+        'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
+        'throttle:api' => \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
+        'throttle:uploads' => \Illuminate\Routing\Middleware\ThrottleRequests::class.':uploads',
+        'throttle:auth' => \Illuminate\Routing\Middleware\ThrottleRequests::class.':auth',
+        'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+        'audit' => \App\Http\Middleware\AuditMiddleware::class,
+        'security.headers' => \App\Http\Middleware\SecurityHeaders::class,
+        'force.ssl' => \App\Http\Middleware\ForceSSL::class,
+        'website.tenant' => \App\Http\Middleware\ResolveWebsiteTenant::class,
+        'website.tenant.database-context' => \App\Http\Middleware\TenantDatabaseContext::class,
+        'website.permission' => \App\Http\Middleware\RequireWebsitePermission::class,
     ];
 }
