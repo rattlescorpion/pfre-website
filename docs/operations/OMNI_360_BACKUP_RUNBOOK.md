@@ -4,7 +4,7 @@
 
 - Scheduled backup, retention-cleanup and backup-monitor events are gated by `BACKUP_SCHEDULER_ENABLED`.
 - The application default is `false`. Keep it false until the S3 destination has been configured and verified.
-- The safe Artisan wrapper refuses to run unless the backup password, AWS access key, AWS secret, region and bucket are present, the backup destination is S3-only, and the local disk is not a backup destination.
+- The safe Artisan wrapper refuses to run unless the backup password, AWS access key, AWS secret, region and bucket are present, the backup destination is S3-only, the local disk is not a backup destination, and a direct (non-pooled) Neon endpoint is configured for `pg_dump`.
 - The Render entrypoint intentionally does not run database migrations or seeders.
 - This runbook applies to Render Preview only. Do not copy Preview database credentials into Production or run a restore against a live application.
 
@@ -18,6 +18,7 @@ Set these in the Render Preview service's environment settings. Never commit val
 | `AWS_SECRET_ACCESS_KEY` | Corresponding IAM secret access key |
 | `AWS_DEFAULT_REGION` | Region in which the bucket was created |
 | `AWS_BUCKET` | Exact S3 bucket name |
+| `DB_DIRECT_HOST` | Direct Neon endpoint hostname used only for PostgreSQL dump/restore; do not add `-pooler` |
 | `BACKUP_PASSWORD` | Existing encryption password; retain it and do not rotate casually |
 | `BACKUP_SCHEDULER_ENABLED` | Keep `false` until all checks below pass; then set to `true` |
 
@@ -35,7 +36,7 @@ Do not set `AWS_URL` or `AWS_ENDPOINT` for ordinary AWS S3 unless a deliberately
 
 ## Verification sequence (Preview only)
 
-1. Confirm the Render service is the Preview service and its database configuration targets Neon Preview branch `br-jolly-morning-bev7eorj`, database `neondb`. Never print connection strings or secret values.
+1. Confirm the Render service is the Preview service and its database configuration targets Neon Preview branch `br-jolly-morning-bev7eorj`, database `neondb`. Normal web requests use the pooled `DB_HOST`; backup dumps must use `DB_DIRECT_HOST`. Never print connection strings or secret values.
 2. Add the AWS variables and retain the existing `BACKUP_PASSWORD`.
 3. Redeploy the Preview service so Laravel config is refreshed.
 4. Verify configuration by presence/absence only. Do not print values or lengths of credentials.

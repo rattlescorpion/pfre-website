@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 final class SafeBackupCommand extends Command
 {
@@ -34,6 +35,18 @@ final class SafeBackupCommand extends Command
         if ($missing !== [] || !is_array($disks) || !in_array('s3', $disks, true) || in_array('local', $disks, true)) {
             $this->error('Backup operation blocked: encrypted remote S3 storage is not fully configured. No backup or cleanup was run.');
             return self::FAILURE;
+        }
+
+        if ($operation === 'run') {
+            $directHost = trim((string) config('database.connections.pgsql.direct_host', ''));
+
+            if ($directHost === '' || str_contains(strtolower($directHost), '-pooler')) {
+                $this->error('Backup operation blocked: a direct Neon database endpoint is required for pg_dump. No backup was run.');
+                return self::FAILURE;
+            }
+
+            config(['database.connections.pgsql.host' => $directHost]);
+            DB::purge('pgsql');
         }
 
         $command = match ($operation) { 'run' => 'backup:run', 'clean' => 'backup:clean', 'monitor' => 'backup:monitor' };

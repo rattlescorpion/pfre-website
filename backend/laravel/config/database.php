@@ -67,6 +67,8 @@ return [
             'driver' => 'pgsql',
             'url' => env('DATABASE_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
+            // Direct endpoint reserved for pg_dump/pg_restore; web traffic uses the pooled DB_HOST.
+            'direct_host' => env('DB_DIRECT_HOST'),
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'forge'),
             'username' => env('DB_USERNAME', 'forge'),
