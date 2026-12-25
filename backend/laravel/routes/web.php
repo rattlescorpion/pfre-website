@@ -38,7 +38,7 @@ Route::get('/healthz/cache', static function () {
             'status' => $connected ? 'ok' : 'error',
             'cache' => $connected ? 'connected' : 'unavailable',
         ], $connected ? 200 : 503);
-    } catch (\\Throwable) {
+    } catch (\Throwable) {
         return response()->json(['status' => 'error', 'cache' => 'unavailable'], 503);
     }
 })->name('healthz.cache');
@@ -57,7 +57,7 @@ Route::get('/healthz/ready', static function () {
         }
 
         return response()->json(['status' => 'ok']);
-    } catch (\\Throwable) {
+    } catch (\Throwable) {
         return response()->json(['status' => 'unavailable'], 503);
     }
 })->name('healthz.ready');
