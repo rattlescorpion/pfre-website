@@ -1,6 +1,6 @@
 # PostgreSQL Row-Level Security rollout design — Omni 360°
 
-**Status:** Design and inventory only. RLS is not enabled by this document.
+**Status:** RLS design plus disabled-by-default Laravel transaction-context groundwork. No RLS policies are enabled; the context feature flag remains off.
 
 ## Verified Preview findings (2026-12-25)
 
@@ -8,9 +8,40 @@
 - Public schema contains 100 ordinary tables; 0 currently have RLS enabled.
 - 84 tables contain an `organization_id` column. These are candidates for tenant policy review, not an instruction to enable RLS indiscriminately.
 - The SQL connection currently authenticates as `neondb_owner`; catalog metadata reports `BYPASSRLS=true`, `CREATEROLE=true`, and `CREATEDB=true`. This identity is unsuitable for runtime RLS enforcement.
-- Laravel's `ResolveWebsiteTenant` middleware verifies the signed `__Host-pfre_session` cookie, resolves one active organization membership, then stores organization and membership IDs in request attributes. `TenantContext` reads the organization ID from those attributes. No transaction-scoped PostgreSQL tenant setting is currently established.
+- Laravel's `ResolveWebsiteTenant` middleware verifies the signed `__Host-pfre_session` cookie, resolves one active organization membership, then stores organization and membership IDs in request attributes. `TenantContext` reads the organization ID from those attributes.
+- PR #87 added `TenantDatabaseContext` after tenant resolution on authenticated Laravel web routes and the `/api/website/v1` route group. It uses bound `set_config(..., true)` calls inside a Laravel transaction for organization and membership context. `TENANT_RLS_CONTEXT_ENABLED` defaults to false and is not enabled in Render. This middleware does not make RLS active.
+- Tenant identity resolution occurs before `TenantDatabaseContext` runs. Shared identity/control-plane tables used to resolve users, memberships, roles and permissions therefore need separate policy classification; do not apply the ordinary organization-equality policy to them without a distinct lookup design.
 - The Laravel PostgreSQL connection uses Neon's pooled endpoint for normal web traffic. Neon transaction pooling does not support session-scoped tenant state; any tenant setting must be transaction-local and all protected queries must run inside that same transaction.
 - The five tenant-leading list indexes were separately applied and verified on Preview; this design does not change them.
+
+
+## Runtime coverage audit (2026-12-25)
+
+### Laravel status
+- The transaction-context middleware is merged to the Preview branch, but the feature flag remains off. No RLS policies or role/credential changes have been made.
+- The middleware currently covers authenticated Laravel web routes and the Laravel website API group only.
+- The tenant resolver performs membership and role/permission lookups before the context middleware runs. Shared identity/control-plane tables must be reviewed separately.
+- The Render Blueprint and Render Docker entrypoint do not run `php artisan migrate`. A catalog check found no `migrations` table in any schema on Preview. The five list indexes were applied directly and verified, but the Laravel migration is not recorded as executed. Do not insert a migration-history row manually or run the entire legacy migration set until its deployment contract is reviewed.
+
+### Node/Vercel tenant API findings
+The current repository audit found these signed-session tenant paths. They are not covered by the Laravel middleware:
+
+| Path | Current database pattern | Work still required |
+|---|---|---|
+| `api/contacts.js` | `getTenantContext`, one checked-out client, manual transactions for writes; reads happen outside those write transactions | Use one transaction-bound client for every tenant query; refactor inner BEGIN/COMMIT/ROLLBACK blocks safely |
+| `api/team-directory.js` | `getTenantContext`, checked-out client, no request-wide transaction | Add a request transaction and bind every query to that client |
+| `api/add-property.js` | `getTenantContext`, checked-out client for insert | Add transaction-local context on the same client |
+| `api/manage-property.js` | `getTenantContext`, pool/client operations and manual write transactions | Move reads and writes onto one transaction-bound client; remove or convert nested transaction boundaries |
+| `api/projects.js` | `getTenantContext`, direct `pool.query` calls | Replace pool-level calls with one transaction-bound client |
+| `lib/companies-handler.js` | `getTenantContext`, checked-out client and manual write transaction | Identify its API entry point, then cover all reads/writes with one tenant transaction |
+
+- `lib/auth/tenant-context.js` itself resolves the user's active membership with `pool.query` before a tenant organization is known. Treat this as control-plane authentication work and design its access separately; it cannot depend on the tenant GUC it is responsible for resolving.
+- Other database-backed API files without a direct `getTenantContext` call were also found: `api/dropdown-master.js`, `api/post-project.js`, `api/project-configurations.js`, `api/project-land-references.js`, `api/project-nearby-places.js`, and `api/properties.js`. Their public-catalogue, global-reference, legacy-authenticated, or tenant-owned access patterns must be classified before policies are applied.
+- This is a source-level inventory, not a proof that all API routes, imported handlers, scheduled work, or background tasks have been discovered. Continue searching the complete repository and deployment route map.
+
+### PostgreSQL custom setting behavior
+- Preview verification confirmed that `set_config('app.current_organization_id', value, true)` is visible inside the transaction and resets to an empty string after the transaction ends on this Neon connection.
+- Policies must therefore use `NULLIF(current_setting('app.current_organization_id', true), '')::uuid` (and the equivalent membership expression) so an unset custom setting fails closed without an empty-string UUID cast error.
 
 ## Target architecture
 
@@ -26,14 +57,14 @@ Keep a separate migration/administration identity for controlled schema changes.
 
 ### 2. Establish transaction-local tenant context
 
-After `ResolveWebsiteTenant` has verified the session and resolved the active membership, wrap the complete non-streaming request execution in one Laravel database transaction. At the beginning of that transaction, set the tenant context with a bound parameter, for example:
+After `ResolveWebsiteTenant` has verified the session and resolved the active membership, wrap tenant database work in one Laravel database transaction. The initial Laravel middleware implementation is merged to Preview behind the disabled `TENANT_RLS_CONTEXT_ENABLED` flag. It sets both organization and membership context with bound parameters:
 
 ```sql
 SELECT set_config('app.current_organization_id', ?, true);
 SELECT set_config('app.current_membership_id', ?, true);
 ```
 
-The third argument `true` makes each setting local to the current transaction. Do not use session-level `SET`, `SET ROLE`, or persistent connection state. Keep the transaction open until downstream middleware, controller, response construction, and database work finish. Audit streaming responses, long-running requests, nested transactions, exception handling, and transaction retries before rollout. Background jobs and scheduled commands need their own explicit tenant context and transaction wrapper.
+The third argument `true` makes each setting local to the current transaction. Do not use session-level `SET`, `SET ROLE`, or persistent connection state. The Laravel website API's `AuditMiddleware` can open an outer transaction for mutations; the tenant-context middleware then runs in a nested transaction/savepoint, and the local setting must remain available until the outer transaction commits or rolls back. A PostgreSQL integration test now covers that nested lifetime. The organization ZIP export materializes its CSV files and ZIP before returning the streamed response; its stream callback only reads the completed ZIP. The Leave & Licence document download reads tenant-scoped metadata before the storage download. This review is not proof that every streaming or long-running path is covered. Background jobs and scheduled commands still need their own explicit tenant context and transaction wrapper.
 
 ### 3. Tenant policy pattern
 
@@ -61,7 +92,7 @@ Use a fail-closed expression: missing or invalid context must not expose rows. T
 ## Rollout gates
 
 1. Build a Preview-only non-owner runtime role and verify its grants without changing Render's active DB user.
-2. Add middleware transaction-context handling behind a disabled feature flag; test normal, nested, error, streaming, and pooled-connection reuse behavior.
+2. Extend the Laravel context tests to cover organization and membership GUCs plus nested transaction lifetime; then audit Node/Vercel API handlers and implement transaction-bound tenant clients behind a disabled flag.
 3. Add policy tests for two organizations, no-context access, cross-tenant reads, cross-tenant writes, inserts with forged organization IDs, soft deletes, exports, jobs and admin workflows.
 4. Run the full Laravel integration suite against a dedicated Preview clone or disposable branch. Do not use the production database for RLS experiments.
 5. Enable RLS table-by-table only after passing tests with the non-owner runtime role. Consider `FORCE ROW LEVEL SECURITY` only after ownership and migration workflows are proven.
@@ -78,7 +109,8 @@ Use a fail-closed expression: missing or invalid context must not expose rows. T
 
 ## Next implementation tasks
 
-1. Produce a machine-readable inventory of the 84 organization-keyed tables and their foreign-key relationships.
-2. Implement and test transaction-local tenant context in Preview behind a feature flag, without enabling policies.
-3. Provision the least-privilege Preview runtime role and verify grants.
-4. Add policy migrations and cross-tenant tests in small, reversible batches.
+1. Complete a machine-readable inventory of all tenant-owned, identity/control-plane, global, public-catalogue and child tables, including columns and foreign-key relationships.
+2. Finish and validate Laravel organization-plus-membership context, then implement transaction-bound tenant clients for every Node/Vercel path behind a disabled flag.
+3. Classify the shared identity resolver, legacy/public endpoints, streaming responses, imports/exports, and background jobs.
+4. Provision the least-privilege Preview runtime role and verify grants without changing the active Render credential.
+5. Add policy migrations and cross-tenant tests in small, reversible batches.
