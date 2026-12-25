@@ -28,7 +28,7 @@ final class RequestContextMiddlewareTest extends TestCase
         $this->assertSame($requestId, $request->attributes->get('request_id'));
 
         Log::shouldHaveReceived('info')->once()->withArgs(
-            static fn ($level, $message, $context) =>
+            static fn ($message, $context) =>
                 $message === 'http.request.completed'
                 && ($context['method'] ?? null) === 'GET'
                 && ($context['status_code'] ?? null) === 200
