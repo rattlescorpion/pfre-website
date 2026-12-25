@@ -31,9 +31,9 @@ The current repository audit found these signed-session tenant paths. They are n
 | `api/contacts.js` | `getTenantContext`; lifecycle metadata check remains a global catalog lookup; Contacts 360 reads use `withTenantQuery`; POST/PUT/DELETE transactions set both tenant GUCs after BEGIN (PR #93) | **In this PR:** every tenant-data query uses transaction-local context when enabled; writes preserve their existing multi-statement transaction boundary |
 | `api/team-directory.js` | `getTenantContext`; list/create/update/deactivate and notification lookup queries use `withTenantTransaction` (PR #91) | **Merged to Preview source:** each query gets its own tenant transaction when the flag is enabled; external notification calls happen after the lookup transaction |
 | `api/add-property.js` | `getTenantContext`; property upsert uses `withTenantTransaction` (PR #90) | **Merged to Preview source:** single insert/upsert runs with transaction-local context when enabled |
-| `api/manage-property.js` | `getTenantContext`, pool/client operations and manual write transactions | **Pending:** move reads and writes onto transaction-bound clients; remove or convert nested transaction boundaries |
+| `api/manage-property.js` | `getTenantContext`; list/update/archive/restore queries use `withTenantQuery`, publish/unpublish multi-statement transaction sets both GUCs after BEGIN (PR #94) | **In this PR:** every property management data query uses transaction-local context when enabled |
 | `api/projects.js` | `getTenantContext`; GET/POST/PATCH queries use `withTenantTransaction` (PR #89) | **Merged to Preview source:** each project operation runs in its own tenant transaction when enabled |
-| `lib/companies-handler.js` | Company 360 subresource handler; GET and archive queries use `withTenantQuery`, POST/PUT and registration writes set both GUCs inside their existing transaction (PR #96) | **In this PR:** company list/detail/create/update/archive queries use transaction-local context when enabled |
+| `lib/companies-handler.js` | `getTenantContext`, checked-out client and manual write transaction | **Pending:** identify its API entry point, then cover all reads/writes with tenant context |
 
 - `lib/db/tenant-transaction.js` provides `withTenantTransaction(pool, tenant, work)` for one-query handlers, `withTenantQuery(client, tenant, work)` for queries on an existing checked-out client, and `setTenantContextInTransaction(client, tenant)` for an existing multi-statement transaction. With `TENANT_RLS_CONTEXT_ENABLED=true`, these set both GUCs with bound parameters on the same transaction/client. When the flag is off, they do not open transactions or set GUCs. The flag has not been enabled in Vercel or Render.
 - The Node migrations cover one SQL statement per transaction in the listed handlers; they do not yet provide a request-wide transaction for multi-query operations.
@@ -95,7 +95,7 @@ Use a fail-closed expression: missing or invalid context must not expose rows. T
 ## Rollout gates
 
 1. Build a Preview-only non-owner runtime role and verify its grants without changing Render's active DB user.
-2. Finish the remaining Node/Vercel tenant routes (especially manage-property and companies handler), then validate the helper on the deployed Preview runtime once Vercel builds are available.
+2. Finish the remaining Node/Vercel tenant routes (especially companies handler and imported subresource handlers), then validate the helper on the deployed Preview runtime once Vercel builds are available.
 3. Add policy tests for two organizations, no-context access, cross-tenant reads, cross-tenant writes, inserts with forged organization IDs, soft deletes, exports, jobs and admin workflows.
 4. Run the full Laravel integration suite against a dedicated Preview clone or disposable branch. Do not use the production database for RLS experiments.
 5. Enable RLS table-by-table only after passing tests with the non-owner runtime role. Consider `FORCE ROW LEVEL SECURITY` only after ownership and migration workflows are proven.
