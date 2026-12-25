@@ -179,17 +179,24 @@ jobs:
           CREATE TABLE public.properties (
             id varchar NOT NULL,
             organization_id uuid NOT NULL REFERENCES public.organizations(id),
+            created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            is_deleted boolean NOT NULL DEFAULT false,
             PRIMARY KEY (id),
             UNIQUE (organization_id, id)
           );
           -- The existing location migration alters the canonical public.projects table.
           CREATE TABLE public.projects (
             id varchar PRIMARY KEY,
-            organization_id uuid NOT NULL REFERENCES public.organizations(id)
+            organization_id uuid NOT NULL REFERENCES public.organizations(id),
+            created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
           );
           CREATE TABLE public.contacts (
             id varchar NOT NULL,
             organization_id uuid NOT NULL REFERENCES public.organizations(id),
+            created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            deleted_at timestamptz,
             PRIMARY KEY (id),
             UNIQUE (organization_id, id)
           );
@@ -197,6 +204,10 @@ jobs:
 
       - name: Run all Laravel migrations on PostgreSQL
         run: php artisan migrate --force
+
+      - name: Verify tenant list-order indexes
+        run: |
+          test "$(psql "host=127.0.0.1 port=5432 dbname=pfre_test user=postgres password=postgres" -At -c "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname IN ('idx_projects_org_created_id','idx_properties_org_active_created_id','idx_properties_org_active_updated_id','idx_contacts_org_active_created_id','idx_pfre_crm_leads_org_active_created_id');")" = "5"
 
       - name: Validate exact unit configuration SQL migration twice
         run: |
