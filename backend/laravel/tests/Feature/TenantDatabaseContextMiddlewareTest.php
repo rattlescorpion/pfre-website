@@ -57,6 +57,7 @@ final class TenantDatabaseContextMiddlewareTest extends TestCase
         $request = Request::create('/api/website/v1/contacts', 'GET');
         $request->attributes->set('website_tenant', [
             'organization_id' => '22222222-2222-4222-8222-222222222222',
+            'membership_id' => '33333333-3333-4333-8333-333333333333',
         ]);
         $called = false;
 
