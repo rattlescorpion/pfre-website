@@ -207,3 +207,16 @@ Before RLS policies are enabled:
 3. Add tests for two organizations, missing/forged system context, per-tenant rollback, idempotency, and partial failure isolation.
 4. Reconcile every scheduled command signature with registered command implementations and inspect each implemented command's tenant data access.
 5. Provision a separate backup identity and verify backup plus restore without granting the application runtime role `BYPASSRLS`.
+
+## Runtime database identity inventory (2026-12-27)
+
+A read-only environment-key and Neon role audit was performed. Secret values were not retrieved or exposed.
+
+- Render Preview service has `DB_HOST`, `DB_USERNAME`, and `DB_PASSWORD` keys. The environment-variable listing returns key names only; the username/password values were not read.
+- Vercel project environment inventory contains Preview `POSTGRES_URL` entries (including branch-scoped overrides). Values remain encrypted and were not decrypted.
+- Neither the Render Preview service key list nor the Vercel project environment inventory contains `TENANT_RLS_CONTEXT_ENABLED`. The code default remains disabled.
+- Neon Preview branch currently lists exactly one login role: `neondb_owner`. Catalog metadata confirms `rolsuper=false`, `rolbypassrls=true`, `rolcreaterole=true`, `rolcreatedb=true`, and `rolcanlogin=true`. No dedicated non-owner runtime role exists on this branch.
+
+**Conclusion:** the Preview database has no least-privilege application role available yet. Any application connection that targets this exact Neon branch must authenticate as its only listed login role, `neondb_owner`, which bypasses RLS. The actual Render/Vercel connection targets cannot be conclusively matched to this branch without inspecting the encrypted connection URL values; those values were intentionally not retrieved. Do not enable RLS or the tenant-context flag, and do not switch active credentials, until a dedicated Preview runtime role is provisioned and its grants/connection target are verified.
+
+A Neon `read_write` role is a candidate for least-privilege provisioning, but its exact effective grants and role attributes must be verified after creation. Keep a separate owner/migration identity and separate backup identity. Provisioning a role and storing its generated password in Render/Vercel are credential-changing operations and require explicit authorization before execution.
