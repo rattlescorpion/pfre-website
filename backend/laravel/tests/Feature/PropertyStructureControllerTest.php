@@ -35,11 +35,13 @@ final class PropertyStructureControllerTest extends TestCase
             $table->bigIncrements('id');
             $table->string('project_id');
             $table->string('organization_id');
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('project_floors', function (Blueprint $table): void {
             $table->bigIncrements('id');
             $table->unsignedBigInteger('building_id');
             $table->string('organization_id');
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('project_unit_configurations', function (Blueprint $table): void {
             $table->bigIncrements('id');
@@ -47,6 +49,7 @@ final class PropertyStructureControllerTest extends TestCase
             $table->string('organization_id');
             $table->unsignedBigInteger('building_id')->nullable();
             $table->unsignedBigInteger('floor_id')->nullable();
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('properties', function (Blueprint $table): void {
             $table->string('id')->primary();
@@ -145,6 +148,29 @@ final class PropertyStructureControllerTest extends TestCase
 
         $this->assertSame(422, $invalidResponse->getStatusCode());
         $this->assertSame(10, (int) DB::table('properties')->where('id', 'property-a')->value('building_id'));
+    }
+
+    public function test_property_structure_api_rejects_archived_building_floor_and_configuration(): void
+    {
+        DB::table('project_buildings')->where('id', 10)->update(['archived_at' => now()]);
+        $buildingRequest = Request::create('/api/website/v1/properties/property-a/structure', 'PATCH', ['building_id' => 10]);
+        $buildingRequest->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+        $buildingResponse = app(PropertyStructureController::class)->update($buildingRequest, 'property-a', new TenantContext($buildingRequest));
+        $this->assertSame(422, $buildingResponse->getStatusCode());
+
+        DB::table('project_buildings')->where('id', 10)->update(['archived_at' => null]);
+        DB::table('project_floors')->where('id', 100)->update(['archived_at' => now()]);
+        $floorRequest = Request::create('/api/website/v1/properties/property-a/structure', 'PATCH', ['floor_id' => 100]);
+        $floorRequest->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+        $floorResponse = app(PropertyStructureController::class)->update($floorRequest, 'property-a', new TenantContext($floorRequest));
+        $this->assertSame(422, $floorResponse->getStatusCode());
+
+        DB::table('project_floors')->where('id', 100)->update(['archived_at' => null]);
+        DB::table('project_unit_configurations')->where('id', 1000)->update(['archived_at' => now()]);
+        $configurationRequest = Request::create('/api/website/v1/properties/property-a/structure', 'PATCH', ['unit_configuration_id' => 1000]);
+        $configurationRequest->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+        $configurationResponse = app(PropertyStructureController::class)->update($configurationRequest, 'property-a', new TenantContext($configurationRequest));
+        $this->assertSame(422, $configurationResponse->getStatusCode());
     }
 
     public function test_changing_project_clears_building_floor_and_unit_configuration_links(): void

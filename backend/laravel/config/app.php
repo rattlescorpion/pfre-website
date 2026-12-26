@@ -127,6 +127,9 @@ return [
     // Must match the Vercel Preview signer for the shared PFRE session cookie.
     'session_secret' => env('SESSION_SECRET'),
 
+    // Disabled until every tenant-facing runtime and background path is covered.
+    'tenant_rls_context_enabled' => (bool) env('TENANT_RLS_CONTEXT_ENABLED', false),
+
     'cipher' => 'AES-256-CBC',
 
     /*

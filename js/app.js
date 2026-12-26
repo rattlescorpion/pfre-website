@@ -11,6 +11,11 @@
     const toggleBtn = document.getElementById('themeToggle');
     if (!toggleBtn) return;
 
+    // theme.js is the canonical theme engine and binds its own button listener.
+    // Avoid a second listener that would toggle dark -> light in the same click.
+    if (window.pfreTheme || toggleBtn.hasAttribute('data-theme-bound')) return;
+
+    toggleBtn.setAttribute('data-theme-bound', 'true');
     toggleBtn.addEventListener('click', function () {
       const current = document.documentElement.getAttribute('data-theme') || 'light';
       const target = current === 'dark' ? 'light' : 'dark';

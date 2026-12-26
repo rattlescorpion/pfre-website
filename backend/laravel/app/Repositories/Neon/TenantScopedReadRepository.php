@@ -24,7 +24,7 @@ abstract class TenantScopedReadRepository
     protected function query(): Builder
     {
         $query = DB::table($this->table)
-            ->where('organization_id', $this->tenant->organizationId());
+            ->where($this->table.'.organization_id', $this->tenant->organizationId());
 
         if ($this->softDeleteColumn !== null) {
             if ($this->activeValue === null) {
@@ -43,15 +43,33 @@ abstract class TenantScopedReadRepository
         $this->assertLimit($limit);
 
         return $this->query()
-            ->orderByDesc('created_at')
+            ->orderByDesc($this->table.'.created_at')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Return a tenant-scoped, stable paginator for workspace list screens.
+     * Existing callers can keep using list($limit); API controllers opt into
+     * pagination only when page/per_page is supplied.
+     */
+    public function paginateList(int $perPage = 25, ?int $page = null)
+    {
+        if ($perPage < 1 || $perPage > 100) {
+            throw new InvalidArgumentException('The page size must be between 1 and 100.');
+        }
+
+        return $this->query()
+            ->orderByDesc($this->table.'.created_at')
+            ->orderBy($this->table.'.'.$this->keyColumn)
+            ->paginate($perPage, ['*'], 'page', $page)
+            ->withQueryString();
     }
 
     public function find(string|int $id): ?array
     {
         $row = $this->query()
-            ->where($this->keyColumn, $id)
+            ->where($this->table.'.'.$this->keyColumn, $id)
             ->first();
 
         return $row === null ? null : (array) $row;
@@ -63,8 +81,8 @@ abstract class TenantScopedReadRepository
         $this->assertLimit($limit);
 
         return $this->query()
-            ->where($parentColumn, $parentId)
-            ->orderByDesc('created_at')
+            ->where(str_contains($parentColumn, '.') ? $parentColumn : $this->table.'.'.$parentColumn, $parentId)
+            ->orderByDesc($this->table.'.created_at')
             ->limit($limit)
             ->get();
     }

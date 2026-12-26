@@ -61,19 +61,50 @@ final class Property360Controller extends BaseApiController
             'notes' => ['sometimes', 'nullable', 'string', 'max:4000'],
         ]);
         $organizationId = $tenant->organizationId();
-        if (!$this->activePropertyExists($organizationId, $propertyId)) return $this->sendError('Active property not found.', [], 404);
-
         $actorId = $this->actorId($request);
-        $id = DB::transaction(function () use ($data, $organizationId, $propertyId, $actorId): int {
+        $id = DB::transaction(function () use ($data, $organizationId, $propertyId, $actorId): ?int {
+            // Lock the active property so concurrent measurement submissions cannot
+            // leave multiple unsuperseded values for the same measurement type.
+            $property = DB::table('properties')->where('organization_id', $organizationId)
+                ->where('id', $propertyId)->where('is_deleted', false)
+                ->lockForUpdate()->first(['id']);
+            if ($property === null) {
+                return null;
+            }
+
             DB::table('property_area_measurements')->where('organization_id', $organizationId)
                 ->where('property_id', $propertyId)->where('measurement_type', $data['measurement_type'])
                 ->whereNull('superseded_at')->update(['superseded_at' => now()]);
-            return DB::table('property_area_measurements')->insertGetId($data + [
+
+            $measurementId = DB::table('property_area_measurements')->insertGetId($data + [
                 'organization_id' => $organizationId, 'property_id' => $propertyId,
                 'area_unit' => 'sq_ft', 'source_type' => 'user_reported',
                 'verification_status' => 'unverified', 'created_at' => now(), 'created_by' => $actorId,
             ]);
+
+            if (DB::getSchemaBuilder()->hasTable('property_timeline_events')) {
+                DB::table('property_timeline_events')->insert([
+                    'organization_id' => $organizationId,
+                    'property_id' => $propertyId,
+                    'event_type' => 'area_measurement_recorded',
+                    'title' => 'Area measurement recorded',
+                    'description' => $data['measurement_type'].' measurement: '.$data['area_value'].' '.($data['area_unit'] ?? 'sq_ft'),
+                    'occurred_at' => now(),
+                    'source_type' => 'property_area_measurement',
+                    'source_id' => (string) $measurementId,
+                    'visibility' => 'internal',
+                    'created_by' => $actorId,
+                    'created_at' => now(),
+                ]);
+            }
+
+            return (int) $measurementId;
         });
+
+        if ($id === null) {
+            return $this->sendError('Active property not found.', [], 404);
+        }
+
         $measurement = DB::table('property_area_measurements')->where('organization_id', $organizationId)->where('id', $id)->first();
         return $this->sendResponse((array) $measurement, 'Area measurement saved.', 201);
     }

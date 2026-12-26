@@ -8,7 +8,7 @@ services:
     plan: free
     dockerfilePath: ./backend/laravel/.docker/Dockerfile.render
     dockerContext: ./backend/laravel
-    healthCheckPath: /healthz
+    healthCheckPath: /healthz/ready
     autoDeployTrigger: commit
     envVars:
       - key: APP_NAME
@@ -27,14 +27,15 @@ services:
         sync: false
       - key: DB_CONNECTION
         value: pgsql
-      - key: DB_SCHEMA
-        value: pfre_omni
+      # DB_SCHEMA is intentionally omitted: preserve the already-working Preview schema setting.
       - key: DB_SSLMODE
         value: require
       - key: DB_PORT
         value: "5432"
       - key: DB_HOST
         sync: false
+      - key: DB_DIRECT_HOST
+        value: ep-icy-cherry-be22mcli.c-9.us-east-2.aws.neon.tech
       - key: DB_DATABASE
         sync: false
       - key: DB_USERNAME
@@ -42,7 +43,7 @@ services:
       - key: DB_PASSWORD
         sync: false
       - key: CACHE_DRIVER
-        value: file
+        value: redis
       - key: SESSION_DRIVER
         value: file
       - key: QUEUE_CONNECTION
@@ -51,3 +52,9 @@ services:
         value: local
       - key: REDIS_CLIENT
         value: predis
+      # Free Render Key Value is cache-only: it is volatile and must not hold sessions or queued jobs.
+      - key: REDIS_URL
+        fromService:
+          name: omni-360-preview-cache
+          type: keyvalue
+          property: connectionString

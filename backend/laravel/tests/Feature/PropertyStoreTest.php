@@ -48,6 +48,7 @@ final class PropertyStoreTest extends TestCase
             $table->uuid('organization_id');
             $table->string('building_name');
             $table->string('building_type')->default('tower');
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('project_floors', function (Blueprint $table): void {
             $table->bigIncrements('id');
@@ -55,6 +56,7 @@ final class PropertyStoreTest extends TestCase
             $table->uuid('organization_id');
             $table->string('floor_label');
             $table->integer('floor_number')->nullable();
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('project_unit_configurations', function (Blueprint $table): void {
             $table->bigIncrements('id');
@@ -63,6 +65,7 @@ final class PropertyStoreTest extends TestCase
             $table->unsignedBigInteger('building_id')->nullable();
             $table->unsignedBigInteger('floor_id')->nullable();
             $table->string('configuration_name');
+            $table->timestampTz('archived_at')->nullable();
         });
         Schema::create('properties', function (Blueprint $table): void {
             $table->string('id')->primary();
@@ -84,6 +87,7 @@ final class PropertyStoreTest extends TestCase
             $table->string('furnishing');
             $table->string('rental_arrangement');
             $table->boolean('is_deleted')->default(false);
+            $table->timestampTz('deleted_at')->nullable();
             $table->timestamps();
         });
     }
@@ -181,6 +185,60 @@ final class PropertyStoreTest extends TestCase
         $this->assertNotNull(session('errors')->first('floor_id'));
     }
 
+    public function test_legacy_property_create_rejects_archived_building_floor_and_configuration(): void
+    {
+        DB::table('projects')->insert(['id'=>'project-a','organization_id'=>self::ORG_A,'name'=>'Project A','created_at'=>now(),'updated_at'=>now()]);
+        DB::table('project_buildings')->insert(['id'=>10,'project_id'=>'project-a','organization_id'=>self::ORG_A,'building_name'=>'Tower A','archived_at'=>now()]);
+        DB::table('project_floors')->insert(['id'=>100,'building_id'=>10,'organization_id'=>self::ORG_A,'floor_label'=>'10th Floor']);
+        DB::table('project_unit_configurations')->insert(['id'=>1000,'project_id'=>'project-a','organization_id'=>self::ORG_A,'building_id'=>10,'floor_id'=>100,'configuration_name'=>'2 BHK']);
+
+        $payload = ['name'=>'Test Unit','type'=>'flat_apartment','intent'=>'buy','project_id'=>'project-a','building_id'=>10,'floor_id'=>100,'unit_configuration_id'=>1000];
+        $request = Request::create('/inventory/properties','POST',$payload);
+        $request->attributes->set('website_tenant',['organization_id'=>self::ORG_A]);
+        $response = app(PropertyController::class)->store($request,new TenantContext($request));
+        $this->assertSame(302,$response->getStatusCode());
+        $this->assertNotNull(session('errors')->first('building_id'));
+
+        DB::table('project_buildings')->where('id',10)->update(['archived_at'=>null]);
+        DB::table('project_floors')->where('id',100)->update(['archived_at'=>now()]);
+        $request = Request::create('/inventory/properties','POST',$payload);
+        $request->attributes->set('website_tenant',['organization_id'=>self::ORG_A]);
+        $response = app(PropertyController::class)->store($request,new TenantContext($request));
+        $this->assertSame(302,$response->getStatusCode());
+        $this->assertNotNull(session('errors')->first('floor_id'));
+
+        DB::table('project_floors')->where('id',100)->update(['archived_at'=>null]);
+        DB::table('project_unit_configurations')->where('id',1000)->update(['archived_at'=>now()]);
+        $request = Request::create('/inventory/properties','POST',$payload);
+        $request->attributes->set('website_tenant',['organization_id'=>self::ORG_A]);
+        $response = app(PropertyController::class)->store($request,new TenantContext($request));
+        $this->assertSame(302,$response->getStatusCode());
+        $this->assertNotNull(session('errors')->first('unit_configuration_id'));
+        $this->assertSame(0,DB::table('properties')->count());
+    }
+
+    public function test_property_archive_is_soft_and_tenant_scoped(): void
+    {
+        DB::table('projects')->insert([
+            'id' => 'project-a', 'organization_id' => self::ORG_A, 'name' => 'Project A',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('properties')->insert([
+            'id' => 'property-a', 'organization_id' => self::ORG_A, 'title' => 'Unit A',
+            'intent' => 'buy', 'property_type' => 'flat_apartment', 'property_category' => 'private',
+            'project_id' => 'project-a', 'locality' => 'Malad', 'price_display' => 'Price on request',
+            'authority_name' => '', 'authority_details' => '', 'furnishing' => '',
+            'rental_arrangement' => 'standard_rent', 'is_deleted' => false,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $request = Request::create('/inventory/properties/property-a', 'DELETE');
+        $request->attributes->set('website_tenant', ['organization_id' => self::ORG_A]);
+        $response = app(PropertyController::class)->archive('property-a', new TenantContext($request));
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertTrue((bool) DB::table('properties')->where('id', 'property-a')->value('is_deleted'));
+        $this->assertNotNull(DB::table('properties')->where('id', 'property-a')->value('deleted_at'));
+    }
+
     public function test_property_creation_rejects_a_project_owned_by_another_organization(): void
     {
         DB::table('projects')->insert([
@@ -204,6 +262,6 @@ final class PropertyStoreTest extends TestCase
 
         $this->assertSame(302, $response->getStatusCode());
         $this->assertSame(0, DB::table('properties')->count());
-        $this->assertSame('Select a project belonging to your organisation.', session('errors')->first('project_id'));
+        $this->assertSame('Select an active project belonging to your organisation.', session('errors')->first('project_id'));
     }
 }

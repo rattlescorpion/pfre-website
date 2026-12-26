@@ -22,4 +22,9 @@ return [
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
+
+    'resend' => [
+        'api_key' => env('RESEND_API_KEY'),
+        'endpoint' => env('RESEND_API_ENDPOINT', 'https://api.resend.com/emails'),
+    ],
 ];

@@ -48,6 +48,9 @@ final class PropertyProjectLocationTest extends TestCase
             $table->boolean('is_deleted')->default(false);
             $table->string('title');
             $table->string('property_type');
+            $table->string('intent')->nullable();
+            $table->string('publication_status')->default('draft');
+            $table->text('address')->nullable();
             $table->string('price_display')->nullable();
             $table->string('district')->nullable();
             $table->string('taluka')->nullable();
@@ -136,6 +139,72 @@ final class PropertyProjectLocationTest extends TestCase
 
         $this->assertNull($property['project_name']);
         $this->assertSame('Tenant A District', $property['display_district']);
+    }
+
+    public function test_workspace_search_filters_by_project_and_property_and_paginates_within_tenant(): void
+    {
+        DB::table('projects')->insert([
+            ['id' => 'project-a', 'organization_id' => self::ORG_A, 'name' => 'ORCA HEIGHTS', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 'project-b', 'organization_id' => self::ORG_B, 'name' => 'ORCA TOWERS', 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $rows = [];
+        for ($i = 1; $i <= 10; $i++) {
+            $rows[] = [
+                'id' => 'property-a-'.$i,
+                'organization_id' => self::ORG_A,
+                'project_id' => 'project-a',
+                'is_deleted' => false,
+                'title' => 'Apartment '.$i,
+                'property_type' => 'flat_apartment',
+                'intent' => 'buy',
+                'publication_status' => 'published',
+                'address' => 'ORCA HEIGHTS, Flat '.$i,
+                'locality' => 'Malad West',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        }
+        $rows[] = [
+            'id' => 'property-a-rent',
+            'organization_id' => self::ORG_A,
+            'project_id' => 'project-a',
+            'is_deleted' => false,
+            'title' => 'Apartment for rent',
+            'property_type' => 'flat_apartment',
+            'intent' => 'rent',
+            'publication_status' => 'draft',
+            'address' => 'ORCA HEIGHTS, Rental Unit',
+            'locality' => 'Malad West',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+        $rows[] = [
+            'id' => 'property-b',
+            'organization_id' => self::ORG_B,
+            'project_id' => 'project-b',
+            'is_deleted' => false,
+            'title' => 'Other tenant apartment',
+            'property_type' => 'flat_apartment',
+            'intent' => 'buy',
+            'publication_status' => 'published',
+            'address' => 'ORCA TOWERS',
+            'locality' => 'Malad West',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+        DB::table('properties')->insert($rows);
+
+        $page = (new PropertyRepository($this->tenant(self::ORG_A)))->searchForWorkspace([
+            'search' => 'ORCA',
+            'intent' => 'buy',
+            'type' => 'flat_apartment',
+            'publication_status' => 'published',
+        ], 5);
+
+        $this->assertSame(10, $page->total());
+        $this->assertCount(5, $page->items());
+        $this->assertSame('property-a-1', $page->items()[0]->id);
     }
 
     private function tenant(string $organizationId): TenantContext

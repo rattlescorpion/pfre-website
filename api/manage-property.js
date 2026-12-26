@@ -1,5 +1,6 @@
 import { Pool } from 'pg';
 import { getTenantContext } from '../lib/auth/tenant-context.js';
+import { withTenantQuery, setTenantContextInTransaction } from '../lib/db/tenant-transaction.js';
 
 const COOKIE = '__Host-pfre_session';
 const ROLES = new Set(['owner', 'admin', 'super_admin']);
@@ -83,10 +84,10 @@ export default async function handler(req,res) {
   try {
     if(body.action==='list'){
       const include=body.includeDeleted===true;
-      const q=await client.query(
+      const q=await withTenantQuery(client, tenant, (tenantClient) => tenantClient.query(
         'SELECT * FROM properties WHERE organization_id=$1 '+(include?'':'AND is_deleted=FALSE ')+'ORDER BY created_at DESC NULLS LAST LIMIT 100',
         [tenant.organizationId]
-      );
+      ));
       return send(res,200,{success:true,count:q.rows.length,properties:q.rows.map(mapRow)});
     }
     const id=typeof body.id==='string'?body.id.trim():'';
@@ -98,6 +99,7 @@ export default async function handler(req,res) {
       }
       await client.query('BEGIN');
       try {
+        await setTenantContextInTransaction(client, tenant);
         const current = await client.query(
           'SELECT id, publication_status FROM properties WHERE id=$1 AND organization_id=$2 AND is_deleted=FALSE FOR UPDATE',
           [id,tenant.organizationId]
@@ -149,23 +151,23 @@ export default async function handler(req,res) {
       const vals=[...v.values,id,tenant.organizationId];
       const idPosition=v.values.length+1;
       const organizationPosition=v.values.length+2;
-      q=await client.query(
+      q=await withTenantQuery(client, tenant, (tenantClient) => tenantClient.query(
         'UPDATE properties SET '+v.sets.join(', ')
         +' WHERE id=$'+idPosition
         +' AND organization_id=$'+organizationPosition
         +' AND is_deleted=FALSE RETURNING *',
         vals
-      );
+      ));
     } else if(body.action==='soft_delete') {
-      q=await client.query(
+      q=await withTenantQuery(client, tenant, (tenantClient) => tenantClient.query(
         'UPDATE properties SET is_deleted=TRUE,deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND organization_id=$2 AND is_deleted=FALSE RETURNING *',
         [id,tenant.organizationId]
-      );
+      ));
     } else {
-      q=await client.query(
+      q=await withTenantQuery(client, tenant, (tenantClient) => tenantClient.query(
         'UPDATE properties SET is_deleted=FALSE,deleted_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1 AND organization_id=$2 AND is_deleted=TRUE RETURNING *',
         [id,tenant.organizationId]
-      );
+      ));
     }
     if(!q.rows.length)return send(res,404,{success:false,message:'Property not found in this organization or its current status does not allow this action.'});
     const mapped=mapRow(q.rows[0]);
@@ -176,6 +178,7 @@ export default async function handler(req,res) {
       storage:{database:true,github:false}
     });
   } catch(e) {
+    if (e?.message === 'TENANT_DATABASE_CONTEXT_REQUIRED') return send(res, 403, {success:false,message:'Your tenant database context could not be verified.'});
     console.error('PFRE property management API error:',e?.message||'unknown');
     return send(res,500,{success:false,message:'Property management request failed; no permanent deletion was performed.'});
   } finally { client.release(); }

@@ -575,16 +575,25 @@ class Kernel extends ConsoleKernel
         $schedule->command('horizon:snapshot')
             ->everyFiveMinutes();
 
+        // Keep backup operations dormant until the private S3 destination and runner are verified.
         // Application backup (DB + storage)
-        $schedule->command('backup:run')
+        $schedule->command('pfre:backup:safe run')
             ->dailyAt('01:00')
             ->withoutOverlapping()
+            ->when(static fn (): bool => (bool) config('backup.scheduler_enabled', false))
             ->appendOutputTo(storage_path('logs/cron/backup.log'));
 
         // Cleanup old backups (keep 7 days)
-        $schedule->command('backup:clean')
+        $schedule->command('pfre:backup:safe clean')
             ->dailyAt('01:30')
-            ->withoutOverlapping();
+            ->withoutOverlapping()
+            ->when(static fn (): bool => (bool) config('backup.scheduler_enabled', false));
+
+        // Verify that the remote backup destination is reachable and recent.
+        $schedule->command('pfre:backup:safe monitor')
+            ->dailyAt('10:00')
+            ->withoutOverlapping()
+            ->when(static fn (): bool => (bool) config('backup.scheduler_enabled', false));
 
         // SSL certificate expiry check
         $schedule->command('pfre:system:ssl-expiry-check')

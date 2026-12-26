@@ -446,6 +446,7 @@
     "url": "https://www.propertyfinderrealestate.com/projects"
   }
   </script>
+  <link rel="stylesheet" href="/css/pfre-ui-polish.css">
 </head>
 <body>
 
@@ -516,8 +517,8 @@
 
       <!-- DYNAMIC PROJECTS DIRECTORY (Hydrated by js/load-projects.js) -->
       <div class="projects-grid" id="projectsDirectory">
-        <div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-muted);">
-          ⏳ Loading curated developments...
+        <div class="pfre-skeleton-grid" role="status" aria-label="Loading projects" style="grid-column:1/-1;">
+          <article class="pfre-skeleton-card"><span class="pfre-skeleton pfre-skeleton-media"></span><span class="pfre-skeleton pfre-skeleton-line is-medium"></span><span class="pfre-skeleton pfre-skeleton-line"></span><span class="pfre-skeleton pfre-skeleton-line is-short"></span></article><article class="pfre-skeleton-card"><span class="pfre-skeleton pfre-skeleton-media"></span><span class="pfre-skeleton pfre-skeleton-line is-medium"></span><span class="pfre-skeleton pfre-skeleton-line"></span><span class="pfre-skeleton pfre-skeleton-line is-short"></span></article><article class="pfre-skeleton-card"><span class="pfre-skeleton pfre-skeleton-media"></span><span class="pfre-skeleton pfre-skeleton-line is-medium"></span><span class="pfre-skeleton pfre-skeleton-line"></span><span class="pfre-skeleton pfre-skeleton-line is-short"></span></article><article class="pfre-skeleton-card"><span class="pfre-skeleton pfre-skeleton-media"></span><span class="pfre-skeleton pfre-skeleton-line is-medium"></span><span class="pfre-skeleton pfre-skeleton-line"></span><span class="pfre-skeleton pfre-skeleton-line is-short"></span></article><article class="pfre-skeleton-card"><span class="pfre-skeleton pfre-skeleton-media"></span><span class="pfre-skeleton pfre-skeleton-line is-medium"></span><span class="pfre-skeleton pfre-skeleton-line"></span><span class="pfre-skeleton pfre-skeleton-line is-short"></span></article><article class="pfre-skeleton-card"><span class="pfre-skeleton pfre-skeleton-media"></span><span class="pfre-skeleton pfre-skeleton-line is-medium"></span><span class="pfre-skeleton pfre-skeleton-line"></span><span class="pfre-skeleton pfre-skeleton-line is-short"></span></article>
         </div>
       </div>
 
@@ -599,5 +600,6 @@
       });
     }
   </script>
+  <script src="/js/performance.js" defer></script>
 </body>
 </html>
