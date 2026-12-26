@@ -362,9 +362,9 @@ export default async function handler(req, res) {
       const result = await withTenantTransaction(pool, tenant, (client) => client.query(
         `INSERT INTO project_configurations
           (id, project_id, ${columns.join(', ')})
-         SELECT ${values.length + 1}, p.id, ${placeholders.join(', ')}
+         SELECT $${values.length + 1}, p.id, ${placeholders.join(', ')}
          FROM projects p
-         WHERE p.id = ${values.length + 2} AND p.organization_id = ${values.length + 3}
+         WHERE p.id = $${values.length + 2} AND p.organization_id = $${values.length + 3}
          RETURNING *`,
         [...values, id, projectId, tenant.organizationId]
       ));
@@ -408,8 +408,8 @@ export default async function handler(req, res) {
       `UPDATE project_configurations pc
        SET ${assignments.join(', ')}, updated_at = CURRENT_TIMESTAMP
        FROM projects p
-       WHERE p.id = pc.project_id AND p.organization_id = ${values.length}
-         AND pc.id = ${values.length - 2} AND pc.project_id = ${values.length - 1}
+       WHERE p.id = pc.project_id AND p.organization_id = $${values.length}
+         AND pc.id = $${values.length - 2} AND pc.project_id = $${values.length - 1}
        RETURNING pc.*`,
       values
     ));
