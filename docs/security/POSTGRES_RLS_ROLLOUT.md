@@ -43,6 +43,25 @@ The current repository audit found these signed-session tenant paths. They are n
 - PR #89, #90 and #91 are merged into the Preview branch, but the associated Vercel Preview builds were rejected with the account's build-rate-limit response. The Node code is merged in source; its Vercel deployment is not confirmed.
 - This is a source-level inventory, not a proof that all API routes, imported handlers, scheduled work, or background tasks have been discovered. Continue searching the complete repository and deployment route map.
 
+### Legacy, public-catalogue and project-subresource route classification (2026-12-26)
+
+A follow-up source review of the six previously unclassified API files found the following. These are route-level classifications, not a substitute for table ownership and caller authorization review.
+
+| Path | Observed access pattern | RLS treatment / blocker |
+|---|---|---|
+| `api/properties.js` | GET-only public property catalogue; reads property rows and checks the `is_deleted` state. No signed tenant context is resolved in this handler. | Treat only as public catalogue if every returned row is explicitly approved for public publication. It must not become a general tenant-table bypass. Prefer a dedicated public view/table or a restricted database role with only approved columns/rows. Confirm publication-state predicates and media/document exposure before RLS. |
+| `api/dropdown-master.js` | GET serves active dropdown labels as public catalog metadata; POST is session-authenticated and mutates global dropdown metadata. | Classify `dropdown_master` as global reference/configuration data, not organization-owned data. Restrict writes to a platform-level role; ordinary tenant runtime should not receive global catalogue write privileges. |
+| `api/post-project.js` | GET returns all projects as a public listing; mutations require a legacy admin session. Uses the shared `projects` table, with no tenant membership context in this handler. | Potential overlap with Omni tenant-owned projects. Do not treat legacy admin cookie validation as tenant authorization. Decide whether this route is a platform publisher or tenant-project writer; public GET should expose only explicitly published projects through a safe catalogue surface. |
+| `api/project-configurations.js` | Authenticated PFRE session; GET/POST/PATCH operate by `project_id` and configuration row ID. No organization membership resolution or tenant GUC is present. | Parent-project authorization is missing from the observed query predicates. Before RLS, resolve the project through its organization and verify caller membership/permission; include organization scope in every read/write and use tenant transaction context. |
+| `api/project-land-references.js` | Same legacy authenticated pattern; CRUD uses `project_id` and row ID without an organization predicate. | Same blocker: join/validate the parent project under the caller's active organization, scope every mutation to that project, and set transaction-local context. |
+| `api/project-nearby-places.js` | Same legacy authenticated pattern; CRUD uses `project_id` and row ID without an organization predicate. | Same blocker: parent-project membership/permission validation and tenant-scoped CRUD are required before RLS. |
+
+Additional findings:
+- The tenant-context helper is now present in the Preview source and is used by the tenant-aware `projects`, `contacts`, `team-directory`, `add-property`, `manage-property`, `companies`, and contact-merge preview paths. Its feature flag remains disabled; a source-level import/use is not proof of deployed runtime coverage.
+- The current `api/project-configurations.js`, `api/project-land-references.js`, and `api/project-nearby-places.js` session checks validate an authorized PFRE account but do not establish an active organization membership. The query patterns shown in these handlers are therefore insufficient to prevent a user from referencing another organization's project ID if the project ID can be obtained.
+- Do not simply add `getTenantContext` to these handlers until the legacy session identity and Omni membership identity are demonstrably linked. The safe refactor should resolve the same signed Omni session and active membership used by the other tenant APIs, then enforce parent-project ownership in SQL.
+- The public listing handlers must use an explicit publication boundary, not an unrestricted table-wide SELECT. Global dropdown metadata should remain outside tenant RLS and receive separate platform-write authorization.
+- The `post-project` route's legacy admin role is not equivalent to a tenant membership. Keep it as a separately governed platform publishing workflow or migrate it to organization-scoped project permissions; do not combine both models implicitly.
 ### PostgreSQL custom setting behavior
 - Preview verification confirmed that `set_config('app.current_organization_id', value, true)` is visible inside the transaction and resets to an empty string after the transaction ends on this Neon connection.
 - Policies must therefore use `NULLIF(current_setting('app.current_organization_id', true), '')::uuid` (and the equivalent membership expression) so an unset custom setting fails closed without an empty-string UUID cast error.
@@ -114,7 +133,7 @@ Use a fail-closed expression: missing or invalid context must not expose rows. T
 ## Next implementation tasks
 
 1. Complete a machine-readable inventory of all tenant-owned, identity/control-plane, global, public-catalogue and child tables, including columns and foreign-key relationships.
-2. Finish and validate Laravel organization-plus-membership context, then implement transaction-bound tenant clients for every Node/Vercel path behind a disabled flag.
+2. Finish and validate Laravel organization-plus-membership context, then complete tenant-aware coverage for all Omni Node/Vercel APIs. The project child CRUD endpoints and legacy project publisher/public catalogue now have explicit blockers and require a deliberate identity/ownership redesign before code changes.
 3. Classify the shared identity resolver, legacy/public endpoints, streaming responses, imports/exports, and background jobs.
 4. Provision the least-privilege Preview runtime role and verify grants without changing the active Render credential.
 5. Add policy migrations and cross-tenant tests in small, reversible batches.
