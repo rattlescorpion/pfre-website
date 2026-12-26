@@ -1,6 +1,9 @@
 
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
+import { getTenantContext } from '../lib/auth/tenant-context.js';
+import { permissionErrorResponse } from '../lib/auth/permissions.js';
+import { withTenantTransaction } from '../lib/db/tenant-transaction.js';
 
 const COOKIE_NAME = '__Host-pfre_session';
 const ALLOWED_ROLES = new Set(['owner', 'admin', 'super_admin']);
@@ -305,15 +308,17 @@ export default async function handler(req, res) {
   }
 
   try {
+    const tenant = await getTenantContext(req);
     if (req.method === 'GET') {
-      const result = await pool.query(
-        `SELECT *
-         FROM project_configurations
-         WHERE project_id = $1
-         ORDER BY is_active DESC, configuration_name ASC
+      const result = await withTenantTransaction(pool, tenant, (client) => client.query(
+        `SELECT pc.*
+         FROM project_configurations pc
+         JOIN projects p ON p.id = pc.project_id
+         WHERE p.organization_id = $1 AND pc.project_id = $2
+         ORDER BY pc.is_active DESC, pc.configuration_name ASC
          LIMIT 500`,
-        [projectId]
-      );
+        [tenant.organizationId, projectId]
+      ));
 
       return respond(res, 200, {
         success: true,
@@ -349,15 +354,15 @@ export default async function handler(req, res) {
       const values = Object.values(config);
       const placeholders = values.map((_, i) => `$${i + 1}`);
 
-      const result = await pool.query(
+      const result = await withTenantTransaction(pool, tenant, (client) => client.query(
         `INSERT INTO project_configurations
           (id, project_id, ${columns.join(', ')})
-         VALUES
-          ($${values.length + 1}, $${values.length + 2},
-           ${placeholders.join(', ')})
+         SELECT ${values.length + 1}, p.id, ${placeholders.join(', ')}
+         FROM projects p
+         WHERE p.id = ${values.length + 2} AND p.organization_id = ${values.length + 3}
          RETURNING *`,
-        [...values, id, projectId]
-      );
+        [...values, id, projectId, tenant.organizationId]
+      ));
 
       return respond(res, 201, {
         success: true,
@@ -392,16 +397,17 @@ export default async function handler(req, res) {
       (column, i) => `${column} = $${i + 1}`
     );
 
-    values.push(configId, projectId);
+    values.push(configId, projectId, tenant.organizationId);
 
-    const result = await pool.query(
-      `UPDATE project_configurations
+    const result = await withTenantTransaction(pool, tenant, (client) => client.query(
+      `UPDATE project_configurations pc
        SET ${assignments.join(', ')}, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $${values.length - 1}
-         AND project_id = $${values.length}
-       RETURNING *`,
+       FROM projects p
+       WHERE p.id = pc.project_id AND p.organization_id = ${values.length}
+         AND pc.id = ${values.length - 2} AND pc.project_id = ${values.length - 1}
+       RETURNING pc.*`,
       values
-    );
+    ));
 
     if (!result.rowCount) {
       return respond(res, 404, {
@@ -416,6 +422,9 @@ export default async function handler(req, res) {
       configuration: toShape(result.rows[0])
     });
   } catch (error) {
+    if (['AUTHENTICATION_REQUIRED', 'PERMISSION_DENIED', 'ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED', 'ORGANIZATION_SELECTION_REQUIRED', 'DATABASE_NOT_CONFIGURED', 'SESSION_CONFIGURATION_ERROR', 'TENANT_DATABASE_CONTEXT_REQUIRED'].includes(error?.message)) {
+      return permissionErrorResponse(res, error);
+    }
     if (
       error instanceof Error &&
       /required|must be|invalid|too long|provide at least/i.test(error.message)
