@@ -304,7 +304,7 @@ export default async function handler(req, res) {
           (project_id, ${columns.join(', ')})
          SELECT p.id, ${placeholders.join(', ')}
          FROM projects p
-         WHERE p.id = ${values.length + 1} AND p.organization_id = ${values.length + 2}
+         WHERE p.id = $${values.length + 1} AND p.organization_id = $${values.length + 2}
          RETURNING *`,
         [...values, projectId, tenant.organizationId]
       ));
@@ -346,8 +346,8 @@ export default async function handler(req, res) {
       `UPDATE project_nearby_places np
        SET ${assignments.join(', ')}
        FROM projects p
-       WHERE p.id = np.project_id AND p.organization_id = ${values.length}
-         AND np.id = ${values.length - 2} AND np.project_id = ${values.length - 1}
+       WHERE p.id = np.project_id AND p.organization_id = $${values.length}
+         AND np.id = $${values.length - 2} AND np.project_id = $${values.length - 1}
        RETURNING np.*`,
       values
     ));
