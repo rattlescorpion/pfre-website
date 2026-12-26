@@ -309,6 +309,11 @@ export default async function handler(req, res) {
 
   try {
     const tenant = await getTenantContext(req);
+    if (!['owner', 'admin'].includes(tenant.roleKey)) {
+      const error = new Error('PERMISSION_DENIED');
+      error.statusCode = 403;
+      throw error;
+    }
     if (req.method === 'GET') {
       const result = await withTenantTransaction(pool, tenant, (client) => client.query(
         `SELECT pc.*
