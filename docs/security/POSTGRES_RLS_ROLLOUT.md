@@ -175,3 +175,35 @@ These findings are route-level code observations, not authorization certificatio
 3. Confirm public/global access models for `properties`, `dropdown_master`, and platform-wide team data, then write separate reviewed policies for those models.
 4. Establish the actual Render and Vercel runtime database identities. The Neon owner/migration role must not be treated as the application runtime role.
 5. Provision and test a Preview-only least-privilege `NOBYPASSRLS` runtime role before any policy rollout or runtime credential switch.
+
+## Scheduled jobs and background processing audit (2026-12-27)
+
+The two checked-in tenant-aware CRM dispatch commands are not yet RLS-ready:
+
+- `DispatchDueCrmFollowUps` calls `CrmNotificationInbox::dispatchDueFollowUps()`. The service first scans leads and assignee mappings across organizations, then creates notifications and updates lead reminder markers. The scan and per-lead writes do not establish transaction-local organization/membership settings.
+- `DispatchLeaveLicenseExpiryReminders` calls `dispatchLeaveLicenseExpiryReminders()`. It scans agreements across organizations and inserts notifications without a tenant transaction or tenant settings.
+- `CrmNotificationInbox::linkTeamMemberAccount()` does use a transaction, but it does not set tenant GUCs. `createAssignedLeadFollowUp()` performs multiple tenant queries/writes without an explicit transaction.
+- The service applies `organization_id` predicates and joins membership mappings, which is useful application-level scoping but does not satisfy RLS context requirements.
+
+**Blocker:** these are system-initiated multi-tenant jobs, not ordinary user requests. Before adding RLS, design a trusted scheduler identity and a safe per-organization execution model. A global discovery query must not silently depend on a future tenant policy bypass. Each tenant's scan and writes should execute inside a transaction with an explicitly authorized system/recipient membership context, and tests must prove that one tenant's failure cannot leak into or abort another tenant's work.
+
+The Laravel scheduler currently declares 141 scheduled invocations across its Kernel, while the checked-in `app/Console/Commands` tree contains four command classes. Reconcile scheduled signatures with commands actually registered by the application/packages; do not assume every scheduled entry has an implemented tenant-aware handler.
+
+`SafeBackupCommand` is a separate privileged infrastructure path. Its direct-host dump workflow must use a deliberately scoped backup identity and must not depend on the future ordinary application runtime role being an RLS bypass role. Keep backup credentials separate from the runtime credential and test backup/restore independently.
+
+## Verified internal helper call paths
+
+- `api/contacts.js` calls `syncContactNormalizedDetails()` only after it has begun its existing write transaction and set organization plus membership context. Its schema-capability inspection query is metadata-only and intentionally remains outside tenant data context.
+- `lib/omni-import-commit.js` also calls `syncContactNormalizedDetails()`, and its canonical contact creation path is invoked by the Omni Import API inside the staging/review transaction after tenant context is set.
+- These helpers accept an existing client and do not acquire their own connection. Any future caller must preserve that contract and pass a transaction-bound client with tenant context already established.
+
+No queue worker classes were found under the checked-in Laravel `app/Jobs` tree. This is not proof that no external worker exists; deployment process configuration and package-provided jobs still need review.
+
+## Updated background-job rollout gate
+
+Before RLS policies are enabled:
+1. Define a non-interactive scheduler/system actor model, including how organization and membership context are authorized for each tenant.
+2. Refactor each tenant-scanning command to enumerate eligible organizations through a reviewed control-plane path, then process each organization in an isolated transaction with transaction-local context.
+3. Add tests for two organizations, missing/forged system context, per-tenant rollback, idempotency, and partial failure isolation.
+4. Reconcile every scheduled command signature with registered command implementations and inspect each implemented command's tenant data access.
+5. Provision a separate backup identity and verify backup plus restore without granting the application runtime role `BYPASSRLS`.
