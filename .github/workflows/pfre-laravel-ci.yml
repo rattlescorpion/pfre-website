@@ -114,6 +114,7 @@ jobs:
           node --check ../../api/team-directory.js
           node --check ../../api/add-property.js
           node --check ../../api/projects.js
+          node --check ../../lib/omni-import-handler.js
           node --check ../../lib/db/tenant-transaction.js
 
       - name: Test identity security modules and validation
