@@ -168,6 +168,24 @@ The following routes are deliberately not migrated to the transaction-local tena
 
 These findings are route-level code observations, not authorization certification. In particular, a signed role-only session is not a substitute for a verified active organization membership, and a caller-supplied `projectId` is not proof of project ownership.
 
+
+## Read-only Neon role and RLS recheck (2026-12-27)
+
+A fresh catalog query on Preview branch `br-jolly-morning-bev7eorj` returned 100 public tables, zero tables with RLS enabled, and all five previously applied list-order indexes still present and valid.
+
+The database catalog reports four login-capable roles, including Neon-managed system roles:
+
+| Login role | Superuser | Bypass RLS | Interpretation |
+|---|---:|---:|---|
+| `cloud_admin` | Yes | Yes | Neon-managed administrative role; never use as the application identity |
+| `neon_service` | No | Yes | Neon-managed service role; never use as the application identity |
+| `neon_auth` | No | No | Neon-managed authentication role; not a dedicated application runtime identity |
+| `neondb_owner` | No | Yes | The only non-system application-style login role currently present; owner/migration identity, not suitable for ordinary RLS-protected application traffic |
+
+This clarifies the earlier shorthand that the branch had one login role: there are four login-capable roles in the catalog, but only `neondb_owner` is the non-system login role available for this application. No dedicated non-owner application runtime role or scheduler role exists. Do not repurpose Neon-managed roles.
+
+The connected read-only SQL session was `neondb_owner`. No role, grant, password, connection string, RLS policy, or application setting was changed by this verification.
+
 ## Updated next actions
 
 1. Complete the caller audit for `contact-normalized-sync.js`, `omni-import-commit.js`, all exports, scheduled tasks and queue workers; verify each tenant-owned query runs on a context-bearing transaction client.
