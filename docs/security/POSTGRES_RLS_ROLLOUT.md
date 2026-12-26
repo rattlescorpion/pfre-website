@@ -114,13 +114,13 @@ Use a fail-closed expression: missing or invalid context must not expose rows. T
 
 ## Rollout gates
 
-1. Build a Preview-only non-owner runtime role and verify its grants without changing Render's active DB user.
-2. Finish the remaining Node/Vercel tenant routes (especially companies handler and imported subresource handlers), then validate the helper on the deployed Preview runtime once Vercel builds are available.
-3. Add policy tests for two organizations, no-context access, cross-tenant reads, cross-tenant writes, inserts with forged organization IDs, soft deletes, exports, jobs and admin workflows.
-4. Run the full Laravel integration suite against a dedicated Preview clone or disposable branch. Do not use the production database for RLS experiments.
-5. Enable RLS table-by-table only after passing tests with the non-owner runtime role. Consider `FORCE ROW LEVEL SECURITY` only after ownership and migration workflows are proven.
-6. Switch the Preview Render service to the non-owner runtime login only after grants and rollback credentials are verified. Keep a separate owner connection exclusively for migrations and controlled operations.
-7. Monitor denied statements, application errors, tenant isolation tests, and p95 latency before proceeding to additional tables.
+1. Complete the runtime identity audit: establish which database role Render and Vercel applications actually use, then provision a Preview-only `NOBYPASSRLS` runtime role with least-privilege grants. Do not change active credentials until grants and rollback access are verified.
+2. Complete remaining Node/Vercel paths with intentionally different identity models (notably project child CRUD, legacy project publishing and public catalogue routes); validate the merged tenant helper in the deployed Vercel Preview runtime. The tenant-context flag remains disabled.
+3. Add two-organization policy tests for missing context, cross-tenant reads/writes, forged organization IDs, soft deletes, exports, imports, jobs and platform administration.
+4. Run complete Laravel and Node integration suites against a disposable Preview branch with the non-owner runtime role. Do not use Production for RLS experiments.
+5. Add reviewed policies in reversible table-by-table batches only after each table's access model and all callers are covered. Consider `FORCE ROW LEVEL SECURITY` only after ownership and migration workflows are proven.
+6. Switch Preview Render to the non-owner runtime login only after grants, credential storage and rollback are verified. Keep a separate owner/migration identity.
+7. Monitor denied statements, application errors, tenant-isolation tests and p95 latency before proceeding to additional tables.
 
 ## Explicitly out of scope until gates pass
 
@@ -129,6 +129,17 @@ Use a fail-closed expression: missing or invalid context must not expose rows. T
 - Do not grant the current `neondb_owner` role to the runtime application.
 - Do not set tenant context at session scope.
 - Do not apply any change to Production.
+
+## Current implementation status (2026-12-26)
+
+Merged to the Preview branch behind the disabled `TENANT_RLS_CONTEXT_ENABLED` flag:
+- Laravel tenant middleware and transaction-local organization/membership settings, including nested transaction coverage.
+- Contacts 360, property management, Company 360, contact merge preview, and identity-document API tenant-context wrappers (PRs #93, #94, #96, #97 and #98).
+- Legacy/public project and project-subresource endpoints have been audited and documented as separate platform/public identity models (PR #101); these must not be treated as tenant routes by simply adding organization GUCs.
+- All 16 public tables without `organization_id` have provisional access-model classifications (PR #102).
+- Exact machine-readable schema snapshot: `docs/security/NEON_PREVIEW_SCHEMA_INVENTORY.json`. It captures relation kind, columns and types, defaults/nullability, constraints with exact source/target FK columns (including composite keys), indexes and validity, triggers, owner, and RLS flags. Regenerate after schema changes.
+
+This is not authorization proof: the tenant-context flag remains disabled, the Render/Vercel runtime database roles have not been confirmed as non-owner/NOBYPASSRLS, and no RLS policy is enabled.
 
 ## Next implementation tasks
 
