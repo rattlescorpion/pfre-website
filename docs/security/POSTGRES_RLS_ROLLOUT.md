@@ -130,17 +130,17 @@ Use a fail-closed expression: missing or invalid context must not expose rows. T
 - Do not set tenant context at session scope.
 - Do not apply any change to Production.
 
-## Current implementation status (2026-12-26)
+## Current implementation status (rechecked 2026-12-27)
 
 Merged to the Preview branch behind the disabled `TENANT_RLS_CONTEXT_ENABLED` flag:
 - Laravel tenant middleware and transaction-local organization/membership settings, including nested transaction coverage.
-- Contacts 360, property management, Company 360, contact merge preview, identity-document API, and Omni Import tenant-context wrappers (PRs #93, #94, #96, #97, #98 and #103).
-- Legacy/public project publisher and public catalogue endpoints have been audited as separate platform/public identity models (PR #101). The project phases/approvals/professional-links handler is now covered by this PR. Three older project child endpoints are confirmed to reference tables absent from the Preview schema and remain blocked pending a rewrite against the normalized tables.
+- Contacts 360, property management, Company 360, contact merge preview, identity-document API, project phases, Omni Import, and Property 360 tenant-context wrappers (PRs #93, #94, #96, #97, #98, #103, #106 and #110).
+- Legacy/public project publisher and public catalogue endpoints have been audited as separate platform/public identity models (PR #101). The project phases/approvals/professional-links handler is covered by PR #103. Three older project child endpoints are confirmed to reference tables absent from the Preview schema and remain blocked pending a rewrite against the normalized tables.
 - All 16 public tables without `organization_id` have provisional access-model classifications (PR #102).
 - Exact machine-readable schema snapshot: `docs/security/NEON_PREVIEW_SCHEMA_INVENTORY.json` (100 public relations, 214 validated foreign-key constraints). It captures relation kind, columns and types, defaults/nullability, constraints with exact source/target FK columns (including composite keys), indexes and validity, triggers, owner, and RLS flags. Regenerate after schema changes.
 - Render Preview currently exposes a `DB_USERNAME` environment-variable key, but its value was not read. Neon Preview's non-system login roles currently include `neondb_owner` with `BYPASSRLS=true`; no dedicated application runtime role was found. Do not enable RLS or switch credentials until the actual app connection identity is confirmed and a least-privilege role is provisioned.
 
-This is not authorization proof: the tenant-context flag remains disabled, the Render/Vercel runtime database roles have not been confirmed as non-owner/NOBYPASSRLS, and no RLS policy is enabled.
+This is not authorization proof: the tenant-context flag remains disabled, the Render/Vercel runtime database roles have not been confirmed as non-owner/NOBYPASSRLS, and no RLS policy is enabled. The latest Render Preview deployment containing PR #110 is live; this confirms deployment completion, not RLS readiness.
 
 ## Next implementation tasks
 
