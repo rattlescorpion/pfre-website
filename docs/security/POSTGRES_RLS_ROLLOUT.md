@@ -149,3 +149,29 @@ This is not authorization proof: the tenant-context flag remains disabled, the R
 3. Classify the shared identity resolver, legacy/public endpoints, streaming responses, and background jobs. Omni Import staging, batch review, link-existing and contact-commit transactions now set transaction-local context when the feature flag is enabled; continue auditing other import/export and scheduled-job handlers.
 4. Provision the least-privilege Preview runtime role and verify grants without changing the active Render credential.
 5. Add policy migrations and cross-tenant tests in small, reversible batches.
+
+## Legacy and shared-data route audit (2026-12-27)
+
+The following routes are deliberately not migrated to the transaction-local tenant helper until their ownership model is resolved:
+
+| Route / module | Observed access model | RLS treatment |
+|---|---|---|
+| `api/post-project.js` | Public GET reads all rows from `projects`; mutations accept a signed session with only the `admin`/`owner` role. The handler does not resolve an active organization membership or bind project IDs to an organization, and it retains a GitHub JSON fallback. | **Blocked.** Replace role-only authorization with organization membership and enforce project ownership for every mutation. Public listing must be separated into an explicitly published catalogue path. |
+| `api/project-configurations.js` | Signed role-only session; reads/writes `project_configurations` using caller-supplied `projectId`, without resolving project organization. | **Blocked.** The referenced relation is absent from the current Preview schema snapshot. Rewrite against the normalized project child model and derive tenant ownership from the parent project before adding tenant context. |
+| `api/project-land-references.js` | Signed role-only session; reads/writes `project_land_references` using caller-supplied `projectId`, without resolving project organization. | **Blocked.** The referenced relation is absent from the current Preview schema snapshot. Rewrite against the normalized project land-reference model and enforce parent ownership. |
+| `api/project-nearby-places.js` | Signed role-only session; reads/writes `project_nearby_places` using caller-supplied `projectId`, without resolving project organization. | **Blocked.** The referenced relation is absent from the current Preview schema snapshot. Rewrite against the normalized project nearby-place model and enforce parent ownership. |
+| `api/dropdown-master.js` | Public reads; signed PFRE admin/owner writes to shared dropdown metadata. No organization filter is applied. | Treat as global reference data, not tenant-owned rows. Confirm the final table classification and implement a deliberate platform-admin write policy before RLS. |
+| `api/properties.js` public-list path | Public read of non-deleted rows with `publication_status='published'`; separate `property360Handler` handles the authenticated Property 360 path. | Public catalogue reads need an explicit narrowly scoped published-row policy. Keep private Property 360 reads/writes on the tenant-scoped handler. |
+| `api/team-directory.js` / `lib/legacy-team-directory-handler.js` | Preview handler uses organization membership and tenant transactions. Production continues to route to the pre-SaaS legacy handler until its separate migration is approved; the legacy table is platform-wide and lacks tenant membership binding. | Keep the legacy Production path outside tenant RLS batches. Do not alter Production as part of this Preview rollout; migrate it separately with an explicit platform/organization ownership decision. |
+| `api/contacts.js` / `lib/legacy-contacts-handler.js` | Preview uses the organization-scoped Contact 360 handler. Production still routes to the pre-SaaS legacy handler while `PFRE_SAAS_TENANT_AUTH_ENABLED` is not enabled there. | Preview tenant changes do not prove the legacy Production path is tenant-safe. Preserve the existing Production gate and handle its migration separately. |
+| `lib/contact-normalized-sync.js`, `lib/omni-import-commit.js` | Internal helpers accept an existing PostgreSQL client and explicit organization ID; they do not acquire connections or establish transaction context themselves. | Callers must pass a transaction-bound client after setting tenant context. The Omni Import API now does this; audit every other caller before enabling RLS. |
+
+These findings are route-level code observations, not authorization certification. In particular, a signed role-only session is not a substitute for a verified active organization membership, and a caller-supplied `projectId` is not proof of project ownership.
+
+## Updated next actions
+
+1. Complete the caller audit for `contact-normalized-sync.js`, `omni-import-commit.js`, all exports, scheduled tasks and queue workers; verify each tenant-owned query runs on a context-bearing transaction client.
+2. Redesign the blocked legacy project routes and their missing child relations against the current normalized Preview schema. Do not add policies for absent relations.
+3. Confirm public/global access models for `properties`, `dropdown_master`, and platform-wide team data, then write separate reviewed policies for those models.
+4. Establish the actual Render and Vercel runtime database identities. The Neon owner/migration role must not be treated as the application runtime role.
+5. Provision and test a Preview-only least-privilege `NOBYPASSRLS` runtime role before any policy rollout or runtime credential switch.
