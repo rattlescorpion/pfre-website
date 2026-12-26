@@ -91,6 +91,35 @@ This is an initial discovery inventory of the 84 tables with an `organization_id
 | 83 | `subscriptions` | organizations, subscription_plans |
 | 84 | `website_audit_events` | app_users, organization_memberships, organizations |
 
+## Tables without organization_id (catalog query, 2026-12-26)
+
+A fresh `information_schema` query found 16 of the 100 public tables do not have an `organization_id` column. Their absence is not evidence that they are public or safe for unrestricted runtime access. The initial classification below is provisional and must be checked against actual callers and foreign-key columns.
+
+| Table | Provisional class | RLS / authorization consideration |
+|---|---|---|
+| `app_users` | Identity/control plane | User identity spans organizations. Restrict to authentication and explicitly authorized account-management operations; do not apply tenant equality. |
+| `app_user_password_setup_tokens` | Identity/security control plane | Access only through narrowly scoped password-enrollment flow; validate token hash, user and expiry. |
+| `communication_endpoints` | Shared sensitive identifier vault | Endpoint hashes/encrypted values are referenced by tenant assignment tables. Requires a dedicated access pattern; never expose through global catalogue access. |
+| `country_calling_codes` | Global reference data | Read-only reference catalogue for normal runtime. |
+| `dropdown_master` | Global reference/configuration | Public active labels may be readable; writes require platform-level authorization. |
+| `identity_document_types` | Global reference data | Read-only document-type metadata; sensitive document values remain in tenant tables. |
+| `location_master` | Global geographic reference data | Read-only lookup catalogue; self-referencing hierarchy requires integrity review. |
+| `nearby_place_types` | Global reference data | Read-only lookup catalogue. |
+| `organizations` | Tenant root/control plane | Organization selection and membership resolution require a carefully scoped control-plane path; it is not a public global table. |
+| `permissions` | Global authorization catalogue | Read-only permission definitions; writes reserved for controlled platform administration. |
+| `plan_module_entitlements` | Global plan configuration | Read-only plan/module entitlement metadata; access should be mediated by subscription/entitlement services. |
+| `platform_industries` | Global reference data | Read-only platform industry catalogue. |
+| `platform_modules` | Global product configuration | Read-only module catalogue; write access reserved for platform administration. |
+| `project_redevelopment_milestone_templates` | Global reusable templates | Read-only template catalogue; copied/instantiated data must be tenant-owned. |
+| `role_permissions` | Authorization join / mixed scope | Links tenant-scoped `roles` to global `permissions`; scope reads through the role's organization and restrict writes to role administration. |
+| `subscription_plans` | Global commercial catalogue | Read-only plan catalogue; no direct tenant write access. |
+
+### Inventory status and limits
+- Public schema baseline remains 100 ordinary tables, 84 with `organization_id`, and 16 without it; no RLS is enabled.
+- This 16-table list is a schema-column classification only. It does not classify views, materialized views, functions, triggers, sequences, or every application access path.
+- The 84-table FK list above records referenced table names, not full source/target column mappings or composite-key semantics. The next schema audit should export exact constraint columns and validate tenant-key propagation.
+- Before enabling RLS, identify whether each of these 16 tables is read by tenant runtime, platform administration, public endpoints, migrations or background tasks. Use separate database roles/views where the access models differ.
+- No database objects, grants, roles, policies, credentials or Production resources were changed by this inventory update.
 ## Important caveats
 
 - The inventory intentionally records table-level FK targets only; it does not replace a column-level constraint audit. Some composite foreign keys repeat target table references across multiple columns.
