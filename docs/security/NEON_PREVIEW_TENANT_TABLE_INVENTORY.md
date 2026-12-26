@@ -128,3 +128,8 @@ A fresh `information_schema` query found 16 of the 100 public tables do not have
 - Tables without `organization_id` are outside this list and still need classification. Do not assume they are global or safe.
 - Current Preview baseline: 100 ordinary public tables; 0 with RLS enabled. The SQL connection role `neondb_owner` has `BYPASSRLS=true`; it must not be the runtime role for RLS enforcement.
 - No Production database was queried or changed for this inventory.
+
+
+## Exact schema snapshot
+
+See [NEON_PREVIEW_SCHEMA_INVENTORY.json](./NEON_PREVIEW_SCHEMA_INVENTORY.json) for the full machine-readable snapshot captured from Neon Preview on 2026-12-26. It contains all 100 public relations, including columns, defaults, nullability, constraints, exact composite foreign-key source/target columns, indexes, triggers, ownership and RLS flags. The snapshot records 214 validated foreign-key constraints and no unvalidated foreign keys. It is a point-in-time schema artifact, not a policy approval.
