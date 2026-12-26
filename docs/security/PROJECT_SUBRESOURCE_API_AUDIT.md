@@ -30,4 +30,6 @@ The three legacy API handlers above currently use a signed-cookie role allowlist
 
 The phase handler already resolves tenant membership and checks `real_estate_projects.*` permissions. This PR ensures tenant GUCs are set transaction-locally on every data query and within its multi-statement write transaction when `TENANT_RLS_CONTEXT_ENABLED=true`.
 
+**Additional Preview schema blocker:** `project_phase_approvals.id` and `project_phase_professional_links.id` are `bigint NOT NULL` columns with no identity/default and no backing sequence. The current handler inserts into these tables without supplying `id`, so approval/professional-link creation will fail until a forward-only migration restores generated IDs. The original Laravel migration declares `bigIncrements`, but the live Preview catalog does not reflect that default. This PR does not alter the database schema.
+
 The feature flag remains disabled. No RLS policy, role, grant, credential, or Production resource was changed.
