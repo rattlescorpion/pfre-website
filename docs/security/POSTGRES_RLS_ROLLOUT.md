@@ -146,7 +146,7 @@ This is not authorization proof: the tenant-context flag remains disabled, the R
 
 1. Complete a machine-readable inventory of all tenant-owned, identity/control-plane, global, public-catalogue and child tables, including columns and foreign-key relationships.
 2. Finish and validate Laravel organization-plus-membership context, then complete tenant-aware coverage for all Omni Node/Vercel APIs. The project child CRUD endpoints and legacy project publisher/public catalogue now have explicit blockers and require a deliberate identity/ownership redesign before code changes.
-3. Classify the shared identity resolver, legacy/public endpoints, streaming responses, and background jobs. Omni Import staging, batch review, link-existing and contact-commit transactions now set transaction-local context when the feature flag is enabled; continue auditing other import/export and scheduled-job handlers.
+3. Classify the shared identity resolver, legacy/public endpoints, streaming responses, and background jobs. Omni Import staging, batch review, link-existing and contact-commit transactions and Property 360 reads/history writes now set transaction-local context when the feature flag is enabled; continue auditing other import/export and scheduled-job handlers.
 4. Provision the least-privilege Preview runtime role and verify grants without changing the active Render credential.
 5. Add policy migrations and cross-tenant tests in small, reversible batches.
 
