@@ -115,7 +115,7 @@ Use a fail-closed expression: missing or invalid context must not expose rows. T
 ## Rollout gates
 
 1. Complete the runtime identity audit: establish which database role Render and Vercel applications actually use, then provision a Preview-only `NOBYPASSRLS` runtime role with least-privilege grants. Do not change active credentials until grants and rollback access are verified.
-2. Complete remaining Node/Vercel paths with intentionally different identity models (notably project child CRUD, legacy project publishing and public catalogue routes); validate the merged tenant helper in the deployed Vercel Preview runtime. The tenant-context flag remains disabled.
+2. Complete remaining Node/Vercel paths with intentionally different identity models (notably project child CRUD rewrites against normalized tables, legacy project publishing and public catalogue routes); validate the merged tenant helper in the deployed Vercel Preview runtime. The tenant-context flag remains disabled.
 3. Add two-organization policy tests for missing context, cross-tenant reads/writes, forged organization IDs, soft deletes, exports, imports, jobs and platform administration.
 4. Run complete Laravel and Node integration suites against a disposable Preview branch with the non-owner runtime role. Do not use Production for RLS experiments.
 5. Add reviewed policies in reversible table-by-table batches only after each table's access model and all callers are covered. Consider `FORCE ROW LEVEL SECURITY` only after ownership and migration workflows are proven.
@@ -134,7 +134,7 @@ Use a fail-closed expression: missing or invalid context must not expose rows. T
 
 Merged to the Preview branch behind the disabled `TENANT_RLS_CONTEXT_ENABLED` flag:
 - Laravel tenant middleware and transaction-local organization/membership settings, including nested transaction coverage.
-- Contacts 360, property management, Company 360, contact merge preview, and identity-document API tenant-context wrappers (PRs #93, #94, #96, #97 and #98).
+- Contacts 360, property management, Company 360, contact merge preview, identity-document operations, Project Phases, Property 360 and Omni Import tenant-context wrappers (PRs #93, #94, #96, #97, #98, #103 and this PR).
 - Legacy/public project publisher and public catalogue endpoints have been audited as separate platform/public identity models (PR #101). The project phases/approvals/professional-links handler is now covered by this PR. Three older project child endpoints are confirmed to reference tables absent from the Preview schema and remain blocked pending a rewrite against the normalized tables.
 - All 16 public tables without `organization_id` have provisional access-model classifications (PR #102).
 - Exact machine-readable schema snapshot: `docs/security/NEON_PREVIEW_SCHEMA_INVENTORY.json` (100 public relations, 214 validated foreign-key constraints). It captures relation kind, columns and types, defaults/nullability, constraints with exact source/target FK columns (including composite keys), indexes and validity, triggers, owner, and RLS flags. Regenerate after schema changes.
