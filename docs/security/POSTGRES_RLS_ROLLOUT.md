@@ -199,6 +199,8 @@ The Laravel scheduler currently declares 141 scheduled invocations across its Ke
 
 No queue worker classes were found under the checked-in Laravel `app/Jobs` tree. This is not proof that no external worker exists; deployment process configuration and package-provided jobs still need review.
 
+See [SCHEDULER_RLS_EXECUTION_MODEL.md](./SCHEDULER_RLS_EXECUTION_MODEL.md) for the proposed separate scheduler login, per-organization transaction model, least-privilege table access, and rollout gates. This remains a design only; no scheduler role or secret exists.
+
 ## Updated background-job rollout gate
 
 Before RLS policies are enabled:
