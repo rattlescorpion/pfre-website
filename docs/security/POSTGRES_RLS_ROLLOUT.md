@@ -134,7 +134,7 @@ Use a fail-closed expression: missing or invalid context must not expose rows. T
 
 Merged to the Preview branch behind the disabled `TENANT_RLS_CONTEXT_ENABLED` flag:
 - Laravel tenant middleware and transaction-local organization/membership settings, including nested transaction coverage.
-- Contacts 360, property management, Company 360, contact merge preview, and identity-document API tenant-context wrappers (PRs #93, #94, #96, #97 and #98).
+- Contacts 360, property management, Company 360, contact merge preview, identity-document API, and Omni Import tenant-context wrappers (PRs #93, #94, #96, #97, #98 and #103).
 - Legacy/public project publisher and public catalogue endpoints have been audited as separate platform/public identity models (PR #101). The project phases/approvals/professional-links handler is now covered by this PR. Three older project child endpoints are confirmed to reference tables absent from the Preview schema and remain blocked pending a rewrite against the normalized tables.
 - All 16 public tables without `organization_id` have provisional access-model classifications (PR #102).
 - Exact machine-readable schema snapshot: `docs/security/NEON_PREVIEW_SCHEMA_INVENTORY.json` (100 public relations, 214 validated foreign-key constraints). It captures relation kind, columns and types, defaults/nullability, constraints with exact source/target FK columns (including composite keys), indexes and validity, triggers, owner, and RLS flags. Regenerate after schema changes.
@@ -146,6 +146,6 @@ This is not authorization proof: the tenant-context flag remains disabled, the R
 
 1. Complete a machine-readable inventory of all tenant-owned, identity/control-plane, global, public-catalogue and child tables, including columns and foreign-key relationships.
 2. Finish and validate Laravel organization-plus-membership context, then complete tenant-aware coverage for all Omni Node/Vercel APIs. The project child CRUD endpoints and legacy project publisher/public catalogue now have explicit blockers and require a deliberate identity/ownership redesign before code changes.
-3. Classify the shared identity resolver, legacy/public endpoints, streaming responses, imports/exports, and background jobs.
+3. Classify the shared identity resolver, legacy/public endpoints, streaming responses, and background jobs. Omni Import staging, batch review, link-existing and contact-commit transactions now set transaction-local context when the feature flag is enabled; continue auditing other import/export and scheduled-job handlers.
 4. Provision the least-privilege Preview runtime role and verify grants without changing the active Render credential.
 5. Add policy migrations and cross-tenant tests in small, reversible batches.
