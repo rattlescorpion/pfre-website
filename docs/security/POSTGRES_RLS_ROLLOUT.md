@@ -37,7 +37,8 @@ The current repository audit found these signed-session tenant paths. They are n
 
 - `lib/db/tenant-transaction.js` provides `withTenantTransaction(pool, tenant, work)` for one-query handlers, `withTenantQuery(client, tenant, work)` for queries on an existing checked-out client, and `setTenantContextInTransaction(client, tenant)` for an existing multi-statement transaction. With `TENANT_RLS_CONTEXT_ENABLED=true`, these set both GUCs with bound parameters on the same transaction/client. When the flag is off, they do not open transactions or set GUCs. The flag has not been enabled in Vercel or Render.
 - The Node migrations cover one SQL statement per transaction in the listed handlers; they do not yet provide a request-wide transaction for multi-query operations.
-- `lib/contact-merge-preview-handler.js` now sets both tenant GUCs inside its existing repeatable-read, read-only transaction when the feature flag is enabled. The merge preview is read-only; actual merge writes and undo/snapshot behavior remain unimplemented.
+- `lib/contact-merge-preview-handler.js` sets both tenant GUCs inside its existing repeatable-read, read-only transaction (PR #97). The merge preview is read-only; actual merge writes and undo/snapshot behavior remain unimplemented.
+- `lib/contact-identity-documents-handler.js` sets both GUCs in masked-read, create and reveal transactions and wraps contact preflight/denied-access audit queries (PR #98).
 - `lib/auth/tenant-context.js` itself resolves the user's active membership with `pool.query` before a tenant organization is known. Treat this as control-plane authentication work and design its access separately; it cannot depend on the tenant GUC it is responsible for resolving.
 - Other database-backed API files without a direct `getTenantContext` call were also found: `api/dropdown-master.js`, `api/post-project.js`, `api/project-configurations.js`, `api/project-land-references.js`, `api/project-nearby-places.js`, and `api/properties.js`. Their public-catalogue, global-reference, legacy-authenticated, or tenant-owned access patterns must be classified before policies are applied.
 - PR #89, #90 and #91 are merged into the Preview branch, but the associated Vercel Preview builds were rejected with the account's build-rate-limit response. The Node code is merged in source; its Vercel deployment is not confirmed.
@@ -188,11 +189,12 @@ The connected read-only SQL session was `neondb_owner`. No role, grant, password
 
 ## Updated next actions
 
-1. Complete the caller audit for `contact-normalized-sync.js`, `omni-import-commit.js`, all exports, scheduled tasks and queue workers; verify each tenant-owned query runs on a context-bearing transaction client.
+1. **Complete:** verify the caller audit for `contact-normalized-sync.js` and `omni-import-commit.js`. PR #118 adds `assertTenantContextInTransaction` to normalized contact sync, canonical import creation and source-identity recording; Node tests cover matching, missing and mismatched context. Continue auditing other export paths and scheduled work.
 2. Redesign the blocked legacy project routes and their missing child relations against the current normalized Preview schema. Do not add policies for absent relations.
 3. Confirm public/global access models for `properties`, `dropdown_master`, and platform-wide team data, then write separate reviewed policies for those models.
 4. Establish the actual Render and Vercel runtime database identities. The Neon owner/migration role must not be treated as the application runtime role.
 5. Provision and test a Preview-only least-privilege `NOBYPASSRLS` runtime role before any policy rollout or runtime credential switch.
+6. **Scheduler deployment blocker:** the current Render Blueprint declares only the Laravel web service; no Render Cron Job/background worker is configured, and none of the three checked-in GitHub workflows has a `schedule` trigger. The two CRM reminder commands therefore have no scheduler runner in the checked-in Preview deployment. Resolve the runner and separate scheduler connection/role before claiming these reminders are operational or RLS-ready.
 
 ## Scheduled jobs and background processing audit (2026-12-27)
 
@@ -241,3 +243,11 @@ A read-only environment-key and Neon role audit was performed. Secret values wer
 - The encrypted Render/Vercel connection strings were not read, so their exact database login identities and target branches remain unconfirmed.
 
 **Conclusion:** no dedicated least-privilege application runtime role has been provisioned. Do not enable RLS or the tenant-context flag, and do not switch active credentials, until the actual app connection target is verified and a dedicated Preview `NOBYPASSRLS` runtime role is provisioned with reviewed grants. Keep owner/migration and backup identities separate. Role provisioning and secret changes require explicit authorization.
+
+
+## Scheduled execution availability check (2026-12-27)
+
+- The committed `render.yaml` defines one `web` service only. It has no `cron_job` or `background_worker` declaration.
+- The repository's three GitHub Actions workflows have no `schedule` event and no `php artisan schedule:run` / `schedule:work` invocation.
+- No `SCHEDULER_DATABASE_URL` key or `omni_scheduler_runtime` login has been provisioned. No scheduler credential or database grant has been changed.
+- Therefore, the two CRM reminder commands are present in Laravel's schedule definition but are not shown to be invoked by the checked-in Preview deployment. This is an execution/deployment gap separate from their RLS transaction-context gap.
