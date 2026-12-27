@@ -116,6 +116,8 @@ jobs:
           node --check ../../api/projects.js
           node --check ../../lib/omni-import-handler.js
           node --check ../../lib/db/tenant-transaction.js
+          node --check ../../lib/contact-normalized-sync.js
+          node --check ../../lib/omni-import-commit.js
           node --check ../../lib/property-360-handler.js
 
       - name: Test identity security modules and validation
