@@ -228,37 +228,14 @@ Before RLS policies are enabled:
 4. Reconcile every scheduled command signature with registered command implementations and inspect each implemented command's tenant data access.
 5. Provision a separate backup identity and verify backup plus restore without granting the application runtime role `BYPASSRLS`.
 
-## Runtime database identity inventory (2026-12-27)
+## Runtime connection and environment inventory (2026-12-27)
 
 A read-only environment-key and Neon role audit was performed. Secret values were not retrieved or exposed.
 
 - Render Preview service has `DB_HOST`, `DB_USERNAME`, and `DB_PASSWORD` keys. The environment-variable listing returns key names only; the username/password values were not read.
 - Vercel project environment inventory contains Preview `POSTGRES_URL` entries (including branch-scoped overrides). Values remain encrypted and were not decrypted.
 - Neither the Render Preview service key list nor the Vercel project environment inventory contains `TENANT_RLS_CONTEXT_ENABLED`. The code default remains disabled.
-- Neon Preview branch login-role catalog returned four roles: `cloud_admin`, `neon_auth`, `neon_service`, and `neondb_owner`. `cloud_admin` is superuser; `neon_service` and `neondb_owner` have `BYPASSRLS`; `neon_auth` does not. `neondb_owner` is the identity used by the current Neon SQL connector. No dedicated, least-privilege application runtime role has been provisioned. The Neon-managed service roles are not candidates to repurpose as the Omni runtime login.
+- The four login-capable Neon roles and their attributes are recorded in the **Read-only Neon role and RLS recheck** section above. `neondb_owner` is the SQL connector identity and has `BYPASSRLS=true`; the other login roles are Neon-managed platform roles, not Omni runtime candidates.
+- The encrypted Render/Vercel connection strings were not read, so their exact database login identities and target branches remain unconfirmed.
 
-**Conclusion:** the Preview branch does not yet have a dedicated least-privilege application role. The current SQL inspection identity `neondb_owner` bypasses RLS. The actual Render/Vercel connection targets cannot be conclusively matched to this branch without inspecting the encrypted connection URL values; those values were intentionally not retrieved. Do not enable RLS or the tenant-context flag, and do not switch active credentials, until a dedicated Preview runtime role is provisioned and its grants/connection target are verified.
-
-Keep separate owner/migration and backup identities. Provisioning a runtime role and storing its generated password in Render/Vercel are credential-changing operations and require explicit authorization before execution.
-
-
-## Transaction-local context verification and remaining legacy API inventory (2026-12-27)
-
-A read-only Neon Preview check verified the PostgreSQL behavior used by the Node helper and Laravel middleware:
-
-- Before the test transaction, both custom tenant settings were unset.
-- Inside a single transaction, `set_config(..., true)` set the supplied organization and membership UUIDs and both were readable by the next statement on that transaction.
-- After the transaction completed, both settings were empty (not the test UUIDs). No persistent tenant context was left on the pooled session.
-- The check used synthetic UUIDs only; no organization or membership records were read or changed.
-
-The Laravel implementation is already present: `ResolveWebsiteTenant` resolves the active membership before tenant data access; the `website.tenant.database-context` middleware starts a transaction when `TENANT_RLS_CONTEXT_ENABLED=true` and sets both GUCs transaction-locally. The middleware is registered on the `api/website/v1` route group after `website.tenant`. Its PostgreSQL feature test covers nesting under the existing audit transaction and verifies the GUCs are cleared after the outer transaction rolls back. The flag remains disabled in Preview.
-
-The following older Vercel handlers were also checked:
-
-- `api/project-configurations.js`
-- `api/project-land-references.js`
-- `api/project-nearby-places.js`
-
-Repository code search found no current frontend references to these routes, and their corresponding tables are absent from the Neon Preview schema. The handlers still use legacy signed-session role checks and unscoped direct pool queries. They are classified as dormant legacy endpoints, not part of the active tenant-safe Project 360 API. Do not reintroduce frontend calls to them. Before any RLS rollout, either remove these unused handlers in a separately reviewed change or rebuild them against the canonical organization-scoped Project Structure APIs and schema.
-
-The legacy `api/post-project.js` route remains referenced by `js/api.js` and uses the older JSON/GitHub storage model. It remains a separate canonical-API migration blocker; do not treat it as covered by the tenant-safe `api/projects.js` route.
+**Conclusion:** no dedicated least-privilege application runtime role has been provisioned. Do not enable RLS or the tenant-context flag, and do not switch active credentials, until the actual app connection target is verified and a dedicated Preview `NOBYPASSRLS` runtime role is provisioned with reviewed grants. Keep owner/migration and backup identities separate. Role provisioning and secret changes require explicit authorization.
