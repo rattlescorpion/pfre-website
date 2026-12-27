@@ -2,7 +2,7 @@
 
 This roadmap tracks implementation across the static PFRE website (Vercel), Laravel application/API (Render), and Neon PostgreSQL. All application changes must first land on the Preview branch and pass CI. Production remains out of scope until the owner explicitly approves a production release.
 
-## Verified baseline (2026-12-25)
+## Verified baseline (rechecked 2026-12-27)
 
 | Area | Current evidence | Status |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 | UI foundation | Search debounce and native lazy loading are deployed; duplicate dark-mode event binding is fixed and toast text is rendered safely. Skeleton loading states and reduced-motion-aware cross-document transitions are deployed on Contacts, Projects, Properties and Inventory. Shared styles include responsive skeletons, empty states and form-error states. Optimistic updates, undo flows, explicit image dimensions and complete page-by-page responsive/dark-mode audit remain follow-ups. | Partial; improvements deployed |
 | Automated backups | Encrypted S3-only backup code and disabled-by-default scheduler gate are deployed. No IAM keys, successful S3 test, backup artifact, or scheduler runner exists yet. | Awaiting owner credentials |
 | Password hashing | Laravel default remains bcrypt to preserve compatibility with the website's shared password verifier. | Argon2id migration required |
-| Database RLS | Preview catalog audit found 0 of 100 public tables with RLS enabled. Middleware currently resolves a tenant into request attributes; it does not establish transaction-scoped PostgreSQL tenant context. RLS therefore remains blocked pending a safe context mechanism and least-privilege non-owner runtime role. | Critical security gap |
+| Database RLS | Preview has 100 public tables and 0 RLS-enabled tables. Laravel `TenantDatabaseContext` and the Node tenant transaction helpers now establish transaction-local organization/membership GUCs behind a disabled-by-default flag; PR #118 adds assertions that shared Contact 360 and Omni Import helpers use the matching context. The flag remains off, no policies are enabled, and no dedicated `NOBYPASSRLS` application runtime role exists. | Context groundwork merged; RLS blocked on complete route/job coverage and runtime role |
 | Query/index health | Five additive tenant-leading list indexes are merged in a Laravel migration and were applied directly to the Neon Preview branch `br-jolly-morning-bev7eorj` with owner approval on 2026-12-25. A catalog query confirmed all five indexes are present, valid and ready. Production was not changed. Slow-query statistics are unavailable because `pg_stat_statements` is not installed. | Applied and verified in Preview |
 | Query optimization | PropertyRepository replaced 11 correlated scalar subqueries with one tenant-safe LEFT JOIN; backend integration tests pass. | Deployed to Preview |
 | Observability | Structured JSON request logs include request ID, route, method, status and duration without request bodies, query strings, credentials, tenant IDs or personal data. | Deployed to Preview |
@@ -25,7 +25,7 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 
 ## Delivery sequence
 
-**2026-12-25 update:** Owner-approved Preview indexes are applied and catalog-verified. The next security design task is RLS readiness: the current middleware keeps organization context in request attributes only, so no RLS policy should be enabled until context propagation is transaction-scoped and all runtime connections use a non-owner role.
+**2026-12-27 update:** The five owner-approved Preview indexes remain applied and valid. Transaction-local tenant context is implemented in Laravel and the covered Node APIs, but its feature flag remains disabled. The next RLS gates are complete caller/job coverage, verified least-privilege Preview runtime and scheduler roles, and two-organization policy tests. Do not enable RLS or change credentials before those gates pass.
 
 ### 1. Performance and delivery
 - [x] Enable Brotli and gzip on Render Apache text responses.
@@ -34,7 +34,8 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 - [ ] Add tenant-safe cache keys, bounded TTLs, invalidation tests and stampede protection before caching CRM reads.
 - [x] Debounce search inputs by 250 ms across the main PFRE/Omni workspace pages. Cancellation of stale in-flight API requests remains a follow-up.
 - [x] Apply native lazy loading and asynchronous decoding to off-screen and dynamically inserted images; initially visible and hero images remain eager. Explicit dimensions/aspect ratios and WebP derivatives remain follow-ups.
-- [ ] Generate WebP derivatives while retaining original uploads and fallbacks; never overwrite originals.
+- [ ] Generate WebP derivatives only after a tenant-scoped property-media upload path exists; retain original uploads and fallbacks, and never overwrite originals.
+- [x] Audit current upload paths: no active property-media/image upload controller or route was found; the legacy `property_media` migration has no `organization_id` and no associated controller. The active Leave & Licence upload is private legal-document storage (PDF/JPEG/PNG), not a public property-image pipeline. Do not run WebP conversion on private agreement documents.
 - [x] Add optional pagination, stable ordering and a 100-row maximum to primary tenant read lists; nested list endpoints still need audit.
 - [x] Replace the identified repeated PropertyRepository scalar project lookups with one tenant-safe join; continue auditing other query paths for N+1 patterns.
 - [x] Configure the Preview web service to use Neon's pooled endpoint for ordinary web traffic; Render's `/healthz/ready` check verifies the pooled database connection and Redis cache. Backups use a separate direct endpoint.
@@ -59,7 +60,8 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 - [ ] Apply endpoint-specific rate limits to login, password enrollment, exports, uploads and webhooks.
 - [ ] Verify cookie attributes, session rotation, expiry and logout invalidation end to end.
 - [ ] Complete two-factor enrollment, challenge, recovery-code and account-recovery flows.
-- [ ] Design and test PostgreSQL RLS policies for every tenant-owned table, plus a safe transaction-scoped tenant context. Do not enable RLS until policies cover all application read/write paths and background jobs.
+- [ ] Complete tenant-aware coverage for all Node/Vercel and Laravel routes, imports/exports, streaming paths, and scheduled jobs; the transaction-local context groundwork is merged behind a disabled flag.
+- [ ] Provision separate least-privilege Preview web-runtime and scheduler-runtime roles, verify grants/connection targets, and add two-organization RLS policy tests. Do not enable RLS until policies cover all application read/write paths and background jobs.
 - [ ] Verify webhook signatures, timestamp tolerance and replay protection for each external provider.
 - [x] Add weekly Dependabot dependency update review configuration.
 
@@ -91,3 +93,10 @@ This roadmap tracks implementation across the static PFRE website (Vercel), Lara
 4. Never create or remove database indexes on the live database based only on scan counts. Use isolated query plans and Preview validation.
 5. Never claim million-user readiness without load tests, capacity planning and an independently verified scaling architecture.
 6. Keep all schema and application changes Preview-only until explicitly approved for Production.
+
+
+### Upload and image-derivative audit (2026-12-27)
+
+The repository currently has no active tenant-scoped property-media upload route to attach a WebP derivative pipeline to. The legacy `property_media` migration stores `property_id` and file metadata but has no `organization_id`, and no matching media controller appears in the current Laravel controller tree. The shared `FileUploadValidator` accepts several image MIME types but is only a validator; it does not create derivatives. The active Leave & Licence document upload stores private legal documents and accepts PDF, JPEG and PNG; those files must remain unmodified and private.
+
+**Decision:** defer WebP implementation until the normalized, organization-scoped Property 360 media upload API and storage contract exist. At that point generate bounded WebP display derivatives asynchronously or during upload, preserve the original, validate actual image content and dimensions, and store variant metadata under the same organization/property boundary. Do not create a parallel upload route solely to enable image conversion.
