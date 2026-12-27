@@ -92,3 +92,34 @@ test('refuses to commit a source identity already associated with a different co
     batchId: 'batch-2'
   }), /OMNI_IMPORT_SOURCE_IDENTITY_CONFLICT/);
 });
+
+
+test('canonical import helpers fail closed when tenant context is enabled but absent', async () => {
+  const previous = process.env.TENANT_RLS_CONTEXT_ENABLED;
+  process.env.TENANT_RLS_CONTEXT_ENABLED = 'true';
+  const client = fakeClient();
+
+  try {
+    await assert.rejects(
+      createCanonicalContactFromVCard(client, 'org-1', {
+        name: { firstName: 'Amit', displayName: 'Amit Patil' }
+      }),
+      { message: 'TENANT_DATABASE_CONTEXT_REQUIRED' }
+    );
+    await assert.rejects(
+      recordOmniSourceIdentity(client, {
+        organizationId: 'org-1',
+        contactId: 'c-existing',
+        sourceType: 'android_contacts_vcf',
+        itemFingerprint: 'a'.repeat(64),
+        batchId: 'batch-1'
+      }),
+      { message: 'TENANT_DATABASE_CONTEXT_REQUIRED' }
+    );
+    assert.equal(client.calls.some(call => call.sql.includes('INSERT INTO contacts')), false);
+    assert.equal(client.calls.some(call => call.sql.includes('INSERT INTO omni_source_identities')), false);
+  } finally {
+    if (previous === undefined) delete process.env.TENANT_RLS_CONTEXT_ENABLED;
+    else process.env.TENANT_RLS_CONTEXT_ENABLED = previous;
+  }
+});
