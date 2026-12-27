@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withTenantTransaction, withTenantQuery, setTenantContextInTransaction } from '../lib/db/tenant-transaction.js';
+import { withTenantTransaction, withTenantQuery, setTenantContextInTransaction, assertTenantContextInTransaction } from '../lib/db/tenant-transaction.js';
 
 function fakePool({ failOnWork = false } = {}) {
   const calls = [];
@@ -148,6 +148,57 @@ test('setTenantContextInTransaction only sets context inside an existing transac
     ]);
   } finally {
     client.release();
+    if (previous === undefined) delete process.env.TENANT_RLS_CONTEXT_ENABLED;
+    else process.env.TENANT_RLS_CONTEXT_ENABLED = previous;
+  }
+});
+
+
+test('tenant context assertion accepts matching transaction-local organization and membership', async () => {
+  const previous = process.env.TENANT_RLS_CONTEXT_ENABLED;
+  process.env.TENANT_RLS_CONTEXT_ENABLED = 'true';
+  const calls = [];
+  const client = {
+    async query(sql) {
+      calls.push(String(sql).trim());
+      return { rows: [{ organization_id: tenant.organizationId, membership_id: tenant.membershipId }] };
+    }
+  };
+
+  try {
+    assert.equal(await assertTenantContextInTransaction(client, tenant, tenant.organizationId), true);
+    assert.equal(calls.length, 1);
+    assert.match(calls[0], /current_setting\('app.current_organization_id'/);
+    assert.match(calls[0], /current_setting\('app.current_membership_id'/);
+  } finally {
+    if (previous === undefined) delete process.env.TENANT_RLS_CONTEXT_ENABLED;
+    else process.env.TENANT_RLS_CONTEXT_ENABLED = previous;
+  }
+});
+
+test('tenant context assertion rejects missing, mismatched, or wrong-organization context', async () => {
+  const previous = process.env.TENANT_RLS_CONTEXT_ENABLED;
+  process.env.TENANT_RLS_CONTEXT_ENABLED = 'true';
+  const client = {
+    async query() {
+      return { rows: [{ organization_id: tenant.organizationId, membership_id: '44444444-4444-4444-8444-444444444444' }] };
+    }
+  };
+
+  try {
+    await assert.rejects(
+      assertTenantContextInTransaction(client, null, tenant.organizationId),
+      { message: 'TENANT_DATABASE_CONTEXT_REQUIRED' }
+    );
+    await assert.rejects(
+      assertTenantContextInTransaction(client, tenant, tenant.organizationId),
+      { message: 'TENANT_DATABASE_CONTEXT_MISMATCH' }
+    );
+    await assert.rejects(
+      assertTenantContextInTransaction(client, tenant, '55555555-5555-4555-8555-555555555555'),
+      { message: 'TENANT_DATABASE_CONTEXT_MISMATCH' }
+    );
+  } finally {
     if (previous === undefined) delete process.env.TENANT_RLS_CONTEXT_ENABLED;
     else process.env.TENANT_RLS_CONTEXT_ENABLED = previous;
   }
