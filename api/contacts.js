@@ -385,7 +385,7 @@ export default async function handler(req, res) {
           const error = new Error('CONTACT_ID_CONFLICT');
           throw error;
         }
-        await syncContactNormalizedDetails(client, context.organizationId, normalized.id, contact);
+        await syncContactNormalizedDetails(client, context.organizationId, normalized.id, contact, context);
         await client.query(
           `INSERT INTO contact_timeline_events
             (organization_id, contact_id, event_type, title, description, source_type, source_id, visibility)
