@@ -1,6 +1,6 @@
 # Scheduler execution model for PostgreSQL RLS
 
-**Status:** design proposal only. No scheduler role, credential, policy, application connection, or Production resource has been created or changed.
+**Status:** design proposal only. No scheduler role, credential, policy, application connection, or Production resource has been created or changed. A 2026-12-27 deployment audit also found no configured scheduler runner in the current Preview Blueprint or GitHub Actions workflows.
 
 ## Why the current scheduled CRM commands are not RLS-ready
 
@@ -63,9 +63,16 @@ Do not apply this table as a grant script without checking the exact deployed sc
 - Add two-organization integration tests: tenant A cannot read or write tenant B; missing organization setting returns no tenant rows; a forged/invalid setting is rejected; one tenant's failure does not roll back another tenant's committed work; repeated runs do not duplicate notifications.
 - Keep backup and migration operations on their own separate identities. The scheduler role is not a backup or schema-migration role.
 
+## Preview deployment availability (verified 2026-12-27)
+
+- `render.yaml` declares only one Laravel `web` service. It does not declare a Render Cron Job or background worker.
+- The checked-in GitHub workflows (`laravel-tests.yml`, `omni-ui-validation.yml`, and `pfre-laravel-ci.yml`) have no `schedule` trigger and do not invoke `php artisan schedule:run` or `schedule:work`.
+- Consequently, the two reminder commands are defined in Laravel's Kernel but no invocation mechanism is present in the checked-in Preview deployment. Do not report these reminders as running until a runner is configured and observed executing successfully.
+- Render's current Free service configuration has no Cron Job runner. A GitHub Actions runner could be evaluated as a low-cost alternative, but it would require a protected scheduler-only secret and a controlled command/API entry point; do not expose the database URL in workflow logs or source.
+
 ## Rollout order
 
-1. Confirm the exact scheduler deployment mechanism and connection configuration in Render Preview.
+1. Select and configure a scheduler runner for Preview, then verify its invocation and overlap/timeout behavior.
 2. Create the Preview-only scheduler login role after explicit authorization; verify `rolbypassrls=false`, ownership, membership, and grants.
 3. Add the separate connection and refactor commands while the scheduler feature remains disabled.
 4. Test against a disposable Neon Preview branch using the scheduler role and table-by-table policies.
