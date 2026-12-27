@@ -156,7 +156,7 @@ const updateSql = `
 `;
 function errorResponse(res, error) {
   const message = error?.message || '';
-  if (['AUTHENTICATION_REQUIRED','PERMISSION_DENIED','ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED','ORGANIZATION_SELECTION_REQUIRED','DATABASE_NOT_CONFIGURED','SESSION_CONFIGURATION_ERROR','TENANT_DATABASE_CONTEXT_REQUIRED'].includes(message)) {
+  if (['AUTHENTICATION_REQUIRED','PERMISSION_DENIED','ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED','ORGANIZATION_SELECTION_REQUIRED','DATABASE_NOT_CONFIGURED','SESSION_CONFIGURATION_ERROR','TENANT_DATABASE_CONTEXT_REQUIRED','TENANT_DATABASE_CONTEXT_MISMATCH'].includes(message)) {
     return permissionErrorResponse(res, error);
   }
   console.error('Contacts API failure:', message || 'UNKNOWN_ERROR');
@@ -385,7 +385,7 @@ export default async function handler(req, res) {
           const error = new Error('CONTACT_ID_CONFLICT');
           throw error;
         }
-        await syncContactNormalizedDetails(client, context.organizationId, normalized.id, contact);
+        await syncContactNormalizedDetails(client, context.organizationId, normalized.id, contact, context);
         await client.query(
           `INSERT INTO contact_timeline_events
             (organization_id, contact_id, event_type, title, description, source_type, source_id, visibility)
