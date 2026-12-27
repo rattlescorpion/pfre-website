@@ -192,11 +192,11 @@ test('tenant context assertion rejects missing, mismatched, or wrong-organizatio
     );
     await assert.rejects(
       assertTenantContextInTransaction(client, tenant, tenant.organizationId),
-      { message: 'TENANT_DATABASE_CONTEXT_MISMATCH' }
+      (error) => error.message === 'TENANT_DATABASE_CONTEXT_MISMATCH' && error.statusCode === 403
     );
     await assert.rejects(
       assertTenantContextInTransaction(client, tenant, '55555555-5555-4555-8555-555555555555'),
-      { message: 'TENANT_DATABASE_CONTEXT_MISMATCH' }
+      (error) => error.message === 'TENANT_DATABASE_CONTEXT_MISMATCH' && error.statusCode === 403
     );
   } finally {
     if (previous === undefined) delete process.env.TENANT_RLS_CONTEXT_ENABLED;
