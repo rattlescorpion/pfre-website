@@ -88,7 +88,7 @@ final class CrmNotificationInbox
 
         // Compare instants, not database-formatted strings: SQLite and PostgreSQL
         // serialize timestamptz values differently.
-        if (!Carbon::parse($lead->follow_up_at_time)->utc()->equalTo($instant)) {
+        if (!Carbon::parse($lead->follow_up_at_time, 'UTC')->utc()->equalTo($instant)) {
             return false;
         }
 
@@ -138,7 +138,7 @@ final class CrmNotificationInbox
         if (
             $currentCursorLead !== null
             && $currentCursorLead->follow_up_at_time !== null
-            && Carbon::parse($currentCursorLead->follow_up_at_time)->utc()->equalTo($instant)
+            && Carbon::parse($currentCursorLead->follow_up_at_time, 'UTC')->utc()->equalTo($instant)
         ) {
             DB::table('pfre_crm_leads')
                 ->where('organization_id', $organizationId)
@@ -229,9 +229,9 @@ final class CrmNotificationInbox
                     ->limit($remaining)
                     ->get()
                     ->each(function ($row) use (&$tenantStats): void {
-                        $scheduled = Carbon::parse($row->follow_up_at_time)->utc();
+                        $scheduled = Carbon::parse($row->follow_up_at_time, 'UTC')->utc();
                         $alreadyNotifiedFor = $row->follow_up_notified_for !== null
-                            ? Carbon::parse($row->follow_up_notified_for)->utc()
+                            ? Carbon::parse($row->follow_up_notified_for, 'UTC')->utc()
                             : null;
 
                         if (
