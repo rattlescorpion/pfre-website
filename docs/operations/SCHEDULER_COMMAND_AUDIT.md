@@ -41,3 +41,8 @@ The three existing backup operations remain registered but guarded by `backup.sc
 - Backup scheduler: disabled.
 - Durable scheduler runner: not configured.
 - Production: unchanged.
+
+
+## Validation correction
+
+The first PR CI attempt exposed an escaped namespace typo in `app/Console/Kernel.php`. The namespace/imports have been corrected in the latest commit. The follow-up CI run must pass before merging. Backup schedule gating uses `BACKUP_SCHEDULER_ENABLED` and defaults to false.
