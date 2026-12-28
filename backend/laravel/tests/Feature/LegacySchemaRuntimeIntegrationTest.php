@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Repositories\Neon\ContactRepository;
 use App\Repositories\Neon\PropertyRepository;
 use App\Services\Contacts\ContactWriteService;
+use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
@@ -216,7 +217,7 @@ final class LegacySchemaRuntimeIntegrationTest extends TestCase
 
     private function contactService(string $organizationId): ContactWriteService
     {
-        return new ContactWriteService(new ContactRepository($this->tenant($organizationId)));
+        return new ContactWriteService(new ContactRepository($this->tenant($organizationId)), new CacheService());
     }
 
     private function tenant(string $organizationId): TenantContext
