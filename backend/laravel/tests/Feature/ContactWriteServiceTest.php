@@ -144,14 +144,14 @@ final class ContactWriteServiceTest extends TestCase
 
         $service = $this->service(self::ORG_A);
         $created = $service->create($this->tenant(self::ORG_A), ['first_name' => 'Cache Contact']);
-        $this->assertSame(5, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
+        $this->assertSame(3, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
         $this->assertSame(2, $cache->rememberForTenant(self::ORG_B, 'contacts', 'index', 60, $loader));
 
         $service->update($this->tenant(self::ORG_A), $created['contact']['id'], ['first_name' => 'Updated Contact']);
-        $this->assertSame(3, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
+        $this->assertSame(4, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
 
         $service->archive($this->tenant(self::ORG_A), $created['contact']['id'], 'Test archive');
-        $this->assertSame(4, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
+        $this->assertSame(5, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
         $this->assertSame(2, $cache->rememberForTenant(self::ORG_B, 'contacts', 'index', 60, $loader));
     }
 
