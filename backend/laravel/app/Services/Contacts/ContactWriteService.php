@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Contacts;
 
 use App\Repositories\Neon\ContactRepository;
+use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,7 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 final class ContactWriteService
 {
-    public function __construct(private ContactRepository $contacts)
+    public function __construct(
+        private ContactRepository $contacts,
+        private CacheService $cache
+    )
     {
     }
 
@@ -37,7 +41,7 @@ final class ContactWriteService
 
         $id = (string) Str::uuid();
 
-        return DB::transaction(function () use ($organizationId, $data, $actorId, $id): array {
+        $result = DB::transaction(function () use ($organizationId, $data, $actorId, $id): array {
             $this->assertAssignedTeamMember($organizationId, $data['assigned_team_member_id'] ?? null);
 
             $firstName = trim((string) $data['first_name']);
@@ -89,6 +93,10 @@ final class ContactWriteService
                 'created' => true,
             ];
         });
+
+        $this->cache->invalidateTenantGroup($organizationId, 'contacts');
+
+        return $result;
     }
 
     public function update(
@@ -103,7 +111,7 @@ final class ContactWriteService
 
         $organizationId = $tenant->organizationId();
 
-        return DB::transaction(function () use ($organizationId, $contactId, $data, $actorId): ?array {
+        $result = DB::transaction(function () use ($organizationId, $contactId, $data, $actorId): ?array {
             $query = DB::table('contacts')
                 ->where('organization_id', $organizationId)
                 ->where('id', $contactId)
@@ -167,6 +175,12 @@ final class ContactWriteService
 
             return $this->contacts->find($contactId);
         });
+
+        if ($result !== null) {
+            $this->cache->invalidateTenantGroup($organizationId, 'contacts');
+        }
+
+        return $result;
     }
 
     public function archive(
@@ -177,7 +191,7 @@ final class ContactWriteService
     ): bool {
         $organizationId = $tenant->organizationId();
 
-        return DB::transaction(function () use ($organizationId, $contactId, $reason, $actorId): bool {
+        $archived = DB::transaction(function () use ($organizationId, $contactId, $reason, $actorId): bool {
             $query = DB::table('contacts')
                 ->where('organization_id', $organizationId)
                 ->where('id', $contactId)
@@ -197,6 +211,12 @@ final class ContactWriteService
 
             return true;
         });
+
+        if ($archived) {
+            $this->cache->invalidateTenantGroup($organizationId, 'contacts');
+        }
+
+        return $archived;
     }
 
     private function potentialDuplicates(string $organizationId, array $data): array
