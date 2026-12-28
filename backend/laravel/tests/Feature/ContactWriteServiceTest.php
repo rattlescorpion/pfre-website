@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\Api\Website\ContactController;
 use App\Repositories\Neon\ContactRepository;
 use App\Services\Contacts\ContactWriteService;
+use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -129,6 +130,28 @@ final class ContactWriteServiceTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_contact_create_update_and_archive_invalidate_only_the_current_tenant_cache_group(): void
+    {
+        $cache = new CacheService();
+        $loaderCalls = 0;
+        $loader = function () use (&$loaderCalls): int { return ++$loaderCalls; };
+
+        $this->assertSame(1, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
+        $this->assertSame(1, $cache->rememberForTenant(self::ORG_B, 'contacts', 'index', 60, $loader));
+
+        $service = $this->service(self::ORG_A);
+        $created = $service->create($this->tenant(self::ORG_A), ['first_name' => 'Cache Contact']);
+        $this->assertSame(2, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
+        $this->assertSame(1, $cache->rememberForTenant(self::ORG_B, 'contacts', 'index', 60, $loader));
+
+        $service->update($this->tenant(self::ORG_A), $created['contact']['id'], ['first_name' => 'Updated Contact']);
+        $this->assertSame(3, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
+
+        $service->archive($this->tenant(self::ORG_A), $created['contact']['id'], 'Test archive');
+        $this->assertSame(4, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
+        $this->assertSame(1, $cache->rememberForTenant(self::ORG_B, 'contacts', 'index', 60, $loader));
+    }
+
     public function test_create_writes_contact_channels_and_audit_without_exposing_identity_payloads(): void
     {
         $service = $this->service(self::ORG_A);
@@ -237,7 +260,7 @@ final class ContactWriteServiceTest extends TestCase
 
     private function service(string $organizationId): ContactWriteService
     {
-        return new ContactWriteService(new ContactRepository($this->tenant($organizationId)));
+        return new ContactWriteService(new ContactRepository($this->tenant($organizationId)), new CacheService());
     }
 
     private function tenant(string $organizationId): TenantContext
