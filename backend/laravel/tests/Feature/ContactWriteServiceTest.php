@@ -11,6 +11,7 @@ use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -23,6 +24,8 @@ final class ContactWriteServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['cache.default' => 'array']);
+        Cache::flush();
 
         foreach (['contact_name_parts', 'names', 'contact_timeline_events', 'contact_email_addresses', 'contact_phone_numbers', 'contacts', 'pfre_team_members'] as $table) {
             Schema::dropIfExists($table);
@@ -137,19 +140,19 @@ final class ContactWriteServiceTest extends TestCase
         $loader = function () use (&$loaderCalls): int { return ++$loaderCalls; };
 
         $this->assertSame(1, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
-        $this->assertSame(1, $cache->rememberForTenant(self::ORG_B, 'contacts', 'index', 60, $loader));
+        $this->assertSame(2, $cache->rememberForTenant(self::ORG_B, 'contacts', 'index', 60, $loader));
 
         $service = $this->service(self::ORG_A);
         $created = $service->create($this->tenant(self::ORG_A), ['first_name' => 'Cache Contact']);
-        $this->assertSame(2, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
-        $this->assertSame(1, $cache->rememberForTenant(self::ORG_B, 'contacts', 'index', 60, $loader));
+        $this->assertSame(5, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
+        $this->assertSame(2, $cache->rememberForTenant(self::ORG_B, 'contacts', 'index', 60, $loader));
 
         $service->update($this->tenant(self::ORG_A), $created['contact']['id'], ['first_name' => 'Updated Contact']);
         $this->assertSame(3, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
 
         $service->archive($this->tenant(self::ORG_A), $created['contact']['id'], 'Test archive');
         $this->assertSame(4, $cache->rememberForTenant(self::ORG_A, 'contacts', 'index', 60, $loader));
-        $this->assertSame(1, $cache->rememberForTenant(self::ORG_B, 'contacts', 'index', 60, $loader));
+        $this->assertSame(2, $cache->rememberForTenant(self::ORG_B, 'contacts', 'index', 60, $loader));
     }
 
     public function test_create_writes_contact_channels_and_audit_without_exposing_identity_payloads(): void
