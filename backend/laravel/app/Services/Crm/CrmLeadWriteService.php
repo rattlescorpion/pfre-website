@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Crm;
 
+use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,10 @@ use RuntimeException;
 
 final class CrmLeadWriteService
 {
+    public function __construct(private CacheService $cache)
+    {
+    }
+
     public function create(
         TenantContext $tenant,
         array $data,
@@ -22,7 +27,7 @@ final class CrmLeadWriteService
         $id = (string) Str::uuid();
         $now = now();
 
-        return DB::transaction(function () use ($organizationId, $data, $actorId, $actorEmail, $id, $now): object {
+        $lead = DB::transaction(function () use ($organizationId, $data, $actorId, $actorEmail, $id, $now): object {
             $followUp = $this->followUpValues($data);
 
             DB::table('pfre_crm_leads')->insert([
@@ -50,6 +55,10 @@ final class CrmLeadWriteService
             return $this->activeLead($organizationId, $id)
                 ?? throw new RuntimeException('Created CRM lead could not be reloaded.');
         });
+
+        $this->cache->invalidateTenantGroup($organizationId, 'crm_leads');
+
+        return $lead;
     }
 
     public function update(
@@ -65,7 +74,7 @@ final class CrmLeadWriteService
 
         $organizationId = $tenant->organizationId();
 
-        return DB::transaction(function () use ($organizationId, $leadId, $data, $actorId, $actorEmail): ?object {
+        $lead = DB::transaction(function () use ($organizationId, $leadId, $data, $actorId, $actorEmail): ?object {
             $query = DB::table('pfre_crm_leads')
                 ->where('organization_id', $organizationId)
                 ->where('id', $leadId)
@@ -102,6 +111,12 @@ final class CrmLeadWriteService
 
             return $this->activeLead($organizationId, $leadId);
         });
+
+        if ($lead !== null) {
+            $this->cache->invalidateTenantGroup($organizationId, 'crm_leads');
+        }
+
+        return $lead;
     }
 
     public function archive(
@@ -112,7 +127,7 @@ final class CrmLeadWriteService
     ): bool {
         $organizationId = $tenant->organizationId();
 
-        return DB::transaction(function () use ($organizationId, $leadId, $actorId, $actorEmail): bool {
+        $archived = DB::transaction(function () use ($organizationId, $leadId, $actorId, $actorEmail): bool {
             $query = DB::table('pfre_crm_leads')
                 ->where('organization_id', $organizationId)
                 ->where('id', $leadId)
@@ -133,6 +148,12 @@ final class CrmLeadWriteService
 
             return true;
         });
+
+        if ($archived) {
+            $this->cache->invalidateTenantGroup($organizationId, 'crm_leads');
+        }
+
+        return $archived;
     }
 
     private function followUpValues(array $data): array
