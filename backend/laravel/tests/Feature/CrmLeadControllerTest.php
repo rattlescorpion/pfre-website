@@ -279,21 +279,20 @@ final class CrmLeadControllerTest extends TestCase
         $this->assertSame(2, $cache->rememberForTenant(self::ORG_B, 'crm_leads', 'index', 60, $loader));
 
         $service = app(CrmLeadWriteService::class);
-        [$request, $tenant] = $this->makeRequest('POST', '/api/website/v1/crm/leads', [
+        [, $tenant] = $this->makeRequest('POST', '/api/website/v1/crm/leads', [
             'name' => 'Cache Lead',
             'phone' => '+919876543210',
         ]);
         $lead = $service->create($tenant, ['name' => 'Cache Lead', 'phone' => '+919876543210']);
-        $this->assertSame(5, $cache->rememberForTenant(self::ORG_A, 'crm_leads', 'index', 60, $loader));
+        $this->assertSame(3, $cache->rememberForTenant(self::ORG_A, 'crm_leads', 'index', 60, $loader));
         $this->assertSame(2, $cache->rememberForTenant(self::ORG_B, 'crm_leads', 'index', 60, $loader));
 
         $service->update($tenant, $lead->id, ['stage' => 'contacted']);
-        $this->assertSame(3, $cache->rememberForTenant(self::ORG_A, 'crm_leads', 'index', 60, $loader));
+        $this->assertSame(4, $cache->rememberForTenant(self::ORG_A, 'crm_leads', 'index', 60, $loader));
 
         $service->archive($tenant, $lead->id);
-        $this->assertSame(4, $cache->rememberForTenant(self::ORG_A, 'crm_leads', 'index', 60, $loader));
+        $this->assertSame(5, $cache->rememberForTenant(self::ORG_A, 'crm_leads', 'index', 60, $loader));
         $this->assertSame(2, $cache->rememberForTenant(self::ORG_B, 'crm_leads', 'index', 60, $loader));
     }
-
 
 }
