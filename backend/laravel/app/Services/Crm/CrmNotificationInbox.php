@@ -254,7 +254,7 @@ final class CrmNotificationInbox
                                 $scheduled
                             );
                             $tenantStats[$created ? 'created' : 'skipped']++;
-                        } catch (\\Throwable $exception) {
+                        } catch (\Throwable $exception) {
                             report($exception);
                             $tenantStats['skipped']++;
                         }
