@@ -5,14 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Shared;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class CacheService
 {
-    /**
-     * Keep tenant read caches short-lived while write-path invalidation is
-     * progressively wired into the domain services.
-     */
     private const MAX_TENANT_TTL_SECONDS = 900;
 
     /**
@@ -20,15 +17,14 @@ class CacheService
      */
     public function remember(string $key, int $seconds, \Closure $callback): mixed
     {
-        return Cache::remember($key, $this->boundedTtl($seconds), $callback);
+        return Cache::remember($key, max(1, $seconds), $callback);
     }
 
     /**
      * Cache a tenant-owned value under an organization-specific, versioned key.
      *
-     * The organization ID is mandatory: callers cannot accidentally share a
-     * cache entry by omitting tenant identity. The caller must obtain it from
-     * the authenticated TenantContext, never from untrusted request input.
+     * The organization ID is mandatory and must be a UUID. Callers should pass
+     * the ID from the authenticated TenantContext, never request input.
      */
     public function rememberForTenant(
         string $organizationId,
@@ -42,14 +38,14 @@ class CacheService
         $version = $this->tenantGroupVersion($organizationId, $group);
         $cacheKey = $this->tenantCacheKey($organizationId, $group, $key, $version);
 
-        return Cache::remember($cacheKey, $this->boundedTtl($seconds), $callback);
+        return Cache::remember($cacheKey, $this->boundedTenantTtl($seconds), $callback);
     }
 
     /**
-     * Invalidate every cached key in one tenant/group without Redis-only tags.
+     * Invalidate a tenant/group by advancing its generation counter.
      *
-     * A generation counter works with Redis, file and array stores. Existing
-     * entries expire naturally; a write never needs to enumerate cache keys.
+     * This avoids Redis-only cache tags and key enumeration. Old values expire
+     * naturally within the bounded tenant TTL.
      */
     public function invalidateTenantGroup(string $organizationId, string $group): void
     {
@@ -57,23 +53,16 @@ class CacheService
 
         $versionKey = $this->tenantVersionKey($organizationId, $group);
         Cache::add($versionKey, 1, now()->addYear());
-
-        if (! Cache::increment($versionKey)) {
-            // Defensive recovery for stores that return false on increment.
-            Cache::forever($versionKey, 2);
-        }
+        Cache::increment($versionKey);
     }
 
-    /**
-     * Removes one exact cache key (legacy non-tenant API).
-     */
     public function forget(string $key): void
     {
         Cache::forget($key);
     }
 
     /**
-     * Backward-compatible exact-key removal. This is not tag invalidation.
+     * Backward-compatible exact-key removal; this is not tag invalidation.
      */
     public function invalidateGroup(string $key): void
     {
@@ -113,8 +102,8 @@ class CacheService
 
     private function assertTenantScope(string $organizationId, string $group): void
     {
-        if (trim($organizationId) === '') {
-            throw new InvalidArgumentException('A tenant organization ID is required for tenant cache operations.');
+        if (! Str::isUuid($organizationId)) {
+            throw new InvalidArgumentException('A valid tenant organization UUID is required for tenant cache operations.');
         }
 
         if (! preg_match('/^[a-zA-Z0-9_.-]{1,80}$/', $group)) {
@@ -122,7 +111,7 @@ class CacheService
         }
     }
 
-    private function boundedTtl(int $seconds): int
+    private function boundedTenantTtl(int $seconds): int
     {
         return max(1, min(self::MAX_TENANT_TTL_SECONDS, $seconds));
     }
