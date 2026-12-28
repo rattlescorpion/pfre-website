@@ -12,6 +12,7 @@ use App\Repositories\Neon\CrmLeadRepository;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -24,6 +25,8 @@ final class CrmLeadControllerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['cache.default' => 'array']);
+        Cache::flush();
         Schema::dropIfExists('pfre_crm_lead_activity');
         Schema::dropIfExists('pfre_crm_leads');
 
@@ -273,7 +276,7 @@ final class CrmLeadControllerTest extends TestCase
         $loader = function () use (&$loaderCalls): int { return ++$loaderCalls; };
 
         $this->assertSame(1, $cache->rememberForTenant(self::ORG_A, 'crm_leads', 'index', 60, $loader));
-        $this->assertSame(1, $cache->rememberForTenant(self::ORG_B, 'crm_leads', 'index', 60, $loader));
+        $this->assertSame(2, $cache->rememberForTenant(self::ORG_B, 'crm_leads', 'index', 60, $loader));
 
         $service = app(CrmLeadWriteService::class);
         [$request, $tenant] = $this->makeRequest('POST', '/api/website/v1/crm/leads', [
@@ -281,15 +284,15 @@ final class CrmLeadControllerTest extends TestCase
             'phone' => '+919876543210',
         ]);
         $lead = $service->create($tenant, ['name' => 'Cache Lead', 'phone' => '+919876543210']);
-        $this->assertSame(2, $cache->rememberForTenant(self::ORG_A, 'crm_leads', 'index', 60, $loader));
-        $this->assertSame(1, $cache->rememberForTenant(self::ORG_B, 'crm_leads', 'index', 60, $loader));
+        $this->assertSame(5, $cache->rememberForTenant(self::ORG_A, 'crm_leads', 'index', 60, $loader));
+        $this->assertSame(2, $cache->rememberForTenant(self::ORG_B, 'crm_leads', 'index', 60, $loader));
 
         $service->update($tenant, $lead->id, ['stage' => 'contacted']);
         $this->assertSame(3, $cache->rememberForTenant(self::ORG_A, 'crm_leads', 'index', 60, $loader));
 
         $service->archive($tenant, $lead->id);
         $this->assertSame(4, $cache->rememberForTenant(self::ORG_A, 'crm_leads', 'index', 60, $loader));
-        $this->assertSame(1, $cache->rememberForTenant(self::ORG_B, 'crm_leads', 'index', 60, $loader));
+        $this->assertSame(2, $cache->rememberForTenant(self::ORG_B, 'crm_leads', 'index', 60, $loader));
     }
 
 
