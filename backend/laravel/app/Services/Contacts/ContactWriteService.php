@@ -94,7 +94,7 @@ final class ContactWriteService
             ];
         });
 
-        $this->cache->invalidateTenantGroup($organizationId, 'contacts');
+        DB::afterCommit(fn () => $this->cache->invalidateTenantGroup($organizationId, 'contacts'));
 
         return $result;
     }
@@ -177,7 +177,7 @@ final class ContactWriteService
         });
 
         if ($result !== null) {
-            $this->cache->invalidateTenantGroup($organizationId, 'contacts');
+            DB::afterCommit(fn () => $this->cache->invalidateTenantGroup($organizationId, 'contacts'));
         }
 
         return $result;
@@ -213,7 +213,7 @@ final class ContactWriteService
         });
 
         if ($archived) {
-            $this->cache->invalidateTenantGroup($organizationId, 'contacts');
+            DB::afterCommit(fn () => $this->cache->invalidateTenantGroup($organizationId, 'contacts'));
         }
 
         return $archived;
