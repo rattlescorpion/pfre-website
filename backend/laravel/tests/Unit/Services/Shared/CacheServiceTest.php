@@ -24,12 +24,12 @@ final class CacheServiceTest extends TestCase
         $firstCalls = 0;
         $secondCalls = 0;
 
-        $first = $service->rememberForTenant('org-alpha', 'properties', 'list:1', 60, function () use (&$firstCalls) {
+        $first = $service->rememberForTenant('11111111-1111-4111-8111-111111111111', 'properties', 'list:1', 60, function () use (&$firstCalls) {
             $firstCalls++;
 
             return ['owner' => 'alpha'];
         });
-        $second = $service->rememberForTenant('org-beta', 'properties', 'list:1', 60, function () use (&$secondCalls) {
+        $second = $service->rememberForTenant('22222222-2222-4222-8222-222222222222', 'properties', 'list:1', 60, function () use (&$secondCalls) {
             $secondCalls++;
 
             return ['owner' => 'beta'];
@@ -54,13 +54,13 @@ final class CacheServiceTest extends TestCase
             return ++$betaCalls;
         };
 
-        $this->assertSame(1, $service->rememberForTenant('org-alpha', 'projects', 'index', 60, $alphaLoader));
-        $this->assertSame(1, $service->rememberForTenant('org-beta', 'projects', 'index', 60, $betaLoader));
+        $this->assertSame(1, $service->rememberForTenant('11111111-1111-4111-8111-111111111111', 'projects', 'index', 60, $alphaLoader));
+        $this->assertSame(1, $service->rememberForTenant('22222222-2222-4222-8222-222222222222', 'projects', 'index', 60, $betaLoader));
 
-        $service->invalidateTenantGroup('org-alpha', 'projects');
+        $service->invalidateTenantGroup('11111111-1111-4111-8111-111111111111', 'projects');
 
-        $this->assertSame(2, $service->rememberForTenant('org-alpha', 'projects', 'index', 60, $alphaLoader));
-        $this->assertSame(1, $service->rememberForTenant('org-beta', 'projects', 'index', 60, $betaLoader));
+        $this->assertSame(2, $service->rememberForTenant('11111111-1111-4111-8111-111111111111', 'projects', 'index', 60, $alphaLoader));
+        $this->assertSame(1, $service->rememberForTenant('22222222-2222-4222-8222-222222222222', 'projects', 'index', 60, $betaLoader));
     }
 
     public function test_tenant_cache_requires_an_organization_id(): void
@@ -74,6 +74,6 @@ final class CacheServiceTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        (new CacheService())->invalidateTenantGroup('org-alpha', 'contacts:*');
+        (new CacheService())->invalidateTenantGroup('11111111-1111-4111-8111-111111111111', 'contacts:*');
     }
 }
