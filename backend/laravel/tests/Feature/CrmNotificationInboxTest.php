@@ -19,7 +19,7 @@ final class CrmNotificationInboxTest extends TestCase
     private const USER_B = '10000000-0000-4000-8000-000000000002';
     private const MEMBER_A = '20000000-0000-4000-8000-000000000001';
     private const MEMBER_B = '20000000-0000-4000-8000-000000000002';
-    private const FOLLOW_UP = '2026-12-01 10:00:00';
+    private const FOLLOW_UP = '2026-12-01T10:00:00+00:00';
 
     protected function setUp(): void
     {
@@ -200,12 +200,11 @@ final class CrmNotificationInboxTest extends TestCase
 
         $this->assertSame(1, $first['scanned']);
         $this->assertSame(1, $first['created']);
-        // SQLite may rescan the due row when timestamp cursor values are
-        // serialized differently; the unique idempotency constraint must still
-        // prevent a second notification from being inserted.
-        $this->assertSame(1, $second['scanned']);
+        // The persisted notification cursor prevents an already-notified
+        // follow-up from being scanned again on either SQLite or PostgreSQL.
+        $this->assertSame(0, $second['scanned']);
         $this->assertSame(0, $second['created']);
-        $this->assertSame(1, $second['skipped']);
+        $this->assertSame(0, $second['skipped']);
         $this->assertSame(1, DB::table('pfre_crm_notifications')->count());
     }
 
