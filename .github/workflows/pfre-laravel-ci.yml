@@ -541,3 +541,56 @@ jobs:
       - name: Run Laravel service and repository integration tests against replayed PostgreSQL schema
         run: php artisan test --filter=LegacySchemaRuntimeIntegrationTest --display-warnings
 
+  scheduler-tenant-postgres-tests:
+    name: Verify CRM scheduler tenant context on PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: pfre_scheduler_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pfre_scheduler_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend/laravel
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: pfre_scheduler_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_SCHEMA: public
+      DB_SSLMODE: disable
+      CACHE_DRIVER: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+          extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, openssl, pcntl, pdo_pgsql, tokenizer, xml, zip
+      - name: Validate Composer manifests
+        run: composer validate --no-check-publish
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Provide an empty CI environment file
+        run: touch .env
+      - name: Run scheduler tenant isolation tests on PostgreSQL
+        run: php artisan test --filter='CrmNotificationInboxTest|TenantDatabaseContextMiddlewareTest' --display-warnings
