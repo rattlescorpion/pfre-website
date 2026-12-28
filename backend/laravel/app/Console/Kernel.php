@@ -32,19 +32,19 @@ class Kernel extends ConsoleKernel
             ->dailyAt('01:00')
             ->timezone('Asia/Kolkata')
             ->withoutOverlapping()
-            ->when(static fn (): bool => (bool) env('BACKUP_SCHEDULER_ENABLED', false));
+            ->when(static fn (): bool => (bool) config('backup.scheduler_enabled', false));
 
         $schedule->command('pfre:backup:safe clean')
             ->dailyAt('01:30')
             ->timezone('Asia/Kolkata')
             ->withoutOverlapping()
-            ->when(static fn (): bool => (bool) env('BACKUP_SCHEDULER_ENABLED', false));
+            ->when(static fn (): bool => (bool) config('backup.scheduler_enabled', false));
 
         $schedule->command('pfre:backup:safe monitor')
             ->dailyAt('10:00')
             ->timezone('Asia/Kolkata')
             ->withoutOverlapping()
-            ->when(static fn (): bool => (bool) env('BACKUP_SCHEDULER_ENABLED', false));
+            ->when(static fn (): bool => (bool) config('backup.scheduler_enabled', false));
     }
 
     protected function commands(): void
