@@ -27,6 +27,7 @@ final class CrmNotificationInboxTest extends TestCase
 
         foreach ([
             'leave_license_agreements',
+            'organizations',
             'properties',
             'pfre_crm_notifications',
             'pfre_team_member_accounts',
@@ -38,6 +39,10 @@ final class CrmNotificationInboxTest extends TestCase
             Schema::dropIfExists($table);
         }
 
+        Schema::create('organizations', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('status');
+        });
         Schema::create('app_users', function (Blueprint $table): void {
             $table->uuid('id')->primary();
         });
@@ -108,6 +113,10 @@ final class CrmNotificationInboxTest extends TestCase
             $table->timestampTz('deleted_at')->nullable();
         });
 
+        DB::table('organizations')->insert([
+            ['id' => self::ORG_A, 'status' => 'active'],
+            ['id' => self::ORG_B, 'status' => 'active'],
+        ]);
         DB::table('app_users')->insert(['id' => self::USER_A]);
         DB::table('organization_memberships')->insert([
             ['id' => self::MEMBER_A, 'organization_id' => self::ORG_A, 'user_id' => self::USER_A, 'status' => 'active'],
