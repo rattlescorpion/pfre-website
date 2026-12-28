@@ -8,6 +8,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Tenancy\DatabaseTenantContext;
 use InvalidArgumentException;
 
 final class CrmNotificationInbox
@@ -166,93 +167,112 @@ final class CrmNotificationInbox
         }
 
         $stats = ['scanned' => 0, 'created' => 0, 'skipped' => 0];
-        $now = Carbon::now('UTC');
-        $driver = DB::connection()->getDriverName();
+        $context = app(DatabaseTenantContext::class);
 
-        DB::table('pfre_crm_leads as lead')
-            ->join('pfre_team_member_accounts as account', function ($join): void {
-                $join->on('account.organization_id', '=', 'lead.organization_id')
-                    ->on('account.team_member_id', '=', 'lead.assigned_team_member_id');
-            })
-            ->join('pfre_team_members as member', function ($join): void {
-                $join->on('member.organization_id', '=', 'account.organization_id')
-                    ->on('member.id', '=', 'account.team_member_id');
-            })
-            ->join('organization_memberships as membership', function ($join): void {
-                $join->on('membership.organization_id', '=', 'account.organization_id')
-                    ->on('membership.id', '=', 'account.membership_id');
-            })
-            ->whereNotNull('lead.follow_up_at_time')
-            ->where('lead.follow_up_at_time', '<=', $now)
-            ->whereNull('lead.deleted_at')
-            // A persisted notification is the durable idempotency guard. This
-            // avoids driver-specific timestamp serialization differences in the
-            // lead's follow_up_notified_for marker.
-            ->whereNotExists(function ($query): void {
-                $query->selectRaw('1')
-                    ->from('pfre_crm_notifications as existing')
-                    ->whereColumn('existing.organization_id', 'lead.organization_id')
-                    ->whereColumn('existing.recipient_membership_id', 'account.membership_id')
-                    ->where('existing.category', 'crm_follow_up')
-                    ->where('existing.resource_type', 'crm_lead')
-                    ->whereColumn('existing.resource_id', 'lead.id')
-                    ->whereColumn('existing.scheduled_for', 'lead.follow_up_at_time');
-            })
-            ->whereNotIn('lead.stage', ['closed', 'lost'])
-            ->where('member.status', 'active')
-            ->where('membership.status', 'active')
-            ->select([
-                'lead.id as lead_id',
-                'lead.organization_id',
-                'lead.follow_up_at_time',
-                'lead.follow_up_notified_for',
-                'lead.follow_up_notified_membership_id',
-                'account.membership_id',
-            ])
-            ->orderBy('lead.id')
-            ->limit($limit)
-            ->get()
-            ->each(function ($row) use (&$stats): void {
-                $scheduled = Carbon::parse($row->follow_up_at_time)->utc();
-                $alreadyNotifiedFor = $row->follow_up_notified_for !== null
-                    ? Carbon::parse($row->follow_up_notified_for)->utc()
-                    : null;
+        // The organizations table is the deliberately narrow scheduler bootstrap
+        // registry. All tenant-owned reads and writes happen inside the transaction
+        // below, with app.current_organization_id set locally on the same connection.
+        $organizationIds = DB::table('organizations')
+            ->where('status', 'active')
+            ->orderBy('id')
+            ->pluck('id');
 
-                // Compare normalized instants in PHP: SQLite and PostgreSQL
-                // serialize timestamptz values differently. A changed assignee
-                // or rescheduled instant remains eligible for a new reminder.
-                if (
-                    $alreadyNotifiedFor !== null
-                    && $alreadyNotifiedFor->equalTo($scheduled)
-                    && (string) $row->follow_up_notified_membership_id === (string) $row->membership_id
-                ) {
-                    return;
-                }
+        foreach ($organizationIds as $organizationId) {
+            $remaining = $limit - $stats['scanned'];
+            if ($remaining <= 0) {
+                break;
+            }
 
-                $stats['scanned']++;
-                $key = 'crm-follow-up:'.$row->lead_id.':'.$scheduled->format('Ymd\\THis\\Z');
+            $tenantStats = $context->runForOrganization((string) $organizationId, function () use ($organizationId, $remaining): array {
+                $tenantStats = ['scanned' => 0, 'created' => 0, 'skipped' => 0];
+                $now = Carbon::now('UTC');
 
-                try {
-                    $created = $this->createAssignedLeadFollowUp(
-                        (string) $row->organization_id,
-                        (string) $row->lead_id,
-                        (string) $row->membership_id,
-                        $key,
-                        $scheduled
-                    );
-                    $stats[$created ? 'created' : 'skipped']++;
-                } catch (\Throwable $exception) {
-                    report($exception);
-                    $stats['skipped']++;
-                }
+                DB::table('pfre_crm_leads as lead')
+                    ->join('pfre_team_member_accounts as account', function ($join): void {
+                        $join->on('account.organization_id', '=', 'lead.organization_id')
+                            ->on('account.team_member_id', '=', 'lead.assigned_team_member_id');
+                    })
+                    ->join('pfre_team_members as member', function ($join): void {
+                        $join->on('member.organization_id', '=', 'account.organization_id')
+                            ->on('member.id', '=', 'account.team_member_id');
+                    })
+                    ->join('organization_memberships as membership', function ($join): void {
+                        $join->on('membership.organization_id', '=', 'account.organization_id')
+                            ->on('membership.id', '=', 'account.membership_id');
+                    })
+                    ->where('lead.organization_id', $organizationId)
+                    ->whereNotNull('lead.follow_up_at_time')
+                    ->where('lead.follow_up_at_time', '<=', $now)
+                    ->whereNull('lead.deleted_at')
+                    ->whereNotExists(function ($query): void {
+                        $query->selectRaw('1')
+                            ->from('pfre_crm_notifications as existing')
+                            ->whereColumn('existing.organization_id', 'lead.organization_id')
+                            ->whereColumn('existing.recipient_membership_id', 'account.membership_id')
+                            ->where('existing.category', 'crm_follow_up')
+                            ->where('existing.resource_type', 'crm_lead')
+                            ->whereColumn('existing.resource_id', 'lead.id')
+                            ->whereColumn('existing.scheduled_for', 'lead.follow_up_at_time');
+                    })
+                    ->whereNotIn('lead.stage', ['closed', 'lost'])
+                    ->where('member.status', 'active')
+                    ->where('membership.status', 'active')
+                    ->select([
+                        'lead.id as lead_id',
+                        'lead.organization_id',
+                        'lead.follow_up_at_time',
+                        'lead.follow_up_notified_for',
+                        'lead.follow_up_notified_membership_id',
+                        'account.membership_id',
+                    ])
+                    ->orderBy('lead.id')
+                    ->limit($remaining)
+                    ->get()
+                    ->each(function ($row) use (&$tenantStats): void {
+                        $scheduled = Carbon::parse($row->follow_up_at_time)->utc();
+                        $alreadyNotifiedFor = $row->follow_up_notified_for !== null
+                            ? Carbon::parse($row->follow_up_notified_for)->utc()
+                            : null;
+
+                        if (
+                            $alreadyNotifiedFor !== null
+                            && $alreadyNotifiedFor->equalTo($scheduled)
+                            && (string) $row->follow_up_notified_membership_id === (string) $row->membership_id
+                        ) {
+                            return;
+                        }
+
+                        $tenantStats['scanned']++;
+                        $key = 'crm-follow-up:'.$row->lead_id.':'.$scheduled->format('Ymd\\THis\\Z');
+
+                        try {
+                            $created = $this->createAssignedLeadFollowUp(
+                                (string) $row->organization_id,
+                                (string) $row->lead_id,
+                                (string) $row->membership_id,
+                                $key,
+                                $scheduled
+                            );
+                            $tenantStats[$created ? 'created' : 'skipped']++;
+                        } catch (\Throwable $exception) {
+                            report($exception);
+                            $tenantStats['skipped']++;
+                        }
+                    });
+
+                return $tenantStats;
             });
+
+            foreach (['scanned', 'created', 'skipped'] as $key) {
+                $stats[$key] += $tenantStats[$key];
+            }
+        }
 
         return $stats;
     }
 
     /**
-     * Create idempotent expiry reminders for the active membership of the
-     * agreement's assigned user (or creator when no assignee is set).
+     * Process Leave & Licence reminders one organization per transaction.
      *
      * @return array{scanned:int,created:int,skipped:int}
      */
@@ -262,67 +282,91 @@ final class CrmNotificationInbox
             throw new InvalidArgumentException('Dispatch limit must be between 1 and 2000.');
         }
 
-        $today = Carbon::today('Asia/Kolkata');
-        $cutoff = $today->copy()->addDays(30);
         $stats = ['scanned' => 0, 'created' => 0, 'skipped' => 0];
+        $context = app(DatabaseTenantContext::class);
+        $organizationIds = DB::table('organizations')
+            ->where('status', 'active')
+            ->orderBy('id')
+            ->pluck('id');
 
-        $agreements = DB::table('leave_license_agreements as agreement')
-            ->join('organization_memberships as membership', function ($join): void {
-                $join->on('membership.organization_id', '=', 'agreement.organization_id')
-                    ->on('membership.user_id', '=', DB::raw('COALESCE(agreement.assigned_to_user_id, agreement.created_by_user_id)'));
-            })
-            ->leftJoin('properties as property', function ($join): void {
-                $join->on('property.organization_id', '=', 'agreement.organization_id')
-                    ->on('property.id', '=', 'agreement.property_id');
-            })
-            ->where('membership.status', 'active')
-            ->whereNotNull('agreement.expiry_date')
-            ->whereNull('agreement.deleted_at')
-            ->whereNotIn('agreement.status', ['closed', 'cancelled'])
-            ->whereDate('agreement.expiry_date', '>=', $today->toDateString())
-            ->whereDate('agreement.expiry_date', '<=', $cutoff->toDateString())
-            ->select([
-                'agreement.id',
-                'agreement.organization_id',
-                'agreement.agreement_ref',
-                'agreement.expiry_date',
-                'membership.id as recipient_membership_id',
-                'property.title as property_title',
-            ])
-            ->orderBy('agreement.expiry_date')
-            ->limit($limit)
-            ->get();
+        foreach ($organizationIds as $organizationId) {
+            $remaining = $limit - $stats['scanned'];
+            if ($remaining <= 0) {
+                break;
+            }
 
-        foreach ($agreements as $agreement) {
-            $stats['scanned']++;
-            $expiry = Carbon::parse($agreement->expiry_date)->startOfDay();
-            $daysRemaining = $today->diffInDays($expiry, false);
-            foreach ([30, 7, 1] as $window) {
-                if ($daysRemaining > $window) {
-                    continue;
+            $tenantStats = $context->runForOrganization((string) $organizationId, function () use ($organizationId, $remaining): array {
+                $today = Carbon::today('Asia/Kolkata');
+                $cutoff = $today->copy()->addDays(30);
+                $tenantStats = ['scanned' => 0, 'created' => 0, 'skipped' => 0];
+
+                $agreements = DB::table('leave_license_agreements as agreement')
+                    ->join('organization_memberships as membership', function ($join): void {
+                        $join->on('membership.organization_id', '=', 'agreement.organization_id')
+                            ->on('membership.user_id', '=', DB::raw('COALESCE(agreement.assigned_to_user_id, agreement.created_by_user_id)'));
+                    })
+                    ->leftJoin('properties as property', function ($join): void {
+                        $join->on('property.organization_id', '=', 'agreement.organization_id')
+                            ->on('property.id', '=', 'agreement.property_id');
+                    })
+                    ->where('agreement.organization_id', $organizationId)
+                    ->where('membership.status', 'active')
+                    ->whereNotNull('agreement.expiry_date')
+                    ->whereNull('agreement.deleted_at')
+                    ->whereNotIn('agreement.status', ['closed', 'cancelled'])
+                    ->whereDate('agreement.expiry_date', '>=', $today->toDateString())
+                    ->whereDate('agreement.expiry_date', '<=', $cutoff->toDateString())
+                    ->select([
+                        'agreement.id',
+                        'agreement.organization_id',
+                        'agreement.agreement_ref',
+                        'agreement.expiry_date',
+                        'membership.id as recipient_membership_id',
+                        'property.title as property_title',
+                    ])
+                    ->orderBy('agreement.expiry_date')
+                    ->limit($remaining)
+                    ->get();
+
+                foreach ($agreements as $agreement) {
+                    $tenantStats['scanned']++;
+                    $expiry = Carbon::parse($agreement->expiry_date)->startOfDay();
+                    $daysRemaining = $today->diffInDays($expiry, false);
+
+                    foreach ([30, 7, 1] as $window) {
+                        if ($daysRemaining > $window) {
+                            continue;
+                        }
+
+                        $key = 'leave-license-expiry:'.$agreement->id.':'.$expiry->format('Ymd').':'.$window;
+                        $created = DB::table('pfre_crm_notifications')->insertOrIgnore([
+                            'id' => (string) Str::uuid(),
+                            'organization_id' => $agreement->organization_id,
+                            'recipient_membership_id' => $agreement->recipient_membership_id,
+                            'idempotency_key' => $key,
+                            'category' => 'leave_license_expiry',
+                            'title' => 'Leave & Licence expiry approaching',
+                            'body' => trim(($agreement->property_title ?: 'Property').' — agreement '.($agreement->agreement_ref ?: substr((string) $agreement->id, 0, 8)).' expires on '.$expiry->toDateString().'.'),
+                            'resource_type' => 'leave_license_agreement',
+                            'resource_id' => (string) $agreement->id,
+                            'scheduled_for' => now(),
+                            'created_at' => now(),
+                            'metadata' => json_encode([
+                                'agreement_id' => (string) $agreement->id,
+                                'expiry_date' => $expiry->toDateString(),
+                                'days_remaining' => $daysRemaining,
+                                'reminder_window_days' => $window,
+                            ], JSON_THROW_ON_ERROR),
+                        ]);
+                        $tenantStats[$created === 1 ? 'created' : 'skipped']++;
+                    }
                 }
 
-                $key = 'leave-license-expiry:'.$agreement->id.':'.$expiry->format('Ymd').':'.$window;
-                $created = DB::table('pfre_crm_notifications')->insertOrIgnore([
-                    'id' => (string) Str::uuid(),
-                    'organization_id' => $agreement->organization_id,
-                    'recipient_membership_id' => $agreement->recipient_membership_id,
-                    'idempotency_key' => $key,
-                    'category' => 'leave_license_expiry',
-                    'title' => 'Leave & Licence expiry approaching',
-                    'body' => trim(($agreement->property_title ?: 'Property').' — agreement '.($agreement->agreement_ref ?: substr((string) $agreement->id, 0, 8)).' expires on '.$expiry->toDateString().'.'),
-                    'resource_type' => 'leave_license_agreement',
-                    'resource_id' => (string) $agreement->id,
-                    'scheduled_for' => now(),
-                    'created_at' => now(),
-                    'metadata' => json_encode([
-                        'agreement_id' => (string) $agreement->id,
-                        'expiry_date' => $expiry->toDateString(),
-                        'days_remaining' => $daysRemaining,
-                        'reminder_window_days' => $window,
-                    ], JSON_THROW_ON_ERROR),
-                ]);
-                $stats[$created === 1 ? 'created' : 'skipped']++;
+                return $tenantStats;
+            });
+
+            foreach (['scanned', 'created', 'skipped'] as $key) {
+                $stats[$key] += $tenantStats[$key];
             }
         }
 

@@ -27,6 +27,7 @@ final class CrmNotificationInboxTest extends TestCase
 
         foreach ([
             'leave_license_agreements',
+            'organizations',
             'properties',
             'pfre_crm_notifications',
             'pfre_team_member_accounts',
@@ -38,6 +39,10 @@ final class CrmNotificationInboxTest extends TestCase
             Schema::dropIfExists($table);
         }
 
+        Schema::create('organizations', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('status');
+        });
         Schema::create('app_users', function (Blueprint $table): void {
             $table->uuid('id')->primary();
         });
@@ -108,6 +113,10 @@ final class CrmNotificationInboxTest extends TestCase
             $table->timestampTz('deleted_at')->nullable();
         });
 
+        DB::table('organizations')->insert([
+            ['id' => self::ORG_A, 'status' => 'active'],
+            ['id' => self::ORG_B, 'status' => 'active'],
+        ]);
         DB::table('app_users')->insert(['id' => self::USER_A]);
         DB::table('organization_memberships')->insert([
             ['id' => self::MEMBER_A, 'organization_id' => self::ORG_A, 'user_id' => self::USER_A, 'status' => 'active'],
@@ -198,6 +207,36 @@ final class CrmNotificationInboxTest extends TestCase
         $this->assertSame(0, $second['created']);
         $this->assertSame(1, $second['skipped']);
         $this->assertSame(1, DB::table('pfre_crm_notifications')->count());
+    }
+
+    public function test_due_follow_up_dispatch_processes_each_organization_independently(): void
+    {
+        $inbox = app(CrmNotificationInbox::class);
+        $inbox->linkTeamMemberAccount(self::ORG_A, 11, self::MEMBER_A, self::USER_A);
+        $inbox->linkTeamMemberAccount(self::ORG_B, 22, self::MEMBER_B, self::USER_A);
+
+        $dueAt = now()->subMinute()->startOfSecond()->utc();
+        DB::table('pfre_crm_leads')->where('id', 'lead-a')->update([
+            'follow_up_at_time' => $dueAt,
+            'stage' => 'contacted',
+        ]);
+        DB::table('pfre_crm_leads')->insert([
+            'id' => 'lead-b',
+            'organization_id' => self::ORG_B,
+            'name' => 'Tenant B buyer',
+            'stage' => 'contacted',
+            'assigned_team_member_id' => 22,
+            'follow_up_at_time' => $dueAt,
+        ]);
+
+        $stats = $inbox->dispatchDueFollowUps(10);
+
+        $this->assertSame(2, $stats['scanned']);
+        $this->assertSame(2, $stats['created']);
+        $this->assertSame(1, DB::table('pfre_crm_notifications')->where('organization_id', self::ORG_A)->count());
+        $this->assertSame(1, DB::table('pfre_crm_notifications')->where('organization_id', self::ORG_B)->count());
+        $this->assertSame(0, DB::table('pfre_crm_notifications')->where('organization_id', self::ORG_A)->where('recipient_membership_id', self::MEMBER_B)->count());
+        $this->assertSame(0, DB::table('pfre_crm_notifications')->where('organization_id', self::ORG_B)->where('recipient_membership_id', self::MEMBER_A)->count());
     }
 
     public function test_leave_license_expiry_notifications_are_idempotent_and_tenant_scoped(): void

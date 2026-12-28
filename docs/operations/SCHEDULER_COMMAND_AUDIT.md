@@ -31,13 +31,16 @@ The three existing backup operations remain registered but guarded by `backup.sc
 2. Classify external side effects (SMS, WhatsApp, payment gateways, GSTN/MahaRERA and other portals) and require explicit integration configuration; never infer credentials or enable dispatch automatically.
 3. Add tests that assert every scheduled command is registered and that all scheduled entries belong to an allow-list of implemented commands.
 4. Establish a reliable runner that invokes `php artisan schedule:run` every minute. No Render Cron Job/worker or GitHub scheduled workflow was provisioned in this change.
-5. Only after the runner and job requirements are known, provision `omni_scheduler_runtime` with least-privilege grants. Do not use the owner/migration role as the scheduler credential.
-6. Keep RLS disabled until transaction-local tenant context and all scheduled/background command paths are covered by cross-tenant integration tests.
+5. The two reminder dispatchers now enumerate active organization IDs from the global `organizations` registry, then run each tenant's reads and writes in a separate database transaction. PostgreSQL sets `app.current_organization_id` with transaction-local `set_config(..., true)` before tenant-owned queries; SQLite test connections use the same transaction boundary without PostgreSQL GUCs.
+6. Treat `organizations` as a narrowly readable scheduler bootstrap registry if RLS is introduced. Do not apply tenant RLS to that registry without replacing discovery with a controlled security-definer function or another explicitly reviewed mechanism. The scheduler role must not receive broad access to tenant business tables for discovery.
+7. Add PostgreSQL integration tests proving the GUC is set and cleared on pooled connections, plus rollback/isolation tests under the actual scheduler role. Existing SQLite cross-organization tests do not prove PostgreSQL RLS enforcement.
+8. Only after the runner and verified PostgreSQL query graph are known, provision `omni_scheduler_runtime` with least-privilege grants. Do not use the owner/migration role as the scheduler credential.
+9. Keep RLS disabled until transaction-local tenant context and all scheduled/background command paths are covered by cross-tenant integration tests.
 
 ## Operational status
 
 - RLS: disabled.
-- Tenant-context feature flag: off.
+- HTTP tenant-context feature flag: off; scheduler dispatch uses the dedicated transaction-local context helper.
 - Backup scheduler: disabled.
 - Durable scheduler runner: not configured.
 - Production: unchanged.
