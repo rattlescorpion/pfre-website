@@ -51,6 +51,7 @@ final class PropertyContactLinkRepositoryTest extends TestCase
             $table->string('display_name')->nullable();
             $table->string('primary_phone')->nullable();
             $table->string('email')->nullable();
+            $table->timestampTz('deleted_at')->nullable();
         });
         Schema::create('projects', function (Blueprint $table): void {
             $table->string('id')->primary();
@@ -125,6 +126,19 @@ final class PropertyContactLinkRepositoryTest extends TestCase
         $this->assertCount(1, $repository->forContact('contact-a'));
         $this->assertCount(0, $repository->forProperty('property-b'));
         $this->assertCount(0, $repository->forContact('contact-b'));
+    }
+
+    public function test_rejects_archived_contact_for_new_property_relationship(): void
+    {
+        DB::table('contacts')->where('id', 'contact-a')->update(['deleted_at' => now()]);
+        $repository = new PropertyContactLinkRepository($this->tenant(self::ORG_A));
+
+        $this->expectException(AuthorizationException::class);
+        $repository->create([
+            'property_id' => 'property-a',
+            'contact_id' => 'contact-a',
+            'relationship_type' => 'owner',
+        ]);
     }
 
     public function test_rejects_cross_organization_property_or_contact_references(): void

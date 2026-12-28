@@ -27,6 +27,10 @@ final class ContactRepository extends TenantScopedReadRepository
             'updated_at', 'assigned_team_member_id',
         ];
 
+        if (Schema::hasColumn($this->table, 'middle_name')) {
+            $fields[] = 'middle_name';
+        }
+
         $query = parent::query();
         // Legacy schemas may not yet have soft-delete metadata. When present,
         // exclude archived records but keep deceased contacts for legal history.

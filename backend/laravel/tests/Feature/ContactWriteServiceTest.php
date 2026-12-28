@@ -23,7 +23,7 @@ final class ContactWriteServiceTest extends TestCase
     {
         parent::setUp();
 
-        foreach (['contact_timeline_events', 'contact_email_addresses', 'contact_phone_numbers', 'contacts', 'pfre_team_members'] as $table) {
+        foreach (['contact_name_parts', 'names', 'contact_timeline_events', 'contact_email_addresses', 'contact_phone_numbers', 'contacts', 'pfre_team_members'] as $table) {
             Schema::dropIfExists($table);
         }
 
@@ -38,6 +38,7 @@ final class ContactWriteServiceTest extends TestCase
             $table->uuid('organization_id');
             $table->string('prefix')->nullable();
             $table->string('first_name');
+            $table->string('middle_name')->nullable();
             $table->string('last_name')->nullable();
             $table->string('display_name');
             $table->string('nickname')->nullable();
@@ -59,6 +60,25 @@ final class ContactWriteServiceTest extends TestCase
             $table->timestamp('deleted_at')->nullable();
             $table->text('deletion_reason')->nullable();
             $table->timestamps();
+        });
+
+        Schema::create('names', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->uuid('organization_id');
+            $table->string('name', 180);
+            $table->timestamp('created_at')->nullable();
+            $table->unique(['organization_id', 'name']);
+        });
+
+        Schema::create('contact_name_parts', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->uuid('organization_id');
+            $table->string('contact_id');
+            $table->unsignedBigInteger('name_id');
+            $table->string('part_type', 16);
+            $table->unsignedInteger('position');
+            $table->timestamp('created_at')->nullable();
+            $table->unique(['organization_id', 'contact_id', 'part_type', 'position']);
         });
 
         Schema::create('contact_phone_numbers', function (Blueprint $table): void {
@@ -324,5 +344,119 @@ final class ContactWriteServiceTest extends TestCase
         $this->assertCount(0, (new ContactRepository($this->tenant(self::ORG_B)))->timeline($contactId));
     }
 
+    public function test_compound_first_middle_last_names_are_tokenized_and_shared_exactly_within_tenant(): void
+    {
+        $service = $this->service(self::ORG_A);
+        $first = $service->create($this->tenant(self::ORG_A), [
+            'first_name' => 'Tasawwar Ali',
+            'middle_name' => 'Ganesh Manindra',
+            'last_name' => 'Roy Chowdhury',
+        ]);
+
+        $this->assertTrue($first['created']);
+        $this->assertSame('Ganesh Manindra', $first['contact']['middle_name']);
+        $this->assertSame(6, DB::table('names')->where('organization_id', self::ORG_A)->count());
+
+        $parts = DB::table('contact_name_parts as p')
+            ->join('names as n', function ($join): void {
+                $join->on('n.id', '=', 'p.name_id')->on('n.organization_id', '=', 'p.organization_id');
+            })
+            ->where('p.organization_id', self::ORG_A)
+            ->where('p.contact_id', $first['contact']['id'])
+            ->orderBy('p.part_type')
+            ->orderBy('p.position')
+            ->get(['p.part_type', 'p.position', 'n.name'])
+            ->map(static fn ($row): string => $row->part_type.':'.$row->position.':'.$row->name)
+            ->all();
+
+        $this->assertSame([
+            'first:1:Tasawwar',
+            'first:2:Ali',
+            'last:1:Roy',
+            'last:2:Chowdhury',
+            'middle:1:Ganesh',
+            'middle:2:Manindra',
+        ], $parts);
+
+        $second = $service->create($this->tenant(self::ORG_A), [
+            'first_name' => 'Tasawwar Kunal',
+            'middle_name' => '',
+            'last_name' => 'Roy Mehta',
+        ]);
+        $this->assertTrue($second['created']);
+        $this->assertSame(8, DB::table('names')->where('organization_id', self::ORG_A)->count());
+        $this->assertSame(4, DB::table('contact_name_parts')->where('contact_id', $second['contact']['id'])->count());
+    }
+
+    public function test_name_parts_update_reorders_tokens_without_losing_dictionary_history(): void
+    {
+        $service = $this->service(self::ORG_A);
+        $created = $service->create($this->tenant(self::ORG_A), [
+            'first_name' => 'A B',
+            'middle_name' => 'C',
+            'last_name' => 'D E',
+        ]);
+        $contactId = $created['contact']['id'];
+        $beforeCount = DB::table('names')->where('organization_id', self::ORG_A)->count();
+
+        $updated = $service->update($this->tenant(self::ORG_A), $contactId, [
+            'first_name' => 'New First',
+            'middle_name' => 'C D',
+            'last_name' => 'Roy Chowdhury',
+        ]);
+
+        $this->assertSame('New First', $updated['first_name']);
+        $this->assertSame('C D', $updated['middle_name']);
+        $this->assertSame('Roy Chowdhury', $updated['last_name']);
+        $this->assertSame('New First C D Roy Chowdhury', $updated['display_name']);
+        $this->assertSame($beforeCount + 4, DB::table('names')->where('organization_id', self::ORG_A)->count());
+        $this->assertSame(6, DB::table('contact_name_parts')->where('organization_id', self::ORG_A)->where('contact_id', $contactId)->count());
+        $this->assertSame('C', DB::table('contact_name_parts as p')->join('names as n', 'n.id', '=', 'p.name_id')->where('p.contact_id', $contactId)->where('p.part_type', 'middle')->where('p.position', 1)->value('n.name'));
+        $this->assertSame('D', DB::table('contact_name_parts as p')->join('names as n', 'n.id', '=', 'p.name_id')->where('p.contact_id', $contactId)->where('p.part_type', 'middle')->where('p.position', 2)->value('n.name'));
+    }
+
+    public function test_repeated_tokens_keep_distinct_positions_and_name_dictionary_is_tenant_scoped(): void
+    {
+        $serviceA = $this->service(self::ORG_A);
+        $serviceB = $this->service(self::ORG_B);
+        $a = $serviceA->create($this->tenant(self::ORG_A), [
+            'first_name' => 'Saurav Saurav',
+            'middle_name' => 'Ganesh',
+            'last_name' => 'Chowdhury',
+        ]);
+        $b = $serviceB->create($this->tenant(self::ORG_B), [
+            'first_name' => 'Saurav',
+            'middle_name' => '',
+            'last_name' => 'Chowdhury',
+        ]);
+
+        $this->assertSame(3, DB::table('names')->where('organization_id', self::ORG_A)->count());
+        $this->assertSame(2, DB::table('names')->where('organization_id', self::ORG_B)->count());
+        $this->assertSame(2, DB::table('contact_name_parts')->where('organization_id', self::ORG_A)->where('contact_id', $a['contact']['id'])->where('part_type', 'first')->count());
+        $this->assertSame(2, DB::table('contact_name_parts')->where('organization_id', self::ORG_B)->where('contact_id', $b['contact']['id'])->count());
+        $this->assertSame(1, DB::table('names')->where('organization_id', self::ORG_A)->where('name', 'Saurav')->count());
+        $this->assertSame(1, DB::table('names')->where('organization_id', self::ORG_B)->where('name', 'Saurav')->count());
+    }
+    public function test_empty_middle_and_last_name_updates_clear_their_current_associations(): void
+    {
+        $service = $this->service(self::ORG_A);
+        $created = $service->create($this->tenant(self::ORG_A), [
+            'first_name' => 'Amit',
+            'middle_name' => 'Ganesh',
+            'last_name' => 'Patil',
+        ]);
+        $contactId = $created['contact']['id'];
+
+        $updated = $service->update($this->tenant(self::ORG_A), $contactId, [
+            'middle_name' => null,
+            'last_name' => null,
+        ]);
+
+        $this->assertNull($updated['middle_name']);
+        $this->assertNull($updated['last_name']);
+        $this->assertSame('Amit', $updated['display_name']);
+        $this->assertSame(1, DB::table('contact_name_parts')->where('organization_id', self::ORG_A)->where('contact_id', $contactId)->count());
+        $this->assertSame('Amit', DB::table('contact_name_parts as p')->join('names as n', 'n.id', '=', 'p.name_id')->where('p.contact_id', $contactId)->value('n.name'));
+    }
 
 }

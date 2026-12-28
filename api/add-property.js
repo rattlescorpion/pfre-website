@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { getTenantContext } from '../lib/auth/tenant-context.js';
+import { withTenantTransaction } from '../lib/db/tenant-transaction.js';
 
 const COOKIE_NAME = '__Host-pfre_session';
 const MAX_BODY_BYTES = 100_000;
@@ -238,17 +239,14 @@ function normalizeProperty(input) {
   };
 }
 
-async function saveToDatabase(property, organizationId) {
+async function saveToDatabase(property, tenant) {
+  const organizationId = tenant.organizationId;
   if (!pool) {
     throw new Error('PostgreSQL is not configured.');
   }
 
-  const client = await pool.connect();
-
-  try {
-    // Schema changes belong in versioned migrations, never in request handlers.
-
-    const saved = await client.query(`
+  // Schema changes belong in versioned migrations, never in request handlers.
+  const saved = await withTenantTransaction(pool, tenant, (client) => client.query(`
       INSERT INTO properties (
         id, organization_id, title, intent, bhk, locality, property_type, property_category,
         authority_name, authority_details, furnishing, address, price_display, price_numeric,
@@ -293,16 +291,13 @@ async function saveToDatabase(property, organizationId) {
       property.parking2W, property.parking4W, property.parkingType, property.gatedCommunity,
       property.foodPreference, property.rentalPolicy, property.reraId, property.featured,
       JSON.stringify(property.images), JSON.stringify(property.amenities), property.createdAt
-    ]);
+    ]));
 
     if (saved.rowCount !== 1) {
       throw new Error('The property ID is already in use by another organization.');
     }
 
     return true;
-  } finally {
-    client.release();
-  }
 }
 
 export default async function handler(req, res) {
@@ -412,7 +407,7 @@ export default async function handler(req, res) {
 
     // PostgreSQL is authoritative: do not attempt GitHub if this save fails.
     try {
-      await saveToDatabase(property, tenant.organizationId);
+      await saveToDatabase(property, tenant);
     } catch (error) {
       console.error(
         'PostgreSQL property save failed:',

@@ -259,6 +259,7 @@ final class PropertyContactLinkRepository
         return DB::table('contacts')
             ->where('organization_id', $this->tenant->organizationId())
             ->where('id', $contactId)
+            ->whereNull('deleted_at')
             ->exists();
     }
 

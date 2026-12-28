@@ -1,0 +1,96 @@
+/* PFRE Website + Omni 360° shared loading and interaction polish. */
+.pfre-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+.pfre-skeleton-card {
+  min-height: 176px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 14px;
+  background: var(--card, #fff);
+}
+
+.pfre-skeleton {
+  display: block;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(90deg, var(--surface-muted, #edf1f6) 20%, var(--surface, #f7f9fc) 45%, var(--surface-muted, #edf1f6) 70%);
+  background-size: 220% 100%;
+  animation: pfre-skeleton-shimmer 1.35s ease-in-out infinite;
+  border-radius: 7px;
+}
+
+.pfre-skeleton-line { height: 11px; width: 100%; }
+.pfre-skeleton-line.is-short { width: 42%; }
+.pfre-skeleton-line.is-medium { width: 68%; }
+.pfre-skeleton-avatar { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; }
+.pfre-skeleton-media { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; }
+.pfre-skeleton-row td { height: 48px; padding: 10px 12px; }
+.pfre-skeleton-row .pfre-skeleton { height: 12px; }
+
+.pfre-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: clamp(28px, 5vw, 56px) 20px;
+  text-align: center;
+  border: 1px dashed var(--border, #d5dce6);
+  border-radius: 16px;
+  background: var(--card, #fff);
+}
+
+.pfre-field-error {
+  display: block;
+  margin-top: 5px;
+  color: #b42318;
+  font-size: .82rem;
+  line-height: 1.4;
+}
+
+:where(input, select, textarea)[aria-invalid="true"] {
+  border-color: #b42318 !important;
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, .10);
+}
+
+.pfre-toast-action {
+  flex: 0 0 auto;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  padding: 5px 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@keyframes pfre-skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -120% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfre-skeleton { animation: none; }
+}
+
+@media (max-width: 640px) {
+  .pfre-skeleton-grid { grid-template-columns: 1fr; gap: 12px; }
+  .pfre-skeleton-card { min-height: 150px; padding: 14px; }
+}
+
+/* Cross-document transitions are progressive enhancement for supported browsers. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: pfre-page-out 120ms ease-in both; }
+::view-transition-new(root) { animation: pfre-page-in 180ms ease-out both; }
+@keyframes pfre-page-out { to { opacity: 0; } }
+@keyframes pfre-page-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

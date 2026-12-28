@@ -15,6 +15,7 @@ class Kernel extends HttpKernel
         // \App\Http\Middleware\TrustHosts::class,
         \App\Http\Middleware\TrustProxies::class,
         \Illuminate\Http\Middleware\HandleCors::class,
+        \App\Http\Middleware\RequestContextMiddleware::class,
         \App\Http\Middleware\PreventRequestsDuringMaintenance::class,
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
@@ -72,6 +73,7 @@ class Kernel extends HttpKernel
         'security.headers' => \App\Http\Middleware\SecurityHeaders::class,
         'force.ssl' => \App\Http\Middleware\ForceSSL::class,
         'website.tenant' => \App\Http\Middleware\ResolveWebsiteTenant::class,
+        'website.tenant.database-context' => \App\Http\Middleware\TenantDatabaseContext::class,
         'website.permission' => \App\Http\Middleware\RequireWebsitePermission::class,
     ];
 }

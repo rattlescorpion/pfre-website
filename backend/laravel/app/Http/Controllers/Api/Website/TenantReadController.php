@@ -53,6 +53,17 @@ final class TenantReadController extends BaseApiController
 
     public function projects(Request $request, ProjectRepository $projects): JsonResponse
     {
+        $pagination = $this->validatedPagination($request);
+        if ($pagination instanceof JsonResponse) {
+            return $pagination;
+        }
+        if ($pagination !== null) {
+            return $this->sendResponse(
+                $projects->paginateList($pagination['per_page'], $pagination['page']),
+                'Projects retrieved.'
+            );
+        }
+
         $limit = $this->validatedLimit($request);
         if ($limit instanceof JsonResponse) {
             return $limit;
@@ -120,6 +131,17 @@ final class TenantReadController extends BaseApiController
 
     public function properties(Request $request, PropertyRepository $properties): JsonResponse
     {
+        $pagination = $this->validatedPagination($request);
+        if ($pagination instanceof JsonResponse) {
+            return $pagination;
+        }
+        if ($pagination !== null) {
+            return $this->sendResponse(
+                $properties->paginateList($pagination['per_page'], $pagination['page']),
+                'Properties retrieved.'
+            );
+        }
+
         $limit = $this->validatedLimit($request);
         if ($limit instanceof JsonResponse) {
             return $limit;
@@ -138,6 +160,17 @@ final class TenantReadController extends BaseApiController
 
     public function contacts(Request $request, ContactRepository $contacts): JsonResponse
     {
+        $pagination = $this->validatedPagination($request);
+        if ($pagination instanceof JsonResponse) {
+            return $pagination;
+        }
+        if ($pagination !== null) {
+            return $this->sendResponse(
+                $contacts->paginateList($pagination['per_page'], $pagination['page']),
+                'Contacts retrieved.'
+            );
+        }
+
         $limit = $this->validatedLimit($request);
         if ($limit instanceof JsonResponse) {
             return $limit;
@@ -176,6 +209,17 @@ final class TenantReadController extends BaseApiController
 
     public function leads(Request $request, CrmLeadRepository $leads): JsonResponse
     {
+        $pagination = $this->validatedPagination($request);
+        if ($pagination instanceof JsonResponse) {
+            return $pagination;
+        }
+        if ($pagination !== null) {
+            return $this->sendResponse(
+                $leads->paginateList($pagination['per_page'], $pagination['page']),
+                'CRM leads retrieved.'
+            );
+        }
+
         $limit = $this->validatedLimit($request);
         if ($limit instanceof JsonResponse) {
             return $limit;
@@ -207,6 +251,28 @@ final class TenantReadController extends BaseApiController
         }
 
         return $this->sendResponse($leads->activity($leadId, $limit), 'Lead activity retrieved.');
+    }
+
+    /**
+     * Optional page/per_page mode preserves the legacy bounded-limit response
+     * for existing clients while enabling stable pagination for newer screens.
+     *
+     * @return array{page:int,per_page:int}|JsonResponse|null
+     */
+    private function validatedPagination(Request $request): array|JsonResponse|null
+    {
+        if (!$request->query->has('page') && !$request->query->has('per_page')) {
+            return null;
+        }
+
+        $page = filter_var($request->query('page', '1'), FILTER_VALIDATE_INT);
+        $perPage = filter_var($request->query('per_page', '25'), FILTER_VALIDATE_INT);
+
+        if ($page === false || $page < 1 || $perPage === false || $perPage < 1 || $perPage > 100) {
+            return $this->sendError('Page must be positive and per_page must be between 1 and 100.', [], 400);
+        }
+
+        return ['page' => $page, 'per_page' => $perPage];
     }
 
     private function validatedLimit(Request $request): int|JsonResponse

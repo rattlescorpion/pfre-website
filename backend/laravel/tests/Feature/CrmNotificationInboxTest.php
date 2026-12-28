@@ -19,7 +19,7 @@ final class CrmNotificationInboxTest extends TestCase
     private const USER_B = '10000000-0000-4000-8000-000000000002';
     private const MEMBER_A = '20000000-0000-4000-8000-000000000001';
     private const MEMBER_B = '20000000-0000-4000-8000-000000000002';
-    private const FOLLOW_UP = '2026-12-01 10:00:00';
+    private const FOLLOW_UP = '2026-12-01T10:00:00+00:00';
 
     protected function setUp(): void
     {
@@ -27,6 +27,7 @@ final class CrmNotificationInboxTest extends TestCase
 
         foreach ([
             'leave_license_agreements',
+            'organizations',
             'properties',
             'pfre_crm_notifications',
             'pfre_team_member_accounts',
@@ -38,6 +39,10 @@ final class CrmNotificationInboxTest extends TestCase
             Schema::dropIfExists($table);
         }
 
+        Schema::create('organizations', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('status');
+        });
         Schema::create('app_users', function (Blueprint $table): void {
             $table->uuid('id')->primary();
         });
@@ -108,6 +113,10 @@ final class CrmNotificationInboxTest extends TestCase
             $table->timestampTz('deleted_at')->nullable();
         });
 
+        DB::table('organizations')->insert([
+            ['id' => self::ORG_A, 'status' => 'active'],
+            ['id' => self::ORG_B, 'status' => 'active'],
+        ]);
         DB::table('app_users')->insert(['id' => self::USER_A]);
         DB::table('organization_memberships')->insert([
             ['id' => self::MEMBER_A, 'organization_id' => self::ORG_A, 'user_id' => self::USER_A, 'status' => 'active'],
@@ -191,13 +200,42 @@ final class CrmNotificationInboxTest extends TestCase
 
         $this->assertSame(1, $first['scanned']);
         $this->assertSame(1, $first['created']);
-        // SQLite may rescan the due row when timestamp cursor values are
-        // serialized differently; the unique idempotency constraint must still
-        // prevent a second notification from being inserted.
-        $this->assertSame(1, $second['scanned']);
+        // The persisted notification cursor prevents an already-notified
+        // follow-up from being scanned again on either SQLite or PostgreSQL.
+        $this->assertSame(0, $second['scanned']);
         $this->assertSame(0, $second['created']);
-        $this->assertSame(1, $second['skipped']);
+        $this->assertSame(0, $second['skipped']);
         $this->assertSame(1, DB::table('pfre_crm_notifications')->count());
+    }
+
+    public function test_due_follow_up_dispatch_processes_each_organization_independently(): void
+    {
+        $inbox = app(CrmNotificationInbox::class);
+        $inbox->linkTeamMemberAccount(self::ORG_A, 11, self::MEMBER_A, self::USER_A);
+        $inbox->linkTeamMemberAccount(self::ORG_B, 22, self::MEMBER_B, self::USER_A);
+
+        $dueAt = now()->subMinute()->startOfSecond()->utc();
+        DB::table('pfre_crm_leads')->where('id', 'lead-a')->update([
+            'follow_up_at_time' => $dueAt,
+            'stage' => 'contacted',
+        ]);
+        DB::table('pfre_crm_leads')->insert([
+            'id' => 'lead-b',
+            'organization_id' => self::ORG_B,
+            'name' => 'Tenant B buyer',
+            'stage' => 'contacted',
+            'assigned_team_member_id' => 22,
+            'follow_up_at_time' => $dueAt,
+        ]);
+
+        $stats = $inbox->dispatchDueFollowUps(10);
+
+        $this->assertSame(2, $stats['scanned']);
+        $this->assertSame(2, $stats['created']);
+        $this->assertSame(1, DB::table('pfre_crm_notifications')->where('organization_id', self::ORG_A)->count());
+        $this->assertSame(1, DB::table('pfre_crm_notifications')->where('organization_id', self::ORG_B)->count());
+        $this->assertSame(0, DB::table('pfre_crm_notifications')->where('organization_id', self::ORG_A)->where('recipient_membership_id', self::MEMBER_B)->count());
+        $this->assertSame(0, DB::table('pfre_crm_notifications')->where('organization_id', self::ORG_B)->where('recipient_membership_id', self::MEMBER_A)->count());
     }
 
     public function test_leave_license_expiry_notifications_are_idempotent_and_tenant_scoped(): void

@@ -9,6 +9,7 @@ use Illuminate\Support\Collection;
 final class ProjectUnitConfigurationRepository extends TenantScopedReadRepository
 {
     protected string $table = 'project_unit_configurations';
+    protected ?string $softDeleteColumn = 'archived_at';
 
     /** @return Collection<int, object> */
     public function forProject(string $projectId, int $limit = 100): Collection
@@ -32,7 +33,8 @@ final class ProjectUnitConfigurationRepository extends TenantScopedReadRepositor
                             ->from('project_buildings as pb')
                             ->whereColumn('pb.id', 'project_unit_configurations.building_id')
                             ->whereColumn('pb.project_id', 'project_unit_configurations.project_id')
-                            ->where('pb.organization_id', $organizationId);
+                            ->where('pb.organization_id', $organizationId)
+                            ->whereNull('pb.archived_at');
                     });
             })
             ->where(function ($query) use ($organizationId) {
@@ -46,7 +48,9 @@ final class ProjectUnitConfigurationRepository extends TenantScopedReadRepositor
                             })
                             ->whereColumn('pf.id', 'project_unit_configurations.floor_id')
                             ->whereColumn('pf.building_id', 'project_unit_configurations.building_id')
-                            ->where('pf.organization_id', $organizationId);
+                            ->where('pf.organization_id', $organizationId)
+                            ->whereNull('pf.archived_at')
+                            ->whereNull('pb.archived_at');
                     });
             })
             ->orderBy('configuration_name')

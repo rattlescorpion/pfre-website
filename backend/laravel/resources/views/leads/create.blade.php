@@ -10,7 +10,7 @@
         <ol class="inline-flex items-center space-x-1 md:space-x-3">
             <li><a href="{{ route('dashboard') }}" class="text-gray-500 hover:text-gray-700">Dashboard</a></li>
             <li><span class="mx-2 text-gray-400">/</span></li>
-            <li><a href="{{ route('crm.leads.create') }}" class="text-gray-500 hover:text-gray-700">Leads</a></li>
+            <li><a href="{{ route('crm.leads.index') }}" class="text-gray-500 hover:text-gray-700">Leads</a></li>
             <li><span class="mx-2 text-gray-400">/</span></li>
             <li class="text-primary-600 font-medium">Add New Lead</li>
         </ol>
@@ -121,6 +121,12 @@
                                 <input type="number" name="budget_max" placeholder="Max"
                                        class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500">
                             </div>
+                        </div>
+
+                        <div>
+                            <label for="follow_up_at" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Next Follow-up Date</label>
+                            <input type="date" name="follow_up_at" id="follow_up_at"
+                                   class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500">
                         </div>
 
                         <div>

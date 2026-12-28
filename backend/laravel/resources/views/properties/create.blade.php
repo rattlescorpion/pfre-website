@@ -29,7 +29,7 @@
                     <select id="project_id" name="project_id" required class="pfre-form-control">
                         <option value="">Select parent project</option>
                         @foreach ($projects as $project)
-                            <option value="{{ $project->id }}" @selected(old('project_id') === (string) $project->id)>{{ $project->name }} — {{ $project->district ?: 'District not recorded' }}{{ $project->taluka ? ' · '.$project->taluka : '' }}{{ $project->village ? ' · '.$project->village : '' }}</option>
+                            <option value="{{ $project->id }}" @selected(old('project_id', $defaultProjectId) === (string) $project->id)>{{ $project->name }} — {{ $project->district ?: 'District not recorded' }}{{ $project->taluka ? ' · '.$project->taluka : '' }}{{ $project->village ? ' · '.$project->village : '' }}</option>
                         @endforeach
                     </select>
                     @error('project_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror

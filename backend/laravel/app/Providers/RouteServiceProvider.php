@@ -28,6 +28,18 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        // Apply independent source-IP and normalized-email limits to public
+        // password enrollment requests. Hash the email in the limiter key so
+        // raw addresses are not stored in the cache key.
+        RateLimiter::for('password-enrollment-send', function (Request $request) {
+            $email = mb_strtolower(trim((string) $request->input('email', '')));
+
+            return [
+                Limit::perMinutes(10, 3)->by('ip:' . $request->ip()),
+                Limit::perMinutes(10, 3)->by('email:' . hash('sha256', $email)),
+            ];
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

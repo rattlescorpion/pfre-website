@@ -42,7 +42,9 @@ class EnvironmentValidator
             $warnings[] = 'SMTP transport encryption is not configured';
         }
 
-        if (!config('backup.password')) {
+        // Spatie Laravel Backup nests password under backup.backup.password.
+        // Read the package's actual config key; never inspect or log its value.
+        if (!config('backup.backup.password')) {
             $warnings[] = 'Database backup archive encryption password is not set';
         }
 

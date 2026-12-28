@@ -7,12 +7,14 @@ use App\Http\Controllers\Api\Website\PropertyOwnershipController;
 use App\Http\Controllers\Api\Website\PropertyStructureController;
 use App\Http\Controllers\Api\Website\Property360Controller;
 use App\Http\Controllers\Api\Website\ProjectStructureController;
+use App\Http\Controllers\Api\Website\ProjectStructureLifecycleController;
 use App\Http\Controllers\Api\Website\ProjectPhaseController;
 use App\Http\Controllers\Api\Website\TenantReadController;
 use App\Http\Controllers\Api\Website\CrmLeadController;
 use App\Http\Controllers\Api\Website\ContactController;
 use App\Http\Controllers\Api\Website\CrmNotificationController;
 use App\Http\Controllers\Api\Website\LeaveLicenseController;
+use App\Http\Controllers\Api\Website\OrganizationCsvExportController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -44,7 +46,7 @@ Route::prefix('v1')
     });
 
 Route::prefix('website/v1')
-    ->middleware(['website.tenant', 'throttle:api'])
+    ->middleware(['website.tenant', 'website.tenant.database-context', 'throttle:api'])
     ->group(function () {
         Route::middleware('website.permission:real_estate_projects.manage')->group(function () {
             Route::post('/projects/{projectId}/buildings', [ProjectStructureController::class, 'storeBuilding'])->name('api.website.projects.buildings.store');
@@ -53,6 +55,12 @@ Route::prefix('website/v1')
             Route::patch('/floors/{floorId}', [ProjectStructureController::class, 'updateFloor'])->whereNumber('floorId')->name('api.website.floors.update');
             Route::post('/projects/{projectId}/unit-configurations', [ProjectStructureController::class, 'storeUnitConfiguration'])->name('api.website.projects.unit-configurations.store');
             Route::patch('/unit-configurations/{configurationId}', [ProjectStructureController::class, 'updateUnitConfiguration'])->whereNumber('configurationId')->name('api.website.unit-configurations.update');
+            Route::post('/buildings/{buildingId}/archive', [ProjectStructureLifecycleController::class, 'archiveBuilding'])->whereNumber('buildingId')->name('api.website.buildings.archive');
+            Route::post('/buildings/{buildingId}/restore', [ProjectStructureLifecycleController::class, 'restoreBuilding'])->whereNumber('buildingId')->name('api.website.buildings.restore');
+            Route::post('/floors/{floorId}/archive', [ProjectStructureLifecycleController::class, 'archiveFloor'])->whereNumber('floorId')->name('api.website.floors.archive');
+            Route::post('/floors/{floorId}/restore', [ProjectStructureLifecycleController::class, 'restoreFloor'])->whereNumber('floorId')->name('api.website.floors.restore');
+            Route::post('/unit-configurations/{configurationId}/archive', [ProjectStructureLifecycleController::class, 'archiveUnitConfiguration'])->whereNumber('configurationId')->name('api.website.unit-configurations.archive');
+            Route::post('/unit-configurations/{configurationId}/restore', [ProjectStructureLifecycleController::class, 'restoreUnitConfiguration'])->whereNumber('configurationId')->name('api.website.unit-configurations.restore');
         });
 
         Route::middleware('website.permission:real_estate_projects.manage')->group(function () {
@@ -175,4 +183,7 @@ Route::prefix('website/v1')
                 ->whereNumber('linkId')
                 ->name('api.website.ownership.destroy');
         });
+        Route::get('/export.zip', [OrganizationCsvExportController::class, 'download'])
+            ->middleware('throttle:3,1')
+            ->name('api.website.organization.export');
     });
