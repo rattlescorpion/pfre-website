@@ -56,7 +56,7 @@ final class CrmLeadWriteService
                 ?? throw new RuntimeException('Created CRM lead could not be reloaded.');
         });
 
-        $this->cache->invalidateTenantGroup($organizationId, 'crm_leads');
+        DB::afterCommit(fn () => $this->cache->invalidateTenantGroup($organizationId, 'crm_leads'));
 
         return $lead;
     }
@@ -113,7 +113,7 @@ final class CrmLeadWriteService
         });
 
         if ($lead !== null) {
-            $this->cache->invalidateTenantGroup($organizationId, 'crm_leads');
+            DB::afterCommit(fn () => $this->cache->invalidateTenantGroup($organizationId, 'crm_leads'));
         }
 
         return $lead;
@@ -150,7 +150,7 @@ final class CrmLeadWriteService
         });
 
         if ($archived) {
-            $this->cache->invalidateTenantGroup($organizationId, 'crm_leads');
+            DB::afterCommit(fn () => $this->cache->invalidateTenantGroup($organizationId, 'crm_leads'));
         }
 
         return $archived;
