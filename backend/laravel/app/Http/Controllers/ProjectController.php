@@ -350,6 +350,7 @@ final class ProjectController extends Controller
         DB::table('project_buildings')->where('organization_id', $organizationId)
             ->where('project_id', $projectId)->where('id', $buildingId)
             ->update($data + ['updated_at' => now()]);
+        $this->invalidateProjectCaches($organizationId);
         $this->recordAudit($request, $tenant, $projectId, 'project.building_updated');
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Building updated.');
     }
@@ -374,6 +375,7 @@ final class ProjectController extends Controller
         $data['is_habitable'] = (bool) ($data['is_habitable'] ?? false);
         DB::table('project_floors')->where('organization_id', $organizationId)
             ->where('building_id', $buildingId)->where('id', $floorId)->update($data);
+        $this->invalidateProjectCaches($organizationId);
         $this->recordAudit($request, $tenant, $projectId, 'project.floor_updated');
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Floor updated.');
     }
@@ -410,6 +412,7 @@ final class ProjectController extends Controller
         DB::table('project_unit_configurations')->where('organization_id', $organizationId)
             ->where('project_id', $projectId)->where('id', $configurationId)
             ->update($data + ['updated_at' => now()]);
+        $this->invalidateProjectCaches($organizationId);
         $this->recordAudit($request, $tenant, $projectId, 'project.unit_configuration_updated');
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Unit configuration updated.');
     }
