@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Website;
 
 use App\Http\Controllers\Api\BaseApiController;
+use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +13,10 @@ use Illuminate\Http\Request;
 
 final class PropertyStructureController extends BaseApiController
 {
+    public function __construct(private CacheService $cache)
+    {
+    }
+
     public function update(Request $request, string $propertyId, TenantContext $tenant): JsonResponse
     {
         $data = $request->validate([
@@ -82,6 +87,14 @@ final class PropertyStructureController extends BaseApiController
             DB::table('properties')->where('organization_id', $organizationId)->where('id', $propertyId)->update($changes);
             return ['status' => 'updated', 'record' => DB::table('properties')->where('organization_id', $organizationId)->where('id', $propertyId)->first()];
         });
+
+        if ($result['status'] === 'updated') {
+            DB::afterCommit(function () use ($organizationId): void {
+                $this->cache->invalidateTenantGroup($organizationId, 'properties');
+                $this->cache->invalidateTenantGroup($organizationId, 'project_structure');
+                $this->cache->invalidateTenantGroup($organizationId, 'projects');
+            });
+        }
 
         if ($result['status'] === 'not_found') return $this->sendError('Property not found.', [], 404);
         if ($result['status'] === 'invalid') return $this->sendError($result['message'], [], 422);
