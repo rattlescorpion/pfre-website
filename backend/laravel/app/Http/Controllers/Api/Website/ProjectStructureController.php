@@ -254,7 +254,7 @@ final class ProjectStructureController extends BaseApiController
             $data['updated_at'] = now();
         }
         $this->scoped($table, $organizationId)->where('id', $id)->update($data);
-        $this->invalidateStructureCaches($tenant->organizationId());
+        $this->invalidateStructureCaches($organizationId);
         return $this->sendResponse($this->scoped($table, $organizationId)->where('id', $id)->first(), $label.' updated.');
     }
 
