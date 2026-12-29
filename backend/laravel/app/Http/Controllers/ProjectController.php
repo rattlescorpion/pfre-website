@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,10 @@ use Illuminate\View\View;
 
 final class ProjectController extends Controller
 {
+    public function __construct(private CacheService $cache)
+    {
+    }
+
     public function index(Request $request, TenantContext $tenant): View
     {
         $query = DB::table('projects')->where('organization_id', $tenant->organizationId());
@@ -47,6 +52,7 @@ final class ProjectController extends Controller
             'id' => $id, 'organization_id' => $tenant->organizationId(),
             'created_at' => now(), 'updated_at' => now(),
         ]);
+        $this->invalidateProjectCaches($tenant->organizationId());
         $this->recordAudit($request, $tenant, $id, 'project.created');
         return redirect()->route('inventory.projects.show', $id)->with('success', 'Project created successfully.');
     }
@@ -108,6 +114,7 @@ final class ProjectController extends Controller
         $data = $this->validated($request, false);
         $updated = DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->update($data + ['updated_at' => now()]);
         abort_if($updated === 0 && !DB::table('projects')->where('organization_id', $tenant->organizationId())->where('id', $projectId)->exists(), 404);
+        $this->invalidateProjectCaches($tenant->organizationId());
         $this->recordAudit($request, $tenant, $projectId, 'project.updated');
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Project updated successfully.');
     }
@@ -173,6 +180,7 @@ final class ProjectController extends Controller
             return back()->withErrors(['company_id' => 'Select an active company belonging to your organisation.'])->withInput();
         }
 
+        $this->invalidateProjectCaches($organizationId);
         $this->recordAudit($request, $tenant, $projectId, 'project.company_linked');
 
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Company relationship added to project.');
@@ -185,6 +193,7 @@ final class ProjectController extends Controller
             ->update(['deleted_at' => now(), 'updated_at' => now()]);
 
         abort_if($updated === 0, 404);
+        $this->invalidateProjectCaches($tenant->organizationId());
         $this->recordAudit($request, $tenant, $projectId, 'project.company_link_archived');
 
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Company relationship archived. Company and project records were retained.');
@@ -233,6 +242,7 @@ final class ProjectController extends Controller
             ])->withInput();
         }
 
+        $this->invalidateProjectCaches($tenant->organizationId());
         $this->recordAudit($request ?? request(), $tenant, $projectId, 'project.archived');
 
         return redirect()->route('inventory.projects.index')->with('success', 'Project archived. Its history is retained.');
@@ -258,6 +268,7 @@ final class ProjectController extends Controller
             'ground_floor_included' => (bool) ($data['ground_floor_included'] ?? false),
             'created_at' => now(), 'updated_at' => now(),
         ]);
+        $this->invalidateProjectCaches($organizationId);
         $this->recordAudit($request, $tenant, $projectId, 'project.building_created');
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Building added to project.');
     }
@@ -279,6 +290,7 @@ final class ProjectController extends Controller
             'organization_id' => $organizationId, 'building_id' => $buildingId,
             'is_habitable' => (bool) ($data['is_habitable'] ?? false), 'created_at' => now(),
         ]);
+        $this->invalidateProjectCaches($organizationId);
         $this->recordAudit($request, $tenant, $projectId, 'project.floor_created');
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Floor added to building.');
     }
@@ -314,6 +326,7 @@ final class ProjectController extends Controller
             'organization_id' => $organizationId, 'project_id' => $projectId,
             'created_at' => now(), 'updated_at' => now(),
         ]);
+        $this->invalidateProjectCaches($organizationId);
         $this->recordAudit($request, $tenant, $projectId, 'project.unit_configuration_created');
         return redirect()->route('inventory.projects.show', $projectId)->with('success', 'Unit configuration added to project.');
     }
@@ -469,6 +482,15 @@ final class ProjectController extends Controller
         $data['state'] = $data['state'] ?? 'Maharashtra';
         $data['country'] = $data['country'] ?? 'India';
         return $data;
+    }
+
+    private function invalidateProjectCaches(string $organizationId): void
+    {
+        DB::afterCommit(function () use ($organizationId): void {
+            $this->cache->invalidateTenantGroup($organizationId, 'projects');
+            $this->cache->invalidateTenantGroup($organizationId, 'project_structure');
+            $this->cache->invalidateTenantGroup($organizationId, 'properties');
+        });
     }
 
     private function parsePostgresTextArray(string $value): array
