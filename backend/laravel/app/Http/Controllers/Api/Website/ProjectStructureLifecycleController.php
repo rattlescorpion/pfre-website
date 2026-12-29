@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Website;
 
 use App\Http\Controllers\Api\BaseApiController;
+use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,10 @@ use Illuminate\Support\Facades\DB;
 
 final class ProjectStructureLifecycleController extends BaseApiController
 {
+    public function __construct(private CacheService $cache)
+    {
+    }
+
     public function archiveBuilding(Request $request, int $buildingId, TenantContext $tenant): JsonResponse
     {
         return $this->archive($request, $tenant->organizationId(), 'project_buildings', $buildingId, 'project_building');
@@ -62,6 +67,7 @@ final class ProjectStructureLifecycleController extends BaseApiController
             ];
             if ($table !== 'project_floors') $changes['updated_at'] = now();
             DB::table($table)->where('organization_id', $organizationId)->where('id', $id)->update($changes);
+        $this->invalidateStructureCaches($organizationId);
             $this->audit($request, $organizationId, $entityType, (string) $id, 'archive', $data['reason'] ?? null);
             return ['status' => 'archived', 'record' => DB::table($table)->where('organization_id', $organizationId)->where('id', $id)->first()];
         });
@@ -83,6 +89,7 @@ final class ProjectStructureLifecycleController extends BaseApiController
             $changes = ['archived_at' => null, 'archived_by_user_id' => null, 'archive_reason' => null];
             if ($table !== 'project_floors') $changes['updated_at'] = now();
             DB::table($table)->where('organization_id', $organizationId)->where('id', $id)->update($changes);
+        $this->invalidateStructureCaches($organizationId);
             $this->audit($request, $organizationId, $entityType, (string) $id, 'restore', null);
             return ['status' => 'restored', 'record' => DB::table($table)->where('organization_id', $organizationId)->where('id', $id)->first()];
         });
@@ -131,6 +138,15 @@ final class ProjectStructureLifecycleController extends BaseApiController
         if ($record->building_id !== null && !DB::table('project_buildings')->where('organization_id', $organizationId)->where('project_id', $record->project_id)->where('id', $record->building_id)->whereNull('archived_at')->exists()) return false;
         if ($record->floor_id !== null && !DB::table('project_floors')->where('organization_id', $organizationId)->where('building_id', $record->building_id)->where('id', $record->floor_id)->whereNull('archived_at')->exists()) return false;
         return true;
+    }
+
+    private function invalidateStructureCaches(string $organizationId): void
+    {
+        DB::afterCommit(function () use ($organizationId): void {
+            $this->cache->invalidateTenantGroup($organizationId, 'projects');
+            $this->cache->invalidateTenantGroup($organizationId, 'project_structure');
+            $this->cache->invalidateTenantGroup($organizationId, 'properties');
+        });
     }
 
     private function actorId(Request $request): string
