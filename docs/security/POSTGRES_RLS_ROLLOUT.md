@@ -251,3 +251,27 @@ A read-only environment-key and Neon role audit was performed. Secret values wer
 - The repository's three GitHub Actions workflows have no `schedule` event and no `php artisan schedule:run` / `schedule:work` invocation.
 - No `SCHEDULER_DATABASE_URL` key or `omni_scheduler_runtime` login has been provisioned. No scheduler credential or database grant has been changed.
 - Therefore, the two CRM reminder commands are present in Laravel's schedule definition but are not shown to be invoked by the checked-in Preview deployment. This is an execution/deployment gap separate from their RLS transaction-context gap.
+
+## Fresh Preview RLS and scheduler-role verification (2026-12-29)
+
+A read-only catalog check was repeated against Preview project `nameless-morning-40071811`, branch `br-jolly-morning-bev7eorj`, database `neondb`:
+
+- Public ordinary tables: **100**.
+- Tables with `organization_id`: **84**.
+- Tables with RLS enabled: **0**.
+- Tables with FORCE RLS: **0**.
+- No RLS policy rollout or application credential change was performed.
+
+The scheduler role status has changed from the earlier 2026-12-27 documentation snapshot. The role `omni_scheduler_runtime` now exists as a dormant, non-login privilege template. Catalog attributes were verified as `NOLOGIN`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOBYPASSRLS`. It has narrow column-level grants for the two CRM reminder workflows, including read-only access to the required organization, membership, team-member, lead, agreement and property columns; limited lead reminder-marker UPDATE columns; and specified notification INSERT columns. It has no operational password/login principal and is not connected to a scheduler runner. The role's grants do not provide row isolation while RLS remains disabled.
+
+The active database owner identity `neondb_owner` remains login-capable and has `BYPASSRLS`, `CREATEDB`, and `CREATEROLE`; it is not an acceptable ordinary runtime identity for an RLS cutover. Do not repurpose Neon-managed roles.
+
+### Consequences and remaining gates
+
+1. The existence of the dormant scheduler role does not make reminder dispatch operational. The Render Preview service still has only the Laravel web service; no Cron Job or background worker is configured, and the user has declined paid Render Cron infrastructure. No scheduler credential has been created.
+2. The ordinary Render application's actual database username and target endpoint are still unconfirmed because environment-variable audits return key names only. Do not change `DB_USERNAME`, `DB_PASSWORD`, or connection URLs until the actual identity and target branch are independently verified.
+3. The tenant resolver still runs before Laravel's tenant-database-context middleware. Shared identity/control-plane reads must have a separately reviewed bootstrap design; ordinary tenant-equality policies must not block login, membership resolution, or permission loading.
+4. Neon transaction pooling requires transaction-local GUCs set on the same transaction/connection as every protected query. Session-scoped `SET` remains prohibited.
+5. No policies should be enabled until the full route, repository, scheduled-job, export, webhook, stream and storage access inventory is complete and two-tenant tests pass using a dedicated `NOBYPASSRLS` login on an isolated PostgreSQL environment.
+
+**Current conclusion:** Preview remains application-filtered rather than database row-isolated. RLS is not enabled, the tenant-context feature flag remains disabled, and Production is untouched.
