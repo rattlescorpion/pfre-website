@@ -63,7 +63,7 @@ final class ProjectPhaseController extends BaseApiController
             'phase_status' => 'unknown', 'rera_authority' => 'MahaRERA',
             'verification_status' => 'unverified', 'created_at' => $now, 'updated_at' => $now,
         ]);
-        $this->invalidateProjectCaches($org);
+        $this->invalidateProjectCaches($organizationId);
         return $this->sendResponse($phases->detail($id), 'Project phase created.', 201);
     }
 
@@ -88,7 +88,7 @@ final class ProjectPhaseController extends BaseApiController
             'status' => 'pending', 'verification_status' => 'unverified',
             'created_at' => $now, 'updated_at' => $now,
         ]);
-        $this->invalidateProjectCaches($org);
+        $this->invalidateProjectCaches($tenant->organizationId());
         $approval = DB::table('project_phase_approvals')->where('organization_id', $tenant->organizationId())->where('id', $id)->first();
         return $this->sendResponse((array) $approval, 'Approval record created.', 201);
     }
