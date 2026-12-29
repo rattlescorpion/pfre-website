@@ -6,11 +6,14 @@ namespace App\Http\Controllers\Api\Website;
 
 use App\Http\Controllers\Api\BaseApiController;
 use App\Repositories\Neon\PropertyContactLinkRepository;
+use App\Services\Shared\CacheService;
+use App\Tenancy\TenantContext;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 final class PropertyOwnershipController extends BaseApiController
@@ -50,7 +53,7 @@ final class PropertyOwnershipController extends BaseApiController
         return $pdf->download('pfre-property-ownership-' . $generatedAt->format('Y-m-d-His') . '.pdf');
     }
 
-    public function storeForProperty(Request $request, string $propertyId, PropertyContactLinkRepository $links): JsonResponse
+    public function storeForProperty(Request $request, string $propertyId, PropertyContactLinkRepository $links, TenantContext $tenant, CacheService $cache): JsonResponse
     {
         $data = $request->validate([
             'contact_id' => ['required', 'string', 'max:255'],
@@ -72,10 +75,11 @@ final class PropertyOwnershipController extends BaseApiController
             return $this->sendError($exception->getMessage(), [], 422);
         }
 
+        $this->invalidateOwnershipCaches($tenant->organizationId(), $cache);
         return $this->sendResponse($link, 'Property relationship created.', 201);
     }
 
-    public function update(Request $request, int $linkId, PropertyContactLinkRepository $links): JsonResponse
+    public function update(Request $request, int $linkId, PropertyContactLinkRepository $links, TenantContext $tenant, CacheService $cache): JsonResponse
     {
         $data = $request->validate([
             'relationship_type' => ['sometimes', 'string', 'min:1', 'max:64'],
@@ -89,7 +93,9 @@ final class PropertyOwnershipController extends BaseApiController
         ]);
 
         try {
-            return $this->sendResponse($links->update($linkId, $data), 'Property relationship updated.');
+            $link = $links->update($linkId, $data);
+            $this->invalidateOwnershipCaches($tenant->organizationId(), $cache);
+            return $this->sendResponse($link, 'Property relationship updated.');
         } catch (ModelNotFoundException) {
             return $this->sendError('Property relationship not found.', [], 404);
         } catch (InvalidArgumentException $exception) {
@@ -97,10 +103,19 @@ final class PropertyOwnershipController extends BaseApiController
         }
     }
 
-    public function destroy(int $linkId, PropertyContactLinkRepository $links): JsonResponse
+    private function invalidateOwnershipCaches(string $organizationId, CacheService $cache): void
+    {
+        DB::afterCommit(function () use ($organizationId, $cache): void {
+            $cache->invalidateTenantGroup($organizationId, 'properties');
+            $cache->invalidateTenantGroup($organizationId, 'contacts');
+        });
+    }
+
+    public function destroy(int $linkId, PropertyContactLinkRepository $links, TenantContext $tenant, CacheService $cache): JsonResponse
     {
         try {
             $links->softDelete($linkId);
+            $this->invalidateOwnershipCaches($tenant->organizationId(), $cache);
         } catch (ModelNotFoundException) {
             return $this->sendError('Property relationship not found.', [], 404);
         }

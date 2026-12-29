@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Auth\WebsiteTenantPrincipal;
 use App\Repositories\Neon\PropertyRepository;
+use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,10 @@ use Illuminate\View\View;
 
 final class PropertyController extends Controller
 {
+    public function __construct(private CacheService $cache)
+    {
+    }
+
     public function index(Request $request, PropertyRepository $properties): View
     {
         $filters = $request->validate([
@@ -141,6 +146,7 @@ final class PropertyController extends Controller
         });
         if ($outcome['status'] === 'not_found') abort(404);
         if ($outcome['status'] === 'invalid') return back()->withErrors([$outcome['field'] => $outcome['message']])->withInput();
+        $this->invalidatePropertyCaches($organizationId);
         $this->recordTimeline($request, $tenant, $propertyId, 'property_updated', 'Property updated');
         return redirect()->route('inventory.properties.show', $propertyId)->with('success', 'Property updated successfully.');
     }
@@ -150,6 +156,7 @@ final class PropertyController extends Controller
         $updated = DB::table('properties')->where('organization_id',$tenant->organizationId())->where('id',$propertyId)->where('is_deleted',false)
             ->update(['is_deleted'=>true,'deleted_at'=>now(),'updated_at'=>now()]);
         abort_if($updated===0,404);
+        $this->invalidatePropertyCaches($tenant->organizationId());
         $this->recordTimeline($request ?? request(), $tenant, $propertyId, 'property_archived', 'Property archived');
         return redirect()->route('inventory.properties.index')->with('success','Property archived. Its history is retained.');
     }
@@ -225,8 +232,18 @@ final class PropertyController extends Controller
             return ['status' => 'created'];
         });
         if ($outcome['status'] === 'invalid') return back()->withErrors([$outcome['field'] => $outcome['message']])->withInput();
+        $this->invalidatePropertyCaches($organizationId);
         $this->recordTimeline($request, $tenant, $propertyId, 'property_created', 'Property created');
         return redirect()->route('inventory.properties.show', $propertyId)->with('success', 'Property added to your workspace.');
+    }
+
+    private function invalidatePropertyCaches(string $organizationId): void
+    {
+        DB::afterCommit(function () use ($organizationId): void {
+            $this->cache->invalidateTenantGroup($organizationId, 'properties');
+            $this->cache->invalidateTenantGroup($organizationId, 'project_structure');
+            $this->cache->invalidateTenantGroup($organizationId, 'projects');
+        });
     }
 
     private function lockAndValidateActiveStructure(string $organizationId, string $projectId, int|string|null $buildingId, int|string|null $floorId, int|string|null $configurationId): ?array

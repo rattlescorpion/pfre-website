@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Website;
 
 use App\Http\Controllers\Api\BaseApiController;
+use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,10 @@ use Illuminate\Support\Facades\DB;
 
 final class ProjectStructureController extends BaseApiController
 {
+    public function __construct(private CacheService $cache)
+    {
+    }
+
     public function inventorySummary(string $projectId, TenantContext $tenant): JsonResponse
     {
         $organizationId = $tenant->organizationId();
@@ -87,6 +92,7 @@ final class ProjectStructureController extends BaseApiController
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+        $this->invalidateStructureCaches($tenant->organizationId());
 
         return $this->sendResponse($this->buildingQuery($tenant->organizationId())->where('id', $id)->first(), 'Building created.', 201);
     }
@@ -138,6 +144,7 @@ final class ProjectStructureController extends BaseApiController
             'is_habitable' => true,
             'created_at' => now(),
         ]);
+        $this->invalidateStructureCaches($tenant->organizationId());
         return $this->sendResponse($this->floorQuery($tenant->organizationId())->where('id', $id)->first(), 'Floor created.', 201);
     }
 
@@ -196,6 +203,7 @@ final class ProjectStructureController extends BaseApiController
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        $this->invalidateStructureCaches($tenant->organizationId());
         return $this->sendResponse($this->configurationQuery($tenant->organizationId())->where('id', $id)->first(), 'Unit configuration created.', 201);
     }
 
@@ -246,6 +254,7 @@ final class ProjectStructureController extends BaseApiController
             $data['updated_at'] = now();
         }
         $this->scoped($table, $organizationId)->where('id', $id)->update($data);
+        $this->invalidateStructureCaches($organizationId);
         return $this->sendResponse($this->scoped($table, $organizationId)->where('id', $id)->first(), $label.' updated.');
     }
 
@@ -257,6 +266,15 @@ final class ProjectStructureController extends BaseApiController
     private function buildingQuery(string $organizationId): Builder { return $this->scoped('project_buildings', $organizationId)->whereNull('archived_at'); }
     private function floorQuery(string $organizationId): Builder { return $this->scoped('project_floors', $organizationId)->whereNull('archived_at'); }
     private function configurationQuery(string $organizationId): Builder { return $this->scoped('project_unit_configurations', $organizationId)->whereNull('archived_at'); }
+
+    private function invalidateStructureCaches(string $organizationId): void
+    {
+        DB::afterCommit(function () use ($organizationId): void {
+            $this->cache->invalidateTenantGroup($organizationId, 'projects');
+            $this->cache->invalidateTenantGroup($organizationId, 'project_structure');
+            $this->cache->invalidateTenantGroup($organizationId, 'properties');
+        });
+    }
 
     private function projectExists(string $projectId, string $organizationId): bool
     {
