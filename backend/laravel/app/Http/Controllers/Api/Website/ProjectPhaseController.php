@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Website;
 
 use App\Http\Controllers\Api\BaseApiController;
 use App\Repositories\Neon\ProjectPhaseRepository;
+use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,10 @@ use Illuminate\Support\Str;
 
 final class ProjectPhaseController extends BaseApiController
 {
+    public function __construct(private CacheService $cache)
+    {
+    }
+
     public function index(Request $request, string $projectId, TenantContext $tenant, ProjectPhaseRepository $phases): JsonResponse
     {
         $limit = filter_var($request->query('limit', '100'), FILTER_VALIDATE_INT);
@@ -58,6 +63,7 @@ final class ProjectPhaseController extends BaseApiController
             'phase_status' => 'unknown', 'rera_authority' => 'MahaRERA',
             'verification_status' => 'unverified', 'created_at' => $now, 'updated_at' => $now,
         ]);
+        $this->invalidateProjectCaches($org);
         return $this->sendResponse($phases->detail($id), 'Project phase created.', 201);
     }
 
@@ -82,6 +88,7 @@ final class ProjectPhaseController extends BaseApiController
             'status' => 'pending', 'verification_status' => 'unverified',
             'created_at' => $now, 'updated_at' => $now,
         ]);
+        $this->invalidateProjectCaches($org);
         $approval = DB::table('project_phase_approvals')->where('organization_id', $tenant->organizationId())->where('id', $id)->first();
         return $this->sendResponse((array) $approval, 'Approval record created.', 201);
     }
@@ -114,8 +121,17 @@ final class ProjectPhaseController extends BaseApiController
             'organization_id' => $org, 'phase_id' => $phaseId,
             'verification_status' => 'unverified', 'created_at' => now(),
         ]);
+        $this->invalidateProjectCaches($org);
         $link = DB::table('project_phase_professional_links')->where('organization_id', $org)->where('id', $id)->first();
         return $this->sendResponse((array) $link, 'Professional link created.', 201);
+    }
+
+    private function invalidateProjectCaches(string $organizationId): void
+    {
+        DB::afterCommit(function () use ($organizationId): void {
+            $this->cache->invalidateTenantGroup($organizationId, 'projects');
+            $this->cache->invalidateTenantGroup($organizationId, 'project_structure');
+        });
     }
 
     private function projectExists(string $projectId, string $organizationId): bool
