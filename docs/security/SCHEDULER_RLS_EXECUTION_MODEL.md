@@ -85,3 +85,16 @@ Do not apply this table as a grant script without checking the exact deployed sc
 - No `SCHEDULER_DATABASE_URL` secret has been added.
 - No scheduler code, job schedule, RLS policy, grant, or existing database credential has been changed.
 - No RLS has been enabled and the tenant-context feature flag remains disabled.
+
+## Preview role status correction (2026-12-29)
+
+The earlier statement that no `omni_scheduler_runtime` role exists is superseded. A Preview role with this name has since been created as a **dormant NOLOGIN privilege template**. A read-only catalog check confirms `NOLOGIN`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, and `NOBYPASSRLS`. Its grants are limited to the scheduler table/column surface described in the companion RLS rollout document.
+
+This does not change the execution status:
+- No password or login principal exists for this role.
+- No `SCHEDULER_DATABASE_URL` connection has been configured.
+- No Render Cron Job/background worker or approved free scheduler runner is configured.
+- No RLS policy is enabled, so the role's column grants do not provide row-level tenant isolation.
+- The user has declined paid Render Cron infrastructure; do not create paid resources.
+
+The role remains a privilege template only. It must not be used as an application or scheduler connection until a separate Preview login, connection, per-organization transaction runner, RLS policies and two-tenant PostgreSQL tests are deliberately completed.
