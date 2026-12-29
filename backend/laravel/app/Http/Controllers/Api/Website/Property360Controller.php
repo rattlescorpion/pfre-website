@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Website;
 
 use App\Http\Controllers\Api\BaseApiController;
+use App\Services\Shared\CacheService;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,10 @@ use Illuminate\Support\Str;
 
 final class Property360Controller extends BaseApiController
 {
+    public function __construct(private CacheService $cache)
+    {
+    }
+
     private const MEASUREMENT_TYPES = ['carpet','built_up','super_built_up','usable','plot','mofa','builder','balcony','verandah','open_terrace','garage','common_area','other'];
     private const UNITS = ['sq_ft','sq_m','sq_yd','acre','hectare'];
     private const SOURCES = ['user_reported','builder_document','approved_plan','maharera_record','government_record','survey','valuation','other'];
@@ -81,6 +86,7 @@ final class Property360Controller extends BaseApiController
                 'area_unit' => 'sq_ft', 'source_type' => 'user_reported',
                 'verification_status' => 'unverified', 'created_at' => now(), 'created_by' => $actorId,
             ]);
+        $this->invalidatePropertyCaches($organizationId);
 
             if (DB::getSchemaBuilder()->hasTable('property_timeline_events')) {
                 DB::table('property_timeline_events')->insert([
@@ -127,8 +133,16 @@ final class Property360Controller extends BaseApiController
             'occurred_at' => now(), 'visibility' => 'internal',
             'created_at' => now(), 'created_by' => $this->actorId($request),
         ]);
+        $this->invalidatePropertyCaches($organizationId);
         $event = DB::table('property_timeline_events')->where('organization_id', $organizationId)->where('id', $id)->first();
         return $this->sendResponse((array) $event, 'Property timeline event saved.', 201);
+    }
+
+    private function invalidatePropertyCaches(string $organizationId): void
+    {
+        DB::afterCommit(function () use ($organizationId): void {
+            $this->cache->invalidateTenantGroup($organizationId, 'properties');
+        });
     }
 
     private function propertyQuery(string $organizationId): \Illuminate\Database\Query\Builder
