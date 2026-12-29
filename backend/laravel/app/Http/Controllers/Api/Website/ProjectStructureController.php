@@ -92,7 +92,7 @@ final class ProjectStructureController extends BaseApiController
             'created_at' => $now,
             'updated_at' => $now,
         ]);
-        $this->invalidateStructureCaches($organizationId);
+        $this->invalidateStructureCaches($tenant->organizationId());
 
         return $this->sendResponse($this->buildingQuery($tenant->organizationId())->where('id', $id)->first(), 'Building created.', 201);
     }
@@ -144,7 +144,7 @@ final class ProjectStructureController extends BaseApiController
             'is_habitable' => true,
             'created_at' => now(),
         ]);
-        $this->invalidateStructureCaches($organizationId);
+        $this->invalidateStructureCaches($tenant->organizationId());
         return $this->sendResponse($this->floorQuery($tenant->organizationId())->where('id', $id)->first(), 'Floor created.', 201);
     }
 
@@ -203,7 +203,7 @@ final class ProjectStructureController extends BaseApiController
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        $this->invalidateStructureCaches($organizationId);
+        $this->invalidateStructureCaches($tenant->organizationId());
         return $this->sendResponse($this->configurationQuery($tenant->organizationId())->where('id', $id)->first(), 'Unit configuration created.', 201);
     }
 
@@ -254,7 +254,7 @@ final class ProjectStructureController extends BaseApiController
             $data['updated_at'] = now();
         }
         $this->scoped($table, $organizationId)->where('id', $id)->update($data);
-        $this->invalidateStructureCaches($organizationId);
+        $this->invalidateStructureCaches($tenant->organizationId());
         return $this->sendResponse($this->scoped($table, $organizationId)->where('id', $id)->first(), $label.' updated.');
     }
 
