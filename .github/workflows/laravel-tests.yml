@@ -1,0 +1,59 @@
+name: Laravel backend tests
+
+on:
+  push:
+    branches:
+      - main
+      - consolidate-pfre-omni
+    paths:
+      - "backend/laravel/**"
+      - ".github/workflows/laravel-tests.yml"
+  pull_request:
+    paths:
+      - "backend/laravel/**"
+      - ".github/workflows/laravel-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  laravel-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/laravel
+    env:
+      APP_ENV: testing
+      APP_DEBUG: "false"
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SESSION_SECRET: test-only-session-secret-at-least-32-characters
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ":memory:"
+      CACHE_DRIVER: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_sqlite, sqlite3, tokenizer, xml, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate Composer configuration
+        run: composer validate --no-check-publish
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Check PHP syntax
+        run: find app routes database tests -type f -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Run Laravel test suite
+        run: php artisan test
